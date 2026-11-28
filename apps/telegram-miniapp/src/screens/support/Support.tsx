@@ -17,14 +17,16 @@ const STATUS_TONE: Record<TicketStatus, "ok" | "warn" | "mute" | undefined> = {
   RESOLVED: "ok",
   CLOSED: "mute",
 };
-const FALLBACK_CATEGORIES: TicketCategory[] = ["LESSON", "SCHEDULE_REMINDERS", "CHILD_PROFILE", "ACCOUNT", "PERSONAL_DATA", "BUG", "OTHER"];
+/** The list when GET /v1/support/categories failed (sprint 8: support offers SUBSCRIPTION_PAYMENT — «Вопрос по оплате»). */
+const FALLBACK_CATEGORIES: TicketCategory[] = ["LESSON", "SCHEDULE_REMINDERS", "CHILD_PROFILE", "ACCOUNT", "SUBSCRIPTION_PAYMENT", "PERSONAL_DATA", "BUG", "OTHER"];
 
-/** Support (APP-SUP-01, AT-15): a request by category, my requests with statuses and operator replies. */
-export function Support({ number }: { number?: string }) {
+/** Support (APP-SUP-01, AT-15): a request by category, my requests with statuses and operator replies. Sprint 8:
+ *  «Вопрос по оплате» opens the new request at once with the category SUBSCRIPTION_PAYMENT (and the order in the subject). */
+export function Support({ number, category, subject }: { number?: string; category?: TicketCategory; subject?: string }) {
   const { bff, nav } = useApp();
   const { t, fmt } = useI18n();
   const list = useLoad(() => bff.tickets(null), []);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(!!category);
   const opened = useRef(false);
 
   // deep link ticket_TCK-NNNN: open the ticket with that number once the list is here
@@ -44,6 +46,8 @@ export function Support({ number }: { number?: string }) {
         <div className="pad stack">
           {creating ? (
             <NewTicket
+              initialCategory={category ?? null}
+              initialSubject={subject ?? ""}
               onCancel={() => setCreating(false)}
               onCreated={(tk) => {
                 setCreating(false);
@@ -92,20 +96,24 @@ export function Support({ number }: { number?: string }) {
   );
 }
 
-function NewTicket({ onCancel, onCreated }: { onCancel: () => void; onCreated: (t: Ticket) => void }) {
+function NewTicket(props: { initialCategory: TicketCategory | null; initialSubject: string; onCancel: () => void; onCreated: (t: Ticket) => void }) {
+  const { onCancel, onCreated } = props;
   const { bff } = useApp();
   const { t, l } = useI18n();
   const cats = useLoad(() => bff.supportCategories(), []);
-  const [category, setCategory] = useState<TicketCategory | null>(null);
-  const [subject, setSubject] = useState("");
+  const [category, setCategory] = useState<TicketCategory | null>(props.initialCategory);
+  const [subject, setSubject] = useState(props.initialSubject);
   const [message, setMessage] = useState("");
   const [touched, setTouched] = useState(false);
   const key = useRef<DraftKey | null>(null);
-  const options = cats.data?.items.filter((c) => c.available).map((c) => ({ code: c.code, label: l(c.label) })) ?? FALLBACK_CATEGORIES.map((c) => ({ code: c, label: t(`tcat.${c}` as MessageKey) }));
+  const listed = cats.data?.items.filter((c) => c.available).map((c) => ({ code: c.code, label: l(c.label) })) ?? FALLBACK_CATEGORIES.map((c) => ({ code: c, label: t(`tcat.${c}` as MessageKey) }));
+  // the preset category (sprint 8: SUBSCRIPTION_PAYMENT of «Вопрос по оплате») counts only when support offers it: a
+  // category the server does not mark available is never sent (it would be 422) — then the learner picks the topic
+  const chosen = category && listed.some((c) => c.code === category) ? category : null;
   const subjOk = subject.trim().length >= 3 && subject.trim().length <= 120;
   const msgOk = message.trim().length >= 1 && message.trim().length <= 4000;
   const send = useAction(async () => {
-    const body = { category: category!, subject: subject.trim(), message: message.trim(), context: { client_version: env.clientVersion } };
+    const body = { category: chosen!, subject: subject.trim(), message: message.trim(), context: { client_version: env.clientVersion } };
     key.current = keyForDraft(key.current, body);
     onCreated(await bff.createTicket(body, key.current.key));
   });
@@ -115,11 +123,11 @@ function NewTicket({ onCancel, onCreated }: { onCancel: () => void; onCreated: (
       <fieldset className="stack tight">
         <legend className="lb">{t("sup.category")}</legend>
         <div className="chips">
-          {options.map((c) => (
-            <Chip key={c.code} on={category === c.code} label={c.label} onClick={() => setCategory(c.code)} />
+          {listed.map((c) => (
+            <Chip key={c.code} on={chosen === c.code} label={c.label} onClick={() => setCategory(c.code)} />
           ))}
         </div>
-        {touched && !category ? <p className="field-err" role="alert">{t("err.SUPPORT_CATEGORY_INVALID")}</p> : null}
+        {touched && !chosen ? <p className="field-err" role="alert">{t("err.SUPPORT_CATEGORY_INVALID")}</p> : null}
       </fieldset>
       <Field label={t("sup.subject")} error={touched && !subjOk ? t("sup.subjectErr") : null}>
         {(id, d) => <TextInput id={id} aria-describedby={d} value={subject} maxLength={120} invalid={touched && !subjOk} onChange={(e) => setSubject(e.target.value)} data-testid="sup-subject" />}
@@ -136,7 +144,7 @@ function NewTicket({ onCancel, onCreated }: { onCancel: () => void; onCreated: (
           busy={send.busy}
           onClick={() => {
             setTouched(true);
-            if (category && subjOk && msgOk) void send.run();
+            if (chosen && subjOk && msgOk) void send.run();
           }}
           data-testid="sup-send"
         >

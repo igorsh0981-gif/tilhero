@@ -6,6 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { Appeal, EvaluationView, LessonCardDetail, LessonSession, LessonStep, LessonSummary, StepResult } from "@tilhero/contracts/bff";
+import type { DomainLessonSession } from "../src/routes/lessons.js";
 import type { Req } from "./helpers.js";
 
 const L = (ru: string) => ({ ru, uz: `${ru} (uz)` });
@@ -21,7 +22,7 @@ const KID_BANDS = new Set(["6-9", "10-13"]);
 type Step = LessonStep & Record<string, unknown>;
 
 interface Sess {
-  view: LessonSession;
+  view: DomainLessonSession;
   owner: string;
   steps: Step[];
   cursor: number;
@@ -137,9 +138,13 @@ export class FakeLessons {
     return steps;
   }
 
+  /** спринт 8 (поток C, BILLING_ENFORCED): поля пэйвола в сессии урока и сценария; null — lessons их не отдаёт (до потока C). */
+  paywall: Pick<LessonSession, "ai_locked" | "ai_minutes_left"> | null = null;
+
   private newSession(owner: string, kind: LessonSession["kind"], kids: boolean, ref: { lesson_id?: string; scenario_id?: string; asset_id?: string }): Sess {
     const id = randomUUID();
-    const view: LessonSession & Record<string, unknown> = {
+    // lessons до спринта 8 (поток C) не отдаёт ai_locked / ai_minutes_left — BFF подставляет null
+    const view: DomainLessonSession & Record<string, unknown> = {
       session_id: id,
       kind,
       title: L(kind === "lesson" ? "В кафе: заказ напитков" : kind === "scenario" ? "Заказ в кафе" : kind === "media" ? "Кофе с собой" : "Повторение"),
@@ -158,6 +163,7 @@ export class FakeLessons {
       minutes: 0,
       account_id: "leak-account",
       content_versions: { lesson: 3 },
+      ...(this.paywall && (kind === "lesson" || kind === "scenario") ? { ...this.paywall, billing_hold_id: "hold-leak" } : {}),
     };
     const s: Sess = { view, owner, steps: this.steps(kind, kids), cursor: 0, results: new Map(), retried: false, summary: null };
     this.sessions.set(id, s);

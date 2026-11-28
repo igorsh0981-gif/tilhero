@@ -89,7 +89,7 @@ test("support: a request by category, then it is in the list", async ({ page }) 
   await page.getByTestId("tab-profile").click();
   await page.getByTestId("row-support").click();
   await page.getByTestId("sup-new").click();
-  await page.getByTestId("sup-form").getByRole("button", { name: "SCHEDULE_REMINDERS" }).click();
+  await page.getByTestId("sup-form").getByRole("button", { name: "График и напоминания" }).click();
   await page.getByTestId("sup-subject").fill("Не пришло напоминание");
   await page.getByTestId("sup-message").fill("Вчера в 19:00 ничего не пришло.");
   await page.getByTestId("sup-send").click();

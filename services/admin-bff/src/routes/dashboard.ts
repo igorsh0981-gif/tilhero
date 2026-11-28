@@ -1,7 +1,7 @@
 /**
  * GET /admin/v1/dashboard?period=today|7d|30d (dashboard.read) → Dashboard — всегда 200 (кроме 401/403/422).
  *
- * Одиннадцать независимых блоков, вызываются параллельно с таймаутом DASHBOARD_TIMEOUT_MS и без повторов:
+ * Двенадцать независимых блоков, вызываются параллельно с таймаутом DASHBOARD_TIMEOUT_MS и без повторов:
  *  - learners    — user-admin        GET /admin/v1/learners/stats?period=
  *  - support     — support           GET /admin/v1/support/stats?period=
  *  - whats_new   — experience-config GET /admin/v1/release-notes/summary
@@ -28,10 +28,18 @@
  *                  (спринт 7, INTERNAL_API §9): social недоступен или SOCIAL_URL не задана → блок недоступен (`service:
  *                  social`); gamification или lessons недоступны (или GAMIFICATION_URL не задана) → их поле null, блок
  *                  доступен. `SocialStats.period` — запрошенный период
+ *  - money       — billing           ОДИН вызов GET /internal/v1/admin/billing/reports/summary?period=day (доступен и с
+ *                  dashboard.read; отдельных запросов возвратов и сверки нет) — спринт 8. За сегодня по Ташкенту:
+ *                  выручка сайта в тийинах и Mini App в Stars раздельно, оплаченные заказы (сайт + Stars), пробные
+ *                  (`trials_started`), возвраты — её `refunds_count` (завершённые за день). Снимок «сейчас», а не за
+ *                  день: активные подписки (`active_subscriptions`) и открытые пункты сверки (`recon_open`). Доля
+ *                  потолка ИИ месяца — из уже загруженного блока ai (второго вызова ai-gateway нет; блок ai недоступен —
+ *                  null). Блок за сегодня при любом периоде главной (`MoneyStats.period` = today). BILLING_URL не
+ *                  задана, сводка недоступна или испорчена → блок недоступен (`service: billing`) — нули не подставляются
  * Источник недоступен, ответил ошибкой (в т. ч. 403 по своему праву) или испорченными данными → блок
  * `{available: false, data: null, service}`; остальные блоки показываются. Нули вместо «нет данных» не подставляются.
  */
-import type { Dashboard, DashboardBlock, GameStats, LessonStats, MemoryStats, Period, SocialStats } from "@tilhero/contracts/admin";
+import type { AiUsageSummary, Dashboard, DashboardBlock, GameStats, LessonStats, MemoryStats, MoneyStats, Period, SocialStats } from "@tilhero/contracts/admin";
 import type { Actor, AppError } from "@tilhero/ts-common";
 import { BadValue, C, type Codec } from "../codec.js";
 import { DASHBOARD_CAMPAIGNS, DASHBOARD_LEARNERS, DASHBOARD_WHATS_NEW, SUPPORT_STATS } from "../contract.js";
@@ -40,11 +48,12 @@ import { AI_USAGE_SUMMARY, ASSESSMENT_STATS, LESSON_STATS, LESSON_STATS_DOMAIN, 
 import { MEMORY_STATS } from "../contractMemory.js";
 import { GAME_OVERVIEW, GAME_STATS, gameStatsOf, overviewPeriodOf } from "../contractGame.js";
 import { DUEL_STATS, PAIR_ROOM_STATS, SOCIAL_STATS, SOCIAL_STATS_DOMAIN } from "../contractSocial.js";
+import { BILLING_SUMMARY } from "../contractBilling.js";
 import type { BffContext } from "../context.js";
 import { staffOf, type App } from "../http.js";
 import { requirePermission } from "../rbac.js";
 import { PERIOD, query } from "../schemas.js";
-import { DOMAIN, GAME_SERVICE, SOCIAL_SERVICE, upstreamUnavailable, type DomainClient, type DomainKey } from "../upstream.js";
+import { BILLING_SERVICE, DOMAIN, GAME_SERVICE, SOCIAL_SERVICE, upstreamUnavailable, type DomainClient, type DomainKey } from "../upstream.js";
 import { out } from "./common.js";
 import { loadMemoryStats } from "./memory.js";
 
@@ -67,7 +76,7 @@ const SPECS = {
   ai: { domain: "aiGateway", codec: AI_USAGE_SUMMARY, path: "/admin/v1/ai/usage/summary", period: "month" },
   // спринт 5: + очередь переводов ИИ из catalog — loadMemory
   memory: { domain: "memory", codec: MEMORY_STATS, path: "/admin/v1/memory/stats", period: true },
-} as const satisfies Record<keyof Omit<Dashboard, "period" | "generated_at" | "game" | "social">, BlockSpec<unknown>>;
+} as const satisfies Record<keyof Omit<Dashboard, "period" | "generated_at" | "game" | "social" | "money">, BlockSpec<unknown>>;
 /** Вторая половина блока lessons — счётчики assessment. */
 const ASSESSMENT_SPEC: BlockSpec<typeof ASSESSMENT_STATS extends Codec<infer T> ? T : never> = {
   domain: "assessment",
@@ -78,10 +87,61 @@ const ASSESSMENT_SPEC: BlockSpec<typeof ASSESSMENT_STATS extends Codec<infer T> 
 
 type Blocks = typeof SPECS;
 type BlockName = keyof Blocks;
-export const BLOCKS = [...(Object.keys(SPECS) as BlockName[]), "game", "social"] as const;
+export const BLOCKS = [...(Object.keys(SPECS) as BlockName[]), "game", "social", "money"] as const;
 
 const block = <T>(data: Codec<T>): Codec<DashboardBlock<T>> =>
   C.obj<DashboardBlock<T>>({ available: C.bool, data: C.nullable(data as Codec<Exclude<T, undefined>>), service: C.str(64) }, "service");
+
+/** Спринт 8 — блок «Деньги»: billing reports/summary?period=day + доля потолка ИИ (admin.ts MoneyStats). */
+export const MONEY_STATS: Codec<MoneyStats> = C.obj<MoneyStats>({
+  period: C.oneOf<Period>(["today", "7d", "30d"]),
+  web_revenue_tiyin: C.int(),
+  stars_revenue_stars: C.int(),
+  orders_paid: C.int(),
+  refunds: C.int(),
+  active_subscriptions: C.int(),
+  trials_started: C.int(),
+  recon_open: C.int(),
+  ai_cap_used_pct: C.nullable(C.num(0, 1000)),
+});
+
+/** Доля потолка ИИ для блока «Деньги»: перерасход больше 1000 % показывается как 1000 (граница MoneyStats). */
+const capPct = (ai: DashboardBlock<AiUsageSummary>): number | null => (ai.available && ai.data ? Math.min(ai.data.cap_used_pct, 1000) : null);
+
+/**
+ * Спринт 8 — блок «Деньги»: одна сводка billing `reports/summary?period=day` (refunds_count — возвраты, завершённые за
+ * день; recon_open — открытые пункты сверки сейчас, не за день) + доля потолка ИИ (из уже загружаемого блока ai).
+ * Сводка недоступна или испорчена → блок недоступен (нули не подставляются).
+ */
+async function loadMoney(ctx: BffContext, actor: Actor, aiBlock: Promise<DashboardBlock<AiUsageSummary>>): Promise<DashboardBlock<MoneyStats>> {
+  try {
+    if (!ctx.billing) throw upstreamUnavailable(BILLING_SERVICE);
+    const o = { actor, timeoutMs: ctx.config.dashboardTimeoutMs, retries: 0 };
+    const base = "/internal/v1/admin/billing";
+    // одна сводка billing за день (reports/summary доступна и с dashboard.read): возвраты за день и открытая сверка —
+    // её поля refunds_count и recon_open (billing, поток A)
+    const [summaryBody, ai] = await Promise.all([ctx.billing.get<unknown>(`${base}/reports/summary`, { ...o, query: { period: "day" } }), aiBlock]);
+    const s = BILLING_SUMMARY.parse(summaryBody, "$");
+    return {
+      available: true,
+      data: {
+        period: "today",
+        web_revenue_tiyin: s.web.revenue_tiyin,
+        stars_revenue_stars: s.stars.revenue_stars,
+        orders_paid: s.web.orders_paid + s.stars.orders_paid,
+        refunds: s.refunds_count,
+        active_subscriptions: s.active_subscriptions,
+        trials_started: s.trials_started,
+        recon_open: s.recon_open,
+        ai_cap_used_pct: capPct(ai),
+      },
+    };
+  } catch (err) {
+    const code = err instanceof BadValue ? "UPSTREAM_BAD_RESPONSE" : ((err as AppError)?.code ?? "UNKNOWN");
+    ctx.log.warn({ upstream: BILLING_SERVICE, err_code: code }, "dashboard block unavailable");
+    return { available: false, data: null, service: BILLING_SERVICE };
+  }
+}
 
 export const DASHBOARD: Codec<Dashboard> = C.obj<Dashboard>({
   period: C.oneOf<Period>(["today", "7d", "30d"]),
@@ -97,6 +157,7 @@ export const DASHBOARD: Codec<Dashboard> = C.obj<Dashboard>({
   memory: block(MEMORY_STATS),
   game: block(GAME_STATS),
   social: block(SOCIAL_STATS),
+  money: block(MONEY_STATS),
 });
 
 async function load<T>(ctx: BffContext, actor: Actor, period: Period, spec: BlockSpec<T>): Promise<DashboardBlock<T>> {
@@ -228,7 +289,9 @@ export function dashboardRoutes(app: App, ctx: BffContext): void {
       const auth = staffOf(req);
       const period: Period = req.query.period ?? "today";
       const started = performance.now();
-      const [learners, support, whats_new, campaigns, content, diagnostics, lessons, ai, memory, game, social] = await Promise.all([
+      // блок ai нужен и блоку «Деньги» (доля потолка) — один вызов ai-gateway
+      const aiBlock = load(ctx, auth.actor, period, SPECS.ai);
+      const [learners, support, whats_new, campaigns, content, diagnostics, lessons, ai, memory, game, social, money] = await Promise.all([
         load(ctx, auth.actor, period, SPECS.learners),
         load(ctx, auth.actor, period, SPECS.support),
         load(ctx, auth.actor, period, SPECS.whats_new),
@@ -236,12 +299,13 @@ export function dashboardRoutes(app: App, ctx: BffContext): void {
         load(ctx, auth.actor, period, SPECS.content),
         load(ctx, auth.actor, period, SPECS.diagnostics),
         loadLessons(ctx, auth.actor, period),
-        load(ctx, auth.actor, period, SPECS.ai),
+        aiBlock,
         loadMemory(ctx, auth.actor, period),
         loadGame(ctx, auth.actor, period),
         loadSocial(ctx, auth.actor, period),
+        loadMoney(ctx, auth.actor, aiBlock),
       ]);
-      const blocks = [learners, support, whats_new, campaigns, content, diagnostics, lessons, ai, memory, game, social];
+      const blocks = [learners, support, whats_new, campaigns, content, diagnostics, lessons, ai, memory, game, social, money];
       const unavailable = blocks.filter((b) => !b.available).length;
       ctx.log.info({ dashboard_ms: Math.round(performance.now() - started), unavailable }, "dashboard assembled");
       return {
@@ -258,6 +322,7 @@ export function dashboardRoutes(app: App, ctx: BffContext): void {
         memory,
         game,
         social,
+        money,
       };
     },
   );

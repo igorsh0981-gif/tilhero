@@ -91,13 +91,14 @@ ALL_PERMS = s2.ALL_PERMS | S3_PERMS
 # + права спринта 6 (admin-identity 0006, PLAN «Права и роли»): methodist и analyst — game.read, content_manager —
 #   game.read и game.manage
 # + права спринта 7 (admin-identity 0007, PLAN «Права»): content_manager — league.read, analyst — все *.read
+# + права спринта 8 (admin-identity 0008, PLAN «Права и роли»): analyst — billing.read
 METHODIST_PERMS = {"dashboard.read", "users.read", "content.read", "content.edit", "content.review", "content.publish",
                    "ai.read", "ai.manage", "ai.publish", "qa.read", "qa.transcripts", "qa.review",
                    "memory.read", "glossary.manage", "game.read"}
 CM_PERMS = {"dashboard.read", "content.read", "content.edit", "media.rights", "glossary.manage", "game.read",
             "game.manage", "league.read"}
 ANALYST_PERMS = {"dashboard.read", "users.read", "content.read", "ai.read", "qa.read", "costs.read", "memory.read",
-                 "game.read", "social.read", "referral.read", "league.read", "room.read"}
+                 "game.read", "social.read", "referral.read", "league.read", "room.read", "billing.read"}
 
 # bff.ts DiagnosticItem — ровно эти поля (ключа ответа, полосы и тегов нет)
 ITEM_KEYS = {"item_id", "area", "type", "instruction", "prompt_en", "passage_en", "audio_text_en", "options", "position"}

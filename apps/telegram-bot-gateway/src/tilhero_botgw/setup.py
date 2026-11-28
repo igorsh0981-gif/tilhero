@@ -1,9 +1,12 @@
 """Настройка бота в Telegram. В prod — автоматически при каждом запуске (BOT_AUTO_SETUP=true, см. auto_setup);
-вручную — `python -m tilhero_botgw.setup` (со сбросом ожидающих обновлений).
+вручную — `python -m tilhero_botgw.setup`. **Ожидающие обновления по умолчанию НЕ сбрасываются** (ревью s8 🟢8):
+среди них могут быть необработанные `successful_payment` — деньги уже списаны, сброс потеряет их запись. Сброс —
+только явно: `python -m tilhero_botgw.setup --drop-pending-updates` (например, после долгого простоя тестового бота).
 
-setWebhook (url, secret_token, allowed_updates, drop_pending_updates) → setMyCommands: только /start, RU/UZ
+setWebhook (url, secret_token, allowed_updates + pre_checkout_query и subscription, drop_pending_updates) →
+setMyCommands: /start, /paysupport, /support, /terms (спринт 8, требование Telegram для продаж за Stars), RU/UZ
 (+ по умолчанию RU) → setChatMenuButton (web_app на MINIAPP_URL) → setMyDescription / setMyShortDescription RU/UZ
-(+ по умолчанию RU).
+(+ по умолчанию RU). TELEGRAM_TEST_ENV=true — всё в тестовой среде Telegram (…/bot<token>/test/<METHOD>).
 Нужны BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, TELEGRAM_WEBHOOK_URL (https …/telegram/webhook),
 MINIAPP_URL (https).
 """
@@ -20,12 +23,14 @@ from tilhero_botgw.settings import Settings, _is_https, get_settings
 from tilhero_botgw.telegram import TelegramClient, TelegramError, silence_http_logging
 from tilhero_botgw.texts import BOT_COMMANDS, DESCRIPTIONS, Lang
 
-ALLOWED_UPDATES = ["message", "callback_query", "my_chat_member"]
+# Спринт 8 (Stars): pre_checkout_query и subscription (BotSubscriptionUpdated, Bot API 10.2) — явно: при заданном
+# списке Telegram присылает только перечисленные типы; successful_payment и refunded_payment приходят в message
+ALLOWED_UPDATES = ["message", "callback_query", "my_chat_member", "pre_checkout_query", "subscription"]
 DEFAULT_LANG: Lang = "ru"  # язык по умолчанию (клиент Telegram без ru/uz)
 LANGS: tuple[Lang, ...] = ("ru", "uz")
 
 
-def plan(settings: Settings, *, drop_pending_updates: bool = True) -> list[tuple[str, dict[str, Any]]]:
+def plan(settings: Settings, *, drop_pending_updates: bool = False) -> list[tuple[str, dict[str, Any]]]:
     if not settings.bot_token.get_secret_value():
         raise ValueError("BOT_TOKEN не задан")
     if not settings.telegram_webhook_secret.get_secret_value():
@@ -80,7 +85,7 @@ async def run_setup(
     settings: Settings,
     *,
     transport: httpx.AsyncBaseTransport | None = None,
-    drop_pending_updates: bool = True,
+    drop_pending_updates: bool = False,
 ) -> list[str]:
     calls = plan(settings, drop_pending_updates=drop_pending_updates)
     client = TelegramClient(
@@ -88,6 +93,7 @@ async def run_setup(
         api_base=settings.telegram_api_base,
         timeout=settings.telegram_timeout_seconds,
         transport=transport,
+        test_env=settings.telegram_test_env,
     )
     done: list[str] = []
     try:
@@ -131,10 +137,21 @@ def auto_setup(settings: Settings, *, transport: httpx.AsyncBaseTransport | None
     return True
 
 
-def main() -> int:
+DROP_FLAG = "--drop-pending-updates"
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(argv or [])
+    unknown = [a for a in args if a != DROP_FLAG]
+    if unknown:
+        print(f"setup: неизвестные аргументы {unknown}; допустим только {DROP_FLAG}", file=sys.stderr)
+        return 2
+    drop = DROP_FLAG in args
+    if drop:
+        print("setup: ожидающие обновления будут сброшены (в т. ч. необработанные платежи Stars)", file=sys.stderr)
     silence_http_logging()
     try:
-        done = asyncio.run(run_setup(get_settings()))
+        done = asyncio.run(run_setup(get_settings(), drop_pending_updates=drop))
     except ValueError as exc:
         print(f"setup: {exc}", file=sys.stderr)
         return 2
@@ -148,4 +165,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

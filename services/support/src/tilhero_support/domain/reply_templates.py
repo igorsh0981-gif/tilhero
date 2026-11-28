@@ -8,7 +8,10 @@
   других команд — только эскалации;
 - без давления и формулировок о «потере» и «провале» (детские профили, CONVENTIONS §8);
 - никогда не просить PIN, код родителя и коды подтверждения;
-- названия разделов Mini App в «…» — ровно как в i18n Mini App (сверка — тест).
+- названия разделов Mini App в «…» — ровно как в i18n Mini App (сверка — тест);
+- анти-стиринг (спринт 8, PLAN решение 3): ответ ученику уходит в Mini App и бот — без сайта оплаты, ссылок, названий
+  фиатных провайдеров, сумм и «другого способа оплаты»; возвраты и проверку платежа делает billing (эскалация
+  billing_review), support ничего не обещает.
 """
 
 from __future__ import annotations
@@ -96,6 +99,17 @@ REPLY_TEMPLATES: Final[tuple[ReplyTemplate, ...]] = (
         "categories": ["PERSONAL_DATA"],
     },
     {
+        "id": "tpl_payment_check",
+        "title": {"ru": "Оплата: проверяем", "en": "Payment: looking into it"},
+        "text": {
+            "ru": "Здравствуйте! Спасибо, что написали. Мы проверяем оплату и статус подписки и передали вопрос "
+                  "команде, которая отвечает за оплаты. Результат напишем в этом обращении.",
+            "uz": "Assalomu alaykum! Yozganingiz uchun rahmat. Toʻlov va obuna holatini tekshiryapmiz, savolni "
+                  "toʻlovlar boʻyicha masʼul jamoaga topshirdik. Natijani shu murojaatda yozamiz.",
+        },
+        "categories": ["SUBSCRIPTION_PAYMENT"],
+    },
+    {
         "id": "tpl_more_details",
         "title": {"ru": "Нужны подробности", "en": "Need more details"},
         "text": {
@@ -126,7 +140,7 @@ REPLY_TEMPLATES: Final[tuple[ReplyTemplate, ...]] = (
             "uz": "Assalomu alaykum! Murojaatingiz uchun rahmat. Savolingizni masʼul jamoaga topshirdik. Javob "
                   "boʻlishi bilan shu murojaatda yozamiz.",
         },
-        "categories": ["LESSON", "ASSESSMENT", "BUG", "OTHER"],
+        "categories": ["LESSON", "ASSESSMENT", "SUBSCRIPTION_PAYMENT", "BUG", "OTHER"],
     },
     {
         "id": "tpl_resolved",

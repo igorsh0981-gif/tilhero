@@ -86,8 +86,9 @@ test("release 6.1: illustration from the catalogue with previews, the phone show
   await expect(page.getByTestId("wn-pv-art")).toHaveCount(0);
   // the picker shows each catalogue picture (a real bundled file of the Mini App)
   const picker = page.getByTestId("wn-ill");
-  await expect(picker.getByRole("radio")).toHaveCount(5);
-  for (const key of ["welcome", "s6-heroes", "s7-social", "s7-family"]) {
+  // «без картинки» + 6 иллюстраций (спринт 8: s8-plus, s8-plus-kids)
+  await expect(picker.getByRole("radio")).toHaveCount(7);
+  for (const key of ["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids"]) {
     const thumb = picker.locator("label", { has: page.getByTestId(`wn-ill-${key}`) }).locator("img");
     await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1200);
   }

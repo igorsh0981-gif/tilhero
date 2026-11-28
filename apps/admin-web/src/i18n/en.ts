@@ -4,6 +4,7 @@ import { enAi } from "./en.ai";
 import { enMemory } from "./en.memory";
 import { enGame } from "./en.game";
 import { enSocial } from "./en.social";
+import { enMoney } from "./en.money";
 
 /** EN dictionary — the same keys as ru.ts (test). Plurals: "one|other" with {n}. */
 export const en: Record<MessageKey, string> = {
@@ -12,6 +13,7 @@ export const en: Record<MessageKey, string> = {
   ...enMemory,
   ...enGame,
   ...enSocial,
+  ...enMoney,
   /* account */
   "account.changePwd": "Change password",
   "account.idle": "Sign-out after {n} min of inactivity",
@@ -887,6 +889,8 @@ export const en: Record<MessageKey, string> = {
   "route.review": "Review",
   "route.schedule": "Schedule",
   "route.shop": "Shop",
+  "route.subscription": "Subscription",
+  "route.til_shop": "Buy tils",
   "route.support": "Support",
   /* rv */
   "rv.auditNote": "A fresh authenticator code is required; the reveal is written to the audit log (sensitive.view).",

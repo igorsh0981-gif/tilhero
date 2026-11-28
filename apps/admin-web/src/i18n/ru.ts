@@ -8,6 +8,7 @@ import { ruAi } from "./ru.ai";
 import { ruMemory } from "./ru.memory";
 import { ruGame } from "./ru.game";
 import { ruSocial } from "./ru.social";
+import { ruMoney } from "./ru.money";
 
 export const ru = {
   ...ruContent,
@@ -15,6 +16,7 @@ export const ru = {
   ...ruMemory,
   ...ruGame,
   ...ruSocial,
+  ...ruMoney,
   /* account */
   "account.changePwd": "Сменить пароль",
   "account.idle": "Выход после {n} мин бездействия",
@@ -890,6 +892,8 @@ export const ru = {
   "route.review": "Повторение",
   "route.schedule": "График",
   "route.shop": "Магазин",
+  "route.subscription": "Подписка",
+  "route.til_shop": "Купить тилы",
   "route.support": "Поддержка",
   /* rv */
   "rv.auditNote": "Нужен свежий код из приложения-аутентификатора; раскрытие записывается в аудит (sensitive.view).",

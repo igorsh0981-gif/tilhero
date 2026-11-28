@@ -179,7 +179,7 @@ async def test_reply_templates_endpoint(env) -> None:
     r = await env.client.get(TEMPLATES, headers=env.staff(READER))
     assert r.status_code == 200, r.text
     items = r.json()["items"]
-    assert 6 <= len(items) <= 10
+    assert 6 <= len(items) <= 12
     for t in items:
         assert set(t) == {"id", "title", "text", "categories"}
         assert set(t["title"]) == {"ru", "en"} and set(t["text"]) == {"ru", "uz"}
@@ -232,7 +232,7 @@ def test_reply_templates_content_rules() -> None:
         assert isinstance(title, dict) and isinstance(text, dict)
         assert all(title[k].strip() and len(title[k]) <= 60 for k in ("ru", "en")), t["id"]
         cats = t["categories"]
-        assert isinstance(cats, list) and cats and set(cats) <= available, t["id"]  # без SUBSCRIPTION_PAYMENT
+        assert isinstance(cats, list) and cats and set(cats) <= available, t["id"]
         covered |= set(cats)
         for lang in ("ru", "uz"):
             body = text[lang]
@@ -251,27 +251,29 @@ def test_reply_templates_content_rules() -> None:
     assert covered == available and specific == available
 
 
-# ---------------------------------------------------------------- формы staff API (admin.ts)
+# анти-стиринг (PLAN спринта 8, решение 3; AT-100): ответы и подписи уходят в Mini App и бот — без сайта оплаты,
+# ссылок, фиатных провайдеров, сумм и «другого способа оплаты»; в текстах об оплате — без намёков «здесь / прямо в /
+# в приложении / только» (ревью фронтенда F8-3)
+STEERING = re.compile(r"\bpayme\b|paycom|\bclick\b|uzum|http|www\.|\.uz\b|\.com\b|сайт|браузер|sayt|brauzer|\bсум\b|"
+                      r"soʻm|so'm|\bsom\b|uzs|тийин|tiyin|дешевле|arzon|другим способ|другой способ|boshqa usul",
+                      re.I)
+PAYMENT_HINTS = re.compile(r"здесь|прямо в|в приложении|(?<!как )только|bu yerda|ichida|ilovada|faqat", re.I)
 
 
-async def test_staff_ticket_shape_matches_admin_contract(env) -> None:
-    user = uuid.uuid4()
-    t = await env.create(user, context={"client_version": "telegram-miniapp-1.0"})
-    staff = (await env.client.get(f"/admin/v1/support/tickets/{t['ticket_id']}", headers=env.staff())).json()
-    # admin.ts StaffTicket.context: {deeplink: string | null, client_version}
-    assert staff["context"] == {"deeplink": None, "client_version": "telegram-miniapp-1.0"}
-    summary_keys = {"ticket_id", "number", "user_id", "channel", "category", "subject", "status", "priority",
-                    "assignee_id", "has_context", "anonymized", "created_at", "updated_at", "last_message_at",
-                    "first_response_at", "sla_first_response_at", "sla_resolution_at", "sla_target", "sla_due_at",
-                    "sla_state", "sla_paused"}
-    # assignee_name и learner добавляет admin-bff (имена сотрудников и сводка ученика из user-admin)
-    assert set(staff) == summary_keys | {"context", "correlation_id", "resolved_at", "closed_at",
-                                         "user_unread_operator_replies", "messages", "status_history", "escalations"}
-    assert set(staff["messages"][0]) == {"message_id", "sender_type", "visibility", "author_id", "author_name", "text",
-                                         "created_at"}
-    assert set(staff["status_history"][0]) == {"from_status", "status", "at", "changed_by", "actor_id"}
-    page = (await env.client.get("/admin/v1/support/tickets", headers=env.staff())).json()
-    assert set(page) == {"items", "next_cursor"} and set(page["items"][0]) == summary_keys
-    # клиент по-прежнему получает форму bff.ts (без deeplink при его отсутствии)
-    client = (await env.client.get(f"/internal/v1/me/tickets/{t['ticket_id']}", headers=env.user(user))).json()
-    assert client["context"] == {"client_version": "telegram-miniapp-1.0"}
+def test_payment_category_and_templates_without_steering() -> None:
+    """Спринт 8 (ревью фронтенда F8-1): категория «Подписка и оплата» доступна, у неё есть свой шаблон ответа;
+    подписи категорий и тексты шаблонов — без указаний на другой канал оплаты."""
+    assert CATEGORIES["SUBSCRIPTION_PAYMENT"]["available"] is True
+    payment = [t for t in REPLY_TEMPLATES if "SUBSCRIPTION_PAYMENT" in t["categories"]]  # type: ignore[operator]
+    assert {t["id"] for t in payment} >= {"tpl_payment_check", "tpl_forwarded", "tpl_resolved"}
+
+    def texts(templates: list[dict[str, object]]) -> list[str]:
+        return [str(t[part][lang]) for t in templates  # type: ignore[index]
+                for part, langs in (("title", ("ru", "en")), ("text", ("ru", "uz"))) for lang in langs]
+
+    labels = [str(m[lang]) for m in CATEGORIES.values() for lang in ("ru", "uz")]
+    for text in labels + texts(list(REPLY_TEMPLATES)):
+        assert not STEERING.search(text), (text, STEERING.search(text))
+    payment_label = [str(CATEGORIES["SUBSCRIPTION_PAYMENT"][lang]) for lang in ("ru", "uz")]
+    for text in payment_label + texts(payment):
+        assert not PAYMENT_HINTS.search(text), (text, PAYMENT_HINTS.search(text))

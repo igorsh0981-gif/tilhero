@@ -156,10 +156,10 @@ describe("«Что нового» editor", () => {
     await screen.findByTestId("wn-editor");
     const group = screen.getByRole("radiogroup", { name: "Иллюстрация заставки" });
     const radios = within(group).getAllByRole("radio");
-    // sprint 7: + s7-social (adults) and s7-family (children, no podium)
-    expect(radios.map((r) => r.getAttribute("data-testid"))).toEqual(["wn-ill-none", "wn-ill-welcome", "wn-ill-s6-heroes", "wn-ill-s7-social", "wn-ill-s7-family"]);
+    // sprint 7: + s7-social (adults) and s7-family (children, no podium); sprint 8: + s8-plus and s8-plus-kids
+    expect(radios.map((r) => r.getAttribute("data-testid"))).toEqual(["wn-ill-none", "wn-ill-welcome", "wn-ill-s6-heroes", "wn-ill-s7-social", "wn-ill-s7-family", "wn-ill-s8-plus", "wn-ill-s8-plus-kids"]);
     expect(screen.getByTestId("wn-ill-none")).toBeChecked();
-    expect(group.querySelectorAll("img")).toHaveLength(4);
+    expect(group.querySelectorAll("img")).toHaveLength(6);
     expect(screen.queryByTestId("wn-pv-art")).toBeNull();
     fireEvent.click(within(group).getByRole("radio", { name: "welcome" }));
     expect(screen.getByTestId("wn-ill-welcome")).toBeChecked();
@@ -276,6 +276,7 @@ describe("overview", () => {
       memory: { available: false, data: null, service: "memory" },
       game: { available: false, data: null, service: "gamification" },
       social: { available: false, data: null, service: "social" },
+      money: { available: false, data: null, service: "billing" },
     };
     handler = (_m, p) => (p === "/dashboard" ? { status: 200, body: d } : undefined);
     ui(<Overview />, ["dashboard.read"]);
@@ -300,6 +301,7 @@ describe("overview", () => {
       memory: { available: false, data: null, service: "memory" },
       game: { available: false, data: null, service: "gamification" },
       social: { available: false, data: null, service: "social" },
+      money: { available: false, data: null, service: "billing" },
     };
     handler = (_m, p) => (p === "/dashboard" ? { status: 200, body: d } : undefined);
     ui(<Overview />, ["dashboard.read"]);
@@ -336,6 +338,7 @@ describe("overview · sprint 4 blocks", () => {
     memory: { available: true, data: { period: "today", review_sessions: 84, learners_reviewing: 61, median_minutes: 6, d30_pass_pct: 78.9, avg_due_per_learner: 11.4, ai_glosses_pending: 3 } },
     game: { available: true, data: { period: "today", earned_xp: 1240, earned_til: 310, freezes_used: 4, quests_completed: 57, active_event: { title: { ru: "Неделя чтения", uz: "Oʻqish haftaligi" }, ends_at: "2026-11-23T19:00:00Z" } } },
     social: { available: false, data: null, service: "social" },
+      money: { available: false, data: null, service: "billing" },
   };
   it("lessons and ai blocks with their own «no data»; attention: budget threshold, AI off, appeals, manual reviews", async () => {
     handler = (_m, p) => (p === "/dashboard" ? { status: 200, body: base } : undefined);

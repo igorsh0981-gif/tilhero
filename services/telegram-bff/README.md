@@ -197,8 +197,8 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
   совпасть с sha пути (иначе 404), sha256 байтов — с ETag, тип — `image/webp | image/png` с верной сигнатурой (иначе 503,
   лог `game asset rejected` с `reason`). Кеша в BFF нет: каждый запрос — в gamification (она отдаёт только картинки
   опубликованного), браузер кеширует навсегда.
-- **Деньги:** `purchase_available` в `GameSummary` и в `INSUFFICIENT_TILS.details` BFF всегда ставит `false` (тилы за
-  деньги — спринт 8), независимо от ответа домена.
+- **Деньги:** `purchase_available` в `GameSummary` и в `INSUFFICIENT_TILS.details` с спринта 8 вычисляет BFF по каталогу
+  billing (см. «Спринт 8»), ответ домена не учитывается.
 - **`TodayPlan.week[].frozen`:** learning-plan до спринта 6 поля не присылает — BFF отдаёт `false`
   (`routes/plan.ts todayView`).
 
@@ -269,6 +269,45 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 - **Логи:** ник, код друга, запрос поиска, комментарий жалобы, текст обжалования и ходов, подсказки коуча и отчёт — не
   пишутся (`SENSITIVE_KEYS`, redact-пути).
 
+### Спринт 8 — подписка и покупки за Telegram Stars (канал Mini App)
+
+Маршруты — INTERNAL_API спринта 8 §12; файлы: `src/routes/billing.ts`, кодеки и схемы — `src/contractBilling.ts`. Сайт
+оплаты (`/web/v1/*`, `src/web/`) — отдельно (поток H), тот же клиент `ctx.billing` с `chn: web`.
+
+| Метод | Путь | billing (`/internal/v1/me/billing/…`) | Лимит (на аккаунт) |
+|---|---|---|---|
+| GET | `/v1/billing/catalog` | `GET /catalog` | `tg.billing.read` |
+| GET | `/v1/billing/subscription`, `/v1/billing/minutes?cursor=` | `GET /subscription`, `/minutes` | `tg.billing.read` |
+| GET | `/v1/billing/orders?cursor=`, `/v1/billing/orders/{order_no}` | `GET /orders…` | `tg.billing.read` |
+| POST | `/v1/billing/trial` (Idempotency-Key) | `POST /trial` | `tg.billing.order` |
+| POST | `/v1/billing/orders` (Idempotency-Key), `/v1/billing/orders/{order_no}/cancel` | `POST /orders…` | `tg.billing.order` |
+| POST | `/v1/billing/stars-subscription {auto_renew}` | `POST /stars-subscription` | `tg.billing.order` |
+
+- **Вызов:** `sub` — аккаунт, claims `lrn`, `age_band` активного ученика и **`chn: "miniapp"`**; язык счёта Stars —
+  `Accept-Language` (ru | uz). Лимиты — на аккаунт (детский профиль тратит тот же счётчик).
+- **Анти-стиринг (решение владельца В1):** провайдер на входе — только `telegram_stars` (иное — 422 без вызова). Ответы
+  собираются кодеками и сериализуются по схемам контракта: товары без цены в Stars не показываются, способы оплаты —
+  только `telegram_stars`; заказ не Stars (провайдер, валюта, `amount_tiyin`, канал) в истории пропускается (лог
+  `non-Stars orders dropped`), по номеру — 404 `ORDER_NOT_FOUND`, в ответе на команду — 503; ссылка на счёт — только
+  `https://t.me/…` (иначе `null`); оферта на `WEB_PAY_ORIGIN` или не https — 503 (лог `rule: offer_on_web_pay`);
+  источник и цена периодов вне Mini App в `SubscriptionView` не попадают. Ошибки billing: код и статус — как есть,
+  `details` — только поля контракта (`current`, `minutes_left`, `days_left`, `ends_at`, `status`, `field`,
+  `retry_after`), `message` — нейтральный текст BFF (текст домена наружу не уходит). Контрактный тест —
+  `test/billing.test.ts` (подделка billing отдаёт тийины, Payme/Click/Uzum, адрес сайта, заказ сайта — ни одно не доходит
+  до Mini App).
+- **Детский профиль** (`lrn ≠ sub`, до вызова billing): заказы, пробный, отмена, автопродление и история заказов — 403
+  `PAYER_REQUIRED`; каталог — `products: []`, `trial: null`, `can_pay: false`; подписка — статус семьи без
+  `stars_subscription`.
+- **Ошибки:** нет `BILLING_URL`, сеть, таймаут (`BILLING_TIMEOUT_MS`), 5xx, отказ внутренней авторизации, ответ не по
+  контракту — 503 `BILLING_UNAVAILABLE {service: billing}` (учёба работает). `503 STARS_UNAVAILABLE` (Telegram не выдал
+  ссылку, заказ `pending`) и `503 BILLING_UNAVAILABLE` lessons (приглашение в урок вдвоём) — как есть
+  (`DOMAIN_BUSINESS_503`).
+- **`purchase_available`** (`GameSummary` — сводка, выбор героя, экипировка; `INSUFFICIENT_TILS.details`): `sales_enabled
+  ∧ can_pay ∧ есть пакет тилов с ценой в Stars` по каталогу billing того же ученика, параллельно с gamification, таймаут
+  `min(BILLING_TIMEOUT_MS, 1500)` без повторов; детский профиль, нет billing, сбой — `false` (лимиты billing не тратятся).
+  Итог кешируется в памяти инстанса на ученика (`PURCHASE_CACHE_SECONDS`, 60 с; сбой — 15 с; одновременные запросы —
+  один вызов billing; `GET /v1/billing/catalog` обновляет запись) — сводка игры не ходит в billing каждый раз (ревью F8-9).
+
 ## Переменные окружения
 
 | Переменная | По умолчанию (вне production) | Описание |
@@ -298,6 +337,13 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 | `GAMIFICATION_URL` | — | спринт 6: gamification (Railway: `http://gamification.railway.internal:8117`, локально `http://127.0.0.1:8117`). **Необязателен и в stage/prod**: без него `/v1/game/*` отвечают 503 `GAME_UNAVAILABLE`, при старте — предупреждение `GAMIFICATION_URL is not set`. Таймаут и повторы GET — `UPSTREAM_TIMEOUT_MS` / `UPSTREAM_RETRIES`; команды не повторяются |
 | `PAIR_ROOM_POLL_TIMEOUT_MS` | `30000` | спринт 7: таймаут long-poll ленты парной комнаты (`GET /v1/pair-rooms/{id}/state`), 1000–120000; lessons держит запрос до 25 с, поэтому в **stage/prod — больше 25000** (иначе процесс не стартует); без повторов. Остальные вызовы lessons — `LESSONS_TIMEOUT_MS`, social — `UPSTREAM_TIMEOUT_MS` |
 | `PAIR_ROOM_COACH_TIMEOUT_MS` | `30000` | спринт 7: таймаут `join`, `turns`, `leave` парной комнаты — lessons синхронно ждёт ИИ-коуча; 1000–120000, в **stage/prod — не меньше 25000**; без повторов |
+| `BILLING_URL` / `BILLING_TIMEOUT_MS` | — / `5000` | спринт 8: billing (Railway: `http://billing.railway.internal:8118`). **Необязателен и в stage/prod**: без него `/v1/billing/*` и `/web/v1/*` отвечают 503 `BILLING_UNAVAILABLE`, при старте — предупреждение `BILLING_URL is not set` (учёба работает). Один клиент `ctx.billing` на Mini App (claim `chn: miniapp`) и сайт оплаты (`chn: web`); таймаут 500–30000, повторы GET — `UPSTREAM_RETRIES` |
+| `PURCHASE_CACHE_SECONDS` | `60` | спринт 8: кеш `purchase_available` игровой сводки на ученика (0–600; 0 — без кеша); сбой billing помнится ≤ 15 с |
+| `WEB_PAY_ENABLED` | `false` | спринт 8: сайт оплаты — маршруты `/web/v1/*` (src/web/); `false` — не регистрируются (404) |
+| `WEB_PAY_ORIGIN` | dev: `http://localhost:5175` | origin сайта оплаты (Railway: `https://${{web-pay.RAILWAY_PUBLIC_DOMAIN}}`): проверка `Origin`, redirect URI OIDC `{origin}/api/auth/callback`. В stage/prod при `WEB_PAY_ENABLED=true` обязателен, только https и не origin Mini App |
+| `TELEGRAM_LOGIN_CLIENT_ID` / `TELEGRAM_LOGIN_CLIENT_SECRET` | dev: фиктивные | «Log In with Telegram» (OIDC): Client ID = ID бота (цифры), секрет клиента из BotFather — вводит владелец (общая переменная проекта, ссылка только у telegram-bff); ≠ `BOT_TOKEN`, в лог и ошибки не попадает. В stage/prod при `WEB_PAY_ENABLED=true` обязательны, dev-значения запрещены |
+| `TELEGRAM_OIDC_BASE` | `https://oauth.telegram.org` | адрес OIDC Telegram; другое значение (мок стенда) — только dev/test |
+| `WEB_SESSION_SECRET` | dev: фиктивный | подпись cookie-сессии `__Host-wp_session` сайта оплаты (генерирует `infra/railway/setup.py`); ≥ 32, ≠ `SESSION_JWT_SECRET` и `INTERNAL_JWT_SECRET` |
 | `UPSTREAM_TIMEOUT_MS` / `UPSTREAM_RETRIES` | `3000` / `1` | таймаут и повторы (GET и команды с `Idempotency-Key`) |
 | `EXPERIENCE_CACHE_SECONDS` | `60` | кэш конфига интерфейса |
 | `RATE_LIMIT_USER_PER_MIN` / `RATE_LIMIT_SESSION_IP_PER_MIN` / `RATE_LIMIT_PIN_PER_MIN` / `RATE_LIMIT_PUBLIC_IP_PER_MIN` | `120` / `10` / `5` / `120` | политики `tg.user`, `tg.session_ip`, `tg.pin` (код родителя, в т. ч. при выходе из детского профиля; сброс — отдельный счётчик), `tg.public_ip`; `tg.support_create`, `tg.speech` (120 за 600 с на аккаунт, `POST /v1/speech`) и спринт 5 — `tg.memory.translate` (60), `tg.memory.pronunciation` (20), `tg.memory.answer` (300) за 600 с на **ученика**; спринт 6 — `tg.game.read` (120), `tg.game.write` (30), `tg.game.purchase` (10) в минуту на **ученика**, `tg.game.assets` (600 в минуту с IP); спринт 7 — `tg.social.search` (30), `tg.social.write` (30), `tg.duel.write` (20), `tg.room.write` (60), `tg.room.poll` (240) в минуту, `tg.social.complaint` (10 в сутки), `tg.room.audio` (30 за 10 минут) на **ученика** — из каталога |

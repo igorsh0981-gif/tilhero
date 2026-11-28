@@ -42,6 +42,8 @@ afterAll(closeRedis);
 /** Подставить значения параметров пути (валидные по схеме). */
 export function concrete(url: string): string {
   return url
+    // спринт 8: двоеточие в пути (`trials::grant-all` — экранированное в find-my-way) — буквально
+    .replace("::", "\u0000")
     .replace(":kind", "lesson")
     .replace(":pairId", "ru-en")
     .replace(":app", "admin")
@@ -52,7 +54,8 @@ export function concrete(url: string): string {
     .replace(":agentId", "conversation_partner")
     .replace(":modelId", "claude-haiku-5-5")
     .replace(":caseId", "cp-01-correct")
-    .replace(/:[A-Za-z]+/g, "5b1f0d0e-1111-4c2b-9a51-0d6c7a1e2f30");
+    .replace(/:[A-Za-z]+/g, "5b1f0d0e-1111-4c2b-9a51-0d6c7a1e2f30")
+    .replace("\u0000", ":");
 }
 
 /** Реестр маршрутов admin.ts (все, что должен обслуживать admin-bff), + dev. */
@@ -266,6 +269,42 @@ const CONTRACT_ROUTES = [
   "GET /admin/v1/pair-rooms",
   "GET /admin/v1/pair-rooms/:roomId",
   "POST /admin/v1/pair-rooms/:roomId/stop",
+  // спринт 8: «Деньги» (billing), вкладка «Тариф», финансовый обзор, контроль ИИ
+  "GET /admin/v1/billing/catalog",
+  "GET /admin/v1/billing/catalog/:version",
+  "PUT /admin/v1/billing/catalog/draft",
+  "DELETE /admin/v1/billing/catalog/draft",
+  "POST /admin/v1/billing/catalog/draft/validate",
+  "POST /admin/v1/billing/catalog/draft/activate",
+  "POST /admin/v1/billing/catalog/:version/rollback",
+  "POST /admin/v1/billing/trials::grant-all",
+  "GET /admin/v1/billing/orders",
+  "GET /admin/v1/billing/orders/:orderId",
+  "POST /admin/v1/billing/orders/:orderId/refunds",
+  "GET /admin/v1/billing/refunds",
+  "POST /admin/v1/billing/refunds/:refundId/fail",
+  "GET /admin/v1/billing/accounts/:accountId",
+  "GET /admin/v1/billing/accounts/:accountId/ledger",
+  "POST /admin/v1/billing/accounts/:accountId/adjustments",
+  "GET /admin/v1/billing/adjustments",
+  "POST /admin/v1/billing/adjustments/:adjustmentId/approve",
+  "POST /admin/v1/billing/adjustments/:adjustmentId/reject",
+  "POST /admin/v1/billing/adjustments/:adjustmentId/cancel",
+  "GET /admin/v1/billing/reconciliation/items",
+  "POST /admin/v1/billing/reconciliation/runs",
+  "POST /admin/v1/billing/reconciliation/items/:itemId/resolve",
+  "GET /admin/v1/billing/reports/summary",
+  "GET /admin/v1/billing/reports/daily",
+  "GET /admin/v1/billing/fx",
+  "PUT /admin/v1/billing/fx",
+  "GET /admin/v1/billing/star-rate",
+  "PUT /admin/v1/billing/star-rate",
+  "GET /admin/v1/billing/providers",
+  "GET /admin/v1/learners/:id/billing",
+  "GET /admin/v1/finance/overview",
+  "GET /admin/v1/ai/degradation",
+  "PUT /admin/v1/ai/degradation",
+  "GET /admin/v1/ai/unit-costs",
 ];
 
 describe("реестр маршрутов", () => {
@@ -359,6 +398,18 @@ describe("реестр маршрутов", () => {
         "POST /admin/v1/game/leagues/:groupId/reevaluate",
         "POST /admin/v1/game/duels/:duelId/reevaluate",
         "POST /admin/v1/pair-rooms/:roomId/stop",
+        // спринт 8 (INTERNAL_API §12): активация и откат каталога, массовый пробный (billing.publish); заявка на
+        // корректировку (subscriptions.override) и решение по ней (billing.approve); возврат и его закрытие
+        // (billing.refund); уровень деградации ИИ (costs.manage; бюджет ИИ — выше)
+        "POST /admin/v1/billing/catalog/draft/activate",
+        "POST /admin/v1/billing/catalog/:version/rollback",
+        "POST /admin/v1/billing/trials::grant-all",
+        "POST /admin/v1/billing/accounts/:accountId/adjustments",
+        "POST /admin/v1/billing/adjustments/:adjustmentId/approve",
+        "POST /admin/v1/billing/adjustments/:adjustmentId/reject",
+        "POST /admin/v1/billing/orders/:orderId/refunds",
+        "POST /admin/v1/billing/refunds/:refundId/fail",
+        "PUT /admin/v1/ai/degradation",
         // все команды по сотрудникам, ролям, заявкам
         "POST /admin/v1/staff",
         "PATCH /admin/v1/staff/:id",
@@ -374,8 +425,8 @@ describe("реестр маршрутов", () => {
   it("права и роли admin-bff = каталог admin.ts; матрица по умолчанию — PLAN.md", () => {
     expect([...ALL_PERMISSIONS].sort()).toEqual([...PERMISSIONS].sort());
     expect([...ROLE_CODES]).toEqual([
-      "super_admin", "operations", "communications", "support", "methodist", "content_manager", "qa_analyst", "analyst", "auditor",
-      "read_only",
+      "super_admin", "operations", "communications", "support", "methodist", "content_manager", "qa_analyst", "finance", "analyst",
+      "auditor", "read_only",
     ]);
     expect(PRIVILEGED_ROLES).toEqual(["super_admin", "operations", "communications"]);
     expect([...DEFAULT_ROLE_MATRIX.operations].sort()).toEqual(
@@ -389,7 +440,14 @@ describe("реестр маршрутов", () => {
         "game.read", "game.manage", "game.publish", "wallet.adjust",
         // спринт 7
         "social.read", "moderation.manage", "referral.read", "referral.manage", "league.read", "league.manage", "room.read", "room.manage",
+        // спринт 8
+        "billing.read", "billing.manage", "billing.publish", "billing.approve", "billing.refund", "subscriptions.override",
       ].sort(),
+    );
+    // спринт 8 (PLAN спринта 8 «Права и роли»): finance — billing.* кроме subscriptions.override, costs.read, dashboard.read,
+    // users.read; заявка «четыре глаза» — support и operations, подтверждение — finance и operations (не тот же сотрудник)
+    expect([...DEFAULT_ROLE_MATRIX.finance].sort()).toEqual(
+      ["dashboard.read", "users.read", "costs.read", "billing.read", "billing.manage", "billing.publish", "billing.approve", "billing.refund"].sort(),
     );
     // спринт 3 (docs/sprint3/PLAN.md «Права и роли») + спринт 4 (docs/sprint4/PLAN.md «Права и роли»)
     expect([...DEFAULT_ROLE_MATRIX.methodist].sort()).toEqual(
@@ -436,6 +494,12 @@ describe("реестр маршрутов", () => {
     expect(holders("league.manage")).toEqual(["operations", "super_admin"]);
     expect(holders("room.read")).toEqual(["analyst", "auditor", "operations", "super_admin", "support"]);
     expect(holders("room.manage")).toEqual(["operations", "super_admin"]);
+    // спринт 8: деньги
+    expect(holders("billing.read")).toEqual(["analyst", "auditor", "finance", "operations", "super_admin", "support"]);
+    for (const p of ["billing.manage", "billing.publish", "billing.approve", "billing.refund"] as const) {
+      expect(holders(p), p).toEqual(["finance", "operations", "super_admin"]);
+    }
+    expect(holders("subscriptions.override")).toEqual(["operations", "super_admin", "support"]);
     expect(DEFAULT_ROLE_MATRIX.super_admin).toEqual(ALL_PERMISSIONS);
     for (const r of ROLE_CODES) expect(DEFAULT_ROLE_MATRIX[r].includes("lang.manage"), r).toBe(r === "super_admin");
     for (const r of ROLE_CODES) expect(DEFAULT_ROLE_MATRIX[r].includes("content.review"), r).toBe(r === "super_admin" || r === "methodist");
@@ -500,8 +564,9 @@ describe("RBAC до вызова домена: матрица 10 ролей × �
     for (const role of ROLE_CODES) {
       const own = new Set<string>(DEFAULT_ROLE_MATRIX[role]);
       const n = routes.filter((r) => r.guard.split("|").some((p) => own.has(p as Permission)) || r.guard === `role:${role}`).length;
-      // support/stats, content/summary, diagnostics/stats, memory/analytics, memory/stats, glossary/stats (dashboard.read)
-      if (role === "read_only") expect(n, role).toBe(6);
+      // support/stats, content/summary, diagnostics/stats, memory/analytics, memory/stats, glossary/stats (dashboard.read);
+      // спринт 8: billing/reports/summary, billing/reports/daily, finance/overview, ai/unit-costs
+      if (role === "read_only") expect(n, role).toBe(10);
       else expect(n, role).toBeGreaterThan(1);
     }
   });
@@ -554,7 +619,7 @@ describe("actor-токен в домены", () => {
       id: staff.staff_id,
       role: "support",
       name: "Мария Оператор",
-      permissions: ["dashboard.read", "game.read", "moderation.manage", "referral.read", "room.read", "social.read", "support.read", "support.reply", "users.read"],
+      permissions: ["billing.read", "dashboard.read", "game.read", "moderation.manage", "referral.read", "room.read", "social.read", "subscriptions.override", "support.read", "support.reply", "users.read"],
     });
     // токен для другого домена не принимается этим доменом
     await expect(verifyInternalToken(token, INTERNAL_SECRET, "support")).rejects.toMatchObject({ code: "INTERNAL_TOKEN_INVALID" });
@@ -724,7 +789,7 @@ describe("имперсонация", () => {
     const me = res.json() as Me;
     expect(me.impersonating).toBe("support");
     expect(me.staff.role).toBe("super_admin");
-    expect(me.permissions).toEqual(["dashboard.read", "game.read", "moderation.manage", "referral.read", "room.read", "social.read", "support.read", "support.reply", "users.read"]);
+    expect(me.permissions).toEqual(["billing.read", "dashboard.read", "game.read", "moderation.manage", "referral.read", "room.read", "social.read", "subscriptions.override", "support.read", "support.reply", "users.read"]);
     const audit = h.fake.callsTo("audit", "POST", "/internal/v1/records")[0]!;
     expect(audit.body).toMatchObject({ action: "dev.impersonate", after: { impersonating: "support" } });
 
@@ -732,7 +797,7 @@ describe("имперсонация", () => {
     expect((await h.app.inject({ url: "/admin/v1/staff", headers: browser(s) })).statusCode).toBe(403);
     await h.app.inject({ url: "/admin/v1/learners", headers: browser(s) });
     const actor = h.fake.callsTo("userAdmin", "GET", "/admin/v1/learners").at(-1)!.actor!;
-    expect(actor).toEqual({ id: staff.staff_id, role: "super_admin", name: staff.display_name, permissions: ["dashboard.read", "game.read", "moderation.manage", "referral.read", "room.read", "social.read", "support.read", "support.reply", "users.read"] });
+    expect(actor).toEqual({ id: staff.staff_id, role: "super_admin", name: staff.display_name, permissions: ["billing.read", "dashboard.read", "game.read", "moderation.manage", "referral.read", "room.read", "social.read", "subscriptions.override", "support.read", "support.reply", "users.read"] });
 
     // проверка по роли при имперсонации тоже сужается: super_admin, примеривший support, не утверждает заявки
     await stepUp(h, s);

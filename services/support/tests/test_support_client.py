@@ -116,9 +116,32 @@ async def test_context_is_strict(env) -> None:
     assert await env.events("support.ticket.created.v1") == []
 
 
+async def test_payment_question_from_mini_app(env) -> None:
+    """Ревью фронтенда F8-1: «Вопрос по оплате» (экран «Подписка») и «Вопрос по заказу №…» («История платежей») —
+    обращение SUBSCRIPTION_PAYMENT из Mini App создаётся (раньше — 422 «Выберите тему обращения»); проверку платежа
+    оператор передаёт в billing эскалацией billing_review."""
+    user = uuid.uuid4()
+    for subject in ("Вопрос по оплате", "Вопрос по заказу №1001"):
+        t = await env.create(user, category="SUBSCRIPTION_PAYMENT", subject=subject,
+                             message="Звёзды списались, а подписка не появилась", context=CONTEXT)
+        assert (t["category"], t["subject"], t["status"]) == ("SUBSCRIPTION_PAYMENT", subject, "NEW")
+    created = await env.events("support.ticket.created.v1")
+    assert [e.payload["category"] for e in created] == ["SUBSCRIPTION_PAYMENT"] * 2
+    for e in created:
+        assert_event_conforms(e)
+    listed = await env.client.get("/internal/v1/me/tickets", headers=env.user(user))
+    assert listed.status_code == 200 and {i["category"] for i in listed.json()["items"]} == {"SUBSCRIPTION_PAYMENT"}
+    staff = (await env.client.get(f"/admin/v1/support/tickets/{t['ticket_id']}", headers=env.staff())).json()
+    assert staff["priority"] == "normal"
+    r = await env.client.post(f"/admin/v1/support/tickets/{t['ticket_id']}/escalations",
+                              json={"type": "billing_review", "note": "Проверить платёж по заказу"},
+                              headers=env.staff(idem="esc-" + uuid.uuid4().hex))
+    assert r.status_code == 201, r.text
+
+
 async def test_category_validation_and_catalog(env) -> None:
     user = uuid.uuid4()
-    for cat in ("WATCH", "TICKET_SOURCE", "HOTEL", "lesson", "SUBSCRIPTION_PAYMENT"):
+    for cat in ("WATCH", "TICKET_SOURCE", "HOTEL", "lesson", "subscription_payment"):
         body = await env.create(user, expect=422, category=cat)
         assert body["code"] == "SUPPORT_CATEGORY_INVALID"
     r = await env.client.get("/internal/v1/support/categories", headers=env.user(user))
@@ -126,14 +149,15 @@ async def test_category_validation_and_catalog(env) -> None:
     # ровно TicketCategory из bff.ts, в порядке экрана поддержки
     assert list(items) == ["LESSON", "ASSESSMENT", "SCHEDULE_REMINDERS", "CHILD_PROFILE", "ACCOUNT",
                            "SUBSCRIPTION_PAYMENT", "PERSONAL_DATA", "BUG", "OTHER"]
-    assert items["SUBSCRIPTION_PAYMENT"]["available"] is False
-    assert all(i["available"] for code, i in items.items() if code != "SUBSCRIPTION_PAYMENT")
+    # спринт 8 (ревью фронтенда F8-1): «Подписка и оплата» доступна — все категории экрана открыты
+    assert all(i["available"] for i in items.values())
+    assert items["SUBSCRIPTION_PAYMENT"]["label"] == {"ru": "Подписка и оплата", "uz": "Obuna va toʻlov"}
     assert items["SCHEDULE_REMINDERS"]["label"] == {"ru": "График и напоминания", "uz": "Jadval va eslatmalar"}
     assert all(set(i["label"]) == {"ru", "uz"} and i["label"]["ru"] and i["label"]["uz"] for i in items.values())
     assert items["PERSONAL_DATA"]["default_priority"] == "high"
     assert items["CHILD_PROFILE"]["default_priority"] == "high"
     for code in CATEGORIES:
-        await env.create(user, category=code, expect=201 if code != "SUBSCRIPTION_PAYMENT" else 422)
+        await env.create(user, category=code, expect=201)
     admin = await env.client.get("/internal/v1/support/categories", headers=env.staff(READER))
     assert admin.status_code == 200
     assert (await env.client.get("/internal/v1/support/categories")).status_code == 401
