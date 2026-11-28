@@ -1,6 +1,11 @@
 """Отчёты и курсы (INTERNAL_API §1.15, ADM-DASH-04, AT-99). Все суммы целые: тийины и Stars раздельно (ADR-0001);
 оценка Stars в тийинах — только здесь, по курсу финансов (`star_rates`, целочисленно), с пометкой «оценка». Дни и месяц
-— Asia/Tashkent. Комиссии провайдеров и магазинов приложений не учитываются (данных нет)."""
+— Asia/Tashkent. Комиссии провайдеров и магазинов приложений не учитываются (данных нет).
+
+Продажи — только заказы учеников (`purpose sale`). Служебные заказы платежей Stars без выдачи (`purpose unmatched`:
+второй платёж, чужой плательщик, заказ не найден и т. п. — деньги, подлежащие возврату) продажами не считаются:
+отдельная строка `stars.unmatched {payments, amount_stars, refunds_stars}` («платежи без заказа»); их возвраты не
+уменьшают выручку продаж (повторное ревью Н5)."""
 
 from __future__ import annotations
 
@@ -48,9 +53,19 @@ async def _rate(db: AsyncSession, model: type[FxRate] | type[StarRate], at: date
     return await db.scalar(select(model).where(model.valid_from <= at).order_by(model.valid_from.desc()).limit(1))
 
 
+SALE = Order.purpose == "sale"
+UNMATCHED = Order.purpose == "unmatched"
+
+
+def _refunds_of(purpose: Any, refunded_in: Any) -> Any:
+    return select(func.coalesce(func.sum(Refund.amount_stars), 0)).join(
+        Order, Order.order_id == Refund.order_id).where(refunded_in, purpose)
+
+
 async def summary(db: AsyncSession, period: str, now: datetime) -> dict[str, Any]:
     start, end = bounds(period, now)
-    paid_in = (Order.paid_at >= start) & (Order.paid_at < end) & Order.status.in_(PAID)
+    paid_in = (Order.paid_at >= start) & (Order.paid_at < end) & Order.status.in_(PAID) & SALE
+    unmatched_in = (Order.paid_at >= start) & (Order.paid_at < end) & Order.status.in_(PAID) & UNMATCHED
     web_rev = func.coalesce(func.sum(Order.amount_tiyin), 0)
     by_provider: dict[str, dict[str, int]] = {p: {"orders": 0, "revenue_tiyin": 0} for p in WEB_PROVIDERS}
     for provider, n, rev in (await db.execute(select(Order.provider, func.count(), web_rev).where(
@@ -61,8 +76,10 @@ async def summary(db: AsyncSession, period: str, now: datetime) -> dict[str, Any
     refunded_in = (Refund.status == "completed") & (Refund.completed_at >= start) & (Refund.completed_at < end)
     web_refunds = int(await db.scalar(select(func.coalesce(func.sum(Refund.amount_tiyin), 0)).where(refunded_in))
                       or 0)
-    stars_refunds = int(await db.scalar(select(func.coalesce(func.sum(Refund.amount_stars), 0)).where(refunded_in))
-                        or 0)
+    stars_refunds = int(await db.scalar(_refunds_of(SALE, refunded_in)) or 0)
+    unmatched_refunds = int(await db.scalar(_refunds_of(UNMATCHED, refunded_in)) or 0)
+    unmatched_n, unmatched_stars = (await db.execute(select(
+        func.count(), func.coalesce(func.sum(Order.amount_stars), 0)).where(unmatched_in))).one()
     refunds_count = int(await db.scalar(select(func.count()).select_from(Refund).where(refunded_in)) or 0)
     stars_row = (await db.execute(select(
         func.count(), func.coalesce(func.sum(Order.amount_stars), 0),
@@ -82,19 +99,24 @@ async def summary(db: AsyncSession, period: str, now: datetime) -> dict[str, Any
     trial_accounts = select(Period.account_id, Period.created_at).where(trials).subquery()
     converted = int(await db.scalar(select(func.count(func.distinct(trial_accounts.c.account_id))).select_from(
         trial_accounts).join(Order, (Order.account_id == trial_accounts.c.account_id)
-                             & (Order.paid_at >= trial_accounts.c.created_at) & Order.status.in_(PAID))) or 0)
+                             & (Order.paid_at >= trial_accounts.c.created_at) & Order.status.in_(PAID)
+                             & (Order.purpose == "sale"))) or 0)
     return {
         "period": period, "from": iso(start), "to": iso(end),
         "web": {"revenue_tiyin": web_revenue, "refunds_tiyin": web_refunds, "net_tiyin": web_revenue - web_refunds,
                 "orders_paid": web_orders, "by_provider": by_provider},
         "stars": {"revenue_stars": stars_revenue, "refunds_stars": stars_refunds, "net_stars": net_stars,
                   "orders_paid": stars_orders, "renewals": renewals,
-                  "est_net_tiyin": net_stars * int(star.star_in_tiyin) if star is not None else None},
+                  "est_net_tiyin": net_stars * int(star.star_in_tiyin) if star is not None else None,
+                  # платежи без заказа: деньги получены, выдачи нет — к возврату (не продажи)
+                  "unmatched": {"payments": int(unmatched_n), "amount_stars": int(unmatched_stars or 0),
+                                "refunds_stars": unmatched_refunds}},
         "by_product": by_product, "refunds_count": refunds_count,
         "active_subscriptions": int(await db.scalar(select(func.count()).select_from(Period).where(
             Period.status == "active", Period.source != "trial")) or 0),
         "stars_subscriptions_live": int(await db.scalar(select(func.count()).select_from(StarsSubscription).where(
-            StarsSubscription.status.in_(("active", "canceled", "failed")))) or 0),
+            StarsSubscription.status.in_(("active", "canceled", "failed")),
+            StarsSubscription.purpose == "sale")) or 0),
         "trials_started": trials_started, "trials_converted": converted,
         "conversion_pct": half_up(converted * 100, trials_started) if trials_started else None,
         "minutes": await _minutes(db, start, end),
@@ -125,19 +147,22 @@ async def daily(db: AsyncSession, start: date, end: date) -> list[dict[str, Any]
     d = start
     while d <= end:
         a, b = local_day_start(d, tz), local_day_start(d + timedelta(days=1), tz)
-        paid_in = (Order.paid_at >= a) & (Order.paid_at < b) & Order.status.in_(PAID)
+        paid_day = (Order.paid_at >= a) & (Order.paid_at < b) & Order.status.in_(PAID)
         web, stars, n = (await db.execute(select(
             func.coalesce(func.sum(Order.amount_tiyin), 0), func.coalesce(func.sum(Order.amount_stars), 0),
-            func.count()).where(paid_in))).one()
+            func.count()).where(paid_day, SALE))).one()
+        unmatched = await db.scalar(select(func.coalesce(func.sum(Order.amount_stars), 0)).where(paid_day, UNMATCHED))
         refunded = (Refund.status == "completed") & (Refund.completed_at >= a) & (Refund.completed_at < b)
         rt, rs = (await db.execute(select(func.coalesce(func.sum(Refund.amount_tiyin), 0),
-                                          func.coalesce(func.sum(Refund.amount_stars), 0)).where(refunded))).one()
+                                          func.coalesce(func.sum(Refund.amount_stars), 0)).join(
+            Order, Order.order_id == Refund.order_id).where(refunded, SALE))).one()
         trials = await db.scalar(select(func.count()).select_from(Period).where(
             Period.source == "trial", Period.created_at >= a, Period.created_at < b))
         spent = await db.scalar(select(func.coalesce(func.sum(-MinuteLedger.minutes), 0)).where(
             MinuteLedger.kind == "debit", MinuteLedger.created_at >= a, MinuteLedger.created_at < b))
         out.append({"date": d.isoformat(), "web_revenue_tiyin": int(web or 0), "web_refunds_tiyin": int(rt or 0),
                     "stars_revenue_stars": int(stars or 0), "stars_refunds_stars": int(rs or 0), "orders_paid": int(n),
+                    "stars_unmatched_stars": int(unmatched or 0),
                     "trials_started": int(trials or 0), "minutes_spent": int(spent or 0)})
         d += timedelta(days=1)
     return out

@@ -6,8 +6,12 @@ JSON-RPC 2.0, **ответ всегда HTTP 200** (иной статус Payme 
 `PaymentPort`; заказ канала не `web` для Payme не существует (`OrderNotFound` → -31050).
 
 Порядок проверок: не POST → -32300; не JSON → -32700; Basic (логин `PAYME_LOGIN`, пароль — ключ кассы `PAYME_KEY`,
-постоянное время), IP (`PAYME_ALLOWED_CIDRS`, пусто — не проверяется), `PAYMENTS_ENABLED` / `PAYME_ENABLED` → -32504;
-нет `method`/`params` → -32600; неизвестный метод (в т. ч. `ChangePassword`) → -32601; сбой БД → -32400.
+постоянное время), IP (`PAYME_ALLOWED_CIDRS`, пусто — не проверяется) → -32504; нет `method`/`params` → -32600;
+неизвестный метод (в т. ч. `ChangePassword`) → -32601; сбой БД → -32400; тело > 64 КиБ → -32600 (api/callbacks.py).
+Выключенная оплата (`PAYMENTS_ENABLED` / `PAYME_ENABLED`, ревью s8 🟡6) отклоняет только новое: -32504 на
+`CheckPerformTransaction` и `CreateTransaction` новой транзакции (ядро — PaymentsDisabled); Perform, Cancel,
+CheckTransaction, GetStatement, SetFiscalData и повтор Create уже созданных транзакций обрабатываются — как у Click и
+Uzum (аварийное выключение продаж не ломает начатые оплаты и возвраты из кабинета).
 
 Исходящие: Subscribe API `receipts.get_all` — только сверка и только при заданных `PAYME_SUBSCRIBE_URL` и
 `PAYME_SUBSCRIBE_KEY` (§1.14, §14 P5). Возврат — в кабинете Payme Business (`manual`), завершение — `CancelTransaction`
@@ -207,6 +211,12 @@ def unavailable_response(body: bytes) -> OutboundResponse:
     return _error(rpc_id, E_SYSTEM, "system")
 
 
+def too_large_response() -> OutboundResponse:
+    """Тело больше 64 КиБ (не разбирается): HTTP 200, JSON-RPC -32600, id null — Payme иной HTTP-статус считает
+    -32400 и повторяет (ревью s8 🟢17)."""
+    return _error(None, E_INVALID_REQUEST, "invalid_request")
+
+
 def rpc_method_label(body: bytes) -> str:
     """Имя метода для `provider_calls.method`: только известные методы, иначе `rpc`."""
     try:
@@ -360,7 +370,7 @@ class PaymeAdapter:
         except BadJson:
             return _error(None, E_PARSE, "parse")
         rpc_id = _rpc_id(req)
-        if not self._authorized(call) or not self.enabled():
+        if not self._authorized(call):
             return _error(rpc_id, E_AUTH, "auth")
         if not isinstance(req, dict) or not isinstance(req.get("method"), str) or not isinstance(req.get("params"),
                                                                                                     dict):

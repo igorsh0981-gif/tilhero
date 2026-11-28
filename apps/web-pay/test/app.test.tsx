@@ -4,7 +4,7 @@
  */
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, goToCheckout, safeHttps, setCsrf } from "../src/api";
+import { ApiError, api, goToCheckout, safeHttps, setCsrf, startLogin } from "../src/api";
 import { App } from "../src/App";
 
 type Call = { url: string; init: RequestInit };
@@ -86,6 +86,29 @@ describe("App", () => {
     expect(window.location.pathname).toBe("/");
     expect(screen.getByRole("button", { name: "Войти через Telegram" })).toBeTruthy();
     expect(calls.map((c) => c.url)).toEqual(["/api/me"]);
+  });
+
+  it("вход со страницы заказа (ревью F8-6): /api/auth/start?return_to=/orders/2042 — только путь, без query провайдера", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign, pathname: "/orders/2042", search: "" });
+    window.history.replaceState(null, "", "/orders/2042?payment_id=777");
+    mockFetch(() => json(401, { code: "SESSION_EXPIRED", message: "x", trace_id: "t", details: {} }));
+    await act(async () => {
+      render(<App />);
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Войти через Telegram" })).toBeTruthy());
+    await act(async () => {
+      screen.getByRole("button", { name: "Войти через Telegram" }).click();
+    });
+    expect(assign).toHaveBeenCalledWith("/api/auth/start?return_to=%2Forders%2F2042");
+  });
+
+  it("startLogin: чужой или неизвестный путь — вход без return_to", () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    for (const bad of ["//evil.example", "https://evil.example/", "/admin", "/orders/2042?x=1", "/"]) startLogin(bad);
+    startLogin();
+    expect(assign.mock.calls.map((c) => c[0])).toEqual(Array(6).fill("/api/auth/start"));
   });
 
   it("сессия есть: CSRF из /me используется в изменяющих запросах", async () => {

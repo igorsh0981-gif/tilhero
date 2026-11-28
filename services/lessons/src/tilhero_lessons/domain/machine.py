@@ -5,7 +5,8 @@ status_history (append-only). Активное время (active_seconds) ко�
 INACTIVITY_MINUTES — авто-пауза с момента последнего действия (это время в active_seconds не идёт). Пауза дольше
 PAUSE_EXPIRY_HOURS и ready дольше READY_EXPIRY_HOURS → cancelled (лениво при запросе и tick-ом).
 Событие `lesson.session.completed.v1` — при каждом переходе в итоговый статус (ровно один раз: итоговый статус
-необратим); `lesson.session.started.v1` — при ready → in_progress.
+необратим); `lesson.session.started.v1` — при ready → in_progress. Исключение — снятие удержания billing, полученного
+уже после итога (release_late_hold): повтор события отменённого занятия с `billing_hold_id` и 0 к списанию.
 
 Спринт 8 (INTERNAL_API §5): ИИ-секунды (`ai_active_seconds`) копятся вместе с активным временем урока и сценария,
 пока ИИ работает — ai_mode full, нет деградации (ai_degraded) и отказа ИИ до конца занятия (ai_off all); деградация и
@@ -15,6 +16,7 @@ PAUSE_EXPIRY_HOURS и ready дольше READY_EXPIRY_HOURS → cancelled (ле�
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -170,6 +172,22 @@ async def emit_completed(db: AsyncSession, s: Session) -> None:
                         "score": {"correct": int(score["correct"]), "total": int(score["total"])}
                         if isinstance(score, dict) else None})
     await emit(db, COMPLETED, payload, producer=PRODUCER)
+
+
+async def release_late_hold(db: AsyncSession, s: Session, hold_id: uuid.UUID) -> bool:
+    """Удержание billing получено, когда занятие уже закончилось (гонка старта с отменой): событие завершения ушло без
+    него, и удержание жило бы до истечения (80 ч, пункт сверки hold_expired). Снимается сразу — по контракту списания
+    (INTERNAL_API §1.11): повтор `lesson.session.completed.v1` с `billing_hold_id` и `billable_minutes = 0` (ИИ занятию
+    не дали — списывать нечего; billing закрывает удержание, повтор события — без второго списания). Только для
+    cancelled | failed: их потребители (gamification, learning-plan, memory, social, ai-gateway) по session_id
+    идемпотентны и наград не дают; повтор completed удвоил бы награды за урок (ключ — event_id) — такое удержание
+    оставляется истечению (недостижимо: completed требует пройти все шаги). → снято ли удержание."""
+    if s.status not in ("cancelled", "failed"):
+        return False
+    s.billing_hold_id = hold_id
+    s.billable_minutes = 0
+    await emit_completed(db, s)
+    return True
 
 
 async def housekeep(db: AsyncSession, s: Session, now: datetime, settings: Settings) -> str | None:

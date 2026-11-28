@@ -41,6 +41,8 @@ export const ORDER = {
   renewal: id("f8000000", 1039),
   /** № 1038 — Ботир, сайт, Uzum, оплачен; возврат ждёт отмены в кабинете Uzum четвёртые сутки */
   uzumAwaiting: id("f8000000", 1038),
+  /** № 1045 — «Платёж без заказа»: Stars по счёту заказа № 1042 оплатил другой Telegram-пользователь (служебный заказ) */
+  unmatched: id("f8000000", 1045),
 };
 export const TXN = {
   payme: id("f8010000", 1041),
@@ -50,6 +52,7 @@ export const TXN = {
   refunded: id("f8010000", 1040),
   renewal: id("f8010000", 1039),
   uzumAwaiting: id("f8010000", 1038),
+  unmatched: id("f8010000", 1045),
 };
 export const REFUND = { providerInitiated: id("f8200000", 1), awaiting: id("f8200000", 2) };
 export const PERIOD = { madina: id("f8300000", 1), madinaOld: id("f8300000", 2), botirTrial: id("f8300000", 3), anya: id("f8300000", 4) };
@@ -166,6 +169,8 @@ const card = (x: Partial<AdminOrderCard> & Pick<AdminOrderCard, "order_id" | "or
   stars_subscription: null,
   provider_calls: [],
   can_refund: false,
+  purpose: "sale",
+  ref_order_id: null,
   ...x,
 });
 
@@ -231,6 +236,14 @@ export function orders(): AdminOrderCard[] {
       order_id: ORDER.uzumAwaiting, order_no: 1038, status: "paid", channel: "web", provider: "uzum", product_code: "plus_30d", product_kind: "subscription", product_title: PLUS, currency: "UZS",
       amount_tiyin: 4_900_000, account_id: LEARNER.botir, beneficiary_id: LEARNER.botir, created_at: iso(-6 * DAY), expires_at: iso(-5 * DAY), paid_at: iso(-6 * DAY), start_mode: "now",
       transactions: [txn(TXN.uzumAwaiting, 1, "uzum", "uz-7731-0038", "performed", { tiyin: 4_900_000 }, -6 * DAY)],
+    }),
+    // «Платёж без заказа»: Stars по счёту заказа № 1042 оплатил чужой Telegram — служебный заказ, вернуть «Возвратом»
+    // (45 дней назад — вне окон отчётов: цифры финансового обзора других спеков не меняются)
+    card({
+      order_id: ORDER.unmatched, order_no: 1045, status: "paid", channel: "miniapp", provider: "telegram_stars", product_code: "plus_30d", product_kind: "subscription", product_title: PLUS, currency: "XTR",
+      amount_stars: 250, account_id: null, beneficiary_id: null, created_at: iso(-45 * DAY), expires_at: iso(-45 * DAY), paid_at: iso(-45 * DAY),
+      transactions: [txn(TXN.unmatched, 1, "telegram_stars", "stxn_ffee00112233", "performed", { stars: 250 }, -45 * DAY)],
+      purpose: "unmatched", ref_order_id: ORDER.stars, can_refund: true,
     }),
   ];
 }

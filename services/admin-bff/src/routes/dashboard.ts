@@ -28,12 +28,14 @@
  *                  (спринт 7, INTERNAL_API §9): social недоступен или SOCIAL_URL не задана → блок недоступен (`service:
  *                  social`); gamification или lessons недоступны (или GAMIFICATION_URL не задана) → их поле null, блок
  *                  доступен. `SocialStats.period` — запрошенный период
- *  - money       — billing           GET /internal/v1/admin/billing/reports/summary?period=day (выручка сайта в тийинах и
- *                  Mini App в Stars раздельно, оплаченные заказы, активные подписки, пробные — за сегодня по Ташкенту;
- *                  возвраты — её refunds_count, завершённые за день; открытые пункты сверки — её recon_open; один
- *                  вызов, доступен и с dashboard.read) + доля потолка ИИ из блока ai (недоступен — null) — спринт 8.
- *                  Блок за сегодня при любом периоде главной (`MoneyStats.period` = today). BILLING_URL не задана,
- *                  сводка недоступна или испорчена → блок недоступен (`service: billing`) — нули не подставляются
+ *  - money       — billing           ОДИН вызов GET /internal/v1/admin/billing/reports/summary?period=day (доступен и с
+ *                  dashboard.read; отдельных запросов возвратов и сверки нет) — спринт 8. За сегодня по Ташкенту:
+ *                  выручка сайта в тийинах и Mini App в Stars раздельно, оплаченные заказы (сайт + Stars), пробные
+ *                  (`trials_started`), возвраты — её `refunds_count` (завершённые за день). Снимок «сейчас», а не за
+ *                  день: активные подписки (`active_subscriptions`) и открытые пункты сверки (`recon_open`). Доля
+ *                  потолка ИИ месяца — из уже загруженного блока ai (второго вызова ai-gateway нет; блок ai недоступен —
+ *                  null). Блок за сегодня при любом периоде главной (`MoneyStats.period` = today). BILLING_URL не
+ *                  задана, сводка недоступна или испорчена → блок недоступен (`service: billing`) — нули не подставляются
  * Источник недоступен, ответил ошибкой (в т. ч. 403 по своему праву) или испорченными данными → блок
  * `{available: false, data: null, service}`; остальные блоки показываются. Нули вместо «нет данных» не подставляются.
  */
@@ -107,9 +109,9 @@ export const MONEY_STATS: Codec<MoneyStats> = C.obj<MoneyStats>({
 const capPct = (ai: DashboardBlock<AiUsageSummary>): number | null => (ai.available && ai.data ? Math.min(ai.data.cap_used_pct, 1000) : null);
 
 /**
- * Спринт 8 — блок «Деньги»: одна сводка billing за сегодня (refunds_count — возвраты, завершённые за день; recon_open —
- * открытые пункты сверки) + доля потолка ИИ (из уже загружаемого блока ai). Сводка недоступна или испорчена → блок
- * недоступен (нули не подставляются).
+ * Спринт 8 — блок «Деньги»: одна сводка billing `reports/summary?period=day` (refunds_count — возвраты, завершённые за
+ * день; recon_open — открытые пункты сверки сейчас, не за день) + доля потолка ИИ (из уже загружаемого блока ai).
+ * Сводка недоступна или испорчена → блок недоступен (нули не подставляются).
  */
 async function loadMoney(ctx: BffContext, actor: Actor, aiBlock: Promise<DashboardBlock<AiUsageSummary>>): Promise<DashboardBlock<MoneyStats>> {
   try {

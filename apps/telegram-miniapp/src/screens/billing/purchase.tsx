@@ -5,7 +5,7 @@ import { CREDIT_POLL_MS, canSubmit, keepOrderKey, orderBody, orderSettled, pollO
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/app";
 import { keyForDraft, type DraftKey } from "../../state/idempotency";
-import { canOpenInvoice, haptic, openExternal, openInvoice } from "../../tg";
+import { canOpenInvoice, haptic, invoiceTiming, onInvoiceClosed, openExternal, openInvoice } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, Check, ErrorLine, Opt } from "../../ui/kit";
 import { Sheet } from "../../ui/overlays";
@@ -23,6 +23,9 @@ export type PayPhase =
   | { k: "slow"; order: StarsOrder }
   | { k: "closed"; order: StarsOrder }
   | { k: "noLink"; order: StarsOrder }
+  /** the outcome of the invoice is not known (review F8-2): busy — Telegram says an invoice is already open; lost — no
+   *  word from Telegram (timeout, back from the background); notYet — «Проверить оплату» found the order unpaid */
+  | { k: "unsure"; order: StarsOrder; why: "busy" | "lost" | "notYet" }
   | { k: "unsupported" };
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -32,6 +35,10 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * billing is the source of truth, not the status of the invoice (§14 S5): «paid» / «pending» — until paid, ≤ 60 s;
  * «cancelled» / «failed» — one check (the payment may still have gone through). A pending order without a link yet is
  * re-read a few times (Telegram was slow to make the invoice).
+ *
+ * The sheet never hangs on the invoice (review F8-2): Telegram's «already open» or no word from it (timeout, back from
+ * the background) — one check of the order, then words and «Проверить оплату»; while waiting, «Проверить оплату» is
+ * offered after a few seconds and stops the wait. A close Telegram reports later — the order is checked again.
  */
 export function usePayOrder(onSettled?: (o: StarsOrder) => void) {
   const { bff } = useApp();
@@ -41,14 +48,31 @@ export function usePayOrder(onSettled?: (o: StarsOrder) => void) {
   settled.current = onSettled;
   useEffect(() => () => abort.current?.abort(), []);
 
+  /** A fresh run: the previous wait or poll stops (the wait of the invoice ends — the next invoice may open). */
+  const restart = (): AbortController => {
+    abort.current?.abort();
+    const ac = new AbortController();
+    abort.current = ac;
+    return ac;
+  };
+
+  /** Ask the billing; not paid and not closed yet — the words of `why` with «Проверить оплату». */
+  const ask = async (o: StarsOrder, ac: AbortController, why: "busy" | "lost" | "notYet", limitMs?: number) => {
+    setPhase({ k: "checking", order: o });
+    const read = () => bff.order(o.order_no, true);
+    const res = await pollOrder({ read, signal: ac.signal }, limitMs ? { limitMs } : { untilSettled: false });
+    if (res.kind === "aborted" || ac.signal.aborted) return;
+    if (res.kind === "settled") return finish(res.order);
+    if (res.kind === "closed") return setPhase({ k: "closed", order: res.order });
+    setPhase({ k: "unsure", order: res.order ?? o, why });
+  };
+
   const pay = async (start: StarsOrder): Promise<void> => {
     if (!canOpenInvoice()) {
       setPhase({ k: "unsupported" });
       return;
     }
-    abort.current?.abort();
-    const ac = new AbortController();
-    abort.current = ac;
+    const ac = restart();
     let o = start;
     for (let i = 0; o.status === "pending" && !o.invoice_link && i < 3 && !ac.signal.aborted; i++) {
       await sleep(1000);
@@ -63,9 +87,9 @@ export function usePayOrder(onSettled?: (o: StarsOrder) => void) {
     if (o.status !== "pending") return setPhase({ k: "closed", order: o });
     if (!o.invoice_link) return setPhase({ k: "noLink", order: o });
     setPhase({ k: "invoice", order: o });
-    const outcome = await openInvoice(o.invoice_link);
+    const outcome = await openInvoice(o.invoice_link, { signal: ac.signal });
     if (ac.signal.aborted) return;
-    if (outcome === "busy") return;
+    if (outcome === "busy" || outcome === "unknown") return ask(o, ac, outcome === "busy" ? "busy" : "lost");
     if (outcome === "unsupported") return setPhase({ k: "unsupported" });
     if (outcome === "invalid") return setPhase({ k: "failed", order: o });
     setPhase({ k: "checking", order: o });
@@ -99,9 +123,7 @@ export function usePayOrder(onSettled?: (o: StarsOrder) => void) {
     if (phase.k !== "slow" && phase.k !== "cancelled" && phase.k !== "failed") return;
     const o = phase.order;
     if (!o) return;
-    abort.current?.abort();
-    const ac = new AbortController();
-    abort.current = ac;
+    const ac = restart();
     setPhase({ k: "checking", order: o });
     const res = await pollOrder({ read: () => bff.order(o.order_no, true), signal: ac.signal });
     if (res.kind === "aborted") return;
@@ -110,20 +132,82 @@ export function usePayOrder(onSettled?: (o: StarsOrder) => void) {
     setPhase({ k: "slow", order: res.order ?? o });
   };
 
+  /** «Проверить оплату» while the invoice is awaited or its outcome is unknown: the wait stops, the order is polled a
+   *  little (≤ invoiceTiming.checkMs); not paid — «Оплата пока не поступила». */
+  const check = async () => {
+    if (phase.k !== "invoice" && phase.k !== "unsure") return;
+    await ask(phase.order, restart(), "notYet", invoiceTiming.checkMs);
+  };
+  const checkLater = useRef(check);
+  checkLater.current = check;
+  // the outcome is unknown and Telegram reports the invoice closed after all — check the order at once
+  const unsure = phase.k === "unsure";
+  useEffect(() => (unsure ? onInvoiceClosed(() => void checkLater.current()) : undefined), [unsure]);
+
   const reset = () => {
     abort.current?.abort();
     setPhase({ k: "idle" });
   };
-  return { phase, pay, recheck, reset };
+  return { phase, pay, recheck, check, reset };
+}
+
+/** While Telegram's invoice is awaited: after a few seconds — the words and «Проверить оплату» (never a mute spinner). */
+function InvoiceWait({ onCheck }: { onCheck: () => void }) {
+  const { t } = useI18n();
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setLate(true), invoiceTiming.hintMs);
+    return () => clearTimeout(id);
+  }, []);
+  if (!late) return null;
+  return (
+    <Notice
+      text={t("bill.pay.waiting")}
+      tone="pen"
+      testId="pay-waiting"
+      action={
+        <Btn variant="secondary" onClick={onCheck} data-testid="pay-check">
+          {t("bill.pay.checkPay")}
+        </Btn>
+      }
+    />
+  );
 }
 
 /** What the screen says after the invoice (the words of a phase), with the actions it offers. */
-export function PayStatus({ phase, onAgain, onRecheck, tilsFor }: { phase: PayPhase; onAgain: () => void; onRecheck: () => void; tilsFor?: string | null }) {
+export function PayStatus({
+  phase,
+  onAgain,
+  onRecheck,
+  onCheck,
+  tilsFor,
+}: {
+  phase: PayPhase;
+  onAgain: () => void;
+  onRecheck: () => void;
+  /** «Проверить оплату» (the invoice is awaited or its outcome is unknown) */
+  onCheck: () => void;
+  tilsFor?: string | null;
+}) {
   const { t, l, fmt } = useI18n();
   switch (phase.k) {
     case "idle":
-    case "invoice":
       return null;
+    case "invoice":
+      return <InvoiceWait key={phase.order.order_no} onCheck={onCheck} />;
+    case "unsure":
+      return (
+        <Notice
+          text={t(phase.why === "busy" ? "bill.pay.busy" : phase.why === "lost" ? "bill.pay.lost" : "bill.pay.notYet")}
+          tone={phase.why === "notYet" ? "pen" : "warn"}
+          testId={`pay-${phase.why === "notYet" ? "notyet" : phase.why}`}
+          action={
+            <Btn variant="secondary" onClick={onCheck} data-testid="pay-check">
+              {t("bill.pay.checkPay")}
+            </Btn>
+          }
+        />
+      );
     case "checking":
       return (
         <p className="sub ink bill-checking" role="status" aria-live="polite" data-testid="pay-checking">
@@ -244,6 +328,8 @@ export function PurchaseSheet(props: {
     setError(null);
     setProblem(null);
     const body = orderBody(p, catalog.offer.version, effectivePlan, choice);
+    // «Заказ закрыт — оформите заново» (review F8-5): the closed order is never asked for again — a new order, a new key
+    if (pay.phase.k === "closed") key.current = null;
     key.current = keyForDraft(key.current, body);
     try {
       const o = await bff.createOrder(body, key.current.key);
@@ -349,6 +435,7 @@ export function PurchaseSheet(props: {
             if (o) void pay.pay(o);
           }}
           onRecheck={() => void pay.recheck()}
+          onCheck={() => void pay.check()}
         />
         <p className="sub small">{t("bill.payHow")}</p>
         {settledDone ? (

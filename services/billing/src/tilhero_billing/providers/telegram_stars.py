@@ -15,10 +15,16 @@
 - `remote_status` — выписка `getStarTransactions` для сверки (без данных пользователя);
 - `fiscalize` — no_op: по Stars чеков нет (решение 17, О3).
 
-Что не подтверждено документацией (§14) и как закрыто: S2 — приходит ли `pre_checkout_query` на автопродление
-(решает `PaymentPort.check`: payload первого заказа живой подписки того же плательщика — ок); S4 — `StarTransaction.id`
-= `telegram_payment_charge_id` (по описанию Bot API — да, у возврата — id исходного платежа; сверка по id, иначе ядро
-сопоставляет по `order_ref` и сумме). Логи — без Telegram ID, payload и charge id (только `charge_ref` — хеш-префикс).
+Ответы bot-gateway (ревью s8 🔴1): 2xx — обновление обработано и **записано** (в т. ч. платёж, который нельзя выдать:
+ядро записывает транзакцию на служебный заказ и пункт сверки — `{ok, reconciliation: <вид пункта>}`; `refunded_payment`
+по неизвестному charge — пункт сверки, `{ok, matched: false}`); не 2xx — только временный сбой (БД, таймаут): Telegram
+повторит обновление. Постоянных отказов (409) на платёжные обновления нет.
+
+Что не подтверждено документацией (§14) и как закрыто: S2 — приходит ли `pre_checkout_query` на автопродление: ядро
+отвечает на pre-checkout по оплаченному заказу (в т. ч. первому заказу подписки) `already_paid` (ревью s8 🟡2;
+проверка — чек-лист S2 в тестовой среде); S4 — `StarTransaction.id` = `telegram_payment_charge_id` (по описанию Bot
+API — да, у возврата — id исходного платежа; сверка по id). Логи — без Telegram ID, payload и charge id (только
+`charge_ref` — хеш-префикс).
 """
 
 from __future__ import annotations
@@ -133,8 +139,10 @@ _PRE_CHECKOUT_ERROR_BY_EXC: Final[tuple[tuple[type[PaymentError], PreCheckoutErr
 # «Оплата временно недоступна», журнал ответа не пишется
 PRE_CHECKOUT_BUDGET_SECONDS: Final = 2.5
 SUBSCRIPTION_STATES: Final[tuple[StarsSubscriptionState, ...]] = ("canceled", "active", "failed")
-# `PaymentPort.paid` ядра поднимает их ПОСЛЕ фиксации пункта сверки (domain/payments.py): для bot-gateway — 2xx
-DEFERRED_PAYMENT_ERRORS: Final = (OrderNotFound, AlreadyPaid, SubscriptionNotFound)
+# `PaymentPort.paid` ядра поднимает их ПОСЛЕ фиксации пункта сверки (domain/payments.py): для bot-gateway — 2xx.
+# Сейчас ядро поднимает только AmountMismatch (сумма вне 1..100 000 — транзакцию не записать); остальные несоответствия
+# записываются служебным заказом и возвращают TxnView (provider_meta.unmatched)
+DEFERRED_PAYMENT_ERRORS: Final = (OrderNotFound, AlreadyPaid, SubscriptionNotFound, AmountMismatch)
 
 
 def charge_ref(charge_id: str) -> str:
@@ -408,8 +416,12 @@ class TelegramStarsAdapter:
         return _response(200, body, "ok" if answer.ok else f"ok:false:{body['error']}")
 
     async def _payment(self, p: PaymentIn, payments: PaymentPort) -> OutboundResponse:
-        """Деньги уже получены: несоответствия не отвергаются (ядро записывает транзакцию и пункт сверки). 200 —
-        только после фиксации; любая ошибка — не 2xx, bot-gateway отвечает Telegram 503 и обновление придёт снова."""
+        """Деньги уже получены: несоответствия не отвергаются — ядро записывает транзакцию (на заказ или служебный
+        заказ `purpose unmatched`) и пункт сверки, ответ **200** `{ok: true, reconciliation: <вид пункта>}`; сумма вне
+        1..100 000 — пункт и 200 `{reconciliation: AMOUNT_MISMATCH}`. Обычный платёж — 200 `{ok: true}`. 200 — только
+        после фиксации. Не 2xx — только временный сбой (БД, тайм-аут; bot-gateway отвечает Telegram 503, обновление
+        придёт снова). Постоянных отказов (409) на платёж не возвращать (ревью s8 🔴1): bot-gateway подтвердит их
+        Telegram, и платёж останется незаписанным."""
         charge = p.telegram_payment_charge_id
         meta: dict[str, Any] = {"is_recurring": p.is_recurring, "is_first_recurring": p.is_first_recurring}
         if p.currency != CURRENCY:
@@ -429,19 +441,27 @@ class TelegramStarsAdapter:
         except PaymentError as exc:
             log.error("stars payment not recorded", extra={"error_code": exc.code, "charge_ref": charge_ref(charge)})
             return _error(409, exc.code, "Платёж не записан", txn=charge)
+        unmatched = txn.provider_meta.get("unmatched")
+        if isinstance(unmatched, str) and unmatched:
+            # деньги записаны (служебный заказ), выдачи нет — пункт сверки, возврат сотрудником
+            log.warning("stars payment to reconciliation", extra={"kind": unmatched, "charge_ref": charge_ref(charge),
+                                                                   "order_no": txn.order_no})
+            return _response(200, {"ok": True, "reconciliation": unmatched}, f"ok:{unmatched}"[:40], txn=charge,
+                             order_no=txn.order_no)
         log.info("stars payment recorded", extra={"charge_ref": charge_ref(charge), "order_no": txn.order_no,
                                                   "renewal": p.is_recurring and not p.is_first_recurring})
         return _response(200, {"ok": True}, "ok", txn=charge, order_no=txn.order_no)
 
     async def _refund_received(self, r: RefundReceivedIn, payments: PaymentPort) -> OutboundResponse:
         """`refunded_payment`: подтверждение нашего возврата или возврат по инициативе Telegram (§1.12; повтор — без
-        изменений). Неизвестный charge id — 409: платёж мог ещё не дойти (Telegram повторит), иначе — сверка выписки."""
+        изменений). Неизвестный charge id — ядро записало пункт сверки (refund_without_request): 200 `{ok, matched:
+        false}`, Telegram не повторяет; платёж с этим charge id, пришедший позже, ядро оформит возвращённым."""
         charge = r.telegram_payment_charge_id
         try:
             txn = await payments.refunded(CODE, charge)
         except TxnNotFound:
             log.warning("stars refund for unknown payment", extra={"charge_ref": charge_ref(charge)})
-            return _error(409, "STARS_TXN_NOT_FOUND", "Платёж Telegram Stars не найден", txn=charge)
+            return _response(200, {"ok": True, "matched": False}, "ok:unmatched", txn=charge)
         except PaymentError as exc:
             log.error("stars refund not recorded", extra={"error_code": exc.code, "charge_ref": charge_ref(charge)})
             return _error(409, exc.code, "Возврат не записан", txn=charge)

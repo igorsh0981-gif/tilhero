@@ -136,6 +136,18 @@ def summary(u: s1.U) -> dict[str, Any]:
     return u.ok("GET", "/v1/game/summary")
 
 
+def purchase_expected(u: s1.U) -> bool:
+    """Спринт 8 (INTERNAL_API спринта 8 §12): `purchase_available` сводки игры и INSUFFICIENT_TILS = продажи в Mini App
+    включены ∧ ученик может платить ∧ есть пакет тилов с ценой в Stars — по каталогу billing того же ученика (канал
+    miniapp); billing недоступен — false. Детский профиль — всегда false (проверяется отдельно, без этой функции)."""
+    r = u.req("GET", "/v1/billing/catalog")
+    if r.status_code != 200:
+        return False
+    cat = r.json()
+    return bool(cat["sales_enabled"] and cat["can_pay"] and not cat["payer_required"]
+                and any(p["kind"] == "til_pack" and (p.get("price") or {}).get("stars", 0) >= 1 for p in cat["products"]))
+
+
 def history(u: s1.U, currency: str | None = None) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     cursor = None
@@ -582,7 +594,10 @@ def s_learners(c: s2.Ctx) -> None:
         registration_ok(lc.users[role], role)
     s = summary(la)
     today = s1.loc(datetime.now(UTC), z).date().isoformat()
-    want = {"level": 1, "xp_total": 0, "til_balance": 0, "hero": None, "purchase_available": False, "freeze_max": 5,
+    # спринт 8: покупка тилов за Stars — по каталогу billing (стенд: продажи включены → true у взрослого)
+    c.data["purchase_la"] = purchase_expected(la)
+    want = {"level": 1, "xp_total": 0, "til_balance": 0, "hero": None, "purchase_available": c.data["purchase_la"],
+            "freeze_max": 5,
             "freeze_price_til": 40, "xp_level_start": 0, "xp_next_level": c.data["levels"][1],
             "equipment": {"background": None, "frame": None},
             # спринт 7 (bff.ts GameSettings): + league_opt_in — участие в общей лиге, по умолчанию false
@@ -1080,11 +1095,12 @@ def s_shop(c: s2.Ctx) -> None:
     s = la.ok("PUT", "/v1/game/equipment", json={"background_code": code, "frame_code": None})
     check(s["equipment"]["background"] and s["equipment"]["background"]["code"] == code, f"экипировка: {s['equipment']}")
     la.ok("PUT", "/v1/game/equipment", 409, "NOT_OWNED", json={"background_code": code, "frame_code": "frame_mint"})
-    # нехватка тилов: «покупка тилов скоро», без оплаты
+    # нехватка тилов: спринт 8 — purchase_available по каталогу billing (вход в «Купить тилы» за Stars)
     bal = summary(la)["til_balance"]
     check(bal < 200, f"LA: тилов {bal} — проверка нехватки на frame_ink невозможна")
+    buy = purchase_expected(la)
     e = la.ok("POST", "/v1/game/shop/purchases", 409, "INSUFFICIENT_TILS", json={"item_code": "frame_ink"}, idem=True)
-    check(e["details"] == {"price": 200, "balance": bal, "missing": 200 - bal, "purchase_available": False},
+    check(e["details"] == {"price": 200, "balance": bal, "missing": 200 - bal, "purchase_available": buy},
           f"INSUFFICIENT_TILS: {e}")
     # снятие с продажи купленное не отбирает
     r = expect(ops.browser.post(f"/admin/v1/game/shop/items/{code}/retire", {"comment": "e2e: снять с продажи"}), 200)
@@ -1098,10 +1114,11 @@ def s_shop(c: s2.Ctx) -> None:
           f"владение в кошельке: {w['owned_items']}")
     ev = outbox("gamification", "game.purchase.completed.v1", c.data["started_at"], la.learner_id)
     check(ev and ev[0]["purchase_id"] == p1["purchase_id"] and ev[0]["price_til"] == 7, f"game.purchase.completed.v1: {ev}")
-    check(summary(la)["purchase_available"] is False, "purchase_available")
+    check(summary(la)["purchase_available"] is buy, f"purchase_available ≠ каталогу billing ({buy})")
     c.data["la_purchase"] = p1["purchase_id"]
     print(f"      предмет {code} (7 тилов): покупка, повтор ключа — тот же ответ, ALREADY_OWNED, экипировка; frame_ink → "
-          f"INSUFFICIENT_TILS (purchase_available false); снятие с продажи не отобрало", flush=True)
+          f"INSUFFICIENT_TILS (purchase_available {str(buy).lower()} — по каталогу billing); снятие с продажи не "
+          "отобрало", flush=True)
 
 
 # ---------------------------------------------------------------- AT-71 правила: черновик → проверка → активация → откат
@@ -1775,7 +1792,7 @@ STEPS: list[tuple[str, Callable[[s2.Ctx], None], bool]] = [
      "отключено), реферал в social «в процессе»; повтор — без бонуса; категория game выключена — значок только в "
      "центре", s_referral, False),
     ("G10 AT-69 магазин: предмет (черновик → публикация, step-up), покупка, повтор ключа, ALREADY_OWNED, экипировка, "
-     "INSUFFICIENT_TILS (purchase_available false), снятие с продажи не отбирает", s_shop, False),
+     "INSUFFICIENT_TILS (purchase_available — по каталогу billing), снятие с продажи не отбирает", s_shop, False),
     ("G11 AT-71 правила: черновик (RULES_INVALID, DRAFT_CONFLICT) → проверка → активация (step-up, RULES_NOT_VALIDATED, "
      "403) → начисления по новой версии, старые неизменны → откат", s_rules, False),
     ("G12 AT-71 событие недели ×2 XP за чтение: EVENT_STARTS_IN_PAST, EVENT_OVERLAP, аудитория, множитель в операции; "

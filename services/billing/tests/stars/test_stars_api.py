@@ -280,8 +280,9 @@ async def test_refund_received(env) -> None:
     assert (await env.post("refunds-received", body)).json() == {"ok": True}
     assert (await env.post("refunds-received", body)).status_code == 200  # повтор — без изменений
     assert port.txns["stxTEST-refund"].state == "refunded"
+    # ревью s8 🔴1: неизвестный charge — ядро записало пункт сверки; 2xx, Telegram не повторяет бесконечно
     unknown = await env.post("refunds-received", {**body, "telegram_payment_charge_id": "stxTEST-unknown"})
-    assert unknown.status_code == 409 and unknown.json()["code"] == "STARS_TXN_NOT_FOUND"  # Telegram повторит
+    assert unknown.status_code == 200 and unknown.json() == {"ok": True, "matched": False}
 
 
 async def test_subscription_updates(env) -> None:
@@ -311,7 +312,7 @@ async def test_provider_calls_journal_and_logs_without_ids(env, caplog) -> None:
                                         "invoice_payload": ref})
     assert [(c["provider"], c["direction"], c["method"], c["result_code"]) for c in port.provider_calls] == [
         ("telegram_stars", "in", "pre_checkout", "ok"), ("telegram_stars", "in", "payment", "ok"),
-        ("telegram_stars", "in", "refund_received", "STARS_TXN_NOT_FOUND")]
+        ("telegram_stars", "in", "refund_received", "ok:unmatched")]
     assert port.provider_calls[1]["provider_txn_id"] == "stxTEST-very-secret-charge"  # в БД — можно, в логи — нет
     assert port.provider_calls[1]["order_no"] == 100_001
     text = caplog.text + json.dumps([r.__dict__ for r in caplog.records], default=str)

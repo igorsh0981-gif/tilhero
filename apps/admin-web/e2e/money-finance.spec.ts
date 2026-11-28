@@ -16,6 +16,9 @@ test("the overview: sums and Stars apart, the estimate, no fees; providers witho
   await expect(page.getByTestId("fin-web")).not.toContainText("⭐");
   await expect(page.getByTestId("fin-stars")).toContainText("⭐");
   await expect(page.getByTestId("fin-stars-est-tag")).toHaveText("оценка");
+  // платежи Stars без заказа — отдельной строкой, не в выручке (служебный заказ фикстуры — вне окна отчёта)
+  await expect(page.getByTestId("fin-stars-unmatched")).toContainText("Платежи без заказа");
+  await expect(page.getByTestId("fin-stars-unmatched")).toContainText("возвращено");
   await expect(page.getByTestId("fin-margin-est")).toBeVisible();
   await expect(page.getByTestId("fin-recon-open")).toContainText("2");
   await expect(page.getByTestId("fin-refunds-count")).toBeVisible();

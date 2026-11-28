@@ -314,7 +314,7 @@ describe("«Возврат» on the screen", () => {
     currency: "UZS", amount_tiyin: 500_000, amount_stars: null, account_id: ACC, beneficiary_id: ACC, created_at: "2026-11-27T09:00:00Z", expires_at: "2026-11-28T09:00:00Z",
     paid_at: "2026-11-27T09:01:00Z", fulfilled_at: "2026-11-27T09:01:01Z", closed_at: null, offer_version: "1.0", locale: "ru", start_mode: null, stars_mode: null, product_snapshot: {},
     transactions: [{ txn_id: TXN, seq: 1, provider: "payme", provider_txn_id: "6385a1b2c3", state: "performed", cancel_reason: null, provider_reason: null, amount_tiyin: 500_000, amount_stars: null, provider_time: null, created_at: "2026-11-27T09:00:30Z", performed_at: "2026-11-27T09:01:00Z", cancelled_at: null }],
-    receipts: [], refunds: [], stars_subscription: null, provider_calls: [], can_refund: true,
+    receipts: [], refunds: [], stars_subscription: null, provider_calls: [], can_refund: true, purpose: "sale", ref_order_id: null,
   };
   const refund: AdminRefund = {
     refund_id: "f8200000-0000-4000-8000-000000000001", order_id: ORDER, order_no: 1042, txn_id: TXN, provider: "payme", amount_tiyin: 500_000, amount_stars: null, status: "awaiting_provider",
@@ -348,6 +348,34 @@ describe("«Возврат» on the screen", () => {
     expect(posts[0]!.headers["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/);
     expect(posts[1]!.headers["Idempotency-Key"]).not.toBe(posts[0]!.headers["Idempotency-Key"]);
   });
+  it("«Платёж без заказа» (purpose unmatched): the mark in the list and the card, the link to the original order; the refund is the same «Возврат»", async () => {
+    const UNM = "f8000000-0000-4000-8000-000000001045";
+    const unmatched: AdminOrderCard = {
+      ...card, order_id: UNM, order_no: 1045, status: "paid", channel: "miniapp", provider: "telegram_stars", product_kind: "subscription", product_code: "plus_30d", currency: "XTR",
+      amount_tiyin: null, amount_stars: 250, account_id: null, beneficiary_id: null, fulfilled_at: null, purpose: "unmatched", ref_order_id: ORDER,
+      transactions: [{ ...card.transactions[0]!, provider: "telegram_stars", amount_tiyin: null, amount_stars: 250 }],
+    };
+    handler = (m, p) => {
+      if (p === "/billing/orders" && m === "GET") return { status: 200, body: { items: [card, unmatched], next_cursor: null } };
+      if (p === `/billing/orders/${UNM}` && m === "GET") return { status: 200, body: unmatched };
+      if (p === `/billing/orders/${ORDER}` && m === "GET") return { status: 200, body: card };
+      return undefined;
+    };
+    ui(<PaymentsPage routeId={`orders/${UNM}`} />, ["billing.read", "billing.refund"]);
+    expect(await screen.findByTestId(`pay-${UNM}-unmatched`)).toHaveTextContent("Платёж без заказа");
+    expect(screen.queryByTestId(`pay-${ORDER}-unmatched`)).toBeNull();
+    const note = await screen.findByTestId("pay-unmatched");
+    expect(note).toHaveTextContent("Платёж Telegram Stars не удалось выдать");
+    expect(screen.getByTestId("pay-refund")).toBeInTheDocument();
+    expect(within(note).getByTestId("pay-unmatched-ref")).toHaveTextContent("Исходный заказ");
+    // a sale has no mark
+    handler = (_m, p) => (p === `/billing/orders/${ORDER}` ? { status: 200, body: card } : p === "/billing/orders" ? { status: 200, body: { items: [card], next_cursor: null } } : undefined);
+    cleanup();
+    ui(<PaymentsPage routeId={`orders/${ORDER}`} />, ["billing.read", "billing.refund"]);
+    expect(await screen.findByTestId("pay-order-body")).toHaveAttribute("data-purpose", "sale");
+    expect(screen.queryByTestId("pay-unmatched")).toBeNull();
+  });
+
   it("without billing.refund the card names the right instead of the button", async () => {
     handler = (_m, p) => (p === `/billing/orders/${ORDER}` ? { status: 200, body: card } : p === "/billing/orders" ? { status: 200, body: { items: [], next_cursor: null } } : undefined);
     ui(<PaymentsPage routeId={`orders/${ORDER}`} />, ["billing.read"]);

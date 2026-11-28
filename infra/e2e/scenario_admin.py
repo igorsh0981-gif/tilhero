@@ -81,14 +81,21 @@ ALL_PERMS = {
     # спринт 7 (admin-identity 0007): друзья и жалобы, модерация, рефералы, лиги и дуэли, парные комнаты
     "social.read", "moderation.manage", "referral.read", "referral.manage", "league.read", "league.manage",
     "room.read", "room.manage",
+    # спринт 8 (admin-identity 0008): деньги — каталог, заказы и возвраты, «четыре глаза», сверка; корректировки минут
+    "billing.read", "billing.manage", "billing.publish", "billing.approve", "billing.refund", "subscriptions.override",
 }
+# спринт 8 (admin-identity 0008, PLAN «Права и роли»): новая роль finance — billing.* без subscriptions.override
+FINANCE_PERMS = {"billing.read", "billing.manage", "billing.publish", "billing.approve", "billing.refund",
+                 "costs.read", "dashboard.read", "users.read"}
 COMMS_PERMS = {"dashboard.read", "whatsnew.manage", "whatsnew.publish", "notif.templates.manage",
                "notif.campaigns.manage", "notif.campaigns.send"}
 SUPPORT_PERMS = {"dashboard.read", "users.read", "support.read", "support.reply",
                  "game.read",  # спринт 6 (PLAN «Права и роли»)
                  # спринт 7 (PLAN «Права»): moderation.manage — право со step-up, поэтому support стал привилегированной
                  # ролью (four-eyes при создании, обязательная MFA)
-                 "social.read", "moderation.manage", "referral.read", "room.read"}
+                 "social.read", "moderation.manage", "referral.read", "room.read",
+                 # спринт 8 (admin-identity 0008): тариф ученика и заявка на корректировку минут («четыре глаза»)
+                 "billing.read", "subscriptions.override"}
 SCHEMAS = ["admin_identity", "user_admin", "identity_consent", "notifications", "experience_config", "support"]
 
 
@@ -430,6 +437,11 @@ def s_bootstrap(c: Ctx) -> None:
     check(me["must_change_password"] is False and me["env"] == "dev" and me["impersonating"] is None, me)
     check(set(me["permissions"]) == ALL_PERMS, f"права super_admin: {sorted(set(me['permissions']) ^ ALL_PERMS)}")
     check(me["session"]["step_up_until"] is None, f"step-up сразу после входа: {me['session']}")
+    # спринт 8: роль finance в матрице — ровно свои права, привилегированная составом прав (step-up у billing.publish,
+    # billing.approve, billing.refund → MFA и four-eyes)
+    fin = next((x for x in expect(b.get("/admin/v1/roles"), 200)["items"] if x["code"] == "finance"), None)
+    check(fin is not None and set(fin.get("permissions") or []) == FINANCE_PERMS and fin["privileged"] is True,
+          f"роль finance: {fin}")
     # прежний (временный) пароль больше не действует
     expect(c.browser("root-old").post("/admin/v1/auth/login", {"email": BOOT_EMAIL, "password": BOOT_PASSWORD}),
            401, "INVALID_CREDENTIALS")

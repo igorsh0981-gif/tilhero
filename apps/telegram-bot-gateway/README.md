@@ -62,12 +62,17 @@ Stars). Telegram ID в billing не попадает — bot-gateway перев�
   `status: DELETION_REQUESTED` — отказ без billing) → billing `POST /internal/v1/stars/pre-checkout` (3 с) →
   **`answerPreCheckoutQuery` в теле ответа webhook** (≤ 10 с Bot API, исходящего вызова нет). Любая ошибка или таймаут —
   `ok: false` и текст RU/UZ по `from.language_code` («Оплата временно недоступна…»; коды billing — свои тексты).
+  Аккаунт `DISABLED` (заблокирован сотрудником) — тоже отказ без billing (`account_disabled`, ревью s8 🟢10).
   `update_id` не отмечается: повтор доставки получает ответ заново (billing хранит ответ по `query_id`).
 - `message.successful_payment`, `message.refunded_payment`, `subscription` (BotSubscriptionUpdated, Bot API 10.2) →
   billing `stars/payments` | `stars/refunds-received` | `stars/subscription-updates` (5 с на попытку, один повтор на
   сеть/5xx, всё обновление ≤ 9 с). Ключ `update_id` — сначала «в обработке» (SET NX, 60 с; параллельный дубль — 503),
-  **после 2xx billing — «готово» (48 ч)**; иначе ключ снимается и ответ **503 — Telegram повторит**. billing
-  идемпотентен по `telegram_payment_charge_id`: повтор не зачисляет дважды. identity-consent недоступен — тоже 503.
+  **после 2xx billing — «готово» (48 ч)**; иначе ключ снимается и ответ **503 — Telegram повторит**. 503 — только при
+  временном сбое: сеть, таймаут, 5xx, 401/403/404/408/425/429 (настройка, выкладка, лимит). Прочие 4xx billing
+  (тело не принято, конфликт) — постоянный отказ: `billing rejected stars update permanently` в лог (без Telegram ID и
+  charge id), отметка и 2xx — бесконечных повторов нет (ревью s8 🔴1; billing сам отвечает 2xx и записывает любые
+  несоответствия, `refunded_payment` по неизвестному платежу — тоже). billing идемпотентен по
+  `telegram_payment_charge_id`: повтор не зачисляет дважды. identity-consent недоступен — тоже 503.
   Непригодное обновление (нет charge id, сумма не число) — подтверждается без обработки (сверка выписки найдёт).
 
 ### Доставка (`/internal/v1/messages`)
@@ -81,7 +86,10 @@ Stars). Telegram ID в billing не попадает — bot-gateway перев�
 
 ## Настройка бота
 `BOT_AUTO_SETUP=true` (prod в Railway): при каждом запуске, без сброса ожидающих обновлений; ошибка только логируется
-(`bot auto-setup …`), старт не блокируется. Вручную: `python -m tilhero_botgw.setup` (со сбросом ожидающих). Если
+(`bot auto-setup …`), старт не блокируется. Вручную: `python -m tilhero_botgw.setup` — **тоже без сброса** (ревью s8
+🟢8). ⚠️ Сброс (`python -m tilhero_botgw.setup --drop-pending-updates`) удаляет и необработанные `successful_payment`
+— деньги уже списаны, а запись о платеже в billing не появится (найдёт только суточная сверка выписки,
+`stars_unmatched`); в prod не использовать, на тестовом боте — только осознанно. Если
 `TELEGRAM_WEBHOOK_URL` не задан, берётся `https://$RAILWAY_PUBLIC_DOMAIN/telegram/webhook`. Вызовы: `setWebhook`
 (url, secret_token, `allowed_updates=[message, callback_query, my_chat_member, pre_checkout_query, subscription]` — при
 заданном списке Telegram присылает только перечисленные типы, поэтому Stars-обновления включены явно,
@@ -136,7 +144,11 @@ notifications (`notification.delivered.v1`, `telegram.delivery.failed.v1`).
   identity-consent и открытые ключи JWT (`billing` ↔ `telegram-bot-gateway`).
 - **Stars — возврат:** делает сотрудник в админке (billing → `/internal/v1/stars/refunds` → `refundStarPayment`;
   повтор безопасен — «уже возвращён» = ок). Для подписки billing дополнительно отменяет автопродление
-  (`subscriptions/edit is_canceled=true`).
+  (`subscriptions/edit is_canceled=true`; сбой — billing повторяет сам). Отмена и возврат работают и для аккаунта в
+  `DELETION_REQUESTED`: статус не проверяется, нужен только Telegram ID (identity-consent отдаёт его до ACK billing).
+- **Stars — `billing rejected stars update permanently`:** billing отклонил платёжное обновление постоянной ошибкой
+  (422/409/400) — обновление подтверждено Telegram. Проверить версию контракта billing ↔ bot-gateway; расхождение
+  выписки найдёт сверка (`stars_unmatched`).
 - **Тестовая среда Telegram (stage):** тестовый бот из тестового @BotFather, `TELEGRAM_TEST_ENV=true`, `BOT_TOKEN`
   тестового бота; `BOT_AUTO_SETUP=true` настроит webhook в тестовой среде. Чек-лист проверки S1–S5 — отчёт потока G
   спринта 8 (счёт, оплата, повтор, продление, отмена, возврат, выписка).

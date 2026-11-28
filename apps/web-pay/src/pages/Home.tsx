@@ -1,6 +1,6 @@
 import type { WebCatalog, WebMe, WebProduct, WebSubscriptionView } from "@tilhero/contracts/web";
 import { api } from "../api";
-import { useI18n } from "../i18n";
+import { countText, useI18n } from "../i18n";
 import { formatDate, formatSum } from "../money";
 import { navigate } from "../router";
 import { ErrorBox, Loading, Notice, useLoad } from "../ui";
@@ -61,15 +61,16 @@ function meterStep(left: number, granted: number): number {
 }
 
 export function ProductCard({ product, disabled }: { product: WebProduct; disabled: boolean }) {
-  const { t, lang } = useI18n();
+  const i18n = useI18n();
+  const { t, lang } = i18n;
   return (
     <article className="card product" data-testid={`product-${product.code}`}>
       <h3 className="product__title">{product.title[lang]}</h3>
       {product.description && <p className="product__desc">{product.description[lang]}</p>}
       <ul className="facts">
-        {product.days !== null && <li>{t("cat.days", { days: product.days })}</li>}
-        {product.minutes !== null && <li>{t("cat.minutes", { minutes: product.minutes })}</li>}
-        {product.til !== null && <li>{t("cat.til", { til: product.til })}</li>}
+        {product.days !== null && <li>{countText(i18n, product.days, "days")}</li>}
+        {product.minutes !== null && <li>{countText(i18n, product.minutes, "minutes")}</li>}
+        {product.til !== null && <li>{countText(i18n, product.til, "til")}</li>}
       </ul>
       {product.features.length > 0 && (
         <ul className="features">
@@ -91,12 +92,15 @@ export function ProductCard({ product, disabled }: { product: WebProduct; disabl
 }
 
 export function HomePage({ me }: { me: WebMe }) {
+  const { t } = useI18n();
   const data = useLoad(async () => {
     const [catalog, sub] = await Promise.all([api.catalog(), api.subscription()]);
     return { catalog, sub } as { catalog: WebCatalog; sub: WebSubscriptionView };
   }, []);
   return (
     <main className="page" id="main">
+      {/* у каждой страницы есть h1: на главной он только для экранных чтецов (заголовки блоков — h2) */}
+      <h1 className="visually-hidden">{t("home.title")}</h1>
       <PayerNotice me={me} />
       {data.loading && !data.data && <Loading />}
       {data.error !== null && <ErrorBox error={data.error} onRetry={data.reload} />}

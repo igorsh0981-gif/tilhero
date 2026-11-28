@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Final
+from typing import Final, cast
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tilhero_billing.domain import account, learners, periods, saga
 from tilhero_billing.domain.common import is_deleted, lock_account, lock_order, now_of, parse_ts, recon_item
 from tilhero_billing.models import Order
+from tilhero_billing.settings import Settings
 from tilhero_common.app import Runtime
 from tilhero_common.messaging import Envelope
 
@@ -98,8 +99,10 @@ def register(rt: Runtime) -> None:
             return
         user = uuid.UUID(str(env.payload["user_id"]))
         stars_error = await saga.cancel_stars_before(rt, user)
+        # отмена подписки Stars не удалась — данные удаляются, ACK ждёт задачу отмены (domain/stars_tasks)
         await saga.delete_user_data(session, user, uuid.UUID(str(env.payload["request_id"])), now_of(rt),
-                                    stars_error=stars_error, causation_id=env.event_id)
+                                    stars_error=stars_error, causation_id=env.event_id,
+                                    settings=cast(Settings, rt.settings))
 
     async def on_lesson(session: AsyncSession, env: Envelope) -> None:
         """Урок / сценарий с удержанием → списание ⌈ИИ-секунды/60⌉ (billable_minutes) один раз."""

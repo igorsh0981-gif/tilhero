@@ -117,6 +117,20 @@ export interface Recorded {
   body: unknown;
 }
 
+/** Support categories as support serves them (services/support domain/constants.py; sprint 8: SUBSCRIPTION_PAYMENT is
+ *  available — «Вопрос по оплате» / «Вопрос по заказу»). A ticket with a category not offered here — 422. */
+const SUPPORT_CATEGORIES: Array<{ code: string; label: { ru: string; uz: string }; available: boolean }> = [
+  { code: "LESSON", label: { ru: "Урок", uz: "Dars" }, available: true },
+  { code: "ASSESSMENT", label: { ru: "Оценка урока", uz: "Dars bahosi" }, available: true },
+  { code: "SCHEDULE_REMINDERS", label: { ru: "График и напоминания", uz: "Jadval va eslatmalar" }, available: true },
+  { code: "CHILD_PROFILE", label: { ru: "Детский профиль", uz: "Bola profili" }, available: true },
+  { code: "ACCOUNT", label: { ru: "Аккаунт и вход", uz: "Akkaunt va kirish" }, available: true },
+  { code: "SUBSCRIPTION_PAYMENT", label: { ru: "Подписка и оплата", uz: "Obuna va toʻlov" }, available: true },
+  { code: "PERSONAL_DATA", label: { ru: "Персональные данные", uz: "Shaxsiy maʼlumotlar" }, available: true },
+  { code: "BUG", label: { ru: "Ошибка в приложении", uz: "Ilovadagi xatolik" }, available: true },
+  { code: "OTHER", label: { ru: "Другое", uz: "Boshqa" }, available: true },
+];
+
 const PUBLIC = [/^\/__e2e\//, /^\/v1\/session\/(telegram|refresh)$/, /^\/v1\/legal\/policy/, /^\/v1\/experience\/config/, /^GET \/v1\/guardian-consents\//, /^GET \/v1\/game\/assets\//];
 
 function localYmd(tz: string, d = new Date()): string {
@@ -648,14 +662,14 @@ export class MockBff {
 
     // ---- support ----
     if (key === "GET /v1/support/categories") {
-      return this.ok(route, {
-        items: (["LESSON", "SCHEDULE_REMINDERS", "CHILD_PROFILE", "ACCOUNT", "PERSONAL_DATA", "BUG", "OTHER"] as const).map((c) => ({ code: c, label: { ru: c, uz: c }, available: true })),
-      });
+      return this.ok(route, { items: SUPPORT_CATEGORIES });
     }
     if (key === "GET /v1/support/tickets") return this.ok(route, { items: this.tickets, next_cursor: null });
     if (key === "POST /v1/support/tickets") {
       const k = `tck:${headers["idempotency-key"]}`;
       if (this.idem.has(k)) return this.ok(route, this.idem.get(k), 201);
+      // as support: a category that is not offered (unknown or available: false) — 422 SUPPORT_CATEGORY_INVALID
+      if (!SUPPORT_CATEGORIES.some((c) => c.code === b.category && c.available)) return this.err(route, 422, "SUPPORT_CATEGORY_INVALID");
       const now = new Date().toISOString();
       const n = 3083 + this.tickets.length;
       const t: Ticket = {

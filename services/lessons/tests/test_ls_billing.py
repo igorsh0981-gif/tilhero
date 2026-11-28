@@ -286,6 +286,58 @@ async def test_cancelled_session_reports_billable_and_hold(paid: Env, user: uuid
     assert paid.billing.settle_session(ev) == 2
 
 
+async def test_hold_after_cancel_released_at_once(paid: Env, user: uuid.UUID) -> None:
+    """Ревью бэкенда 🟢14: урок отменён, пока billing отвечал на удержание (событие завершения ушло без него) —
+    удержание снимается сразу: повтор события отменённого занятия с удержанием и 0 к списанию, а не 80 ч до
+    hold_expired."""
+    paid.billing.subscribe(user, minutes=300)
+    paid.settings.billing_timeout_seconds = 5.0  # отмена внутри ответа billing не упирается в срок вызова
+
+    async def cancel_meanwhile() -> None:
+        [(sid,)] = await paid.sql("SELECT session_id FROM sessions WHERE user_id = :u", u=user)
+        await paid.post(user, str(sid), "cancel")
+
+    paid.billing.before_hold_reply = cancel_meanwhile
+    s = await paid.lesson(user)
+    assert s["status"] == "cancelled" and s["ai_mode"] == "choices"
+    sid = s["session_id"]
+    assert paid.billing.available(user) == 260  # удержание создано (40) — billing ещё не знает об отмене
+    events = [e.payload for e in await paid.events("lesson.session.completed.v1", user)
+              if e.payload["session_id"] == sid]
+    assert [(e["status"], e["billing_hold_id"] is None, e["billable_minutes"]) for e in events] == [
+        ("cancelled", True, 0), ("cancelled", False, 0)]
+    [call] = paid.billing.hold_calls()
+    hold_id = paid.billing.holds[("session", sid)]["hold_id"]
+    assert events[1]["billing_hold_id"] == hold_id
+    # как consumer billing: удержание закрыто без списания, минуты вернулись; повтор события — ничего
+    assert paid.billing.settle_session(events[0]) is None and paid.billing.settle_session(events[1]) == 0
+    assert paid.billing.available(user) == 300 and paid.billing.settle_session(events[1]) == 0
+    row = await _row(paid, sid)
+    assert (row["status"], str(row["billing_hold_id"]), row["billable_minutes"]) == ("cancelled", hold_id, 0)
+    assert call["idempotency_key"] == f"hold:session:{sid}"
+
+
+async def test_restart_of_finished_pending_session_requests_no_hold(paid: Env, user: uuid.UUID) -> None:
+    """Решение billing «в работе» осталось у законченного занятия (сбой процесса между шагами старта): повтор старта
+    тем же ключом удержание не запрашивает и событий не шлёт — решение закрывается без ИИ."""
+    paid.billing.subscribe(user)
+    paid.billing.mode = "down"
+    s = await paid.lesson(user, key="pending-key-0001")
+    sid = s["session_id"]
+    await paid.post(user, sid, "cancel")
+    await paid.sql("UPDATE sessions SET state = jsonb_set(state, '{billing}', '{\"pending\": true}') "
+                   "WHERE session_id = :s", s=uuid.UUID(sid))
+    paid.billing.mode = "ok"
+    calls = len(paid.billing.calls)
+    again = await paid.lesson(user, key="pending-key-0001", expect=200)
+    assert again["session_id"] == sid and again["status"] == "cancelled"
+    assert len(paid.billing.calls) == calls and paid.billing.holds == {}
+    assert len([e for e in await paid.events("lesson.session.completed.v1", user)
+                if e.payload["session_id"] == sid]) == 1
+    [(state,)] = await paid.sql("SELECT state -> 'billing' FROM sessions WHERE session_id = :s", s=uuid.UUID(sid))
+    assert state == {"pending": False, "outcome": "finished"}
+
+
 async def test_billing_not_called_for_kids_media_review_reading(paid: Env, user: uuid.UUID) -> None:
     kid, parent = uuid.uuid4(), uuid.uuid4()
     paid.child(kid)
@@ -483,6 +535,41 @@ async def test_pair_payer_deleted_clears_billing(paid: Env) -> None:
     rows = await paid.sql("SELECT billing_payer_user_id, billing_hold_id FROM pair_rooms WHERE room_id = :r",
                           r=uuid.UUID(rid))
     assert rows[0] == (None, None)
+
+
+async def test_pair_hold_after_room_finished_released_at_once(paid: Env) -> None:
+    """Ревью бэкенда 🟢14: оба участника вышли и не вернулись за 3 минуты (комната завершена, событие ушло без
+    billing), пока billing отвечал на удержание коуча — удержание снимается сразу повтором lesson.pair.completed.v1 с
+    billing и 0 к списанию; коуч в закончившейся комнате не вызывается."""
+    a, b = uuid.uuid4(), uuid.uuid4()
+    paid.billing.subscribe(a, minutes=100)
+    paid.settings.billing_timeout_seconds = 5.0
+    paid.friends(a, b)
+    room = await paid.invite(a, b)
+    rid = room["room_id"]
+    await paid.room(b, rid, "accept")
+    await paid.room(a, rid, "join")
+
+    async def both_leave() -> None:
+        await paid.room(a, rid, "leave")
+        await paid.room(b, rid, "leave")
+        paid.now += timedelta(minutes=paid.settings.pair_reconnect_minutes + 1)
+        assert (await paid.state(a, rid))["status"] == "abandoned"  # обслуживание: оба выбыли — итог комнаты
+
+    paid.billing.before_hold_reply = both_leave
+    await paid.room(b, rid, "join")
+    await paid.drain()
+    done = [e.payload for e in await paid.events("lesson.pair.completed.v1") if e.payload["room_id"] == rid]
+    assert len(done) == 2 and done[0]["billing"] is None
+    hold_id = paid.billing.holds[("room", rid)]["hold_id"]
+    assert done[1]["billing"] == {"payer_user_id": str(a), "hold_id": hold_id, "billable_minutes": 0}
+    assert {k: v for k, v in done[1].items() if k != "billing"} == {k: v for k, v in done[0].items() if k != "billing"}
+    assert paid.ai.coach_calls() == []
+    assert paid.billing.settle_room(done[0]) is None and paid.billing.settle_room(done[1]) == 0
+    assert paid.billing.available(a) == 100
+    rows = await paid.sql("SELECT status, billing_hold_id, billable_minutes FROM pair_rooms WHERE room_id = :r",
+                          r=uuid.UUID(rid))
+    assert (rows[0][0], str(rows[0][1]), rows[0][2]) == ("abandoned", hold_id, 0)
 
 
 async def test_room_turn_concurrent_start_single_hold(paid: Env) -> None:

@@ -76,9 +76,13 @@ export const api = {
   },
 };
 
-/** Вход: навигация страницы на /api/auth/start (302 на oauth.telegram.org) — без всплывающих окон и SDK. */
-export function startLogin(): void {
-  window.location.assign("/api/auth/start");
+/**
+ * Вход: навигация страницы на /api/auth/start (302 на oauth.telegram.org) — без всплывающих окон и SDK. `returnTo` —
+ * страница сайта, куда вернуть после входа (router.ts returnPathOf: только пути сайта; сервер проверяет ещё раз).
+ */
+export function startLogin(returnTo = "/"): void {
+  const back = returnTo !== "/" && /^\/(?:orders(?:\/[1-9][0-9]{0,11})?|buy\/[a-z0-9_]{2,40})$/.test(returnTo) ? returnTo : null;
+  window.location.assign(back ? `/api/auth/start?return_to=${encodeURIComponent(back)}` : "/api/auth/start");
 }
 
 /** Переход на страницу оплаты провайдера — только https (адрес строит billing; проверка — вторая линия). */

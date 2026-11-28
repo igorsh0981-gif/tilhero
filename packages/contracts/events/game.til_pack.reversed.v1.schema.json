@@ -24,7 +24,8 @@
       "enum": [
         "reversed",
         "tils_spent",
-        "user_deleted"
+        "user_deleted",
+        "not_credited"
       ]
     },
     "at": {

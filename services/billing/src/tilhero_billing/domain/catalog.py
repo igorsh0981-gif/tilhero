@@ -65,6 +65,10 @@ def version_not_found() -> ApiError:
     return not_found("CATALOG_VERSION_NOT_FOUND", "Версия каталога не найдена")
 
 
+def catalog_not_active() -> ApiError:
+    return conflict("CATALOG_NOT_ACTIVE", "Активного каталога нет — сначала активируйте каталог")
+
+
 def catalog_state(status: str) -> ApiError:
     del status
     return conflict("CATALOG_STATE", "Версия каталога в другом состоянии")
@@ -535,7 +539,10 @@ async def activate_draft(db: AsyncSession, settings: Settings, comment: str, act
 
 async def rollback(db: AsyncSession, settings: Settings, version: int, comment: str, actor: Actor,
                    now: datetime) -> CatalogVersion:
-    """Откат: новая версия max + 1 из архивной (через валидатор), сразу активная; черновик не трогается."""
+    """Откат: новая версия из архивной (через валидатор), сразу активная. Черновик сохраняется (содержимое, автор,
+    updated_at для If-Match), но получает номер после активной (ревью s8 🟢18): иначе в истории черновик оказался бы
+    с номером меньше активной версии. Номер — max + 1; при черновике активная получает его номер, черновик —
+    следующий."""
     source = await get_version(db, version)
     if source.status != "archived":
         raise catalog_state(source.status)
@@ -548,13 +555,29 @@ async def rollback(db: AsyncSession, settings: Settings, version: int, comment: 
     if current is not None:
         current.status = "archived"
         await db.flush()
-    new = CatalogVersion(version=await _next_version(db), status="active", payload=payload, payload_hash=h,
+    draft = await _draft(db)
+    number = await _next_version(db)
+    moved: CatalogVersion | None = None
+    if draft is not None:
+        # версия неизменяема (catalog_guard) — черновик пересоздаётся под номером после активной
+        number = draft.version if draft.version == number - 1 else number
+        moved = CatalogVersion(version=number + 1, status="draft", payload=draft.payload,
+                               payload_hash=draft.payload_hash, validated_hash=draft.validated_hash,
+                               comment=draft.comment, created_by=draft.created_by,
+                               created_by_name=draft.created_by_name, created_at=draft.created_at,
+                               updated_at=draft.updated_at)
+        await db.execute(delete(CatalogVersion).where(CatalogVersion.version == draft.version))
+        db.expunge(draft)
+    new = CatalogVersion(version=number, status="active", payload=payload, payload_hash=h,
                          validated_hash=h, comment=comment[:500], created_by=actor.id[:64],
                          created_by_name=(actor.name or "")[:120] or None, created_at=now, updated_at=now,
                          activated_by=actor.id[:64], activated_by_name=(actor.name or "")[:120] or None,
                          activated_at=now)
     db.add(new)
     await db.flush()
+    if moved is not None:
+        db.add(moved)
+        await db.flush()
     await emit_event(db, CATALOG_ACTIVATED, {"version": new.version, "activated_at": iso_req(now)})
     await emit_audit(db, actor, "billing.catalog_rolled_back", "billing_catalog", str(new.version),
                      before={"active_version": current.version if current else None},

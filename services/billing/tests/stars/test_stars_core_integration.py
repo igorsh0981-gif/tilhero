@@ -114,13 +114,18 @@ async def test_one_time_stars_purchase_through_core() -> None:
         assert (await b.post("pre-checkout", {**pc, "query_id": "pcq-int-5"})).json() == {
             "ok": False, "error": "already_paid"}
 
-        # платёж по неизвестному заказу — 2xx (ядро записало пункт сверки), Telegram не повторяет
+        # платёж по неизвестному заказу — 2xx: ядро записало транзакцию на служебный заказ и пункт сверки
         lost = await b.post("payments", _payment(f"o:{uuid.uuid4()}", "stxINT-lost"))
-        assert lost.status_code == 200 and lost.json()["reconciliation"] == "ORDER_NOT_FOUND"
+        assert lost.status_code == 200 and lost.json() == {"ok": True, "reconciliation": "unmatched_settlement"}
         kinds = {k for (k,) in await _rows(rt, select(models.ReconciliationItem.kind))}
         assert "unmatched_settlement" in kinds
+        async with rt.transaction() as db:
+            svc = await db.scalar(select(models.Order).join(
+                models.ProviderTransaction, models.ProviderTransaction.order_id == models.Order.order_id).where(
+                models.ProviderTransaction.provider_txn_id == "stxINT-lost"))
+        assert svc is not None and svc.purpose == "unmatched" and svc.status == "paid" and svc.account_id == ACCOUNT
 
-        # refunded_payment → транзакция refunded (повтор — без изменений); неизвестный charge — 409 (повтор Telegram)
+        # refunded_payment → транзакция refunded (повтор — без изменений); неизвестный charge — 2xx и пункт сверки
         back = {"telegram_payment_charge_id": "stxINT-once", "total_amount": 15, "invoice_payload": ref}
         assert (await b.post("refunds-received", back)).status_code == 200
         assert (await b.post("refunds-received", back)).status_code == 200
@@ -129,7 +134,9 @@ async def test_one_time_stars_purchase_through_core() -> None:
                 models.ProviderTransaction.provider_txn_id == "stxINT-once"))
         assert state == "refunded"
         unknown = await b.post("refunds-received", {**back, "telegram_payment_charge_id": "stxINT-none"})
-        assert unknown.status_code == 409 and unknown.json()["code"] == "STARS_TXN_NOT_FOUND"
+        assert unknown.status_code == 200 and unknown.json() == {"ok": True, "matched": False}
+        assert await _count(rt, models.ReconciliationItem,
+                            models.ReconciliationItem.dedup_key.like("refund_without_request:unknown:%")) == 1
 
         # журнал provider_calls — входящие обновления (метаданные, без тел)
         assert await _count(rt, models.ProviderCall, models.ProviderCall.direction == "in") >= 10

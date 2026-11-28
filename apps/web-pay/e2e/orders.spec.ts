@@ -26,12 +26,22 @@ test("возврат с провайдера: адрес очищен, опро�
   expectClean(w);
 });
 
-test("неоплаченный заказ: «Перейти к оплате» — навигация на провайдера; «Отменить» → «Отменён»", async ({ page }) => {
+test("неоплаченный заказ: «Перейти к оплате» — навигация на провайдера; «Отменить» → подтверждение → «Отменён»", async ({ page }) => {
   const w = await setup(page, { orders: [orderFixture({ order_no: 1002 }), orderFixture({ order_no: 1003 })], pollsToPaid: NEVER });
   await page.goto("/orders/1002");
   const card = page.getByTestId("order");
   await expect(card.getByText("Ожидает оплаты")).toBeVisible();
+  // отмена — только после подтверждения (ревью F8-8); «Не отменять» ничего не отправляет
   await card.getByRole("button", { name: "Отменить заказ" }).click();
+  const ask = card.getByRole("group", { name: /Отменить заказ № 1002\?/ });
+  await expect(ask).toContainText("Оплатить его будет нельзя");
+  await expect(ask.getByRole("button", { name: "Да, отменить" })).toBeFocused();
+  await expect(card.getByRole("button", { name: "Перейти к оплате" })).toHaveCount(0);
+  await ask.getByRole("button", { name: "Не отменять" }).click();
+  await expect(card.getByRole("button", { name: "Отменить заказ" })).toBeFocused();
+  expect(w.bff.posts("/orders/1002/cancel")).toHaveLength(0);
+  await card.getByRole("button", { name: "Отменить заказ" }).click();
+  await card.getByRole("button", { name: "Да, отменить" }).click();
   await expect(card.getByText("Отменён")).toBeVisible();
   await expect(card.getByRole("button", { name: "Перейти к оплате" })).toHaveCount(0);
   expect(w.bff.posts("/orders/1002/cancel")).toHaveLength(1);
@@ -49,6 +59,7 @@ test("отмена не удалась (409 ORDER_STATE) — сообщение"
   });
   await page.goto("/orders/1004");
   await page.getByRole("button", { name: "Отменить заказ" }).click();
+  await page.getByRole("button", { name: "Да, отменить" }).click();
   await expect(page.getByRole("alert")).toContainText("Заказ уже нельзя изменить");
 });
 

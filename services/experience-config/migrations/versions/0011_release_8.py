@@ -12,9 +12,11 @@ PLAN спринта 8, решение координатора 20 (и DoD): за
     Telegram Stars в Mini App, уроки с ИИ и ИИ-минуты, уроки вдвоём, пробный период, тилы за Stars, бесплатное остаётся
     бесплатным;
 (б) `s8-plus-kids` — age [kids], на «ты», мягко, иллюстрация s8-plus-kids: учёба как прежде, урок вдвоём с семьёй,
-    статус подписки семьи, оценки — только за знания. Без цен, без призывов купить и без «попроси родителя».
+    статус подписки семьи, оценки — за знания. Без цен, без призывов купить и без «попроси родителя».
 Анти-стиринг (решение владельца В1): только подписка за Stars — ни сайта оплаты, ни Payme / Click / Uzum, ни цен в
-сумах, ни «другого способа оплаты». Названия экранов — как в Mini App (apps/telegram-miniapp/src/i18n/*.billing.ts):
+сумах, ни «другого способа оплаты» и намёков на него (ревью фронтенда F8-3): нейтрально — что появилось (подписка,
+ИИ-минуты, тилы за Telegram Stars), без «здесь», «прямо в», «в приложении», «только» / «bu yerda», «ichida», «faqat».
+Названия экранов — как в Mini App (apps/telegram-miniapp/src/i18n/*.billing.ts):
 «Подписка» / «Obuna», «ИИ-минуты» / «SI daqiqalari», «Уроки с ИИ» / «SI bilan darslar». Переходы subscription и
 til_shop, иллюстрации s8-plus и s8-plus-kids — из блока planned каталога packages/contracts/release-notes.json (перенос
 в основные списки и файлы иллюстраций — потоки I и E до публикации).
@@ -67,10 +69,10 @@ TITLE = {"ru": "Подписка «Плюс»: уроки с ИИ и уроки 
 ADULT_ITEMS = [
     _item("star", "subscription",
           ("Подписка за Telegram Stars", "Telegram Stars evaziga obuna"),
-          ("Оформите «Плюс» прямо в TilHero и оплатите звёздами Telegram (в 14–17 лет — с согласия родителя). "
-           "Подписка на 30 дней продлевается сама, отключить можно в любой момент.",
-           "«Plus»ni TilHero ichida rasmiylashtiring va Telegram yulduzlari bilan toʻlang (14–17 yoshda — ota-ona "
-           "roziligi bilan). 30 kunlik obuna oʻzi uzaytiriladi, istalgan payt oʻchirish mumkin.")),
+          ("Появилась подписка «Плюс» с оплатой звёздами Telegram (в 14–17 лет — с согласия родителя). Подписка "
+           "на 30 дней продлевается сама, отключить можно в любой момент.",
+           "«Plus» obunasi paydo boʻldi — Telegram yulduzlari bilan toʻlanadi (14–17 yoshda — ota-ona roziligi "
+           "bilan). 30 kunlik obuna oʻzi uzaytiriladi, istalgan payt oʻchirish mumkin.")),
     _item("chat", "subscription",
           ("Уроки с ИИ", "SI bilan darslar"),
           ("С подпиской уроки и сценарии идут со свободным разговором и разбором ответов — в пределах ИИ-минут "
@@ -123,8 +125,8 @@ KIDS_ITEMS = [
            "Ota-onangda obuna boʻlsa, «Obuna» boʻlimida u qaysi kungacha amal qilishini koʻrasan.")),
     _item("shield", "progress",
           ("Оценки — за знания", "Baholar — bilim uchun"),
-          ("Твой уровень и оценки зависят только от уроков и твоих ответов.",
-           "Darajang va baholaring faqat darslar va javoblaringga bogʻliq.")),
+          ("Твой уровень и оценки зависят от уроков и твоих ответов.",
+           "Darajang va baholaring darslar va javoblaringga bogʻliq.")),
 ]
 
 NOTES: list[dict[str, Any]] = [

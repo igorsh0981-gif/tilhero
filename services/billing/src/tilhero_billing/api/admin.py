@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
@@ -403,18 +405,29 @@ async def providers(request: Request, p: Principal = Depends(staff_auth),
 async def grant_all(body: GrantAllBody, request: Request, p: Principal = Depends(staff_auth),
                     rt: Runtime = Depends(get_runtime),
         key: str | None = IdemKey) -> JSONResponse:
-    """Разовая выдача пробного всем активным 14+ при включении пэйвола (только TRIAL_ON_ENFORCEMENT=true)."""
+    """Разовая выдача пробного всем активным 14+ при включении пэйвола (только TRIAL_ON_ENFORCEMENT=true) — фоном
+    (ревью s8 🟢11). Ответ 200 `{granted, skipped, status: running | completed | failed, …}`: ждёт прогон не дольше
+    TRIALS_GRANT_WAIT_SECONDS; повтор (с любым ключом) — текущий прогресс, второй проход не запускается."""
     actor = require(p, BILLING_PUBLISH, request, step_up=True)
     settings = settings_of(request)
     if not settings.trial_on_enforcement:
         raise conflict("TRIAL_GRANT_DISABLED", "Массовая выдача пробного выключена (TRIAL_ON_ENFORCEMENT)")
-    async with rt.transaction() as db:
-        replay = await recall(db, actor, "trials_grant_all", key, body.model_dump())
-    if replay is not None:
-        return replay
-    out = await account.grant_trials_all(rt, settings.tick_batch_size)
-    async with rt.transaction() as db:
-        await emit_audit(db, actor, "billing.trials_granted", "billing_trials", "all", after=out, reason=body.reason,
-                         at=now(request))
-        return remember(db, actor, "trials_grant_all", key, body.model_dump(), 200, out, now(request))
+    run, worker = await account.start_trials_grant(rt, actor, body.reason)
+    if worker is not None:
+        async with rt.transaction() as db:
+            # команда сотрудника — в аудит сразу (итог прогона — системная запись billing.trials_grant_completed)
+            await emit_audit(db, actor, "billing.trials_granted", "billing_trials", "all",
+                             after={"status": "running", "granted": int(run.granted), "skipped": int(run.skipped)},
+                             reason=body.reason, at=now(request))
+        job = asyncio.create_task(account.run_trials_grant(rt, settings.tick_batch_size, worker),
+                                  name="trials-grant-all")
+        _BACKGROUND.add(job)
+        job.add_done_callback(_BACKGROUND.discard)
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(asyncio.shield(job), settings.trials_grant_wait_seconds)
+    current = await account.trials_grant_progress(rt) or run
+    return JSONResponse(account.trials_run_view(current), status_code=200)
+
+
+_BACKGROUND: set[asyncio.Task[None]] = set()
 

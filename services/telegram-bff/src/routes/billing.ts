@@ -20,7 +20,7 @@
  * `tg.billing.order` (POST, 10 за 10 мин).
  *
  * `purchase_available` игры (GameSummary, INSUFFICIENT_TILS) — `purchaseAvailable()`: каталог billing того же ученика,
- * любой сбой → false (игра работает без billing).
+ * любой сбой → false (игра работает без billing); итог кешируется на ученика (`PurchaseCache`, PURCHASE_CACHE_SECONDS).
  */
 import type { TSchema, Static } from "@fastify/type-provider-typebox";
 import type * as C from "@tilhero/contracts/bff";
@@ -133,26 +133,79 @@ export function billingApi(ctx: BffContext): BillingApi {
   };
 }
 
+/** Сбой проверки (нет ответа, таймаут, не по контракту) помнится короче удачной: медленный billing не задерживает каждую
+ *  сводку, а после его возврата «Купить тилы» появляется быстро. */
+export const PURCHASE_FAIL_CACHE_MS = 15_000;
+
+/**
+ * Кеш `purchase_available` (ревью F8-9): итог проверки каталога billing на ученика (аккаунт + активный профиль) в памяти
+ * инстанса на PURCHASE_CACHE_SECONDS (60 с; 0 — без кеша), сбой — на min(TTL, 15 с). Главная, профиль, магазин, выбор
+ * героя и экипировка не ходят в billing за полным каталогом на каждую сводку игры; одновременные запросы одного ученика —
+ * один вызов billing. GET /v1/billing/catalog обновляет запись свежим ответом. Признак — только подсказка кнопки
+ * «Купить тилы»: покупку проверяет billing, поэтому устаревание до минуты безопасно.
+ */
+export class PurchaseCache {
+  private readonly values = new Map<string, { value: boolean; until: number }>();
+  private readonly inflight = new Map<string, Promise<boolean>>();
+  private static readonly MAX = 50_000;
+
+  constructor(
+    private readonly ttlMs: number,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  static keyOf(auth: AccessClaims): string {
+    return `${auth.accountId}:${auth.learnerId}`;
+  }
+
+  /** Запомненный признак или проверка `load` (ok = false — сбой: помнится короче). */
+  async get(key: string, load: () => Promise<{ value: boolean; ok: boolean }>): Promise<boolean> {
+    const hit = this.values.get(key);
+    if (hit && hit.until > this.now()) return hit.value;
+    const running = this.inflight.get(key);
+    if (running) return running;
+    const p = load()
+      .then((r) => {
+        this.put(key, r.value, r.ok);
+        return r.value;
+      })
+      .finally(() => this.inflight.delete(key));
+    this.inflight.set(key, p);
+    return p;
+  }
+
+  /** Свежий ответ каталога (GET /v1/billing/catalog того же ученика). */
+  put(key: string, value: boolean, ok = true): void {
+    if (this.ttlMs <= 0) return;
+    if (this.values.size >= PurchaseCache.MAX) this.values.clear();
+    this.values.set(key, { value, until: this.now() + (ok ? this.ttlMs : Math.min(this.ttlMs, PURCHASE_FAIL_CACHE_MS)) });
+  }
+}
+
 /**
  * «Купить тилы» за Stars доступно активному ученику (GameSummary.purchase_available, INSUFFICIENT_TILS): продажи
  * включены ∧ профиль может платить ∧ есть пакет тилов с ценой в Stars. Детский профиль, нет billing, сбой, таймаут,
- * ответ не по контракту — false (игра работает без billing; лимиты billing не тратятся).
+ * ответ не по контракту — false (игра работает без billing; лимиты billing не тратятся). Итог — из кеша
+ * `ctx.purchases` (PurchaseCache), billing — только при промахе.
  */
 export async function purchaseAvailable(ctx: BffContext, auth: AccessClaims, locale: "ru" | "uz" = "ru"): Promise<boolean> {
   const billing = ctx.billing;
   if (!billing || isChildProfile(auth)) return false;
-  try {
-    const ro = await billingRequest(ctx, auth, locale);
-    const raw = await billing.json<unknown>("GET", `${ME}/catalog`, {
-      ...ro,
-      timeoutMs: Math.min(ctx.config.billingTimeoutMs, PURCHASE_CHECK_TIMEOUT_MS),
-      retries: 0,
-    });
-    if (!matches(CatalogDomain, raw) || catalogProblem(raw, ctx.config.webPay.origin)) return false;
-    return tilPurchaseAvailable(catalogView(raw, { childProfile: false, webPayOrigin: ctx.config.webPay.origin, log: ctx.log }));
-  } catch {
-    return false;
-  }
+  return ctx.purchases.get(PurchaseCache.keyOf(auth), async () => {
+    try {
+      const ro = await billingRequest(ctx, auth, locale);
+      const raw = await billing.json<unknown>("GET", `${ME}/catalog`, {
+        ...ro,
+        timeoutMs: Math.min(ctx.config.billingTimeoutMs, PURCHASE_CHECK_TIMEOUT_MS),
+        retries: 0,
+      });
+      if (!matches(CatalogDomain, raw) || catalogProblem(raw, ctx.config.webPay.origin)) return { value: false, ok: false };
+      const view = catalogView(raw, { childProfile: false, webPayOrigin: ctx.config.webPay.origin, log: ctx.log });
+      return { value: tilPurchaseAvailable(view), ok: true };
+    } catch {
+      return { value: false, ok: false };
+    }
+  });
 }
 
 export function billingRoutes(app: App, ctx: BffContext): void {
@@ -206,7 +259,10 @@ export function billingRoutes(app: App, ctx: BffContext): void {
         log.warn({ upstream: BILLING_SERVICE, check: "catalog", rule: problem, upstream_code: "UPSTREAM_BAD_RESPONSE" }, "domain response does not match the contract");
         throw billingUnavailable();
       }
-      return catalogView(d, { childProfile: isChildProfile(auth), webPayOrigin, log });
+      const view = catalogView(d, { childProfile: isChildProfile(auth), webPayOrigin, log });
+      // свежий каталог — и свежий признак «Купить тилы» для сводки игры (кеш purchase_available)
+      if (!isChildProfile(auth)) ctx.purchases.put(PurchaseCache.keyOf(auth), tilPurchaseAvailable(view));
+      return view;
     },
   );
 

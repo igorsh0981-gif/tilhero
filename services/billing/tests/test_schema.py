@@ -23,7 +23,8 @@ T = datetime(2026, 11, 20, tzinfo=UTC)
 TABLES = ("learners", "catalog_versions", "stars_subscriptions", "orders", "provider_transactions",
           "stars_pre_checkouts", "fiscal_receipts", "refunds", "periods", "period_balances", "minute_ledger",
           "minute_holds", "adjustments", "reconciliation_runs", "reconciliation_items", "provider_calls", "fx_rates",
-          "star_rates", "idempotency", "deleted_users", "tick_state", "projection_loads", "outbox", "inbox")
+          "star_rates", "idempotency", "deleted_users", "tick_state", "projection_loads", "outbox", "inbox",
+          "stars_subscription_tasks", "bulk_runs")
 
 
 def _pg(url: str) -> str:
@@ -145,6 +146,30 @@ async def test_orders_guard(db: _Db) -> None:
                                expired)
 
 
+async def test_orders_guard_unmatched_service_orders(db: _Db) -> None:
+    """Ревью s8 🔴1: служебный заказ платежа Stars без выдачи — сразу paid, только Stars, переходы paid → refunded;
+    purpose и ref_order_id неизменны; заказ ученика (sale) вставляется только pending."""
+    ref = await _order(db, provider="telegram_stars")
+    insert = ("INSERT INTO orders (order_id, account_id, channel, product_code, product_kind, catalog_version, "
+              "product_snapshot, provider, currency, amount_tiyin, amount_stars, stars_mode, status, offer_version, "
+              "locale, idempotency_key, expires_at, paid_at, purpose, ref_order_id) VALUES ($1, gen_random_uuid(), "
+              "$2, 'til_100', 'til_pack', 1, '{}', $3, $4, $5, $6, $7, $8, '-', 'ru', $9, now(), now(), $10, $11)")
+    svc = uuid.uuid4()
+    await db.conn.execute(insert, svc, "miniapp", "telegram_stars", "XTR", None, 15, "one_time", "paid", "k1",
+                          "unmatched", ref)
+    # фиатный служебный заказ, сразу выданный, sale сразу оплаченный, ref у заказа ученика — нельзя
+    assert await db.denied(insert, uuid.uuid4(), "web", "payme", "UZS", 500_000, None, None, "paid", "k2",
+                           "unmatched", None)
+    assert await db.denied(insert, uuid.uuid4(), "miniapp", "telegram_stars", "XTR", None, 15, "one_time",
+                           "fulfilled", "k3", "unmatched", None)
+    assert await db.denied(insert, uuid.uuid4(), "miniapp", "telegram_stars", "XTR", None, 15, "one_time", "paid",
+                           "k4", "sale", None)
+    assert await db.denied("UPDATE orders SET purpose = 'sale' WHERE order_id = $1", svc)
+    assert await db.denied("UPDATE orders SET ref_order_id = NULL WHERE order_id = $1", svc)
+    assert await db.denied("UPDATE orders SET status = 'fulfilled', fulfilled_at = now() WHERE order_id = $1", svc)
+    assert not await db.denied("UPDATE orders SET status = 'refunded' WHERE order_id = $1", svc)
+
+
 async def test_txn_guard(db: _Db) -> None:
     web, stars = await _order(db), await _order(db, provider="telegram_stars")
     insert = ("INSERT INTO provider_transactions (txn_id, provider, provider_txn_id, order_id, amount_tiyin, "
@@ -185,6 +210,19 @@ async def _period(db: _Db, status: str = "active") -> uuid.UUID:
     return pid
 
 
+async def test_periods_guard_checks_insert(db: _Db) -> None:
+    """Ревью s8 🟢19: вставка периода — только scheduled или active и не закрытого."""
+    insert = ("INSERT INTO periods (period_id, account_id, product_code, catalog_version, source, features, "
+              "minutes_granted, days, status, starts_at, ends_at, closed_at, close_reason) VALUES (gen_random_uuid(),"
+              " gen_random_uuid(), 'trial', 1, 'trial', ARRAY['ai_lessons'], 60, 7, $1, now() - interval '8 days', "
+              "now() - interval '1 day', $2, $3)")
+    for status in ("ended", "superseded", "revoked"):
+        assert await db.denied(insert, status, T, "ended")
+    assert await db.denied(insert, "active", T, "ended")  # активный, но уже закрытый
+    assert not await db.denied(insert, "active", None, None)
+    await _period(db, "scheduled")
+
+
 async def test_periods_and_ledger_guards(db: _Db) -> None:
     pid = await _period(db)
     assert await db.denied("UPDATE periods SET minutes_granted = 600 WHERE period_id = $1", pid)
@@ -195,6 +233,16 @@ async def test_periods_and_ledger_guards(db: _Db) -> None:
     assert await db.denied("UPDATE periods SET status = 'active' WHERE period_id = $1", pid)
     scheduled = await _period(db, "scheduled")
     assert await db.denied("UPDATE periods SET status = 'ended' WHERE period_id = $1", scheduled)
+    # e2e M16: отзыв запланированного — без дат (CHECK ck_periods_scheduled разрешает revoked без starts_at);
+    # даты при отзыве не выдумываются, активным без дат период не становится
+    assert await db.denied("UPDATE periods SET status = 'revoked', starts_at = now(), ends_at = now() + interval "
+                           "'1 day', closed_at = now(), close_reason = 'refund' WHERE period_id = $1", scheduled)
+    assert await db.denied("UPDATE periods SET status = 'active' WHERE period_id = $1", scheduled)
+    assert not await db.denied("UPDATE periods SET status = 'revoked', closed_at = now(), close_reason = 'refund' "
+                               "WHERE period_id = $1", scheduled)
+    active = await _period(db)
+    assert not await db.denied("UPDATE periods SET status = 'revoked', closed_at = now(), close_reason = 'staff' "
+                               "WHERE period_id = $1", active)
     # реестр: только добавление; в саге — DELETE и learner_id → NULL
     await db.conn.execute(
         "INSERT INTO minute_ledger (entry_id, account_id, period_id, kind, minutes, learner_id, ref_kind, ref_id, "

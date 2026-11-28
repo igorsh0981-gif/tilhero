@@ -320,9 +320,11 @@ CATALOG = {
                                    "outcome": enum("credited", "user_deleted"), "credited_at": TS},
                                   ["order_id", "user_id", "til", "op_id", "outcome", "credited_at"]),
     # billing.order.refunded.v1 (til_pack) обработан: reversed — обратная запись; tils_spent — тилов не хватило
-    # (пункт сверки tils_spent_on_refund); user_deleted — получатель удалён
+    # (пункт сверки tils_spent_on_refund); user_deleted — получатель удалён; not_credited — пакет не начислялся
+    # (возврат несоответствующего платежа без billing.order.paid.v1; ревью бэкенда спринта 8 🟢9)
     "game.til_pack.reversed.v1": ({"order_id": UUID, "user_id": UUID,
-                                   "outcome": enum("reversed", "tils_spent", "user_deleted"), "at": TS},
+                                   "outcome": enum("reversed", "tils_spent", "user_deleted", "not_credited"),
+                                   "at": TS},
                                   ["order_id", "user_id", "outcome", "at"]),
     # ------------------------------------------------------------ billing (спринт 8, INTERNAL_API §10)
     # Без ПДн и Telegram ID. Заказ оплачен: подписка — период уже выдан в той же транзакции (period — его даты;

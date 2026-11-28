@@ -54,6 +54,11 @@ CANCEL_REASONS = ("receivers_not_found", "debit_error", "execution_error", "time
                   "provider_error", "order_closed")
 STARS_SUB_STATUSES = ("active", "canceled", "failed", "refunded", "ended")
 STARS_SUB_LIVE = ("active", "canceled", "failed")
+PURPOSES = ("sale", "unmatched")
+STARS_TASK_REASONS = ("refund", "unmatched", "deletion")
+STARS_TASK_STATUSES = ("pending", "done", "resolved")
+BULK_RUNS = ("trials_grant_all",)
+BULK_STATUSES = ("running", "completed", "failed")
 PERIOD_STATUSES = ("scheduled", "active", "ended", "superseded", "revoked")
 PERIOD_SOURCES = ("order", "trial", "grant")
 CLOSE_REASONS = ("ended", "superseded", "refund", "staff", "deletion")
@@ -138,15 +143,22 @@ class CatalogVersion(Base):
 # ---------------------------------------------------------------- подписки Stars
 
 class StarsSubscription(Base):
-    """Нативная подписка Telegram Stars (§1.5): первый платёж и продления; account_id — NULL после саги."""
+    """Нативная подписка Telegram Stars (§1.5): первый платёж и продления; account_id — NULL после саги.
+
+    purpose `unmatched` — подписка, чей первый платёж нельзя выдать (чужой плательщик, сумма, дубль): записана ради
+    отмены автопродления и возврата, доступа не даёт и «живой подпиской» аккаунта не считается (uq_stars_sub_live,
+    periods.live_stars); account_id — фактический плательщик. Продления и обновления ищутся по invoice_payload."""
 
     __tablename__ = "stars_subscriptions"
     __table_args__ = (
         CheckConstraint("amount_stars BETWEEN 1 AND 10000", name="ck_stars_subscriptions_amount"),
         CheckConstraint(f"status {_in(STARS_SUB_STATUSES)}", name="ck_stars_subscriptions_status"),
         CheckConstraint("renewals >= 0", name="ck_stars_subscriptions_renewals"),
+        CheckConstraint(f"purpose {_in(PURPOSES)}", name="ck_stars_subscriptions_purpose"),
+        CheckConstraint("char_length(invoice_payload) BETWEEN 1 AND 128", name="ck_stars_subscriptions_payload"),
         Index("uq_stars_sub_live", "account_id", unique=True,
-              postgresql_where=sql_text("status IN ('active','canceled','failed')")),
+              postgresql_where=sql_text("status IN ('active','canceled','failed') AND purpose = 'sale'")),
+        Index("ix_stars_sub_payload", "invoice_payload"),
     )
 
     subscription_id: Mapped[uuid.UUID] = mapped_column(UID, primary_key=True)
@@ -161,8 +173,42 @@ class StarsSubscription(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(TS, nullable=False)
     renewals: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql_text("0"))
+    purpose: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql_text("'sale'"))
+    invoice_payload: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=sql_text("now()"))
     updated_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=sql_text("now()"))
+
+
+class StarsSubscriptionTask(Base):
+    """Отложенная отмена автопродления подписки Stars (повтор tick'ом; сага удаления ждёт её до ACK)."""
+
+    __tablename__ = "stars_subscription_tasks"
+    __table_args__ = (
+        CheckConstraint(f"reason {_in(STARS_TASK_REASONS)}", name="ck_stars_tasks_reason"),
+        CheckConstraint(f"status {_in(STARS_TASK_STATUSES)}", name="ck_stars_tasks_status"),
+        CheckConstraint("attempts >= 0", name="ck_stars_tasks_attempts"),
+        CheckConstraint("last_error IS NULL OR char_length(last_error) <= 64", name="ck_stars_tasks_error"),
+        CheckConstraint("(deletion_user_id IS NULL) = (deletion_request_id IS NULL)", name="ck_stars_tasks_deletion"),
+        CheckConstraint("(status = 'pending') = (closed_at IS NULL)", name="ck_stars_tasks_closed"),
+        Index("uq_stars_task_pending", "subscription_id", unique=True, postgresql_where=sql_text("status = 'pending'")),
+        Index("ix_stars_task_due", "next_attempt_at", postgresql_where=sql_text("status = 'pending'")),
+        Index("ix_stars_task_deletion", "deletion_user_id", postgresql_where=sql_text("status = 'pending'")),
+    )
+
+    task_id: Mapped[uuid.UUID] = mapped_column(UID, primary_key=True)
+    subscription_id: Mapped[uuid.UUID] = mapped_column(
+        UID, ForeignKey("stars_subscriptions.subscription_id", name="fk_stars_tasks_subscription"), nullable=False)
+    account_id: Mapped[uuid.UUID | None] = mapped_column(UID)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=sql_text("0"))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    next_attempt_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    deletion_user_id: Mapped[uuid.UUID | None] = mapped_column(UID)
+    deletion_request_id: Mapped[uuid.UUID | None] = mapped_column(UID)
+    created_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=sql_text("now()"))
+    updated_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=sql_text("now()"))
+    closed_at: Mapped[datetime | None] = mapped_column(TS)
 
 
 # ---------------------------------------------------------------- заказы и транзакции
@@ -192,6 +238,10 @@ class Order(Base):
         CheckConstraint("(channel = 'renewal') = (stars_subscription_id IS NOT NULL)", name="ck_orders_renewal"),
         CheckConstraint("start_mode IS NULL OR product_kind = 'subscription'", name="ck_orders_start_kind"),
         CheckConstraint("(status IN ('paid','fulfilled','refunded')) = (paid_at IS NOT NULL)", name="ck_orders_paid"),
+        CheckConstraint(f"purpose {_in(PURPOSES)}", name="ck_orders_purpose"),
+        CheckConstraint("purpose = 'sale' OR (provider = 'telegram_stars' AND status IN ('paid','refunded'))",
+                        name="ck_orders_unmatched"),
+        CheckConstraint("ref_order_id IS NULL OR purpose = 'unmatched'", name="ck_orders_ref"),
         UniqueConstraint("account_id", "idempotency_key", name="uq_orders_idempotency"),
         Index("ix_orders_account", "account_id", sql_text("created_at DESC")),
         Index("ix_orders_pending", "expires_at", postgresql_where=sql_text("status = 'pending'")),
@@ -227,6 +277,10 @@ class Order(Base):
     paid_at: Mapped[datetime | None] = mapped_column(TS)
     fulfilled_at: Mapped[datetime | None] = mapped_column(TS)
     closed_at: Mapped[datetime | None] = mapped_column(TS)
+    # sale — заказ ученика; unmatched — служебный заказ платежа Stars без выдачи (возврат сотрудником)
+    purpose: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql_text("'sale'"))
+    ref_order_id: Mapped[uuid.UUID | None] = mapped_column(UID, ForeignKey("orders.order_id",
+                                                                           name="fk_orders_ref_order"))
 
 
 class ProviderTransaction(Base):
@@ -363,7 +417,8 @@ class Period(Base):
         CheckConstraint("days BETWEEN 1 AND 366", name="ck_periods_days"),
         CheckConstraint(f"status {_in(PERIOD_STATUSES)}", name="ck_periods_status"),
         CheckConstraint(f"close_reason {_in(CLOSE_REASONS)}", name="ck_periods_close_reason"),
-        CheckConstraint("(status = 'scheduled') = (starts_at IS NULL)", name="ck_periods_scheduled"),
+        CheckConstraint("CASE status WHEN 'scheduled' THEN starts_at IS NULL WHEN 'revoked' THEN true "
+                        "ELSE starts_at IS NOT NULL END", name="ck_periods_scheduled"),
         CheckConstraint("starts_at IS NULL OR ends_at > starts_at", name="ck_periods_range"),
         CheckConstraint("(source = 'order') = (order_id IS NOT NULL)", name="ck_periods_order"),
         CheckConstraint("(source = 'grant') = (adjustment_id IS NOT NULL)", name="ck_periods_grant"),
@@ -651,6 +706,33 @@ class TickState(Base):
 
     name: Mapped[str] = mapped_column(Text, primary_key=True)
     last_run_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+
+
+class BulkRun(Base):
+    """Фоновая массовая операция админки (trials:grant-all): прогресс, владелец прогона, отметка жизни."""
+
+    __tablename__ = "bulk_runs"
+    __table_args__ = (
+        CheckConstraint(f"name {_in(BULK_RUNS)}", name="ck_bulk_runs_name"),
+        CheckConstraint(f"status {_in(BULK_STATUSES)}", name="ck_bulk_runs_status"),
+        CheckConstraint("granted >= 0 AND skipped >= 0", name="ck_bulk_runs_counts"),
+        CheckConstraint("char_length(reason) BETWEEN 10 AND 500", name="ck_bulk_runs_reason"),
+        CheckConstraint("(status = 'running') = (finished_at IS NULL)", name="ck_bulk_runs_finished"),
+    )
+
+    name: Mapped[str] = mapped_column(Text, primary_key=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    cursor: Mapped[uuid.UUID | None] = mapped_column(UID)
+    granted: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql_text("0"))
+    skipped: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql_text("0"))
+    worker_id: Mapped[uuid.UUID | None] = mapped_column(UID)
+    requested_by: Mapped[str] = mapped_column(Text, nullable=False)
+    requested_by_name: Mapped[str | None] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    started_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(TS)
+    error: Mapped[str | None] = mapped_column(Text)
 
 
 class ProjectionLoad(Base):

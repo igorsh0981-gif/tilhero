@@ -215,9 +215,16 @@ async def test_unexpected_adapter_failure_is_provider_format() -> None:
         assert r.status_code == 200 and r.json()["error"]["code"] == -32400
 
 
-async def test_body_over_64_kib_is_413() -> None:
+async def test_body_over_64_kib_payme_json_rpc_others_413() -> None:
+    """Ревью s8 🟢17: Payme получает HTTP 200 и ошибку JSON-RPC (-32600, id null; иной статус Payme считает -32400 и
+    повторяет), тело не разбирается; Click и Uzum — 413 как раньше."""
     async with client() as env:
-        r = await env.c.post("/provider/v1/payme", content=b" " * (64 * 1024 + 1), headers=edge())
+        big = b'{"jsonrpc":"2.0","id":7,"method":"CheckTransaction","params":{"id":"' + b"x" * (64 * 1024) + b'"}}'
+        r = await env.c.post("/provider/v1/payme", content=big, headers=edge())
+        assert r.status_code == 200
+        assert r.json()["jsonrpc"] == "2.0" and r.json()["id"] is None and r.json()["error"]["code"] == -32600
+        assert set(r.json()["error"]["message"]) == {"ru", "uz", "en"}
+        r = await env.c.post("/provider/v1/click/prepare", content=b"a" * (64 * 1024 + 1), headers=edge())
         assert r.status_code == 413 and r.json()["code"] == "PAYLOAD_TOO_LARGE"
         body, headers = payme_req()
         padded = body + b" " * (64 * 1024 - len(body))

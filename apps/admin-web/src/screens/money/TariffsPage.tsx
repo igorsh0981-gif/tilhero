@@ -11,7 +11,7 @@
  * from an archived one. Routes: #/tariffs · #/tariffs/v/<version>.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { BillingAudience, CatalogValidation, CatalogVersion, CatalogVersionSummary } from "@tilhero/contracts/admin";
+import type { BillingAudience, CatalogValidation, CatalogVersion, CatalogVersionSummary, TrialsGrantAllResult } from "@tilhero/contracts/admin";
 import type { BillingFeature } from "@tilhero/contracts/bff";
 import type { WebProvider } from "@tilhero/contracts/web";
 import { Billing } from "../../api/endpoints";
@@ -89,6 +89,9 @@ export function TariffsPage({ routeId }: { routeId: string | null }) {
   const [cmd, setCmd] = useState<Cmd | null>(null);
   const [key] = useState(() => new CommandKey(uuid));
   const deleting = useRef(false);
+  // the trial for everyone runs in the background (billing): its progress; the reason — for «Обновить статус»
+  const [trials, setTrials] = useState<{ run: TrialsGrantAllResult; reason: string } | null>(null);
+  const trialsRunning = trials?.run.status === "running";
 
   const applyDraft = useCallback((d: CatalogVersion | null) => {
     setDraft(d);
@@ -125,6 +128,28 @@ export function TariffsPage({ routeId }: { routeId: string | null }) {
   const warnings = merge(checked?.warnings ?? [], serverFresh?.warnings ?? []);
   const gate = activationGate(draft, dirty, checked?.errors.length ?? 0);
   const editable = !!draft && manage;
+
+  /** The trial for everyone (billing runs it in the background): the answer is the progress. Again with the same
+   *  reason — «Обновить статус»: billing starts no second pass, it reports the progress (a failed run continues). */
+  const grantTrials = async (reason: string, fromDialog = false): Promise<void> => {
+    const k = key.for(JSON.stringify(["trials", reason]));
+    if (!fromDialog) setBusy("trials");
+    try {
+      const r = await Billing.grantTrials(reason, k);
+      key.settle();
+      setTrials({ run: r, reason });
+      const n = { g: fmt.num(r.granted), s: fmt.num(r.skipped) };
+      if (r.status === "completed") toast(t("tf.trialsDone", n), "ok", "billing.trials_granted");
+      else if (r.status === "running") toast(t("tf.trialsRunningT", n), "info");
+      else toast(t("tf.trialsFailedT", n), "err");
+    } catch (e) {
+      key.settle(e);
+      if (fromDialog) throw e;
+      toast(failed(e), "err");
+    } finally {
+      if (!fromDialog) setBusy(null);
+    }
+  };
 
   const failed = (e: unknown): string => {
     if ((e as ApiError)?.cancelled) return t("stepup.cancelled");
@@ -262,8 +287,20 @@ export function TariffsPage({ routeId }: { routeId: string | null }) {
           {publish && draft && (
             <Btn icon="send" kind={gate ? "" : "primary"} label={t("tf.activate")} disabled={!!gate} title={gate ? t(`tf.gate.${gate}` as MessageKey) : undefined} onClick={() => setCmd({ kind: "activate" })} testId="tf-activate" />
           )}
-          {publish && <Btn icon="gift" kind="ghost" label={t("tf.trials")} onClick={() => setCmd({ kind: "trials" })} testId="tf-trials" />}
+          {publish && (
+            <Btn
+              icon="gift"
+              kind="ghost"
+              label={t("tf.trials")}
+              // the grant is running — no second start (billing would only report the progress)
+              disabled={trialsRunning}
+              title={trialsRunning ? t("tf.trialsRunningNo") : undefined}
+              onClick={() => setCmd({ kind: "trials" })}
+              testId="tf-trials"
+            />
+          )}
         </div>
+        {trials && <TrialsRun run={trials.run} busy={busy === "trials"} onRefresh={() => void grantTrials(trials.reason)} />}
         {!manage || !publish ? (
           <p className="xs muted row ws-notes" data-testid="tf-notes">
             <Icon name="lock" />
@@ -464,14 +501,10 @@ export function TariffsPage({ routeId }: { routeId: string | null }) {
           extra={<StepUpNote />}
           onClose={close}
           onConfirm={async (reason) => {
-            const k = key.for(JSON.stringify(["trials", reason]));
             try {
-              const r = await Billing.grantTrials(reason, k);
-              key.settle();
-              toast(t("tf.trialsDone", { g: fmt.num(r.granted), s: fmt.num(r.skipped) }), "ok", "billing.trials_granted");
+              await grantTrials(reason, true);
               return null;
             } catch (e) {
-              key.settle(e);
               return failed(e);
             }
           }}
@@ -479,6 +512,34 @@ export function TariffsPage({ routeId }: { routeId: string | null }) {
       );
     return null;
   }
+}
+
+/* ---------------------------------------------------------------- the trial for everyone: the progress */
+
+/** The background grant of the trial: running — the counts so far and «Обновить статус» (no second start);
+ *  completed — the result; failed — the counts and «start again» (billing continues from where it stopped). */
+function TrialsRun({ run, busy, onRefresh }: { run: TrialsGrantAllResult; busy: boolean; onRefresh: () => void }) {
+  const { t, fmt } = useI18n();
+  const n = { g: fmt.num(run.granted), s: fmt.num(run.skipped) };
+  const kind = run.status === "completed" ? "good" : run.status === "failed" ? "bad" : "info";
+  const icon = run.status === "completed" ? "checkCircle" : run.status === "failed" ? "alertCircle" : "clock";
+  return (
+    <div data-testid="tf-trials-run" data-status={run.status}>
+      <Callout kind={kind} icon={icon}>
+        <b>{t(`tf.trialsRun.${run.status}` as MessageKey)}</b> <span data-testid="tf-trials-counts">{t("tf.trialsCounts", n)}</span>
+        {run.started_at && <span className="xs muted block">{t("tf.trialsStarted", { t: fmt.dateTime(run.started_at), n: staffName(run.requested_by, t("mny.system")) })}</span>}
+        {run.status === "running" && run.updated_at && <span className="xs muted block">{t("tf.trialsUpdated", { t: fmt.dateTime(run.updated_at) })}</span>}
+        {run.status !== "running" && run.finished_at && <span className="xs muted block">{t("tf.trialsFinished", { t: fmt.dateTime(run.finished_at) })}</span>}
+        {run.status === "failed" && run.error === "CATALOG_NOT_ACTIVE" && (
+          <span className="block" data-testid="tf-trials-no-catalog">
+            {t("tf.trialsNoCatalog")}
+          </span>
+        )}
+        {run.status === "failed" && <span className="block">{t("tf.trialsFailedM")}</span>}
+        {run.status === "running" && <Btn size="xs" icon="refresh" label={t("tf.trialsRefresh")} busy={busy} onClick={onRefresh} testId="tf-trials-refresh" />}
+      </Callout>
+    </div>
+  );
 }
 
 /* ---------------------------------------------------------------- problems */

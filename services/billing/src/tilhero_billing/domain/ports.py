@@ -138,8 +138,8 @@ class PaymentPort(Protocol):
                     payer_account_id: UUID | None = None) -> CheckOk:
         """Можно ли оплатить: заказ найден (канал провайдера), pending и не истёк, сумма совпадает, флаги включены;
         Payme — нет транзакции в ожидании (OrderBusy); Stars — плательщик (PayerMismatch), нет живой подписки.
-        amount None — сумма не пришла (Uzum check): проверяется заказ без суммы. Stars: payload первого заказа живой
-        подписки того же плательщика — возможный pre-checkout продления (§14 S2) — CheckOk и при STARS_ENABLED=false.
+        amount None — сумма не пришла (Uzum check): проверяется заказ без суммы; получатель удалён — OrderClosed.
+        Stars: payload уже оплаченного заказа (в т. ч. первого заказа подписки) — AlreadyPaid (ревью s8 🟡2, §14 S2).
         Ошибки: OrderNotFound, OrderClosed, AlreadyPaid, AmountMismatch, OrderBusy, PayerMismatch,
         SubscriptionExists, PaymentsDisabled."""
         ...
@@ -161,9 +161,11 @@ class PaymentPort(Protocol):
                    payer_account_id: UUID | None, recurring: StarsRecurrence | None,
                    provider_time: datetime | None, meta: Mapping[str, Any]) -> TxnView:
         """Stars: платёж уже получен — транзакция сразу `performed` (первый платёж) или новый заказ renewal
-        (продление). Несоответствия не отвергаются: заказ не найден, сумма, плательщик, аккаунт удалён → транзакция
-        записывается, выдачи нет, пункт сверки (payer_mismatch, paid_after_deletion, unmatched_settlement). Повтор
-        charge id → тот же TxnView."""
+        (продление). Несоответствия не отвергаются и всегда записываются (ревью s8 🔴1): заказ не найден, уже оплачен,
+        сумма, плательщик, плательщик или получатель удалён, дубль подписки, продление без подписки / после возврата →
+        служебный заказ (purpose unmatched, на фактического плательщика) с проведённой транзакцией, пункт сверки,
+        TxnView.provider_meta["unmatched"] = вид пункта; возврат сотрудником по служебному заказу. Сумма вне
+        1..100 000 — только пункт и AmountMismatch после фиксации. Повтор charge id → тот же TxnView."""
         ...
 
     async def cancel(self, provider: ProviderCode, provider_txn_id: str, reason: CancelReason,
@@ -174,13 +176,15 @@ class PaymentPort(Protocol):
 
     async def refunded(self, provider: ProviderCode, provider_txn_id: str) -> TxnView:
         """Возврат подтверждён провайдером (наш — completed) или пришёл по его инициативе (refunded_payment Stars,
-        reverse Uzum после confirm). Повтор — без изменений. Ошибка: TxnNotFound."""
+        reverse Uzum после confirm). Повтор — без изменений. Ошибка: TxnNotFound (Stars — после фиксации пункта
+        refund_without_request: обновление обработано)."""
         ...
 
     async def stars_subscription_state(self, order_ref: str, payer_account_id: UUID | None,
                                        state: StarsSubscriptionState) -> None:
         """Обновление `subscription` Telegram: canceled / active / failed автопродления. Подписка не найдена —
-        SubscriptionNotFound (ядро заводит пункт сверки stars_subscription_desync)."""
+        SubscriptionNotFound (ядро заводит пункт сверки stars_subscription_desync); плательщик неизвестен или
+        чужой — пункт сверки, статус не меняется."""
         ...
 
     async def get(self, provider: ProviderCode, provider_txn_id: str) -> TxnView:

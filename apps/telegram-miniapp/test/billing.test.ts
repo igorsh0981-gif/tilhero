@@ -1,9 +1,9 @@
 /**
  * Sprint 8 — the pure logic of the subscription and purchases for Telegram Stars (domain/billing) and the bridge to
- * Telegram.WebApp.openInvoice (src/tg/invoice).
+ * Telegram.WebApp.openInvoice (src/tg/invoice), including an invoice that never reports its close (review F8-2).
  */
 import type { BillingProduct, StarsOrder, SubscriptionView } from "@tilhero/contracts/bff";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../src/api/errors";
 import {
   canSubmit,
@@ -19,8 +19,8 @@ import {
   starsText,
   subscriptionRequired,
 } from "../src/domain/billing";
-import { isInvoiceLink, openInvoice, resetInvoiceForTests } from "../src/tg";
-import { installTg, uninstallTg } from "./tgFake";
+import { invoiceTiming, isInvoiceLink, onInvoiceClosed, openInvoice, resetInvoiceForTests } from "../src/tg";
+import { installTg, listenerCount, uninstallTg } from "./tgFake";
 
 const NOW = Date.parse("2026-11-22T09:00:00Z");
 const L = (ru: string) => ({ ru, uz: ru });
@@ -213,5 +213,120 @@ describe("tg/invoice — Telegram.WebApp.openInvoice is the only way to pay", ()
       throw new Error("boom");
     };
     expect(await openInvoice("https://t.me/$abc")).toBe("failed");
+  });
+
+  // ---------------------------------------------------------------- review F8-2: the wait never hangs
+  const settledFlag = (p: Promise<unknown>) => {
+    const s = { done: false };
+    void p.then(() => (s.done = true));
+    return s;
+  };
+
+  it("Telegram: «already open» (WebAppInvoiceOpened) — busy, and nothing stays blocked: the next invoice opens", async () => {
+    const tg = installTg();
+    let mode: "throw" | "ok" = "throw";
+    tg.wa.openInvoice = (url: string, cb: (s: string) => void) => {
+      tg.calls.push(["openInvoice", url]);
+      if (mode === "throw") throw new Error("WebAppInvoiceOpened");
+      setTimeout(() => cb("paid"), 0);
+    };
+    expect(await openInvoice("https://t.me/$abc")).toBe("busy");
+    expect(await openInvoice("https://t.me/$abc")).toBe("busy");
+    mode = "ok";
+    expect(await openInvoice("https://t.me/$other")).toBe("paid");
+    expect(tg.calls.filter((c) => c[0] === "openInvoice")).toHaveLength(3);
+    expect(listenerCount(tg)).toBe(0);
+  });
+
+  it("no callback: «unknown» after invoiceTiming.waitMs, the next invoice opens; a late close goes to onInvoiceClosed once", async () => {
+    vi.useFakeTimers();
+    try {
+      const tg = installTg();
+      const cbs: Array<(s: string) => void> = [];
+      tg.wa.openInvoice = (url: string, cb: (s: string) => void) => {
+        tg.calls.push(["openInvoice", url]);
+        cbs.push(cb);
+      };
+      const first = openInvoice("https://t.me/$abc");
+      const flag = settledFlag(first);
+      // while it is awaited, a second one — busy at once (never two invoices)
+      expect(await openInvoice("https://t.me/$def")).toBe("busy");
+      await vi.advanceTimersByTimeAsync(invoiceTiming.waitMs - 1);
+      expect(flag.done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await first).toBe("unknown");
+      expect(listenerCount(tg)).toBe(0);
+      // Telegram reports the close after all (the callback and the event of the SDK) — the screen hears it once
+      const late = vi.fn();
+      const off = onInvoiceClosed(late);
+      cbs[0]!("paid");
+      tg.emit("invoiceClosed", { url: "https://t.me/$abc", status: "paid" });
+      expect(late.mock.calls).toEqual([["paid"]]);
+      off();
+      expect(listenerCount(tg)).toBe(0);
+      // nothing stays blocked: the same invoice opens again
+      const again = openInvoice("https://t.me/$abc");
+      expect(tg.calls.filter((c) => c[0] === "openInvoice")).toHaveLength(2);
+      cbs[1]!("cancelled");
+      expect(await again).toBe("cancelled");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("back from the background without the close (Telegram deactivated → activated, the document hidden → visible): «unknown» after graceMs; a callback in the grace wins", async () => {
+    vi.useFakeTimers();
+    let hidden = false;
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (hidden ? "hidden" : "visible") });
+    try {
+      const tg = installTg();
+      const cbs: Array<(s: string) => void> = [];
+      tg.wa.openInvoice = (_url: string, cb: (s: string) => void) => void cbs.push(cb);
+      // Telegram events
+      const a = openInvoice("https://t.me/$abc");
+      const flag = settledFlag(a);
+      tg.emit("deactivated");
+      await vi.advanceTimersByTimeAsync(invoiceTiming.graceMs * 3);
+      expect(flag.done).toBe(false); // still in the background — still waiting
+      tg.emit("activated");
+      await vi.advanceTimersByTimeAsync(invoiceTiming.graceMs - 1);
+      expect(flag.done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await a).toBe("unknown");
+      // the callback arrives within the grace — its status wins
+      const b = openInvoice("https://t.me/$abc");
+      tg.emit("deactivated");
+      tg.emit("activated");
+      await vi.advanceTimersByTimeAsync(invoiceTiming.graceMs / 2);
+      cbs[1]!("paid");
+      expect(await b).toBe("paid");
+      // the document visibility
+      const c = openInvoice("https://t.me/$abc");
+      hidden = true;
+      document.dispatchEvent(new Event("visibilitychange"));
+      hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(invoiceTiming.graceMs);
+      expect(await c).toBe("unknown");
+      expect(listenerCount(tg)).toBe(0);
+    } finally {
+      vi.useRealTimers();
+      delete (document as unknown as Record<string, unknown>).visibilityState;
+    }
+  });
+
+  it("the invoiceClosed event of this invoice ends the wait (a client that sends only the event); the screen stops waiting — «unknown» at once", async () => {
+    const tg = installTg();
+    tg.wa.openInvoice = () => undefined;
+    const p = openInvoice("https://t.me/$abc");
+    tg.emit("invoiceClosed", { url: "https://t.me/$other", status: "paid" }); // another invoice — not this one
+    tg.emit("invoiceClosed", { url: "https://t.me/$abc", status: "failed" });
+    expect(await p).toBe("failed");
+    const ac = new AbortController();
+    const q = openInvoice("https://t.me/$abc", { signal: ac.signal });
+    ac.abort();
+    expect(await q).toBe("unknown");
+    expect(await openInvoice("https://t.me/$abc", { signal: ac.signal })).toBe("unknown");
+    expect(listenerCount(tg)).toBe(0);
   });
 });

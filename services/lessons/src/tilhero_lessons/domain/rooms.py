@@ -11,6 +11,7 @@ PairRoomReport).
 BILLING_UNAVAILABLE); пригласивший — плательщик комнаты. Старт с коучем: перед первым вызовом коуча (вне транзакции) —
 удержание у плательщика (ref room, PAIR_ROOM_MAX_MINUTES; повтор и переподключение — то же удержание); отказ или
 billing недоступен — комната без коуча (сценарий с выбором реплик, ai_degraded, mode_changed) и без списания.
+Комната закончилась, пока billing отвечал, — удержание снимается сразу (pair.release_late_hold), коуч не зовётся.
 Приглашённому подписка не нужна (В8); комната с ребёнком и комната без коуча бесплатны (В9).
 """
 
@@ -294,7 +295,8 @@ async def run_coach(rc: RoomCtx, room_id: uuid.UUID, trigger: str) -> Effects:
                                          ref_id=room_id, minutes_planned=rc.settings.pair_room_max_minutes)
         if not hold.allowed or hold.hold_id is None:
             return await _no_coach(rc, room_id, scn, turn_no, hold.reason or clients.BILLING_UNAVAILABLE)
-        await _keep_hold(rc, room_id, payer, hold)
+        if not await _keep_hold(rc, room_id, payer, hold.hold_id, hold.minutes_left):
+            return Effects()  # комната закончилась, пока billing отвечал: коуч не нужен, удержание снято
         paid_by = payer
     try:
         result = await clients.invoke_agent(
@@ -331,21 +333,30 @@ async def run_coach(rc: RoomCtx, room_id: uuid.UUID, trigger: str) -> Effects:
         return eff
 
 
-async def _keep_hold(rc: RoomCtx, room_id: uuid.UUID, payer: uuid.UUID, hold: clients.Hold) -> None:
-    """Удержание комнаты записывается сразу (до ответа коуча): событие завершения понесёт hold_id при любом исходе."""
+async def _keep_hold(rc: RoomCtx, room_id: uuid.UUID, payer: uuid.UUID, hold_id: uuid.UUID,
+                     minutes_left: int | None) -> bool:
+    """Удержание комнаты записывается сразу (до ответа коуча): событие завершения понесёт hold_id при любом исходе.
+    Комната успела закончиться без удержания (событие завершения уже ушло) — удержание снимается сразу повтором
+    события с ним и 0 к списанию (pair.release_late_hold), а не истекает через 80 ч (ревью бэкенда 🟢14).
+    → комната ещё идёт (звать коуча)."""
     async with rc.rt.transaction() as db:
         room = await pair.load(db, room_id)
         if room is None:
-            return
+            return False
         await pair.lock_users(db, *room.users)
         room = await pair.load(db, room_id, fresh=True)
-        if room is None or room.r.billing_payer_user_id != payer or room.r.billing_hold_id is not None:
-            return
-        room.r.billing_hold_id = hold.hold_id
-        put(room.r, billing={"outcome": "held", "minutes_left": hold.minutes_left})
-        if room.r.status not in pair.LIVE:
-            # комната успела закончиться без удержания (событие уже ушло) — минуты вернёт истечение удержания
-            log.warning("pair room hold after finish", extra={"status": room.r.status})
+        if room is None:
+            return False
+        live = room.r.status in pair.LIVE
+        if room.r.billing_payer_user_id != payer or room.r.billing_hold_id is not None:
+            return live
+        if not live:
+            released = await pair.release_late_hold(db, room, hold_id)
+            log.info("pair room hold after finish", extra={"status": room.r.status, "released": released})
+            return False
+        room.r.billing_hold_id = hold_id
+        put(room.r, billing={"outcome": "held", "minutes_left": minutes_left})
+        return True
 
 
 async def _no_coach(rc: RoomCtx, room_id: uuid.UUID, scn: dict[str, Any], turn_no: int, reason: str) -> Effects:

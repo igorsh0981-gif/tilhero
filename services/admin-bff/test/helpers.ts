@@ -1847,6 +1847,8 @@ export function orderRowDomain(p: Record<string, unknown> = {}) {
     paid_at: "2026-11-21T08:03:00Z",
     fulfilled_at: "2026-11-21T08:03:00Z",
     closed_at: null,
+    purpose: "sale",
+    ref_order_id: null,
     ...p,
   };
 }
@@ -1929,7 +1931,7 @@ export function billingSummaryDomain(p: Record<string, unknown> = {}) {
   return {
     period: "day", from: "2026-11-21T19:00:00Z", to: "2026-11-22T19:00:00Z",
     web: { revenue_tiyin: 14_700_000, refunds_tiyin: 4_900_000, net_tiyin: 9_800_000, orders_paid: 3, by_provider: { payme: { orders: 2, revenue_tiyin: 9_800_000 }, click: { orders: 1, revenue_tiyin: 4_900_000 }, uzum: { orders: 0, revenue_tiyin: 0 } } },
-    stars: { revenue_stars: 750, refunds_stars: 0, net_stars: 750, orders_paid: 3, renewals: 1, est_net_tiyin: null },
+    stars: { revenue_stars: 750, refunds_stars: 0, net_stars: 750, orders_paid: 3, renewals: 1, est_net_tiyin: null, unmatched: { payments: 1, amount_stars: 250, refunds_stars: 0 } },
     by_product: { plus_30d: { orders: 5, revenue_tiyin: 14_700_000, revenue_stars: 750 }, til_100: { orders: 1, revenue_tiyin: 0, revenue_stars: 0 } },
     // billing api/admin.py: refunds_count — reports.summary, recon_open — reconciliation.open_count
     refunds_count: 1, recon_open: 2,
@@ -2325,7 +2327,11 @@ export class FakeDomains {
     const cv = /^\/internal\/v1\/admin\/billing\/catalog\/(\d+)(\/rollback)?$/.exec(c.path);
     if (cv && c.method === "GET") return json(200, catalogVersionDomain({ version: Number(cv[1]), status: Number(cv[1]) === 3 ? "draft" : "active" }));
     if (cv && c.method === "POST") return json(200, catalogVersionDomain({ version: 4, comment: c.body.comment, activated_by: c.actor?.id }));
-    if (key === `POST ${B}/trials:grant-all`) return json(200, { granted: 120, skipped: 7 });
+    if (key === `POST ${B}/trials:grant-all`)
+      return json(200, {
+        granted: 120, skipped: 7, status: "completed", started_at: "2026-11-28T09:00:00Z", updated_at: "2026-11-28T09:00:40Z",
+        finished_at: "2026-11-28T09:00:40Z", requested_by: { staff_id: MONEY_APPROVER_ID, name: "Финансы" }, error: null, reason: c.body.reason,
+      });
     if (key === `GET ${B}/orders`) return json(200, { items: [orderRowDomain(), orderRowDomain({ order_id: ORDER_ID_STARS, order_no: 1043, channel: "miniapp", provider: "telegram_stars", currency: "XTR", amount_tiyin: null, amount_stars: 250 })], next_cursor: null });
     const ord = /^\/internal\/v1\/admin\/billing\/orders\/([^/]+)(\/refunds)?$/.exec(c.path);
     if (ord && c.method === "GET") return json(200, ord[1] === ORDER_ID_STARS ? starsOrderCardDomain() : orderCardDomain({ order_id: ord[1] }));
@@ -2353,7 +2359,7 @@ export class FakeDomains {
     const ri = /^\/internal\/v1\/admin\/billing\/reconciliation\/items\/([^/]+)\/resolve$/.exec(c.path);
     if (ri) return json(200, reconItemDomain({ item_id: ri[1], status: c.body.status, note: c.body.note, resolved_by: c.actor?.id, resolved_at: "2026-11-22T09:00:00Z" }));
     if (key === `GET ${B}/reports/summary`) return json(200, billingSummaryDomain({ period: c.query.period ?? "day" }));
-    if (key === `GET ${B}/reports/daily`) return json(200, { items: [{ date: c.query.from, web_revenue_tiyin: 4_900_000, web_refunds_tiyin: 0, stars_revenue_stars: 250, stars_refunds_stars: 0, orders_paid: 2, trials_started: 1, minutes_spent: 120 }] });
+    if (key === `GET ${B}/reports/daily`) return json(200, { items: [{ date: c.query.from, web_revenue_tiyin: 4_900_000, web_refunds_tiyin: 0, stars_revenue_stars: 250, stars_refunds_stars: 0, stars_unmatched_stars: 0, orders_paid: 2, trials_started: 1, minutes_spent: 120 }] });
     if (key === `GET ${B}/fx`) return json(200, { items: [fxRateDomain()] });
     if (key === `PUT ${B}/fx`) return json(200, fxRateDomain({ ...c.body, set_by: c.actor?.id }));
     if (key === `GET ${B}/star-rate`) return json(200, { items: [starRateDomain()] });

@@ -2559,6 +2559,12 @@ export interface CatalogActivateRequest {
 
 // ---------- Заказы и платежи (ADM-MONEY-01, ADM-MONEY-04) ----------
 
+/** Назначение заказа: sale — продажа; unmatched — служебный заказ платежа Telegram Stars, который нельзя выдать (чужой
+ *  или неизвестный плательщик, сумма не та, повтор, аккаунт удалён): деньги записаны ради возврата сотрудником тем же
+ *  маршрутом POST …/orders/{order_id}/refunds. Только provider telegram_stars, статус paid | refunded. Админка
+ *  показывает такой заказ как «Платёж без заказа». */
+export type AdminOrderPurpose = "sale" | "unmatched";
+
 export interface AdminOrderRow {
   order_id: string;
   order_no: number;
@@ -2579,6 +2585,10 @@ export interface AdminOrderRow {
   paid_at: string | null;
   fulfilled_at: string | null;
   closed_at: string | null;
+  /** sale — продажа; unmatched — «Платёж без заказа» (см. AdminOrderPurpose) */
+  purpose: AdminOrderPurpose;
+  /** unmatched: заказ из payload платежа (ссылка на исходный заказ); null — не найден или purpose sale */
+  ref_order_id: string | null;
 }
 
 export type ProviderTxnState = "created" | "performed" | "cancelled" | "refunded";
@@ -2900,6 +2910,9 @@ export interface BillingSummary {
     orders_paid: number;
     renewals: number;
     est_net_tiyin: number | null;
+    /** платежи без заказа (служебные заказы `purpose unmatched`): деньги получены, выдачи нет — к возврату.
+     *  В продажи, `orders_paid`, `by_product` и `refunds_stars` выше не входят. */
+    unmatched: BillingStarsUnmatched;
   };
   by_product: Record<string, { orders: number; revenue_tiyin: number; revenue_stars: number }>;
   /** возвратов, завершённых в периоде (completed) */
@@ -2916,6 +2929,13 @@ export interface BillingSummary {
   star_rate: StarRateRef | null;
 }
 
+export interface BillingStarsUnmatched {
+  payments: number;
+  amount_stars: number;
+  /** возвраты по служебным заказам, завершённые в периоде */
+  refunds_stars: number;
+}
+
 /** GET /admin/v1/billing/reports/daily?from=&to= (≤ 92 дней; billing.read | dashboard.read) → {items: BillingDailyRow[]} */
 export interface BillingDailyRow {
   date: string; // YYYY-MM-DD, Asia/Tashkent
@@ -2923,6 +2943,8 @@ export interface BillingDailyRow {
   web_refunds_tiyin: number;
   stars_revenue_stars: number;
   stars_refunds_stars: number;
+  /** платежи Stars без заказа за день (не продажи) */
+  stars_unmatched_stars: number;
   orders_paid: number;
   trials_started: number;
   minutes_spent: number;
@@ -2962,13 +2984,26 @@ export interface BillingProviderStatus {
 }
 
 /** POST /admin/v1/billing/trials:grant-all TrialsGrantAllRequest (billing.publish, step-up; только при
- *  TRIAL_ON_ENFORCEMENT=true) → TrialsGrantAllResult — разовая выдача пробного всем активным 14+ без пробного. */
+ *  TRIAL_ON_ENFORCEMENT=true) → TrialsGrantAllResult — разовая выдача пробного всем активным 14+ без пробного. Выдача
+ *  идёт фоном: ответ — прогресс прогона (billing ждёт его недолго). Повтор команды при running или completed второй
+ *  проход не запускает — возвращает текущий прогресс; failed — продолжает с места остановки. Нет активного каталога —
+ *  409 CATALOG_NOT_ACTIVE, прогон не создаётся. */
 export interface TrialsGrantAllRequest {
   reason: string; // 10..500
 }
+export type TrialsGrantStatus = "running" | "completed" | "failed";
 export interface TrialsGrantAllResult {
   granted: number;
   skipped: number;
+  status: TrialsGrantStatus;
+  /** null — billing прошлой версии (выдача синхронная, итог сразу) */
+  started_at: string | null;
+  updated_at: string | null;
+  finished_at: string | null;
+  /** кто запустил прогон */
+  requested_by: StaffRef | null;
+  /** причина failed (`CATALOG_NOT_ACTIVE` — каталог сняли посреди прогона; иначе тип сбоя); null — без ошибки */
+  error: string | null;
 }
 
 // ---------- Финансовый обзор (ADM-DASH-04, AT-99) ----------

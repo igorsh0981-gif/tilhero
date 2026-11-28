@@ -7,6 +7,8 @@ import type { Page, Route } from "@playwright/test";
 import type { Page as ApiPage, WebCatalog, WebLoginError, WebMe, WebOrder, WebOrderRequest, WebSubscriptionView } from "@tilhero/contracts/web";
 
 export const CSRF = "csrf_test_token_0123456789abcdefghijklmnopq";
+/** Пути возврата после входа — белый список telegram-bff (web/index.ts RETURN_PATH_RE). */
+export const RETURN_PATH_RE = /^\/(?:orders(?:\/[1-9][0-9]{0,11})?|buy\/[a-z0-9_]{2,40})?$/;
 export const SELF_ID = "11111111-1111-4111-8111-111111111111";
 export const CHILD_ID = "22222222-2222-4222-8222-222222222222";
 export const PROVIDER_HOSTS = ["checkout.paycom.uz", "my.click.uz", "www.uzumbank.uz"];
@@ -218,10 +220,13 @@ export class MockBff {
     const error = (status: number, code: string, details: Record<string, unknown> = {}) =>
       json(status, { code, message: code, trace_id: "e2e", details });
 
-    // вход: изображает весь путь OIDC (Telegram → callback → cookie) одним перенаправлением
+    // вход: изображает весь путь OIDC (Telegram → callback → cookie) одним перенаправлением; после входа — на
+    // return_to, если он из белого списка путей сайта (как telegram-bff web/index.ts returnPathOf), иначе «/»
     if (method === "GET" && path === "/auth/start") {
       if (this.loginOutcome === null) this.loggedIn = true;
-      return route.fulfill({ status: 302, headers: { location: this.loginOutcome ? `/?login_error=${this.loginOutcome}` : "/" } });
+      const back = url.searchParams.getAll("return_to");
+      const target = back.length === 1 && RETURN_PATH_RE.test(back[0]!) ? back[0]! : "/";
+      return route.fulfill({ status: 302, headers: { location: this.loginOutcome ? `/?login_error=${this.loginOutcome}` : target } });
     }
     if (method === "POST" && path === "/auth/logout") {
       if (this.loggedIn && headers["x-csrf-token"] !== CSRF) return error(403, "CSRF_INVALID");

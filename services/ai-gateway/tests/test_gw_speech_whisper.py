@@ -169,13 +169,14 @@ async def test_tts_timeout(wh, monkeypatch) -> None:
 async def test_no_budget_spent_but_emergency_stop_applies(wh) -> None:
     """Свой сервер денег не стоит: исчерпанные подлимит речи и лимит ученика в день whisper не блокируют; аварийная
     остановка — блокирует. Спринт 8 (INTERNAL_API §7): из уровней деградации произношение выключает только off —
-    в том числе авто-off по исчерпанному потолку месяца (economy и paid_only его не трогают)."""
+    в том числе авто-off по исчерпанному потолку месяца (economy и paid_only его не трогают). Пэйвол выключен
+    (PAYWALL_ENABLED по умолчанию false): на 95 % — economy, а не paid_only (ревью бэкенда спринта 8 🟡5)."""
     await wh.set_budget(monthly_cap_usd=20, speech_monthly_cap_usd=0, learner_daily_cap_usd=0)
     await wh.sql("INSERT INTO usage (call_id, request_id, caller, agent_id, provider, status, cost_usd, created_at, "
                  "finished_at) VALUES ($1, $2, 'lessons', 'conversation_partner', 'anthropic', 'ok', 19, $3, $3)",
-                 uuid.uuid4(), uuid.uuid4(), wh.now)  # 95 % — paid_only
+                 uuid.uuid4(), uuid.uuid4(), wh.now)  # 95 % — economy (без пэйвола paid_only не наступает)
     assert (await wh.c.get("/internal/v1/status", headers=wh.svc("memory"))).json() == {
-        "ai_available": True, "speech_available": True, "level": "paid_only", "free_available": False,
+        "ai_available": True, "speech_available": True, "level": "economy", "free_available": True,
         "paid_available": True}
     assert (await wh.speech(WAV, speech_meta(reference_text=REF))).json()["status"] == "ok"
     await wh.sql("INSERT INTO usage (call_id, request_id, caller, agent_id, provider, status, cost_usd, created_at, "

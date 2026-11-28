@@ -451,10 +451,12 @@ export function billingErrorDetails(code: string, status: number, d: Record<stri
   return out;
 }
 
-const BILLING_MESSAGES: Record<string, string> = {
+/** Тексты BFF для ошибок канала miniapp — нейтральные: без «здесь / в приложении / только Telegram Stars» (ревью F8-3,
+ *  test/antiSteering.test.ts). */
+export const BILLING_MESSAGES: Readonly<Record<string, string>> = {
   PAYMENTS_DISABLED: "Покупки временно недоступны",
   PROVIDER_NOT_AVAILABLE: "Оплата через Telegram Stars временно недоступна",
-  PROVIDER_NOT_ALLOWED: "В приложении оплата — только Telegram Stars",
+  PROVIDER_NOT_ALLOWED: "Покупку не удалось оформить",
   PAYER_REQUIRED: "Покупки доступны только владельцу аккаунта в своём профиле",
   GUARDIAN_CONSENT_REQUIRED: "Покупки — с согласия родителя",
   BENEFICIARY_NOT_ALLOWED: "Получатель — вы или детский профиль вашего аккаунта",

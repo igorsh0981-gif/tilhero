@@ -160,14 +160,19 @@ async def _dispatch(request: Request, provider: str, operation: str,
     if adapter is None:
         raise _not_found()
     body = await request.body()
-    if len(body) > MAX_CALLBACK_BODY_BYTES:
+    too_large = len(body) > MAX_CALLBACK_BODY_BYTES
+    if too_large and provider != "payme":
         raise ApiError(413, "PAYLOAD_TOO_LARGE", "Слишком большой запрос")
     started = time.perf_counter()
     now = _now(rt)
     client_ip = client_ip_from_forwarded(request.headers.get("x-forwarded-for"))
     payments = _payment_port(request)
     out: OutboundResponse
-    if payments is None:
+    if too_large:  # Payme: всегда HTTP 200 — ошибка JSON-RPC, тело не разбирается
+        log.warning("provider callback too large", extra={"provider": provider, "bytes": len(body)})
+        body = b""
+        out = payme.too_large_response()
+    elif payments is None:
         log.error("provider callback: payment port is not wired", extra={"provider": provider})
         out = _unavailable(provider, operation, body, settings)
     elif not await _within_limit(rt, client_ip, now):

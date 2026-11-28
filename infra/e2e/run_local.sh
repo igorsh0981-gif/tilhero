@@ -64,8 +64,9 @@
 # telegram-bff /web/v1/*) — бинарь Caddy 2.10: CADDY_BIN, `caddy` в PATH или /tmp/caddy-dl/caddy (в репозиторий не
 # кладётся); без него сценарий идёт в billing и telegram-bff напрямую. Флаги (E2E_*): PAYMENTS_ENABLED, STARS_ENABLED,
 # PAYME_ENABLED, CLICK_ENABLED, UZUM_ENABLED (billing), WEB_PAY_ENABLED (telegram-bff) — по умолчанию true;
-# BILLING_ENFORCED (lessons) — false (сценарии спринтов 4–7 идут без пэйвола), `money` включает. Сервис с изменённым
-# окружением `up`/`reconfig` перезапускает сам (подпись команды — .dev/run/<name>.sig).
+# BILLING_ENFORCED (lessons; он же PAYWALL_ENABLED ai-gateway) — false (сценарии спринтов 4–7 идут без пэйвола),
+# `money` включает. Сервис с изменённым окружением `up`/`reconfig` перезапускает сам (подпись команды —
+# .dev/run/<name>.sig).
 # Логи: .dev/logs/<name>.log, PID: .dev/run/<name>.pid, перехват Telegram: .dev/e2e/telegram.jsonl, провайдеров —
 # .dev/e2e/payments.jsonl.
 set -euo pipefail
@@ -213,7 +214,9 @@ svc_env() {
       env="$env CATALOG_URL=http://127.0.0.1:8110" ;;
     ai-gateway)  # стенд — детерминированный fake-провайдер; ключ провайдера не нужен
       # спринт 5: речь — fake (без ключа Azure функция была бы скрыта)
-      env="$env AI_PROVIDER=${E2E_AI_PROVIDER:-fake} AI_ALLOW_FAKE_TEST_PUBLISH=true SPEECH_PROVIDER=${E2E_SPEECH_PROVIDER:-fake}" ;;
+      env="$env AI_PROVIDER=${E2E_AI_PROVIDER:-fake} AI_ALLOW_FAKE_TEST_PUBLISH=true SPEECH_PROVIDER=${E2E_SPEECH_PROVIDER:-fake}"
+      # спринт 8: авто-уровень paid_only — только с пэйволом; включается вместе с BILLING_ENFORCED у lessons (как prod)
+      env="$env PAYWALL_ENABLED=$E2E_BILLING_ENFORCED" ;;
     tts)  # стенд — fake-синтез (детерминированный MP3 без моделей Piper); prod — Piper с голосами в образе
       env="$env TTS_ENGINE=fake ASR_ENGINE=fake" ;;  # релиз 5.1: распознавание — fake без модели
     assessment)  # SCHEDULER_TOKEN — вход n8n assessment-tick (стирание текста апелляций по сроку, R3-04)

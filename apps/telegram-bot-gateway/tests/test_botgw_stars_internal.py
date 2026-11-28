@@ -193,6 +193,28 @@ async def test_edit_subscription(gw) -> None:
                                    headers=auth(gw))).status_code == 422
 
 
+async def test_edit_subscription_for_account_being_deleted(gw) -> None:
+    """Ревью s8 🟡4: сага billing отменяет автопродление, пока аккаунт в DELETION_REQUESTED (billing ещё не подтвердил
+    удаление, identity-consent отдаёт Telegram ID по `accounts/{id}/telegram-user`). bot-gateway статус аккаунта для
+    отмены и возврата не проверяет — только наличие Telegram ID; Telegram 400 — 502 TELEGRAM_ERROR {permanent: true}
+    (billing заводит пункт сверки сразу), сеть / 5xx — {permanent: false} (повтор tick'ом)."""
+    gw.identity.statuses_by_user[TG_USER] = "DELETION_REQUESTED"
+    body = {"account_id": ACCOUNT_ID, "telegram_payment_charge_id": "stxTEST-first", "is_canceled": True}
+    r = await gw.internal.post("/internal/v1/stars/subscriptions/edit", json=body, headers=auth(gw))
+    assert r.status_code == 200 and r.json() == {"ok": True}
+    assert gw.identity.lookups == [f"/internal/v1/accounts/{ACCOUNT_ID}/telegram-user"]
+    assert gw.telegram.sent("editUserStarSubscription") == [
+        {"user_id": TG_USER, "telegram_payment_charge_id": "stxTEST-first", "is_canceled": True}]
+    gw.telegram.queue.append(tg_error(400, "Bad Request: SUBSCRIPTION_NOT_FOUND"))
+    r = await gw.internal.post("/internal/v1/stars/subscriptions/edit", json=body, headers=auth(gw))
+    assert r.status_code == 502 and r.json()["details"]["permanent"] is True
+    gw.telegram.queue.append(tg_error(502, "Bad Gateway"))
+    r = await gw.internal.post("/internal/v1/stars/subscriptions/edit", json=body, headers=auth(gw))
+    assert r.status_code == 502 and r.json()["details"]["permanent"] is False
+    refund = {"account_id": ACCOUNT_ID, "telegram_payment_charge_id": "stxTEST-first"}
+    assert (await gw.internal.post("/internal/v1/stars/refunds", json=refund, headers=auth(gw))).json() == {"ok": True}
+
+
 # ---------------------------------------------------------------- getStarTransactions
 
 async def test_transactions_without_user_data(gw) -> None:

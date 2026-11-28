@@ -152,7 +152,8 @@ BILLING_FLAGS = ("PAYMENTS_ENABLED", "STARS_ENABLED", "PAYME_ENABLED", "CLICK_EN
 # {новый сервис: {действующий сервис: (переменные)}}
 COMPANION_VARS: dict[str, dict[str, tuple[str, ...]]] = {
     "billing": {"telegram-bot-gateway": ("TELEGRAM_TEST_ENV",),
-                "lessons": ("BILLING_ENFORCED", "BILLING_TIMEOUT_SECONDS")},
+                "lessons": ("BILLING_ENFORCED", "BILLING_TIMEOUT_SECONDS"),
+                "ai-gateway": ("PAYWALL_ENABLED",)},
     "web-pay": {"telegram-bff": ("WEB_PAY_ENABLED", "WEB_PAY_ORIGIN", "TELEGRAM_LOGIN_CLIENT_ID",
                                  "TELEGRAM_LOGIN_CLIENT_SECRET", "TELEGRAM_OIDC_BASE", "WEB_SESSION_SECRET")},
 }
@@ -293,7 +294,10 @@ def service_env(svc: Service, sec: Secrets, *, env: str, app_link: str, bot_user
         lines += ["AI_PROVIDER=anthropic", "ANTHROPIC_API_KEY=${{shared.ANTHROPIC_API_KEY}}",
                   # релиз 5.1: оценка произношения на своём сервере (tts распознаёт, ai-gateway сравнивает с эталоном);
                   # Azure — запасной провайдер (SPEECH_PROVIDER=azure + общие переменные AZURE_SPEECH_KEY/REGION)
-                  "SPEECH_PROVIDER=whisper"]
+                  "SPEECH_PROVIDER=whisper",
+                  # спринт 8: авто-уровень деградации paid_only — только с пэйволом; включать вместе с
+                  # BILLING_ENFORCED у lessons (без подписчиков paid_only выключил бы ИИ всем с 90 % потолка)
+                  "PAYWALL_ENABLED=false"]
     if svc.name == "lessons":  # спринт 8: пэйвол уроков с ИИ и уроков вдвоём выключен до решения владельца
         lines += ["BILLING_ENFORCED=false", "BILLING_TIMEOUT_SECONDS=2"]
     if svc.name == "billing":

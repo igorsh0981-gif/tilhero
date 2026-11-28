@@ -1,14 +1,15 @@
 /**
  * Sprint 8 screens: «Подписка» (status, minutes, trial, plans, the Stars subscription and its auto-renew), the purchase
- * sheet (what is included before the payment, the offer, the trial forfeit, openInvoice → the poll), «История платежей»,
+ * sheet (what is included before the payment, the offer, the trial forfeit, openInvoice → the poll; an invoice Telegram
+ * says is already open or never reports closed — review F8-2; a closed order paid again with a new key — F8-5), «История платежей»,
  * a child profile without prices and buttons, the plaque of a lesson without AI, «Уроки вдвоём — в подписке», «Вопрос по
  * оплате» in support.
  */
 import type { BillingCatalog, LearningPlan, SessionResponse, StarsOrder, SubscriptionView } from "@tilhero/contracts/bff";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createBff } from "../src/api/bff";
 import { ApiClient } from "../src/api/client";
 import { ApiError } from "../src/api/errors";
@@ -22,7 +23,7 @@ import { TilShopScreen } from "../src/screens/billing/TilShop";
 import { Support } from "../src/screens/support/Support";
 import { AppProvider, type AppCtx } from "../src/state/app";
 import { useNav } from "../src/state/nav";
-import { resetInvoiceForTests } from "../src/tg";
+import { invoiceTiming, resetInvoiceForTests } from "../src/tg";
 import { PopupHost, ToastHost } from "../src/ui/overlays";
 import { installTg, uninstallTg } from "./tgFake";
 
@@ -368,6 +369,156 @@ describe("the purchase sheet and openInvoice", () => {
   });
 });
 
+describe("an invoice that never closes (review F8-2) and a closed order (F8-5)", () => {
+  const saved = { ...invoiceTiming };
+  beforeEach(() => {
+    Object.assign(invoiceTiming, { hintMs: 50, graceMs: 30, checkMs: 1200 });
+  });
+  afterEach(() => {
+    Object.assign(invoiceTiming, saved);
+  });
+  const invoices = (tg: ReturnType<typeof installTg>) => tg.calls.filter((c) => c[0] === "openInvoice").map((c) => c[1]);
+  async function buyPlus90() {
+    await userEvent.click(await screen.findByTestId("plan-buy-plus_90d"));
+    await userEvent.click(screen.getByTestId("buy-offer"));
+    await userEvent.click(screen.getByTestId("buy-pay"));
+  }
+
+  it("Telegram: «already open» (WebAppInvoiceOpened) — one check of the order, the words and «Проверить оплату», no endless spinner; the check finds it paid", async () => {
+    const tg = installTg();
+    tg.wa.openInvoice = (url: string) => {
+      tg.calls.push(["openInvoice", url]);
+      throw new Error("WebAppInvoiceOpened");
+    };
+    const f = mount(<SubscriptionScreen />, {
+      "GET /v1/billing/subscription": [200, SUB()],
+      "GET /v1/billing/catalog": [200, CATALOG()],
+      "POST /v1/billing/orders": [201, ORDER("pending")],
+      "GET /v1/billing/orders/1001": [[200, ORDER("pending")], [200, ORDER("fulfilled")]],
+    });
+    await buyPlus90();
+    expect(await screen.findByTestId("pay-busy")).toHaveTextContent("Окно оплаты уже открыто. Завершите оплату или закройте окно, затем нажмите «Проверить оплату».");
+    expect(f.of("GET /v1/billing/orders/1001")).toHaveLength(1);
+    const pay = screen.getByTestId("buy-pay");
+    expect(pay).toBeEnabled();
+    expect(pay).not.toHaveAttribute("aria-busy");
+    await userEvent.click(screen.getByTestId("pay-check"));
+    expect(await screen.findByTestId("pay-done", {}, { timeout: 4000 })).toHaveTextContent("Оплачено! Подписка активна");
+    expect(document.body.textContent).not.toMatch(FORBIDDEN);
+  });
+
+  it("no word from Telegram (the callback is lost): «Проверить оплату» after a moment; not paid — «Оплата пока не поступила»; the sheet closed while waiting and opened again — the invoice opens again", async () => {
+    const tg = installTg();
+    let answer: string | null = null;
+    tg.wa.openInvoice = (url: string, cb: (s: string) => void) => {
+      tg.calls.push(["openInvoice", url]);
+      if (answer) setTimeout(() => cb(answer!), 0);
+    };
+    let paid = false;
+    const f = mount(<SubscriptionScreen />, {
+      "GET /v1/billing/subscription": [200, SUB()],
+      "GET /v1/billing/catalog": [200, CATALOG()],
+      "POST /v1/billing/orders": [201, ORDER("pending")],
+      "GET /v1/billing/orders/1001": () => [200, ORDER(paid ? "fulfilled" : "pending")],
+    });
+    await buyPlus90();
+    const waiting = await screen.findByTestId("pay-waiting");
+    expect(waiting).toHaveTextContent("Ждём ответа Telegram. Если вы уже оплатили или закрыли окно оплаты, нажмите «Проверить оплату».");
+    expect(screen.getByTestId("buy-pay")).toHaveAttribute("aria-busy", "true");
+    await userEvent.click(within(waiting).getByTestId("pay-check"));
+    expect(await screen.findByTestId("pay-notyet", {}, { timeout: 4000 })).toHaveTextContent("Оплата пока не поступила. Если вы оплатили, проверьте ещё раз чуть позже.");
+    expect(f.of("GET /v1/billing/orders/1001").length).toBeGreaterThanOrEqual(2);
+    // «Оплатить» again: the invoice opens (the stopped wait blocks nothing); still no word — and the sheet is closed
+    await userEvent.click(screen.getByTestId("buy-pay"));
+    await screen.findByTestId("pay-waiting");
+    expect(invoices(tg)).toHaveLength(2);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByTestId("buy-sheet")).toBeNull());
+    // the sheet opened again — the invoice opens again (review R1b: before, nothing could be bought until a restart)
+    answer = "paid";
+    paid = true;
+    await buyPlus90();
+    expect(await screen.findByTestId("pay-done", {}, { timeout: 4000 })).toHaveTextContent("Оплачено! Подписка активна");
+    expect(invoices(tg)).toEqual(["https://t.me/$inv1001", "https://t.me/$inv1001", "https://t.me/$inv1001"]);
+  });
+
+  it("back from the background without a word from Telegram — one check, «Telegram не сообщил…»; the close reported later — the order is checked at once", async () => {
+    const tg = installTg();
+    const cbs: Array<(s: string) => void> = [];
+    tg.wa.openInvoice = (url: string, cb: (s: string) => void) => {
+      tg.calls.push(["openInvoice", url]);
+      cbs.push(cb);
+    };
+    let paid = false;
+    mount(<SubscriptionScreen />, {
+      "GET /v1/billing/subscription": [200, SUB()],
+      "GET /v1/billing/catalog": [200, CATALOG()],
+      "POST /v1/billing/orders": [201, ORDER("pending")],
+      "GET /v1/billing/orders/1001": () => [200, ORDER(paid ? "fulfilled" : "pending")],
+    });
+    await buyPlus90();
+    await waitFor(() => expect(invoices(tg)).toHaveLength(1));
+    act(() => {
+      tg.emit("deactivated");
+      tg.emit("activated");
+    });
+    expect(await screen.findByTestId("pay-lost")).toHaveTextContent("Telegram не сообщил, чем закончилась оплата. Если вы оплатили, нажмите «Проверить оплату».");
+    expect(screen.getByTestId("pay-check")).toBeInTheDocument();
+    paid = true;
+    act(() => cbs[0]!("paid"));
+    expect(await screen.findByTestId("pay-done", {}, { timeout: 4000 })).toHaveTextContent("Оплачено! Подписка активна");
+  });
+
+  it("«Заказ закрыт — оформите заново»: the next «Оплатить» goes with a new Idempotency-Key and pays a new order (review F8-5)", async () => {
+    const tg = telegramWithInvoice("cancelled");
+    const f = mount(<SubscriptionScreen />, {
+      "GET /v1/billing/subscription": [200, SUB()],
+      "GET /v1/billing/catalog": [200, CATALOG()],
+      "POST /v1/billing/orders": [[201, ORDER("pending")], [201, ORDER("pending", { order_no: 1002, invoice_link: "https://t.me/$inv1002" })]],
+      "GET /v1/billing/orders/1001": [200, ORDER("expired")],
+      "GET /v1/billing/orders/1002": [200, ORDER("fulfilled", { order_no: 1002 })],
+    });
+    await buyPlus90();
+    expect(await screen.findByTestId("pay-closed")).toHaveTextContent("Заказ закрыт — оформите заново.");
+    tg.wa.openInvoice = (url: string, cb: (s: string) => void) => {
+      tg.calls.push(["openInvoice", url]);
+      setTimeout(() => cb("paid"), 0);
+    };
+    await userEvent.click(screen.getByTestId("buy-pay"));
+    expect(await screen.findByTestId("pay-done", {}, { timeout: 4000 })).toHaveTextContent("Оплачено! Подписка активна");
+    const keys = f.of("POST /v1/billing/orders").map((c) => c.headers["Idempotency-Key"] ?? c.headers["idempotency-key"]);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).not.toBe(keys[0]);
+    expect(f.of("POST /v1/billing/orders").map((c) => c.body)).toEqual([
+      { product_code: "plus_90d", provider: "telegram_stars", offer_version: "1.0", start_mode: "now" },
+      { product_code: "plus_90d", provider: "telegram_stars", offer_version: "1.0", start_mode: "now" },
+    ]);
+    expect(invoices(tg)).toEqual(["https://t.me/$inv1001", "https://t.me/$inv1002"]);
+  });
+
+  it("«История платежей»: «Оплатить» of a pending order — Telegram says the window is already open: words and «Проверить оплату» in the row; the order closed while paying — the row shows its real status", async () => {
+    const tg = installTg();
+    tg.wa.openInvoice = (url: string) => {
+      tg.calls.push(["openInvoice", url]);
+      throw new Error("WebAppInvoiceOpened");
+    };
+    const f = mount(<PaymentsScreen />, {
+      "GET /v1/billing/orders": [[200, { items: [ORDER("pending")], next_cursor: null }], [200, { items: [ORDER("expired")], next_cursor: null }]],
+      "GET /v1/billing/orders/1001": [[200, ORDER("pending")], [200, ORDER("expired")]],
+    });
+    await userEvent.click(await screen.findByTestId("order-pay-1001"));
+    const row = screen.getByTestId("order-1001");
+    expect(await within(row).findByTestId("pay-busy")).toHaveTextContent("Окно оплаты уже открыто");
+    expect(within(row).getByTestId("order-pay-1001")).not.toHaveAttribute("aria-busy");
+    await userEvent.click(within(row).getByTestId("pay-check"));
+    expect(await within(row).findByTestId("pay-closed")).toBeInTheDocument();
+    await waitFor(() => expect(f.of("GET /v1/billing/orders")).toHaveLength(2));
+    await waitFor(() => expect(screen.getByTestId("order-1001")).toHaveAttribute("data-status", "expired"));
+    expect(screen.queryByTestId("order-pay-1001")).toBeNull();
+  });
+});
+
 describe("«История платежей», tils, support", () => {
   it("only Stars orders: status in words, «⭐ N», renewal; pending — «Оплатить» / «Отменить»; «Вопрос по заказу» → support", async () => {
     const f = mount(<PaymentsScreen />, {
@@ -414,14 +565,50 @@ describe("«История платежей», tils, support", () => {
     expect(f.calls).toHaveLength(0);
   });
 
-  it("«Вопрос по оплате»: the new request opens with SUBSCRIPTION_PAYMENT and the subject (even if the server list lacks it)", async () => {
-    mount(<Support category="SUBSCRIPTION_PAYMENT" subject="Вопрос по заказу №1001" />, {
+  it("«Вопрос по оплате»: the new request opens with SUBSCRIPTION_PAYMENT (offered by support) and the subject — and is sent with it", async () => {
+    const f = mount(<Support category="SUBSCRIPTION_PAYMENT" subject="Вопрос по заказу №1001" />, {
       "GET /v1/support/tickets": [200, { items: [], next_cursor: null }],
-      "GET /v1/support/categories": [200, { items: [{ code: "OTHER", label: { ru: "Другое", uz: "Boshqa" }, available: true }] }],
+      "GET /v1/support/categories": [
+        200,
+        {
+          items: [
+            { code: "SUBSCRIPTION_PAYMENT", label: { ru: "Подписка и оплата", uz: "Obuna va toʻlov" }, available: true },
+            { code: "OTHER", label: { ru: "Другое", uz: "Boshqa" }, available: true },
+          ],
+        },
+      ],
+      "POST /v1/support/tickets": (body) => [201, { ticket_id: "66666666-aaaa-4bbb-8ccc-000000003083", number: "TCK-3083", ...(body as object) }],
     });
     const form = await screen.findByTestId("sup-form");
-    await waitFor(() => expect(within(form).getByRole("button", { name: "Оплата" })).toHaveAttribute("aria-pressed", "true"));
+    await waitFor(() => expect(within(form).getByRole("button", { name: "Подписка и оплата" })).toHaveAttribute("aria-pressed", "true"));
     expect(within(form).getByTestId("sup-subject")).toHaveValue("Вопрос по заказу №1001");
+    await userEvent.type(within(form).getByTestId("sup-message"), "Звёзды списались, подписки нет");
+    await userEvent.click(within(form).getByTestId("sup-send"));
+    await waitFor(() => expect(f.of("POST /v1/support/tickets")).toHaveLength(1));
+    expect(f.of("POST /v1/support/tickets")[0]!.body).toMatchObject({ category: "SUBSCRIPTION_PAYMENT", subject: "Вопрос по заказу №1001" });
+  });
+
+  it("support does not offer the preset category (available: false) — it is neither shown nor sent: the learner picks the topic", async () => {
+    const f = mount(<Support category="SUBSCRIPTION_PAYMENT" subject="Вопрос по заказу №1001" />, {
+      "GET /v1/support/tickets": [200, { items: [], next_cursor: null }],
+      "GET /v1/support/categories": [
+        200,
+        {
+          items: [
+            { code: "SUBSCRIPTION_PAYMENT", label: { ru: "Подписка и оплата", uz: "Obuna va toʻlov" }, available: false },
+            { code: "OTHER", label: { ru: "Другое", uz: "Boshqa" }, available: true },
+          ],
+        },
+      ],
+    });
+    const form = await screen.findByTestId("sup-form");
+    await waitFor(() => expect(within(form).getByRole("button", { name: "Другое" })).toBeInTheDocument());
+    expect(within(form).queryByRole("button", { name: /оплат/i })).toBeNull();
+    expect(within(form).getByRole("button", { name: "Другое" })).toHaveAttribute("aria-pressed", "false");
+    await userEvent.type(within(form).getByTestId("sup-message"), "Вопрос");
+    await userEvent.click(within(form).getByTestId("sup-send"));
+    expect(await within(form).findByText("Выберите тему обращения.")).toBeInTheDocument();
+    expect(f.of("POST /v1/support/tickets")).toHaveLength(0);
   });
 });
 

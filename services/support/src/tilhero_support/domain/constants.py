@@ -10,14 +10,16 @@ from typing import Final
 CHANNEL_TELEGRAM: Final = "telegram"
 
 # Категории (bff.ts TicketCategory), подписи RU/UZ (латиница) — для экрана поддержки Mini App. available=False —
-# категория видна, но обращение по ней пока не создать: оплата появится в спринте 8 (тарифы и минуты).
+# категория видна, но обращение по ней не создать (422 SUPPORT_CATEGORY_INVALID). Спринт 8: SUBSCRIPTION_PAYMENT
+# доступна — «Вопрос по оплате» и «Вопрос по заказу» в Mini App (AGENT_BRIEF, поток E; ревью фронтенда F8-1).
+# Анти-стиринг (PLAN, решение 3): подписи без сайта оплаты, фиатных провайдеров и сумм.
 CATEGORIES: Final[dict[str, dict[str, object]]] = {
     "LESSON": {"ru": "Урок", "uz": "Dars", "available": True},
     "ASSESSMENT": {"ru": "Оценка урока", "uz": "Dars bahosi", "available": True},
     "SCHEDULE_REMINDERS": {"ru": "График и напоминания", "uz": "Jadval va eslatmalar", "available": True},
     "CHILD_PROFILE": {"ru": "Детский профиль", "uz": "Bola profili", "available": True},
     "ACCOUNT": {"ru": "Аккаунт и вход", "uz": "Akkaunt va kirish", "available": True},
-    "SUBSCRIPTION_PAYMENT": {"ru": "Подписка и оплата", "uz": "Obuna va toʻlov", "available": False},
+    "SUBSCRIPTION_PAYMENT": {"ru": "Подписка и оплата", "uz": "Obuna va toʻlov", "available": True},
     "PERSONAL_DATA": {"ru": "Персональные данные", "uz": "Shaxsiy maʼlumotlar", "available": True},
     "BUG": {"ru": "Ошибка в приложении", "uz": "Ilovadagi xatolik", "available": True},
     "OTHER": {"ru": "Другое", "uz": "Boshqa", "available": True},

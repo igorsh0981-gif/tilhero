@@ -21,6 +21,7 @@ import json
 import re
 import struct
 import uuid
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
@@ -719,7 +720,9 @@ class FakeBilling:
     - `GET /internal/v1/access/{user_id}?feature=` — {allowed, reason, minutes_left};
     - settle_* — списание по событию завершения, как consumer billing: debit = min(billable, удержано + доступно),
       перерасход — за счёт сервиса, баланс ≥ 0, повтор события — без второго списания.
-    Режимы: ok | down (503) | slow (ответ через delay с) | garbage (ответ не по контракту)."""
+    Режимы: ok | down (503) | slow (ответ через delay с) | garbage (ответ не по контракту). `before_hold_reply` —
+    корутина, которая выполняется один раз после того, как удержание создано, но до ответа (гонки: занятие или комната
+    заканчиваются, пока billing отвечает)."""
 
     def __init__(self) -> None:
         self.accounts: dict[uuid.UUID, dict[str, Any]] = {}
@@ -733,6 +736,7 @@ class FakeBilling:
         self.min_start = 1
         self.pair_min = 10
         self.overage = 0
+        self.before_hold_reply: Callable[[], Awaitable[None]] | None = None
 
     # ---------- подписка
     def subscribe(self, user: uuid.UUID, minutes: int = 300,
@@ -778,6 +782,14 @@ class FakeBilling:
         resp = self._route(request, body, str(claims.get("sub")))
         if self.mode == "garbage":
             resp = httpx.Response(200, json={"hello": "world"})
+        hook = self.before_hold_reply if request.url.path == "/internal/v1/holds" else None
+        if hook is not None:
+            self.before_hold_reply = None
+
+            async def after_hook() -> httpx.Response:
+                await hook()
+                return resp
+            return after_hook()
         return slow(resp, self.delay) if self.mode == "slow" else resp
 
     def _route(self, request: httpx.Request, body: Any, sub: str) -> httpx.Response:

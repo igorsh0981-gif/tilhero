@@ -190,3 +190,53 @@ golden-тестами, бюджет комнаты 0,10 $; `duel_host` → code;
 9. **Откат:** код — предыдущий деплой сервиса; данные — `alembic downgrade` соответствующих миграций (social 0001,
    gamification 0001 — `expired` → `void` у рефералов спринта 6, lessons 0002, experience-config 0007 — снимает заметки
    спринта 7). `MEMBER_ID_KEY` не удалять: при повторной выкладке нужен тот же ключ.
+
+## 12. Выкладка спринта 8 (деньги и контроль ИИ) — продажи выключены
+В этом релизе выкладывается только новый сервис **billing** (8118); **payments-edge** и **web-pay** — в релизе
+включения продаж (8.1): им нужны домен сайта, настройка Login Widget в BotFather, договоры с провайдерами и реквизиты
+для чеков. Все флаги продаж выключены, поведение для учеников — как в спринте 7 (кроме того, что «Купить тилы» не
+показывается, пока у товара нет цены в Stars).
+
+Миграции (Pre-Deploy): billing **0001** (всё §1.1, каталог v1 черновиком), gamification **0003–0004** (`til_orders`),
+lessons **0004** (удержания и ИИ-секунды), ai-gateway **0009** (уровни деградации, тариф ученика, стоимость занятий),
+admin-identity **0008** (права `billing.*`, `subscriptions.override`, роль `finance`), user-admin **0004** (`tier`),
+experience-config **0010** (меню 1.8.0 с «Деньгами» — включается, только если действующая версия 1.7.0 от
+`system:release`; иначе включить вручную в «Конфигурации») и **0011** (заметки `s8-plus`, `s8-plus-kids` —
+**черновики**, публикуются при включении продаж).
+
+**Переменные** (генерирует `infra/railway/extend.py --only billing`, секреты — в `.dev/railway-prod-s8/`, не в чат):
+- billing: БД (роли `billing_owner`/`billing` — db-bootstrap), ключ JWT издателя `billing`, `PAYMENTS_EDGE_TOKEN`,
+  флаги `PAYMENTS_ENABLED`, `STARS_ENABLED`, `PAYME_ENABLED`, `CLICK_ENABLED`, `UZUM_ENABLED` — все `false`; ключи
+  провайдеров — ссылки `${{shared.PAYME_KEY}}` и т. п. (общие переменные пустые до договоров, вводит владелец);
+- `BILLING_URL` (:8118) — telegram-bff, admin-bff, lessons, telegram-bot-gateway, n8n (с ним включаются
+  `billing-tick` и `billing-reconcile`); у billing — адреса identity-consent, gamification, telegram-bot-gateway (`BOTGW_URL`);
+- lessons `BILLING_ENFORCED=false`, ai-gateway `PAYWALL_ENABLED=false`, telegram-bff `WEB_PAY_ENABLED=false`;
+- **открытый ключ `billing`** — в `INTERNAL_JWT_PUBLIC_KEYS` всех сервисов, которые billing вызывает или которые
+  вызывают billing (§11 п. 8: при новом вызове «A → B» у B должен быть ключ A). Проверить в логах первых вызовов, что
+  нет 401.
+
+Порядок:
+1. Перед мержем — experience-config привязать к текущему коммиту main; billing — создать сервис, db-bootstrap
+   (роли и схема `billing`), переменные; переменные `BILLING_URL`, `PAYWALL_ENABLED`, ключи — остальным (без
+   перезапуска).
+2. Мерж → автодеплой. **billing раньше telegram-bot-gateway** (повторное ревью, Н2): bot-gateway подтверждает
+   Telegram платёжное обновление при 4xx billing.
+3. Проверить: billing `/health/ready`, логи без 401 и DLQ; админка → «Деньги» открывается (каталог v1 черновиком);
+   Mini App — экран «Подписка» показывает «пока недоступно», уроки идут как раньше.
+4. experience-config — последним (снять привязку): меню 1.8.0; заметки s8 остаются черновиками.
+5. Роль `finance` — назначить сотрудникам финансов; их вход — с TOTP.
+
+**Включение продаж (релиз 8.1) — чек-лист владельца:**
+- тестовый бот: S1–S5 (особенно S2 — приходит ли pre-checkout на продление подписки; если да, до `STARS_ENABLED=true`
+  поправить проверку pre-checkout), статусы `openInvoice` (F8-11, F8-14);
+- цены в Stars и сумах в «Тарифы и товары», фискальные реквизиты (юрлицо, ИНН, ИКПУ, код упаковки), оферта, тексты
+  `/terms` и `/paysupport` — вычитка юристом;
+- домен сайта оплаты, BotFather → Login Widget (Allowed URLs, Client ID/Secret — только в переменные telegram-bff);
+- договоры и ключи Payme/Click (Uzum — после спецификации), URL колбэков `https://<payments-edge>/pay/...`, IP-адреса;
+- создать payments-edge и web-pay (`extend.py --only payments-edge,web-pay`);
+- включать **одним шагом** `BILLING_ENFORCED=true` (lessons) и `PAYWALL_ENABLED=true` (ai-gateway) — иначе с 90 %
+  бюджета ИИ выключится всем (повторное ревью, Н4); затем `PAYMENTS_ENABLED`, `STARS_ENABLED`, провайдеры, `WEB_PAY_ENABLED`;
+- опубликовать заметки «Что нового» `s8-plus`/`s8-plus-kids` (админка → «Что нового»).
+
+Откат: код — предыдущий деплой; данные — `alembic downgrade` (billing — удалить сервис после выгрузки; gamification
+0002, lessons 0003, ai-gateway 0008, admin-identity 0007, user-admin 0003, experience-config 0009).

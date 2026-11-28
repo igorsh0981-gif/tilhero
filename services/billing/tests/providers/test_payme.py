@@ -113,11 +113,35 @@ async def test_empty_key_never_authorizes() -> None:
     assert err(body) == -32504
 
 
-@pytest.mark.parametrize("flags", [{"payments_enabled": False}, {"payme_enabled": False}])
-async def test_disabled_is_32504(flags: dict[str, bool]) -> None:
-    env = make_env(**flags)
+@pytest.mark.parametrize("flag", ["payments_enabled", "payme_enabled"])
+async def test_disabled_rejects_only_new_transactions(flag: str) -> None:
+    """Ревью s8 🟡6: выключенная оплата — -32504 только на CheckPerformTransaction и CreateTransaction новой
+    транзакции; начатые оплаты и возвраты из кабинета (Perform, Cancel state 2, CheckTransaction, GetStatement,
+    SetFiscalData, повтор Create) обрабатываются — как у Click и Uzum."""
+    env = make_env()
+    env.port.add_order(ORDER + 1, amount_tiyin=AMOUNT)
+    other = "6745a1b2c3d4e5f600000002"
+    assert (await create(env))["result"]["state"] == 1
+    assert (await create(env, other, ORDER + 1))["result"]["state"] == 1
+    assert (await rpc(env, "PerformTransaction", {"id": other}))["result"]["state"] == 2
+    setattr(env.settings, flag, False)  # аварийное выключение продаж
     assert err(await rpc(env, "CheckPerformTransaction", {"amount": AMOUNT, "account": acc()})) == -32504
-    assert err(await rpc(env, "PerformTransaction", {"id": TXN})) == -32504
+    env.port.add_order(ORDER + 2, amount_tiyin=AMOUNT)
+    assert err(await create(env, "6745a1b2c3d4e5f600000003", ORDER + 2)) == -32504
+    # уже созданная — повтор Create тот же, проведение и проверка работают
+    assert (await create(env))["result"]["state"] == 1
+    assert (await rpc(env, "PerformTransaction", {"id": TXN}))["result"]["state"] == 2
+    assert (await rpc(env, "CheckTransaction", {"id": TXN}))["result"]["state"] == 2
+    # возврат из кабинета Payme Business по проведённой — завершается и при выключенных продажах
+    assert (await rpc(env, "CancelTransaction", {"id": other, "reason": 5}))["result"]["state"] == -2
+    st = await rpc(env, "GetStatement", {"from": 0, "to": dt_to_ms(env.clock()) + 1000})
+    assert {t["id"] for t in st["result"]["transactions"]} == {TXN, other}
+    fiscal = await rpc(env, "SetFiscalData", {"id": TXN, "type": "PERFORM",
+                                              "fiscal_data": {"receipt_id": 1, "status_code": 0}})
+    assert fiscal["result"] == {"success": True}
+    # авторизация по-прежнему обязательна
+    body = await rpc(env, "CheckTransaction", {"id": TXN}, headers={})
+    assert err(body) == -32504
 
 
 async def test_ip_allow_list() -> None:

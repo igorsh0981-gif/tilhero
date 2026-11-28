@@ -50,7 +50,9 @@ Uzum, фискальные данные сайта, периоды подпис�
 
 **Планировщик** (`Authorization: Bearer <SCHEDULER_TOKEN>`): `POST /internal/v1/billing:tick` (5 мин),
 `POST /internal/v1/billing:reconcile` (сутки), `POST /internal/v1/projections/bootstrap?force=`.
-n8n `billing-tick` и `billing-reconcile` в репозитории выключены (`"active": false`) — включает поток I.
+n8n `billing-tick` и `billing-reconcile` включены (`"active": true`) и запускаются, как остальные workflow, при
+заданной у n8n переменной `BILLING_URL` (`infra/n8n/entrypoint.sh`); флаги продаж на них не влияют — tick и сверка
+нужны и с выключенными продажами (удержания, заявки, конец подписок Stars, повтор отмены автопродления, проекция).
 
 **Админка** (`/internal/v1/admin/billing/*`, только admin-bff с actor; step-up — `X-Step-Up: ok`; аудит каждой
 команды):
@@ -72,7 +74,7 @@ n8n `billing-tick` и `billing-reconcile` в репозитории выключ
 | `GET /reports/summary?period=day\|week\|month` (+ `recon_open`), `GET /reports/daily?from&to` (≤ 92 дней) | billing.read \| dashboard.read |
 | `GET /fx`, `PUT /fx`, `GET /star-rate`, `PUT /star-rate` | billing.read / billing.manage (422 `FX_INVALID`) |
 | `GET /providers` (включён ли, «задан / не задан» ключ, последний колбэк и ошибка) | billing.read |
-| `POST /trials:grant-all {reason}` (только `TRIAL_ON_ENFORCEMENT=true`, иначе 409 `TRIAL_GRANT_DISABLED`) | billing.publish + step-up |
+| `POST /trials:grant-all {reason}` (только `TRIAL_ON_ENFORCEMENT=true`, иначе 409 `TRIAL_GRANT_DISABLED`) — фоном (таблица `bulk_runs`): 200 `{granted, skipped, status: running \| completed \| failed, started_at, updated_at, finished_at, requested_by, reason}`, ждёт не дольше `TRIALS_GRANT_WAIT_SECONDS`; повтор — прогресс, второй проход не запускается; прогон без отметки дольше `TRIALS_GRANT_STALE_MINUTES` продолжается с курсора | billing.publish + step-up |
 
 `StaffRef.name` — имя сотрудника из actor токена admin-bff (колонки `*_by_name`).
 
@@ -116,6 +118,8 @@ outbox/inbox; каталог v1 черновиком (`migrations/seed/catalog_v
 | `PROJECTION_BOOTSTRAP_ON_START`, `PROJECTION_PAGE_SIZE` | true, 500 | начальная загрузка проекции learners (identity-consent `export/profiles`) |
 | `TICK_BATCH_SIZE`, `IDEMPOTENCY_DAYS`, `PROVIDER_CALLS_DAYS`, `PRE_CHECKOUTS_DAYS` | 500, 30, 90, 30 | tick: пачки и сроки хранения |
 | `STALE_CLICK_MINUTES`, `STARS_RENEWAL_GRACE_MINUTES` | 60, 60 | сверка: Click Prepare без Complete; конец подписки Stars без продления |
+| `STARS_CANCEL_ATTEMPTS`, `STARS_CANCEL_RETRY_MINUTES`, `STARS_CANCEL_RETRY_MAX_MINUTES` | 6, 5, 60 | отложенная отмена автопродления Stars: пауза растёт вдвое до максимума; в саге удаления — пункт сверки после N попыток |
+| `TRIALS_GRANT_WAIT_SECONDS`, `TRIALS_GRANT_STALE_MINUTES` | 10, 10 | trials:grant-all: сколько ответ ждёт фоновый прогон; когда прогон без отметки считается оборванным |
 | `PAYME_*`, `CLICK_*`, `UZUM_*` | — | ключи и реквизиты провайдеров (§13; потоки B) |
 
 Ключи провайдеров вводит владелец в общие переменные проекта Railway (ссылка `${{shared.<ИМЯ>}}` — только у billing):
@@ -148,7 +152,7 @@ outbox/inbox; каталог v1 черновиком (`migrations/seed/catalog_v
 **Рассинхрон подписки Stars** (`stars_subscription_desync`, `stars_unmatched`): сравнить выписку `getStarTransactions`
 (сверка) и `stars_subscriptions` (`expires_at`, `last_charge_id`). Продление без записи у нас — обновление придёт
 повтором Telegram (bot-gateway ставит отметку `update_id` только после 2xx billing); лишний платёж — возврат
-сотрудником. Отмена в саге не удалась — пункт `stars_subscription_desync`: отменить автопродление вручную (bot-gateway).
+сотрудником. Отмена в саге не удалась — повтор tick'ом, подтверждение удаления ждёт (см. «Автопродление Stars не отменилось»).
 
 **Расхождение остатков** (`balance_drift`): суточная сверка пересчитывает `period_balances` по реестру (granted,
 spent, removed) и активным удержаниям и создаёт пункт с прежними и новыми значениями. Реестр не правится — только
@@ -156,9 +160,42 @@ spent, removed) и активным удержаниям и создаёт пу�
 
 **Оплачено, но не выдано** (`paid_not_fulfilled`, `payer_mismatch`, `unmatched_settlement`, `duplicate_payment`,
 `paid_after_deletion`): деньги получены, выдачи нет — возврат сотрудником (или выдача корректировкой «четыре глаза»,
-если плательщик и получатель подтверждены). Второй платёж Stars по оплаченному заказу транзакцией не записывается
-(один `performed` на заказ) — данные в пункте сверки; возврат такого платежа через API — спринт 9.
+если плательщик и получатель подтверждены). **Каждый платёж Stars записан** (ревью s8 🔴1): платёж, который нельзя
+выдать (второй по оплаченному заказу, заказ не найден / отменён, чужой плательщик, сумма, получатель удалён, дубль
+подписки, продление без подписки или после возврата), — служебный заказ `purpose unmatched` (`paid`, на фактического
+плательщика, `ref_order_id` — заказ из payload; в пункте — `order_id` служебного заказа и `details.ref_order_no`):
+пункт → карточка заказа → «Возврат» (refundStarPayment уйдёт фактическому плательщику). Плательщик неизвестен
+(`payer_known: false`, аккаунт удалён) — 409 `STARS_PAYER_UNKNOWN`, возврат через API невозможен (решение с юристом).
 
-**Выключение продаж.** `PAYMENTS_ENABLED=false` — новых заказов нет (409 `PAYMENTS_DISABLED`), фиатные колбэки
-отвечают «временно недоступно», Stars pre-checkout — отказ; уже одобренный платёж Stars принимается (деньги получены).
+**Возврат Stars плательщику, которого нет в TilHero** (повторное ревью Н3): служебный заказ с `details.payer_known:
+false` → «Возврат» отвечает 409 `STARS_PAYER_UNKNOWN`, или пункт `stars_subscription_desync` с `reason
+cancel_impossible_payer_unknown`. billing и bot-gateway Telegram ID не хранят (возврат и отмена идут через
+identity-consent по `account_id`), поэтому — вручную через Bot API, решение — с владельцем (деньги, оферта):
+1. charge id — из пункта сверки (`details.provider_txn_id`) или карточки заказа (транзакция); для отмены подписки —
+   charge id **первого** платежа (`stars_subscription.first_charge_id` в карточке служебного заказа).
+2. Telegram ID плательщика — из выписки бота: `getStarTransactions` (`offset`, `limit` ≤ 100) → запись с `id` = charge
+   id → `source.user.id`. Вызов делает владелец токена бота из своего терминала (токен — из переменных Railway, не в
+   чат, не в тикет, не в историю оболочки: `read -rs BOT_TOKEN`); тестовая среда — `…/bot<token>/test/<METHOD>`.
+3. `refundStarPayment {user_id, telegram_payment_charge_id}`; подписка — ещё `editUserStarSubscription {user_id,
+   telegram_payment_charge_id: <первый charge>, is_canceled: true}`. Ответ «уже возвращён» (`CHARGE_ALREADY_REFUNDED`)
+   — возврат был.
+4. Telegram присылает боту `refunded_payment` → bot-gateway → billing находит транзакцию по charge id (аккаунт не
+   нужен): транзакция и служебный заказ → `refunded`, возврат `initiated_by provider`, пункт `refund_without_request`.
+   Если обновление не пришло — проверить суточную сверку выписки (`stars_unmatched`).
+5. Разобрать пункты (`resolved`) с заметкой «возвращено вручную через Bot API». **Telegram ID нигде не сохранять**:
+   ни в заметке пункта, ни в тикете, ни в логах и чате — после вызова переменную окружения очистить.
+
+**Автопродление Stars не отменилось** (`stars_subscription_desync`, `dedup_key stars_task:<task_id>`,
+`details.reason cancel_failed_on_refund | cancel_failed_on_unmatched | cancel_failed_on_deletion`): задача
+`stars_subscription_tasks` повторяется сама (tick, пауза 5 → 60 мин) — успех закроет задачу и разберёт пункт. Если
+bot-gateway/Telegram отказывают постоянно (`code TELEGRAM_ERROR`, `STARS_PAYER_UNKNOWN`) — отменить вручную (поддержка
+Telegram / тестовый бот) и разобрать пункт: задача закроется, а для `cancel_failed_on_deletion` billing отправит
+подтверждение удаления (до этого identity-consent не снимает Telegram ID ученика). Продление после возврата или по
+подписке с несоответствием — служебный заказ без выдачи (вернуть так же).
+
+**Выключение продаж.** `PAYMENTS_ENABLED=false` — новых заказов нет (409 `PAYMENTS_DISABLED`); новые оплаты
+провайдеров отклоняются (Payme -32504 на CheckPerformTransaction и CreateTransaction новой транзакции, Click и Uzum —
+так же), а начатые проводятся и возвраты из кабинетов завершаются (Payme Perform / Cancel / CheckTransaction /
+GetStatement / SetFiscalData — ревью s8 🟡6); Stars pre-checkout — отказ; уже одобренный платёж Stars принимается
+(деньги получены).
 Точечно — флаг провайдера. Учёба не зависит: удержания и доступ работают по выданным периодам и без флагов.

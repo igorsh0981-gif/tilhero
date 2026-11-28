@@ -78,8 +78,10 @@ async def scheduled_periods(db: AsyncSession, account_id: uuid.UUID) -> list[Per
 
 
 async def live_stars(db: AsyncSession, account_id: uuid.UUID) -> StarsSubscription | None:
+    """Живая подписка Stars аккаунта (только своя, purpose sale: подписка с несоответствием доступа не даёт)."""
     return await db.scalar(select(StarsSubscription).where(StarsSubscription.account_id == account_id,
-                                                           StarsSubscription.status.in_(LIVE_STARS))
+                                                           StarsSubscription.status.in_(LIVE_STARS),
+                                                           StarsSubscription.purpose == "sale")
                            .execution_options(populate_existing=True))
 
 
@@ -150,7 +152,7 @@ async def _stars_end(db: AsyncSession, period: Period, starts_at: datetime) -> d
     if period.stars_subscription_id is None:
         return None
     sub = await db.get(StarsSubscription, period.stars_subscription_id)
-    if sub is None or sub.status not in LIVE_STARS or sub.expires_at <= starts_at:
+    if sub is None or sub.purpose != "sale" or sub.status not in LIVE_STARS or sub.expires_at <= starts_at:
         return None
     latest = await db.scalar(select(Period.period_id).where(Period.stars_subscription_id == sub.subscription_id)
                              .order_by(Period.created_at.desc()).limit(1))

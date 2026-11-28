@@ -10,19 +10,24 @@ awaiting_provider с инструкцией (завершение — CancelTran
 Завершение (`complete`) — одна транзакция: транзакция и заказ → refunded, возврат → completed; подписка — период
 revoked (refund), остаток → revoke; подписка Stars → refunded; пакет тилов — `billing.order.refunded.v1` →
 gamification обратной записью; аудит. Без заявки (Payme/Uzum отмена проведённой, refunded_payment) — то же +
-initiated_by provider + пункт сверки refund_without_request."""
+initiated_by provider + пункт сверки refund_without_request.
+
+Служебный заказ платежа Stars без выдачи (purpose unmatched: второй платёж, чужой плательщик, заказ не найден,
+продление без подписки и т. п.) возвращается тем же маршрутом: деньги уходят фактическому плательщику (account_id
+служебного заказа). Подписка Stars при возврате: автопродление отменяется сразу; не вышло — задача с повтором tick'ом
+и пункт сверки stars_subscription_desync (domain/stars_tasks), возврат при этом завершён."""
 
 from __future__ import annotations
 
 import logging
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tilhero_billing.domain import periods
+from tilhero_billing.domain import periods, stars_tasks
 from tilhero_billing.domain.common import (
     ORDER_REFUNDED,
     STARS_SUB_CHANGED,
@@ -36,6 +41,7 @@ from tilhero_billing.domain.common import (
     staff_ref,
 )
 from tilhero_billing.models import Order, Period, ProviderTransaction, Refund, StarsSubscription
+from tilhero_billing.settings import Settings
 from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError, conflict, not_found
 from tilhero_common.internal_auth import Actor
@@ -99,7 +105,9 @@ async def complete(db: AsyncSession, refund: Refund, txn: ProviderTransaction, o
             await periods.revoke(db, period, reason="refund", ref=str(refund.refund_id), ref_kind="refund",
                                  actor="system", now=now, causation_id=causation_id)
         sub = await stars_subscription_of(db, order)
-        if sub is not None and sub.status != "refunded":
+        # подписка с несоответствием (purpose unmatched) статус «возвращена» не получает: её автопродление
+        # отменяется задачей, доступа она не давала
+        if sub is not None and sub.status != "refunded" and sub.purpose == "sale":
             sub.status, sub.updated_at = "refunded", now
             await db.flush()
             if sub.account_id is not None and not await is_deleted(db, sub.account_id):
@@ -269,6 +277,7 @@ async def request(rt: Runtime, actor: Actor, order_id: uuid.UUID, reason: str, f
         tv = txn_view(txn, int(order.order_no))
         refund_id, account, provider = refund.refund_id, order.account_id, txn.provider
         sub = await stars_subscription_of(db, order) if order.product_kind == "subscription" else None
+        sub_id = sub.subscription_id if sub is not None else None
         sub_charge = sub.first_charge_id if sub is not None and sub.status in ("active", "canceled", "failed") \
             else None
     try:
@@ -276,10 +285,14 @@ async def request(rt: Runtime, actor: Actor, order_id: uuid.UUID, reason: str, f
     except Exception as exc:
         log.warning("provider refund failed", extra={"provider": provider, "error_type": type(exc).__name__})
         outcome = RefundOutcome(kind="api_failed", failure_code="PROVIDER_UNAVAILABLE")
+    cancel_error: str | None = None
+    canceled = False
     if outcome.kind == "api_ok" and sub_charge is not None and account is not None:
         try:  # подписка Stars при возврате ещё и отменяется (AT-94)
             await adapters.edit_star_subscription(rt, account, sub_charge, is_canceled=True)
+            canceled = True
         except clients.StarsGatewayError as exc:
+            cancel_error = exc.code
             log.warning("stars subscription cancel on refund failed", extra={"code": exc.code})
     now = now_of(rt)
     async with rt.transaction() as db:
@@ -292,6 +305,18 @@ async def request(rt: Runtime, actor: Actor, order_id: uuid.UUID, reason: str, f
         refund_row = await db.get(Refund, refund_id, with_for_update=True, populate_existing=True)
         txn_row = await db.get(ProviderTransaction, tv.txn_id, with_for_update=True, populate_existing=True)
         assert order is not None and refund_row is not None and txn_row is not None
+        if sub_id is not None and (canceled or cancel_error is not None):
+            sub_row = await db.get(StarsSubscription, sub_id, with_for_update=True, populate_existing=True)
+            assert sub_row is not None
+            if canceled:
+                if sub_row.purpose == "unmatched":  # своя (sale) подписка ниже станет refunded (complete)
+                    await stars_tasks.mark_canceled(db, sub_row, now)
+                await stars_tasks.close_pending(db, sub_id, now)
+            elif cancel_error is not None:
+                # возврат прошёл, автопродление — нет: задача с повтором tick'ом и пункт сверки (продление после
+                # возврата выдачи не даёт — PaymentService._renewal)
+                await stars_tasks.schedule(db, sub_row, account, "refund", now, failed_with=cancel_error,
+                                           settings=cast(Settings, rt.settings))
         if refund_row.status == "awaiting_provider":
             if outcome.kind == "api_ok":
                 await complete(db, refund_row, txn_row, order, now)

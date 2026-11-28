@@ -221,7 +221,8 @@ async def transcribe(deps: TranscribeDeps, meta: SpeechTranscribeMeta, audio: by
         budget = await s.get(BudgetRow, 1)
         model = await s.get(ModelRow, tr.model_id)
         # спринт 8: из уровней деградации распознавание голоса (Whisper, $0) выключает только off
-        level = await degradation.sync(s, deps.clock(), budget=budget) if budget is not None else None
+        level = await degradation.sync(s, deps.clock(), paywall=deps.settings.paywall_enabled,
+                                       budget=budget) if budget is not None else None
     base: dict[str, Any] = {
         "call_id": call_id, "request_id": meta.request_id, "caller": caller[:32], "agent_id": AGENT_ID,
         "model_id": tr.model_id, "provider": tr.name, "session_id": meta.room_id, "session_kind": SESSION_KIND,

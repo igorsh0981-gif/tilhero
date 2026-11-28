@@ -115,6 +115,41 @@ async def core(prefix: str, click_api: ClickMerchantApi | None = None) -> AsyncI
                 yield Core(rt, c, clock)
 
 
+async def test_payme_sales_off_keeps_started_transactions_through_core() -> None:
+    """Ревью s8 🟡6, через настоящее ядро: продажи выключены (PAYMENTS_ENABLED / PAYME_ENABLED) — новые оплаты -32504,
+    начатая проводится, проведённая отменяется из кабинета (возврат завершается), выписка и чек — как обычно."""
+    async with core("bill_payme_off") as b:
+        no, other = await b.order("payme"), await b.order("payme")
+        acc = {"order_id": str(no)}
+        params = {"id": "6745a1b2c3d4e5f6000000c1", "time": dt_to_ms(b.clock()), "amount": 500_000, "account": acc}
+        assert (await b.rpc("CreateTransaction", params))["result"]["state"] == 1
+        paid = {"id": "6745a1b2c3d4e5f6000000c2", "time": dt_to_ms(b.clock()), "amount": 500_000,
+                "account": {"order_id": str(other)}}
+        assert (await b.rpc("CreateTransaction", paid))["result"]["state"] == 1
+        assert (await b.rpc("PerformTransaction", {"id": paid["id"]}))["result"]["state"] == 2
+        for i, flag in enumerate(("payme_enabled", "payments_enabled")):
+            setattr(b.rt.settings, flag, False)
+            assert (await b.rpc("CheckPerformTransaction", {"amount": 500_000, "account": acc}))["error"]["code"] \
+                == -32504
+            fresh = await b.order("payme")
+            new = {"id": f"6745a1b2c3d4e5f6000000d{i}", "time": dt_to_ms(b.clock()), "amount": 500_000,
+                   "account": {"order_id": str(fresh)}}
+            assert (await b.rpc("CreateTransaction", new))["error"]["code"] == -32504
+            assert (await b.rpc("CreateTransaction", params))["result"]["state"] == 1  # повтор созданной
+            setattr(b.rt.settings, flag, True)
+        b.rt.settings.payme_enabled = False  # type: ignore[attr-defined]
+        assert (await b.rpc("PerformTransaction", {"id": params["id"]}))["result"]["state"] == 2
+        assert await b.status(no) == "paid"
+        assert (await b.rpc("CancelTransaction", {"id": paid["id"], "reason": 5}))["result"]["state"] == -2
+        assert await b.status(other) == "refunded"
+        assert (await b.rpc("CheckTransaction", {"id": paid["id"]}))["result"]["state"] == -2
+        stmt = await b.rpc("GetStatement", {"from": params["time"] - 1, "to": dt_to_ms(b.clock()) + 1})
+        assert {t["id"] for t in stmt["result"]["transactions"]} == {params["id"], paid["id"]}
+        fiscal = {"receipt_id": 778, "status_code": 0}
+        assert (await b.rpc("SetFiscalData", {"id": params["id"], "type": "PERFORM", "fiscal_data": fiscal}
+                            ))["result"] == {"success": True}
+
+
 async def test_payme_through_core() -> None:
     async with core("bill_payme") as b:
         no = await b.order("payme")

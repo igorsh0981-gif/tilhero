@@ -72,20 +72,19 @@ EXPECTED: dict[str, dict[str, Any]] = {
         "body": None,
         "on_start": False,
     },
-    # спринт 8: billing — выключены в репозитории ("active": false) до выкладки billing с tick и сверкой (поток A)
+    # спринт 8: billing — включены по BILLING_URL независимо от флагов продаж (ревью 🟡7): удержания, заявки,
+    # конец подписок Stars, сверка и повтор начальной загрузки проекции учеников нужны и с выключенными продажами
     "billing-tick.json": {
         "cron": "*/5 * * * *",  # каждые 5 минут: заказы, периоды, подписки Stars, удержания, заявки, фискализация
         "url": "={{ $env.BILLING_URL }}/internal/v1/billing:tick",
         "body": None,
         "on_start": False,
-        "active": False,
     },
     "billing-reconcile.json": {
         "cron": "15 23 * * *",  # раз в сутки, 23:15 UTC: сверка с провайдерами и Telegram (INTERNAL_API §1.14)
         "url": "={{ $env.BILLING_URL }}/internal/v1/billing:reconcile",
         "body": None,
         "on_start": False,
-        "active": False,
     },
     "user-admin-reconcile.json": {
         "cron": "25 * * * *",  # каждый час: страховочная сверка read-модели учеников админки (спринт 2)
@@ -182,14 +181,15 @@ URL_VARS = {"invites-tick.json": "SOCIAL_URL", "notifications-dispatch.json": "N
             "billing-reconcile.json": "BILLING_URL"}
 
 
-def _run_entrypoint(tmp_path: Path, env: dict[str, str]) -> tuple[subprocess.CompletedProcess, list[str]]:
+def _run_entrypoint(tmp_path: Path, env: dict[str, str], workflows: Path = WORKFLOWS
+                    ) -> tuple[subprocess.CompletedProcess, list[str]]:
     """entrypoint.sh с поддельным `n8n` в PATH: какие команды он выполнил бы (import, update, start)."""
     calls = tmp_path / "calls.log"
     fake = tmp_path / "bin" / "n8n"
     fake.parent.mkdir()
     fake.write_text(f'#!/bin/sh\necho "$*" >> {calls}\n')
     fake.chmod(0o755)
-    run_env = {"PATH": f"{fake.parent}:{os.environ['PATH']}", "TILHERO_WORKFLOWS_DIR": str(WORKFLOWS),
+    run_env = {"PATH": f"{fake.parent}:{os.environ['PATH']}", "TILHERO_WORKFLOWS_DIR": str(workflows),
                "N8N_USER_FOLDER": str(tmp_path), **env}
     proc = subprocess.run(["sh", str(HERE / "entrypoint.sh")], env=run_env, capture_output=True, text=True,
                           timeout=60, check=False)
@@ -222,8 +222,58 @@ def test_entrypoint_activates_only_workflows_with_url(tmp_path: Path):
     proc, calls = _run_entrypoint(tmp_path, new)
     assert proc.returncode == 0, proc.stderr
     activated = [c.split("--id=")[1].split()[0] for c in calls if c.startswith("update:workflow")]
-    # спринт 8: выключенные в репозитории (billing-tick, billing-reconcile) не включаются и при заданном адресе
-    disabled = {ids[n] for n, e in EXPECTED.items() if e.get("active") is False}
-    assert disabled == {ids["billing-tick.json"], ids["billing-reconcile.json"]}
-    assert sorted(activated) == sorted(set(ids.values()) - disabled) and "WARNING" not in proc.stderr
-    assert all(f"workflow {i}" in proc.stderr and "выключен в репозитории" in proc.stderr for i in disabled)
+    # со всеми адресами включаются все workflow репозитория (выключенных в репозитории сейчас нет)
+    assert sorted(activated) == sorted(ids.values()) and "WARNING" not in proc.stderr
+    assert "выключен в репозитории" not in proc.stderr
+
+
+BILLING_WFS = ("billing-tick.json", "billing-reconcile.json")
+SALES_FLAGS_OFF = {"PAYMENTS_ENABLED": "false", "STARS_ENABLED": "false", "PAYME_ENABLED": "false",
+                   "CLICK_ENABLED": "false", "UZUM_ENABLED": "false", "WEB_PAY_ENABLED": "false",
+                   "BILLING_ENFORCED": "false"}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node нужен entrypoint.sh (в образе n8n он есть)")
+def test_entrypoint_billing_follows_billing_url_not_sales_flags(tmp_path: Path):
+    """Спринт 8, ревью 🟡7: billing-tick и billing-reconcile включаются при заданном BILLING_URL независимо от флагов
+    продаж — истечение удержаний и заявок «четыре глаза», конец подписок Stars, сверка и повтор начальной загрузки
+    проекции учеников нужны и при выключенных продажах (выкладка спринта 8 в prod — все флаги false). Без BILLING_URL —
+    предупреждение и не включаются (n8n, обновлённый раньше billing)."""
+    ids = {name: load(name)["id"] for name in BILLING_WFS}
+    assert all(load(n)["active"] is True for n in BILLING_WFS)
+    sh = (HERE / "entrypoint.sh").read_text()
+    assert not re.search(r"\$\{?[A-Z_]*_ENABLED\b|BILLING_ENFORCED", sh)  # флаги продаж entrypoint не читает
+
+    base = {"SCHEDULER_TOKEN": "t" * 43, **SALES_FLAGS_OFF}
+    proc, calls = _run_entrypoint(tmp_path, {**base, "BILLING_URL": "http://billing:8118"})
+    assert proc.returncode == 0, proc.stderr
+    activated = {c.split("--id=")[1].split()[0] for c in calls if c.startswith("update:workflow")}
+    assert set(ids.values()) <= activated
+    assert "не задана BILLING_URL" not in proc.stderr and "выключен в репозитории" not in proc.stderr
+
+    (tmp_path / "calls.log").unlink()
+    shutil.rmtree(tmp_path / "bin")
+    proc, calls = _run_entrypoint(tmp_path, {**base, "PAYMENTS_ENABLED": "true", "STARS_ENABLED": "true"})
+    assert proc.returncode == 0, proc.stderr
+    activated = {c.split("--id=")[1].split()[0] for c in calls if c.startswith("update:workflow")}
+    assert not set(ids.values()) & activated  # флаги продаж без адреса ничего не включают
+    assert all(f"не задана BILLING_URL — workflow {i} не включён" in proc.stderr for i in ids.values())
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node нужен entrypoint.sh (в образе n8n он есть)")
+def test_entrypoint_keeps_repo_disabled_workflow_off(tmp_path: Path):
+    """Запасной механизм: workflow с "active": false в репозитории импортируется, но не включается и при заданном
+    адресе (в репозитории таких сейчас нет — проверка на копии)."""
+    wf_dir = tmp_path / "workflows"
+    wf_dir.mkdir()
+    for name in ("plan-tick.json", "billing-tick.json"):
+        shutil.copy(WORKFLOWS / name, wf_dir / name)
+    off = load("billing-tick.json")
+    off["active"] = False
+    (wf_dir / "billing-tick.json").write_text(json.dumps(off, ensure_ascii=False), encoding="utf-8")
+    proc, calls = _run_entrypoint(tmp_path, {"SCHEDULER_TOKEN": "t" * 43, "LEARNING_PLAN_URL": "http://lp:8102",
+                                             "BILLING_URL": "http://billing:8118"}, wf_dir)
+    assert proc.returncode == 0, proc.stderr
+    activated = [c.split("--id=")[1].split()[0] for c in calls if c.startswith("update:workflow")]
+    assert activated == [load("plan-tick.json")["id"]]
+    assert f"workflow {off['id']} (billing-tick.json) выключен в репозитории" in proc.stderr

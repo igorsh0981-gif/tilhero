@@ -557,13 +557,7 @@ async def finish(db: AsyncSession, room: Room, status: str, end_reason: str, now
             eff.evaluate.append(p.side)
     known = [p for p in joined if p.user_id is not None]
     if known:
-        await emit(db, PAIR_COMPLETED, {
-            "room_id": str(r.room_id), "scenario_id": r.scenario_id, "pair_id": r.pair_id, "status": status,
-            "end_reason": end_reason, "team_goal_reached": bool(r.team_goal_reached),
-            "participants": [{"user_id": str(p.user_id), "role": p.role, "contributed": p.contributed,
-                              "turns": min(p.turns, 500), "speaking_seconds": min(p.speaking_seconds, MAX_SPEAKING),
-                              "minutes": p.minutes} for p in known],
-            "ended_at": iso(now), "billing": billing_of(r)}, producer=PRODUCER)
+        await emit(db, PAIR_COMPLETED, _completed_payload(room, known), producer=PRODUCER)
     for p in known:
         assert p.user_id is not None
         await emit(db, COMPLETED, {
@@ -572,6 +566,37 @@ async def finish(db: AsyncSession, room: Room, status: str, end_reason: str, now
             "outcome": None, "minutes": p.minutes, "local_date": None, "evaluation_id": None, "passed": None,
             "practice_only": False, "finished_at": iso(now), "room_id": str(r.room_id)}, producer=PRODUCER)
     return eff
+
+
+def _completed_payload(room: Room, known: list[RoomParticipant]) -> dict[str, Any]:
+    """lesson.pair.completed.v1 по итогу комнаты (статус, причина, время и минуты участников уже записаны)."""
+    r = room.r
+    return {
+        "room_id": str(r.room_id), "scenario_id": r.scenario_id, "pair_id": r.pair_id, "status": r.status,
+        "end_reason": r.end_reason, "team_goal_reached": bool(r.team_goal_reached),
+        "participants": [{"user_id": str(p.user_id), "role": p.role, "contributed": p.contributed,
+                          "turns": min(p.turns, 500), "speaking_seconds": min(p.speaking_seconds, MAX_SPEAKING),
+                          "minutes": p.minutes} for p in known],
+        "ended_at": iso(r.ended_at), "billing": billing_of(r)}
+
+
+async def release_late_hold(db: AsyncSession, room: Room, hold_id: uuid.UUID) -> bool:
+    """Удержание плательщика получено, когда комната уже закончилась (коуч стартовал вне транзакции, а комната успела
+    завершиться): lesson.pair.completed.v1 ушёл без billing, и удержание жило бы до истечения (80 ч, пункт сверки
+    hold_expired). Снимается сразу — по контракту списания (INTERNAL_API §1.11): повтор lesson.pair.completed.v1 с
+    `billing {payer_user_id, hold_id, billable_minutes: 0}` (коуч в комнате не работал за этот платёж; billing закрывает
+    удержание, повтор — без второго списания). Остальные потребители (gamification pair_awards, notifications
+    pair_stopped, ai-gateway session_costs) идемпотентны по комнате. Удержание записывается в комнату — второй
+    поздний ответ billing его уже не снимает повторно. → снято ли удержание."""
+    r = room.r
+    known = [p for p in room.parts.values() if p.joined_at is not None and p.user_id is not None]
+    if r.status not in ROOM_ENDED or r.billing_payer_user_id is None or not known:
+        return False
+    r.billing_hold_id = hold_id
+    r.billable_minutes = 0
+    put(r, billing={"outcome": "released"})
+    await emit(db, PAIR_COMPLETED, _completed_payload(room, known), producer=PRODUCER)
+    return True
 
 
 async def emit_invited(db: AsyncSession, room: Room, nickname: str | None) -> None:

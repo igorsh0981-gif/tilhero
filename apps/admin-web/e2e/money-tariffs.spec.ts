@@ -101,3 +101,45 @@ test("a draft changed by another staff member: 409 DRAFT_CONFLICT, reload", asyn
   await expect(page.getByTestId("tf-conflict")).toHaveCount(0);
   await expect(page.getByTestId("tf-offer-version")).toHaveValue("1.1");
 });
+
+test("пробный всем 14+ без активного каталога: 409 CATALOG_NOT_ACTIVE — понятная причина в окне, прогона нет", async ({ page }) => {
+  const bff = await openAs(page, "ops@tilhero.local", "#/tariffs", { money: { catalogNotActive: true } });
+  await page.getByTestId("tf-trials").click();
+  const dlg = page.getByTestId("tf-trials-dialog");
+  await dlg.locator("#cmd-reason").fill("Включение пэйвола, решение владельца В4");
+  await dlg.getByTestId("confirm-ok").click();
+  await expect(page.getByTestId("stepup")).toBeVisible();
+  await typeOtp(page, "stepup");
+  await expect(dlg).toContainText("Нет активного каталога — сначала активируйте каталог, потом выдавайте пробный");
+  await expect(page.getByTestId("tf-trials-run")).toHaveCount(0);
+  expect(bff.money.audit.filter((a) => a.action === "billing.trials_granted")).toHaveLength(0);
+});
+
+test("пробный всем 14+ идёт фоном: «Выдача пробного идёт» с прогрессом, повторный запуск недоступен; «Обновить статус» — «завершена»", async ({ page }) => {
+  const bff = await openAs(page, "ops@tilhero.local", "#/tariffs");
+  await page.getByTestId("tf-trials").click();
+  const dlg = page.getByTestId("tf-trials-dialog");
+  await dlg.locator("#cmd-reason").fill("Включение пэйвола, решение владельца В4");
+  await dlg.getByTestId("confirm-ok").click();
+  await expect(page.getByTestId("stepup")).toBeVisible();
+  await typeOtp(page, "stepup");
+  const run = page.getByTestId("tf-trials-run");
+  await expect(run).toHaveAttribute("data-status", "running");
+  await expect(run).toContainText("Выдача пробного идёт.");
+  await expect(page.getByTestId("tf-trials-counts")).toHaveText("Выдано: 120, пропущено: 4.");
+  // выдача идёт — второго запуска нет
+  await expect(page.getByTestId("tf-trials")).toBeDisabled();
+  await expect(page.getByTestId("tf-trials")).toHaveAttribute("title", "Выдача пробного уже идёт — повторный запуск не нужен");
+  // «Обновить статус» — та же команда: billing второй проход не запускает, отдаёт прогресс
+  await page.getByTestId("tf-trials-refresh").click();
+  await expect(run).toHaveAttribute("data-status", "completed");
+  await expect(run).toContainText("Выдача пробного завершена.");
+  await expect(page.getByTestId("tf-trials-counts")).toHaveText("Выдано: 214, пропущено: 9.");
+  await expect(page.getByTestId("tf-trials-refresh")).toHaveCount(0);
+  const calls = bff.calls("POST", "/billing/trials:grant-all");
+  expect(calls.map((c) => c.body)).toEqual(Array(calls.length).fill({ reason: "Включение пэйвола, решение владельца В4" }));
+  // команды: первая (403 step-up → повтор с тем же ключом) и обновление статуса (новый ключ)
+  const keys = [...new Set(calls.map((c) => c.headers["idempotency-key"]))];
+  expect(keys).toHaveLength(2);
+  expect(bff.money.audit.filter((a) => a.action === "billing.trials_granted")).toHaveLength(1);
+});

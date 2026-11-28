@@ -31,6 +31,7 @@ import type {
   ReconItem,
   StaffRef,
   StarRate,
+  TrialsGrantAllResult,
 } from "@tilhero/contracts/admin";
 import type { AiUnitCosts, DegradationLevel } from "@tilhero/contracts/ai";
 import type { Ctx } from "./content-bff";
@@ -54,6 +55,8 @@ export interface MoneyScenario {
   aiSpentPercent?: number;
   /** billing without TRIAL_ON_ENFORCEMENT: the trial grant to everyone → 409 TRIAL_GRANT_DISABLED */
   trialGrantOff?: boolean;
+  /** no active catalogue: the trial grant to everyone → 409 CATALOG_NOT_ACTIVE, no run is created */
+  catalogNotActive?: boolean;
 }
 
 const REASON = (s: unknown) => typeof s === "string" && s.trim().length >= 10 && s.trim().length <= 500;
@@ -117,6 +120,8 @@ function validate(p: CatalogPayload): { errors: Array<{ path: string; code: stri
 export class MoneyStore {
   versions: CatalogVersion[];
   orders: AdminOrderCard[] = D.orders();
+  /** the background trial grant (POST /billing/trials:grant-all): null — not started */
+  trialsRun: TrialsGrantAllResult | null = null;
   refunds: AdminRefund[] = D.refunds();
   accounts: Record<string, AdminBillingAccount> = D.accounts();
   ledger = D.ledger();
@@ -228,9 +233,14 @@ export class MoneyStore {
     const { from, to } = rangeOf(period);
     const inRange = (s: string | null) => !!s && Date.parse(s) >= from && Date.parse(s) <= to;
     const paid = this.orders.filter((o) => inRange(o.paid_at) && (o.status === "paid" || o.status === "fulfilled" || o.status === "refunded"));
-    const web = paid.filter((o) => o.channel === "web");
-    const stars = paid.filter((o) => o.channel !== "web");
-    const done = this.refunds.filter((r) => r.status === "completed" && inRange(r.completed_at));
+    // sales — the learners' orders only; service orders (purpose unmatched, Stars without an order) — a separate line
+    const sales = paid.filter((o) => o.purpose !== "unmatched");
+    const unmatched = paid.filter((o) => o.purpose === "unmatched");
+    const web = sales.filter((o) => o.channel === "web");
+    const stars = sales.filter((o) => o.channel !== "web");
+    const isUnmatched = new Set(this.orders.filter((o) => o.purpose === "unmatched").map((o) => o.order_id));
+    const doneAll = this.refunds.filter((r) => r.status === "completed" && inRange(r.completed_at));
+    const done = doneAll.filter((r) => !isUnmatched.has(r.order_id));
     const sum = (xs: Array<number | null>) => xs.reduce<number>((a, x) => a + (x ?? 0), 0);
     const revenue_tiyin = sum(web.map((o) => o.amount_tiyin));
     const refunds_tiyin = sum(done.map((r) => r.amount_tiyin));
@@ -239,7 +249,7 @@ export class MoneyStore {
     const star = this.stars[0] ?? null;
     const by = (p: "payme" | "click" | "uzum") => ({ orders: web.filter((o) => o.provider === p).length, revenue_tiyin: sum(web.filter((o) => o.provider === p).map((o) => o.amount_tiyin)) });
     const by_product: BillingSummary["by_product"] = {};
-    for (const o of paid) {
+    for (const o of sales) {
       const b = (by_product[o.product_code] ??= { orders: 0, revenue_tiyin: 0, revenue_stars: 0 });
       b.orders += 1;
       b.revenue_tiyin += o.amount_tiyin ?? 0;
@@ -255,10 +265,15 @@ export class MoneyStore {
       stars: {
         revenue_stars, refunds_stars, net_stars: revenue_stars - refunds_stars, orders_paid: stars.filter((o) => o.channel === "miniapp").length, renewals: stars.filter((o) => o.channel === "renewal").length,
         est_net_tiyin: star ? (revenue_stars - refunds_stars) * star.star_in_tiyin : null,
+        unmatched: {
+          payments: unmatched.length,
+          amount_stars: sum(unmatched.map((o) => o.amount_stars)),
+          refunds_stars: sum(doneAll.filter((r) => isUnmatched.has(r.order_id)).map((r) => r.amount_stars)),
+        },
       },
       by_product,
       // billing api/admin.py: refunds_count — completed in the period, recon_open — open items now
-      refunds_count: done.length,
+      refunds_count: doneAll.length,
       recon_open: this.recon.filter((r) => r.status === "open").length,
       active_subscriptions: Object.values(this.accounts).filter((a) => a.status === "active").length,
       stars_subscriptions_live: Object.values(this.accounts).filter((a) => a.stars_subscription?.status === "active").length,
@@ -572,8 +587,16 @@ export class MoneyStore {
       if (seen) return done(x.json(seen.status, seen.body));
       if (!REASON(body.reason)) return bad("reason");
       if (this.sc.trialGrantOff) return done(x.err(409, "TRIAL_GRANT_DISABLED"));
-      rec("billing.trials_granted", "billing", "trials", { granted: 214, skipped: 9 }, String(body.reason).trim());
-      return answer(200, { granted: 214, skipped: 9 });
+      if (this.sc.catalogNotActive) return done(x.err(409, "CATALOG_NOT_ACTIVE"));
+      // billing runs the grant in the background: the first command starts it (running, the counts so far), a repeat
+      // reports the progress (no second pass) — here the next one finds it completed
+      const first = this.trialsRun === null;
+      const startedAt = this.trialsRun?.started_at ?? this.stamp();
+      this.trialsRun = first
+        ? { granted: 120, skipped: 4, status: "running", started_at: startedAt, updated_at: this.stamp(), finished_at: null, requested_by: me, error: null }
+        : { granted: 214, skipped: 9, status: "completed", started_at: startedAt, updated_at: this.stamp(), finished_at: this.stamp(), requested_by: this.trialsRun!.requested_by, error: null };
+      if (first) rec("billing.trials_granted", "billing", "trials", { status: "running", granted: 120, skipped: 4 }, String(body.reason).trim());
+      return answer(200, this.trialsRun);
     }
 
     /* ---------- orders and refunds ---------- */

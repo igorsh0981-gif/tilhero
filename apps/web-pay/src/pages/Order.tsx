@@ -1,8 +1,9 @@
 /**
  * Страница заказа /orders/{order_no} — сюда провайдер возвращает покупателя. Пока заказ pending или paid — опрос
- * статуса (каждые 3 с, до 3 минут); источник истины — billing. Оплатить (если не оплачен), отменить, фискальный чек.
+ * статуса (каждые 3 с, до 3 минут); источник истины — billing. Оплатить (если не оплачен), отменить (с подтверждением),
+ * фискальный чек.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { WebOrder } from "@tilhero/contracts/web";
 import { ApiError, api, goToCheckout, safeHttps } from "../api";
 import { errorText, useI18n } from "../i18n";
@@ -75,8 +76,16 @@ function OrderCard({
   const { t, lang } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // «Отменить заказ» стоит рядом с «Перейти к оплате»: сначала вопрос, отмена — только по «Да, отменить» (ревью F8-8)
+  const [asking, setAsking] = useState(false);
+  const yes = useRef<HTMLButtonElement>(null);
+  const cancelBtn = useRef<HTMLButtonElement>(null);
   const receipt = safeHttps(order.receipt_url);
   const refundReceipt = safeHttps(order.refund?.receipt_url);
+
+  useEffect(() => {
+    if (asking) yes.current?.focus();
+  }, [asking]);
 
   const cancel = async () => {
     setBusy(true);
@@ -87,6 +96,7 @@ function OrderCard({
       setError(errorText(t, e instanceof ApiError ? e.code : "generic"));
     } finally {
       setBusy(false);
+      setAsking(false);
     }
   };
 
@@ -163,16 +173,38 @@ function OrderCard({
       )}
       {error && <Notice tone="error">{error}</Notice>}
 
-      {order.status === "pending" && (
+      {order.status === "pending" && !asking && (
         <div className="actions">
           {order.checkout_url && (
             <button type="button" className="btn btn--primary" onClick={() => goToCheckout(order.checkout_url)} disabled={busy}>
               {t("order.pay")}
             </button>
           )}
-          <button type="button" className="btn btn--ghost" onClick={() => void cancel()} disabled={busy}>
+          <button ref={cancelBtn} type="button" className="btn btn--ghost" onClick={() => setAsking(true)} disabled={busy}>
             {t("order.cancel")}
           </button>
+        </div>
+      )}
+      {order.status === "pending" && asking && (
+        <div className="confirm" role="group" aria-labelledby="cancel-q" data-testid="cancel-confirm">
+          <p id="cancel-q">{t("order.cancel.confirm", { no: order.order_no })}</p>
+          <div className="actions">
+            <button ref={yes} type="button" className="btn btn--danger" onClick={() => void cancel()} disabled={busy}>
+              {t("order.cancel.yes")}
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() => {
+                setAsking(false);
+                // фокус — обратно на «Отменить заказ» (после перерисовки)
+                setTimeout(() => cancelBtn.current?.focus(), 0);
+              }}
+              disabled={busy}
+            >
+              {t("order.cancel.no")}
+            </button>
+          </div>
         </div>
       )}
     </section>

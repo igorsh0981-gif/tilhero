@@ -5,16 +5,27 @@
 Проведение подписки и выдача периода с минутами — в той же транзакции; пакет тилов — заказ `paid` и событие
 `billing.order.paid.v1` (gamification подтверждает `game.til_pack.credited.v1` → `fulfilled`).
 
+Stars (`paid`): деньги уже у бота, поэтому **каждый** платёж — проведённая транзакция, которую сотрудник может
+вернуть (`POST …/orders/{order_id}/refunds` → refundStarPayment через адаптер), и пункт сверки, если выдать нельзя:
+- выдача по заказу из payload — только если заказ pending|expired, нет проведённой транзакции, плательщик = владелец
+  заказа, сумма совпадает, плательщик и получатель не удалены, у подписки нет живой подписки Stars;
+- иначе (заказ не найден, уже оплачен, отменён, чужой плательщик, сумма, получатель удалён, дубль подписки, продление
+  без подписки, продление после возврата, продление подписки с несоответствием) — **служебный заказ** `purpose
+  unmatched` (`paid`, account_id — фактический плательщик, ref_order_id — заказ из payload) с транзакцией
+  `performed` (provider_meta.unmatched = вид пункта) и пункт сверки `unmatched_settlement` | `duplicate_payment` |
+  `payer_mismatch` | `paid_after_deletion` | `stars_subscription_desync`; выдачи нет;
+- первый платёж подписки с несоответствием — ещё и строка `stars_subscriptions` (purpose unmatched) и сразу отмена
+  автопродления (domain/stars_tasks: фоном после фиксации, повтор tick'ом);
+- сумма вне 1..100 000 (записать транзакцию нельзя — CHECK) — только пункт сверки и `AmountMismatch` после фиксации;
+- `refunded_payment` по неизвестному charge id — пункт `refund_without_request` и `TxnNotFound` после фиксации (для
+  bot-gateway — 2xx); пришедший позже платёж с этим charge id сразу оформляется возвращённым.
+
 Ошибки, которые ядро возвращает ПОСЛЕ фиксации записи (транзакция закоммичена, затем исключение):
 - `perform`/`create` Payme старше 12 ч → отмена timeout (reason 4) и `TxnTimedOut`;
 - `perform` по заказу, уже оплаченному другой попыткой (Click) → попытка `cancelled (order_closed)` и `AlreadyPaid`;
-- `paid` (Stars), деньги уже получены: заказ не найден → пункт `unmatched_settlement` и `OrderNotFound`; второй платёж
-  по оплаченному заказу → пункт `duplicate_payment` и `AlreadyPaid`; продление без подписки → пункт и
-  `SubscriptionNotFound`. Для bot-gateway это «зафиксировано» (2xx): Telegram повторять не должен.
+- `paid` (Stars) — сумма вне диапазона (`AmountMismatch`); `refunded` — неизвестный charge (`TxnNotFound`);
 - `stars_subscription_state` без подписки → пункт `stars_subscription_desync` и `SubscriptionNotFound`;
 - `store_fiscal` без транзакции → пункт `fiscal_missing` и `ReceiptTxnNotFound`.
-Несоответствия платежа Stars (сумма, плательщик, удалённый аккаунт) не отвергаются: транзакция записывается, заказ не
-выдаётся, пункт сверки (`unmatched_settlement`, `payer_mismatch`, `paid_after_deletion`) → возврат сотрудником.
 
 Сверх протокола (для api/callbacks.py и api/stars.py потоков B и G): `record_call` (журнал provider_calls),
 `recall_pre_checkout` / `remember_pre_checkout` (повтор query_id — тот же ответ).
@@ -25,14 +36,15 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, TypeVar, cast
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tilhero_billing.domain import learners, periods, refunds
+from tilhero_billing.domain import learners, periods, refunds, stars_tasks
 from tilhero_billing.domain.common import (
     ORDER_PAID,
     PAYME_TIMEOUT,
@@ -42,6 +54,8 @@ from tilhero_billing.domain.common import (
     iso,
     iso_req,
     lock_account,
+    lock_accounts,
+    lock_charge,
     lock_order,
     now_of,
     recon_item,
@@ -68,10 +82,12 @@ from tilhero_billing.domain.ports import (
     TxnTimedOut,
 )
 from tilhero_billing.models import (
+    CatalogVersion,
     FiscalReceipt,
     Order,
     ProviderCall,
     ProviderTransaction,
+    ReconciliationItem,
     StarsPreCheckout,
     StarsSubscription,
 )
@@ -86,6 +102,51 @@ STARS = "telegram_stars"
 PAYLOAD_RE = re.compile(r"^o:([0-9a-fA-F-]{36})$")
 ORDER_NO_RE = re.compile(r"^[0-9]{1,18}$")
 STARS_DEFAULT_PERIOD = timedelta(seconds=2_592_000)
+STARS_AMOUNT_MAX = 100_000  # orders.amount_stars 1..100 000
+STARS_SUB_AMOUNT_MAX = 10_000  # stars_subscriptions.amount_stars 1..10 000 (Bot API)
+UNMATCHED_TITLE = {"ru": "Платёж без заказа", "uz": "Buyurtmasiz toʻlov"}
+
+
+@dataclass(frozen=True, slots=True)
+class _StarsPayment:
+    """Платёж Stars (successful_payment) — как пришёл от bot-gateway."""
+
+    charge: str
+    payload: str
+    amount: int
+    payer: uuid.UUID | None
+    recurring: StarsRecurrence | None
+    provider_time: datetime | None
+    meta: dict[str, Any]
+    now: datetime
+
+    @property
+    def first_of_subscription(self) -> bool:
+        return self.recurring is not None and self.recurring.is_recurring and self.recurring.is_first_recurring
+
+    @property
+    def expiration(self) -> datetime | None:
+        return self.recurring.subscription_expiration_date if self.recurring is not None else None
+
+
+def unknown_refund_key(provider: str, provider_txn_id: str) -> str:
+    return f"refund_without_request:unknown:{provider}:{provider_txn_id}"[:300]
+
+
+def pick_subscription(subs: Sequence[StarsSubscription], payer: uuid.UUID | None,
+                      expiration: datetime | None) -> StarsSubscription | None:
+    """Подписка платежа или обновления по invoice_payload: плательщик → своя (sale) → единственная. Несколько у одного
+    плательщика (дубль) — та, чей следующий срок ближе к subscription_expiration_date продления."""
+    if not subs:
+        return None
+    cands = [s for s in subs if payer is not None and s.account_id == payer]
+    if not cands:
+        cands = [s for s in subs if s.purpose == "sale"] or list(subs)
+    if len(cands) == 1:
+        return cands[0]
+    if expiration is None:
+        return sorted(cands, key=lambda s: (s.purpose != "sale", -s.created_at.timestamp()))[0]
+    return min(cands, key=lambda s: abs((s.expires_at + STARS_DEFAULT_PERIOD - expiration).total_seconds()))
 
 
 class _Deferred(Exception):
@@ -116,8 +177,18 @@ async def deliver(db: AsyncSession, order: Order, now: datetime, *, ends_at: dat
                   stars_subscription_id: uuid.UUID | None = None, reason: str = "purchase",
                   starts_at: datetime | None = None, causation_id: str | None = None) -> None:
     """Оплачено → выдача (вызывающий держит блокировки «аккаунт → заказ»): подписка — период и минуты, заказ
-    fulfilled; пакет тилов — заказ paid и событие (gamification). Событие billing.order.paid.v1 в обоих случаях."""
-    assert order.account_id is not None and order.beneficiary_id is not None
+    fulfilled; пакет тилов — заказ paid и событие (gamification). Событие billing.order.paid.v1 в обоих случаях.
+    Плательщик или получатель удалён (обезличен сагой) — заказ paid без выдачи и пункт paid_after_deletion: деньги
+    записаны, возврат сотрудником по этому заказу."""
+    if order.account_id is None or order.beneficiary_id is None or await is_deleted(db, order.beneficiary_id):
+        order.status = "paid"
+        order.paid_at = order.paid_at or now
+        order.closed_at = None
+        await db.flush()
+        await recon_item(db, "paid_after_deletion", f"paid_after_deletion:order:{order.order_id}", at=now,
+                         provider=order.provider, order_id=order.order_id,
+                         details={"reason": "payer_deleted" if order.account_id is None else "beneficiary_deleted"})
+        return
     snap = order.product_snapshot or {}
     # статус и paid_at — вместе до первой записи (CHECK ck_orders_paid; переход pending | expired → fulfilled | paid)
     order.status = "fulfilled" if order.product_kind == "subscription" else "paid"
@@ -196,7 +267,7 @@ class PaymentService:
             order = await db.scalar(select(Order).where(Order.order_no == int(ref)))
             if order is not None and order.channel != "web":
                 order = None
-        if order is None or order.provider != provider:
+        if order is None or order.provider != provider or order.purpose != "sale":
             raise OrderNotFound()
         return order
 
@@ -234,6 +305,8 @@ class PaymentService:
         now = self._now()
         if order.account_id is None or await is_deleted(db, order.account_id):
             raise OrderClosed()
+        if order.beneficiary_id is None or await is_deleted(db, order.beneficiary_id):
+            raise OrderClosed()
         if order.status in ("paid", "fulfilled"):
             raise AlreadyPaid()
         if order.status != "pending" or order.expires_at <= now:
@@ -265,24 +338,13 @@ class PaymentService:
 
     async def check(self, provider: ProviderCode, order_ref: str, amount: int | None, *,
                     payer_account_id: uuid.UUID | None = None) -> CheckOk:
-        if provider != STARS and not self.settings.provider_enabled(provider):
+        """Stars: pre-checkout по payload уже оплаченного заказа (в т. ч. первого заказа подписки) — AlreadyPaid
+        (ревью s8 🟡2: §14 S2 — приходит ли pre-checkout на продление — проверяется в тестовой среде)."""
+        if not self.settings.provider_enabled(provider):
             raise PaymentsDisabled()
 
         async def run(db: AsyncSession) -> CheckOk:
             order = await self._locked(db, await self._find(db, provider, order_ref))
-            if provider == STARS:
-                # pre-checkout продления (§14 S2): payload первого заказа живой подписки того же плательщика
-                sub = await db.scalar(select(StarsSubscription).where(
-                    StarsSubscription.first_order_id == order.order_id,
-                    StarsSubscription.status.in_(periods.LIVE_STARS)))
-                if sub is not None:
-                    if payer_account_id is None or payer_account_id != sub.account_id:
-                        raise PayerMismatch()
-                    if amount is not None and int(amount) != sub.amount_stars:
-                        raise AmountMismatch()
-                    return CheckOk(order=order_view(order), fiscal_items=())
-                if not self.settings.provider_enabled(provider):
-                    raise PaymentsDisabled()
             await self._payable(db, order, provider, amount, payer_account_id)
             return CheckOk(order=order_view(order), fiscal_items=fiscal_items(order))
 
@@ -356,32 +418,43 @@ class PaymentService:
         clean = strip_meta(dict(meta))
         if recurring is not None:
             clean.update(is_recurring=recurring.is_recurring, is_first_recurring=recurring.is_first_recurring)
+        kicks: list[uuid.UUID] = []
 
         async def run(db: AsyncSession) -> TxnView:
             now = self._now()
+            await lock_charge(db, provider, provider_txn_id)  # повторы одного платежа — по очереди
             existing = await self._txn(db, provider, provider_txn_id)
             if existing is not None:
-                order = await db.get(Order, existing.order_id)
-                assert order is not None
-                return txn_view(existing, int(order.order_no))
-            try:
-                order = await self._find(db, provider, order_ref)
-            except OrderNotFound:
-                await recon_item(db, "unmatched_settlement", f"unmatched:{provider}:{provider_txn_id}", at=now,
+                return await self._view_of(db, existing)
+            if not 1 <= int(amount) <= STARS_AMOUNT_MAX:  # транзакцию с такой суммой не записать (CHECK)
+                await recon_item(db, "unmatched_settlement", f"unmatched:{provider}:{provider_txn_id}"[:300], at=now,
                                  provider=provider, details={"provider_txn_id": provider_txn_id[:128],
-                                                             "amount": int(amount), "reason": "order_not_found"})
-                raise _Deferred(OrderNotFound()) from None
-            order = await self._locked(db, order)
-            existing = await self._txn(db, provider, provider_txn_id, lock=True)
-            if existing is not None:
-                return txn_view(existing, int(order.order_no))
+                                                             "amount": int(amount), "reason": "amount_out_of_range"})
+                raise _Deferred(AmountMismatch())
+            try:
+                order: Order | None = await self._find(db, provider, order_ref)
+            except OrderNotFound:
+                order = None
+            # плательщик тоже под блокировкой: служебный заказ пишется на его аккаунт (сага обезличивает под ней)
+            await lock_accounts(db, [a for a in (order.account_id if order else None, payer_account_id)
+                                     if a is not None])
+            if order is not None:
+                await lock_order(db, order.order_id)
+                order = await db.get(Order, order.order_id, with_for_update=True, populate_existing=True)
+            p = _StarsPayment(charge=provider_txn_id[:128], payload=str(order_ref)[:128], amount=int(amount),
+                              payer=payer_account_id, recurring=recurring, provider_time=provider_time, meta=clean,
+                              now=now)
             if first:
-                return await self._first_payment(db, order, provider_txn_id, int(amount), payer_account_id,
-                                                 recurring, provider_time, clean, now)
-            return await self._renewal(db, order, provider_txn_id, int(amount), payer_account_id, recurring,
-                                       provider_time, clean, now)
+                return await self._first_payment(db, order, p, kicks)
+            return await self._renewal(db, order, p, kicks)
 
-        return await self._tx(run)
+        view = await self._tx(run)
+        stars_tasks.kick(self.rt, kicks)  # отмена автопродления подписки с несоответствием — фоном после фиксации
+        return view
+
+    async def _view_of(self, db: AsyncSession, txn: ProviderTransaction) -> TxnView:
+        order_no = await db.scalar(select(Order.order_no).where(Order.order_id == txn.order_id))
+        return txn_view(txn, int(order_no or 0))
 
     async def _insert_stars_txn(self, db: AsyncSession, order: Order, charge: str, amount: int,
                                 provider_time: datetime | None, meta: dict[str, Any],
@@ -394,118 +467,216 @@ class PaymentService:
         await db.refresh(txn, ["seq"])
         return txn
 
-    async def _first_payment(self, db: AsyncSession, order: Order, charge: str, amount: int,
-                             payer: uuid.UUID | None, recurring: StarsRecurrence | None,
-                             provider_time: datetime | None, meta: dict[str, Any], now: datetime) -> TxnView:
-        details = {"provider_txn_id": charge[:128], "amount_stars": amount}
+    async def _first_mismatch(self, db: AsyncSession, order: Order | None,
+                              p: _StarsPayment) -> tuple[str, str] | None:
+        """Почему первый платёж нельзя выдать по заказу из payload → (вид пункта сверки, причина) или None."""
+        if order is None:
+            return "unmatched_settlement", "order_not_found"
         performed = await db.scalar(select(ProviderTransaction.txn_id).where(
             ProviderTransaction.order_id == order.order_id, ProviderTransaction.state == "performed").limit(1))
         if performed is not None:
-            await recon_item(db, "duplicate_payment", f"duplicate:{STARS}:{charge}", at=now, provider=STARS,
-                             order_id=order.order_id, details=details)
-            raise _Deferred(AlreadyPaid())
-        txn = await self._insert_stars_txn(db, order, charge, amount, provider_time, meta, now)
-        view = txn_view(txn, int(order.order_no))
-        deleted = order.account_id is None or await is_deleted(db, order.account_id)
-        if deleted:
-            await recon_item(db, "paid_after_deletion", f"paid_after_deletion:{txn.txn_id}", at=now, provider=STARS,
-                             order_id=order.order_id, txn_id=txn.txn_id, details=details)
-            return view
+            return "duplicate_payment", "already_paid"
+        if order.account_id is None or await is_deleted(db, order.account_id):
+            return "paid_after_deletion", "payer_deleted"
+        if order.beneficiary_id is None or await is_deleted(db, order.beneficiary_id):
+            return "paid_after_deletion", "beneficiary_deleted"
         if order.status not in ("pending", "expired"):
-            kind = "duplicate_payment" if order.status in ("paid", "fulfilled", "refunded") else \
-                "unmatched_settlement"
-            await recon_item(db, kind, f"{kind}:{txn.txn_id}", at=now, provider=STARS, order_id=order.order_id,
-                             txn_id=txn.txn_id, details={**details, "order_status": order.status})
-            return view
-        mismatch: str | None = None
-        if payer is None or payer != order.account_id:
-            mismatch = "payer_mismatch"
-        elif amount != order.amount_stars:
-            mismatch = "unmatched_settlement"
-        elif order.stars_mode == "subscription" and await periods.live_stars(db, payer) is not None:
-            mismatch = "duplicate_payment"
+            kind = "duplicate_payment" if order.status in ("paid", "fulfilled", "refunded") else "unmatched_settlement"
+            return kind, f"order_{order.status}"
+        if p.payer is None or p.payer != order.account_id:
+            return "payer_mismatch", "payer_mismatch"
+        if p.amount != order.amount_stars:
+            return "unmatched_settlement", "amount_mismatch"
+        if order.stars_mode == "subscription" and await periods.live_stars(db, p.payer) is not None:
+            return "duplicate_payment", "subscription_exists"
+        return None
+
+    async def _first_payment(self, db: AsyncSession, order: Order | None, p: _StarsPayment,
+                             kicks: list[uuid.UUID]) -> TxnView:
+        mismatch = await self._first_mismatch(db, order, p)
         if mismatch is not None:
-            await recon_item(db, mismatch, f"{mismatch}:{txn.txn_id}", at=now, provider=STARS,
-                             order_id=order.order_id, txn_id=txn.txn_id, details=details)
-            order.status, order.paid_at, order.closed_at = "paid", now, None  # оплачено, не выдано — возврат
-            await db.flush()
-            return view
+            return await self._unmatched(db, order, p, mismatch[0], mismatch[1], kicks)
+        assert order is not None
+        txn = await self._insert_stars_txn(db, order, p.charge, p.amount, p.provider_time, p.meta, p.now)
+        view = txn_view(txn, int(order.order_no))
         sub_id: uuid.UUID | None = None
         ends_at: datetime | None = None
         if order.product_kind == "subscription" and order.stars_mode == "subscription":
-            expires = recurring.subscription_expiration_date if recurring is not None else None
-            if expires is None or expires <= now:
-                expires = now + STARS_DEFAULT_PERIOD
+            expires = p.expiration
+            if expires is None or expires <= p.now:
+                expires = p.now + STARS_DEFAULT_PERIOD
             sub = StarsSubscription(subscription_id=uuid.uuid4(), account_id=order.account_id,
                                     product_code=order.product_code, first_order_id=order.order_id,
-                                    first_charge_id=charge[:128], last_charge_id=charge[:128], amount_stars=amount,
-                                    status="active", expires_at=expires, renewals=0, created_at=now, updated_at=now)
+                                    first_charge_id=p.charge, last_charge_id=p.charge, amount_stars=p.amount,
+                                    status="active", expires_at=expires, renewals=0, purpose="sale",
+                                    invoice_payload=p.payload, created_at=p.now, updated_at=p.now)
             db.add(sub)
             await db.flush()
             sub_id, ends_at = sub.subscription_id, expires
             await emit_event(db, STARS_SUB_CHANGED, {
                 "account_id": str(order.account_id), "subscription_id": str(sub.subscription_id),
-                "status": "active", "expires_at": iso_req(expires), "changed_at": iso_req(now)})
-        await deliver(db, order, now, ends_at=ends_at, stars_subscription_id=sub_id)
+                "status": "active", "expires_at": iso_req(expires), "changed_at": iso_req(p.now)})
+        await deliver(db, order, p.now, ends_at=ends_at, stars_subscription_id=sub_id)
+        await self._early_refund(db, txn, order, p.now)
         return view
 
-    async def _renewal(self, db: AsyncSession, first: Order, charge: str, amount: int, payer: uuid.UUID | None,
-                       recurring: StarsRecurrence | None, provider_time: datetime | None,
-                       meta: dict[str, Any], now: datetime) -> TxnView:
-        details = {"provider_txn_id": charge[:128], "amount_stars": amount}
-        sub = await db.scalar(select(StarsSubscription).where(StarsSubscription.first_order_id == first.order_id)
-                              .with_for_update().execution_options(populate_existing=True))
-        if sub is None or not 1 <= amount <= 100_000:
-            await recon_item(db, "unmatched_settlement", f"unmatched:{STARS}:{charge}", at=now, provider=STARS,
-                             order_id=first.order_id, details={**details, "reason": "subscription_not_found"})
-            raise _Deferred(SubscriptionNotFound())
-        account = sub.account_id
+    async def _catalog_version(self, db: AsyncSession) -> int:
+        active = await db.scalar(select(CatalogVersion.version).where(CatalogVersion.status == "active"))
+        if active is not None:
+            return int(active)
+        return int(await db.scalar(select(func.max(CatalogVersion.version))) or 1)
+
+    async def _unmatched(self, db: AsyncSession, ref: Order | None, p: _StarsPayment, kind: str, reason: str,
+                         kicks: list[uuid.UUID], *, renewal_sub: StarsSubscription | None = None) -> TxnView:
+        """Платёж, который нельзя выдать: служебный заказ (purpose unmatched, paid, на фактического плательщика) с
+        проведённой транзакцией и пункт сверки — деньги записаны, возврат сотрудником по этому заказу. Первый платёж
+        подписки — ещё и подписка (purpose unmatched) с немедленной отменой автопродления."""
+        payer = p.payer if p.payer is not None and not await is_deleted(db, p.payer) else None
+        recurring_payment = p.recurring is not None and p.recurring.is_recurring
+        stars_mode = (ref.stars_mode if ref is not None and ref.stars_mode else None) or (
+            "subscription" if recurring_payment else "one_time")
+        # получатель служебного заказа — тот же фактический плательщик: выдачи не было, деньги и возврат — его;
+        # billing.order.refunded.v1 пакета тилов несёт beneficiary_user_id, и gamification подтверждает not_credited
+        # (null — «обезличен сагой», событие молча пропускалось). Плательщик неизвестен или удалён — NULL
+        svc = Order(order_id=uuid.uuid4(), account_id=payer, beneficiary_id=payer,
+                    channel="renewal" if renewal_sub is not None else "miniapp",
+                    product_code=ref.product_code if ref is not None else "unmatched",
+                    product_kind=ref.product_kind if ref is not None else "subscription",
+                    catalog_version=ref.catalog_version if ref is not None else await self._catalog_version(db),
+                    product_snapshot=dict(ref.product_snapshot or {}) if ref is not None
+                    else {"title": dict(UNMATCHED_TITLE)},
+                    provider=STARS, currency="XTR", amount_tiyin=None, amount_stars=p.amount, stars_mode=stars_mode,
+                    stars_subscription_id=renewal_sub.subscription_id if renewal_sub is not None else None,
+                    invoice_link=None, start_mode=None, status="paid",
+                    offer_version=ref.offer_version if ref is not None else "-",
+                    locale=ref.locale if ref is not None else "ru", idempotency_key=f"unmatched:{p.charge}"[:200],
+                    expires_at=p.now, created_at=p.now, paid_at=p.now, purpose="unmatched",
+                    ref_order_id=ref.order_id if ref is not None and ref.purpose == "sale" else None)
+        db.add(svc)
+        await db.flush()
+        await db.refresh(svc, ["order_no"])
+        txn = await self._insert_stars_txn(db, svc, p.charge, p.amount, p.provider_time, {**p.meta, "unmatched": kind},
+                                           p.now)
+        details: dict[str, Any] = {"provider_txn_id": p.charge, "amount_stars": p.amount, "reason": reason,
+                                   "payer_known": payer is not None}
+        if ref is not None:
+            details["ref_order_no"] = int(ref.order_no)
+        if renewal_sub is not None:
+            details.update(renewal=True, subscription_id=str(renewal_sub.subscription_id))
+        await recon_item(db, kind, f"{kind}:{txn.txn_id}", at=p.now, provider=STARS, order_id=svc.order_id,
+                         txn_id=txn.txn_id, details=details)
+        if renewal_sub is None and p.first_of_subscription and 1 <= p.amount <= STARS_SUB_AMOUNT_MAX:
+            expires = p.expiration if p.expiration is not None and p.expiration > p.now \
+                else p.now + STARS_DEFAULT_PERIOD
+            sub = StarsSubscription(subscription_id=uuid.uuid4(), account_id=payer, product_code=svc.product_code,
+                                    first_order_id=svc.order_id, first_charge_id=p.charge, last_charge_id=p.charge,
+                                    amount_stars=p.amount, status="active", expires_at=expires, renewals=0,
+                                    purpose="unmatched", invoice_payload=p.payload, created_at=p.now,
+                                    updated_at=p.now)
+            db.add(sub)
+            await db.flush()
+            await self._cancel_autorenew(db, sub, payer, "unmatched", p.now, kicks)
+        log.warning("stars payment unmatched", extra={"code": "STARS_UNMATCHED", "kind": kind, "reason": reason})
+        await self._early_refund(db, txn, svc, p.now)
+        return txn_view(txn, int(svc.order_no))
+
+    async def _cancel_autorenew(self, db: AsyncSession, sub: StarsSubscription, account: uuid.UUID | None,
+                                reason: str, now: datetime, kicks: list[uuid.UUID]) -> None:
+        """Отменить автопродление подписки: задача и попытка фоном после фиксации; плательщик неизвестен — пункт."""
+        task = await stars_tasks.schedule(db, sub, account, reason, now)
+        if task is not None:
+            kicks.append(task.task_id)
+            return
+        await recon_item(db, "stars_subscription_desync", f"stars_cancel_impossible:{sub.subscription_id}", at=now,
+                         provider=STARS, order_id=sub.first_order_id,
+                         details={"reason": "cancel_impossible_payer_unknown",
+                                  "subscription_id": str(sub.subscription_id)})
+
+    async def _early_refund(self, db: AsyncSession, txn: ProviderTransaction, order: Order, now: datetime) -> None:
+        """refunded_payment пришёл раньше successful_payment (пункт по неизвестному charge) — платёж сразу оформляется
+        возвращённым (без этого выдача осталась бы за возвращённые деньги)."""
+        seen = await db.scalar(select(ReconciliationItem.item_id).where(
+            ReconciliationItem.dedup_key == unknown_refund_key(STARS, txn.provider_txn_id)))
+        if seen is not None and txn.state == "performed":
+            await refunds.provider_refunded(db, txn, order, now)
+
+    async def _renewal(self, db: AsyncSession, first: Order | None, p: _StarsPayment,
+                       kicks: list[uuid.UUID]) -> TxnView:
+        subs = list((await db.execute(select(StarsSubscription).where(
+            StarsSubscription.invoice_payload == p.payload).order_by(StarsSubscription.created_at)
+            .execution_options(populate_existing=True))).scalars().all())
+        found = pick_subscription(subs, p.payer, p.expiration)
+        if found is None:
+            return await self._unmatched(db, first, p, "unmatched_settlement", "subscription_not_found", kicks)
+        account = found.account_id
+        if account is not None:
+            await lock_account(db, account)  # обычно уже взята (владелец заказа или плательщик)
+        sub = await db.get(StarsSubscription, found.subscription_id, with_for_update=True, populate_existing=True)
+        assert sub is not None
+        ref = first if first is not None else await db.get(Order, sub.first_order_id)
         deleted = account is None or await is_deleted(db, account)
-        mismatch = not deleted and (payer is None or payer != account)
-        deliverable = not deleted and not mismatch
-        snap = first.product_snapshot or {}
+        if sub.purpose == "unmatched" or deleted or sub.status == "refunded" or p.payer is None \
+                or p.payer != account:
+            if sub.purpose == "unmatched":
+                kind, reason = "unmatched_settlement", "unmatched_subscription_renewal"
+            elif deleted:
+                kind, reason = "paid_after_deletion", "payer_deleted"
+            elif p.payer is None or p.payer != account:
+                kind, reason = "payer_mismatch", "payer_mismatch"
+            else:
+                kind, reason = "stars_subscription_desync", "renewal_after_refund"
+            view = await self._unmatched(db, ref, p, kind, reason, kicks, renewal_sub=sub)
+            if kind != "payer_mismatch":  # продление этой подписки: срок и счётчик — без смены статуса и выдачи
+                sub.renewals += 1
+                if p.expiration is not None and p.expiration > sub.expires_at:
+                    sub.expires_at = p.expiration
+                sub.last_charge_id, sub.updated_at = p.charge, p.now
+                await db.flush()
+            if not deleted and kind != "payer_mismatch":  # продление не должно повториться: автопродление — отменить
+                await self._cancel_autorenew(db, sub, account, "unmatched" if sub.purpose == "unmatched"
+                                             else "refund", p.now, kicks)
+            return view
+        assert account is not None
+        snap = (ref.product_snapshot if ref is not None else None) or {}
         order = Order(order_id=uuid.uuid4(), account_id=account, beneficiary_id=account, channel="renewal",
-                      product_code=first.product_code, product_kind="subscription",
-                      catalog_version=first.catalog_version, product_snapshot=snap, provider=STARS, currency="XTR",
-                      amount_tiyin=None, amount_stars=amount, stars_mode="subscription",
-                      stars_subscription_id=sub.subscription_id, invoice_link=None, start_mode=None,
-                      status="paid", offer_version=first.offer_version, locale=first.locale,
-                      idempotency_key=f"renewal:{charge}"[:200], expires_at=now, created_at=now, paid_at=now)
+                      product_code=sub.product_code, product_kind="subscription",
+                      catalog_version=ref.catalog_version if ref is not None else await self._catalog_version(db),
+                      product_snapshot=snap, provider=STARS, currency="XTR", amount_tiyin=None, amount_stars=p.amount,
+                      stars_mode="subscription", stars_subscription_id=sub.subscription_id, invoice_link=None,
+                      start_mode=None, status="paid", offer_version=ref.offer_version if ref is not None else "-",
+                      locale=ref.locale if ref is not None else "ru", idempotency_key=f"renewal:{p.charge}"[:200],
+                      expires_at=p.now, created_at=p.now, paid_at=p.now)
         db.add(order)
         await db.flush()
         await db.refresh(order, ["order_no"])
-        txn = await self._insert_stars_txn(db, order, charge, amount, provider_time, meta, now)
+        txn = await self._insert_stars_txn(db, order, p.charge, p.amount, p.provider_time, p.meta, p.now)
         view = txn_view(txn, int(order.order_no))
-        if not deliverable:
-            kind = "paid_after_deletion" if deleted else "payer_mismatch"
-            await recon_item(db, kind, f"{kind}:{txn.txn_id}", at=now, provider=STARS, order_id=order.order_id,
-                             txn_id=txn.txn_id, details={**details, "renewal": True})
-            return view
-        assert account is not None
-        expires = recurring.subscription_expiration_date if recurring is not None else None
-        if expires is None or expires <= now:
-            expires = max(sub.expires_at, now) + STARS_DEFAULT_PERIOD
+        details = {"provider_txn_id": p.charge, "amount_stars": p.amount}
+        expires = p.expiration
+        if expires is None or expires <= p.now:
+            expires = max(sub.expires_at, p.now) + STARS_DEFAULT_PERIOD
         prev_end = await db.scalar(select(periods.Period.ends_at).where(
             periods.Period.stars_subscription_id == sub.subscription_id)
             .order_by(periods.Period.created_at.desc()).limit(1))
-        starts = prev_end if prev_end is not None and now - periods.ACTIVATION_GAP <= prev_end <= now else None
+        starts = prev_end if prev_end is not None and p.now - periods.ACTIVATION_GAP <= prev_end <= p.now else None
         old_status = sub.status
         if old_status != "active":
             other = await periods.live_stars(db, account)
             if other is not None and other.subscription_id != sub.subscription_id:
-                await recon_item(db, "stars_subscription_desync", f"stars_desync:renewal:{txn.txn_id}", at=now,
+                await recon_item(db, "stars_subscription_desync", f"stars_desync:renewal:{txn.txn_id}", at=p.now,
                                  provider=STARS, order_id=order.order_id, txn_id=txn.txn_id, details=details)
             else:
                 sub.status = "active"
         sub.renewals += 1
-        sub.last_charge_id, sub.expires_at, sub.updated_at = charge[:128], expires, now
+        sub.last_charge_id, sub.expires_at, sub.updated_at = p.charge, expires, p.now
         await db.flush()
         if sub.status != old_status:
             await emit_event(db, STARS_SUB_CHANGED, {
                 "account_id": str(account), "subscription_id": str(sub.subscription_id), "status": sub.status,
-                "expires_at": iso_req(expires), "changed_at": iso_req(now)})
-        await deliver(db, order, now, ends_at=expires, stars_subscription_id=sub.subscription_id,
+                "expires_at": iso_req(expires), "changed_at": iso_req(p.now)})
+        await deliver(db, order, p.now, ends_at=expires, stars_subscription_id=sub.subscription_id,
                       reason="renewal", starts_at=starts)
+        await self._early_refund(db, txn, order, p.now)
         return view
 
     async def cancel(self, provider: ProviderCode, provider_txn_id: str, reason: CancelReason,
@@ -521,7 +692,18 @@ class PaymentService:
         return await self._tx(run)
 
     async def refunded(self, provider: ProviderCode, provider_txn_id: str) -> TxnView:
+        """Возврат подтверждён провайдером или по его инициативе. Неизвестный charge Stars — пункт
+        refund_without_request и TxnNotFound после фиксации (bot-gateway отвечает Telegram 2xx; платёж, пришедший
+        позже, оформляется возвращённым)."""
         async def run(db: AsyncSession) -> TxnView:
+            if provider == STARS:
+                await lock_charge(db, provider, provider_txn_id)
+                if await self._txn(db, provider, provider_txn_id) is None:
+                    await recon_item(db, "refund_without_request", unknown_refund_key(provider, provider_txn_id),
+                                     at=self._now(), provider=provider,
+                                     details={"provider_txn_id": provider_txn_id[:128],
+                                              "reason": "transaction_not_found"})
+                    raise _Deferred(TxnNotFound())
             txn, order = await self._txn_locked(db, provider, provider_txn_id)
             if txn.state == "performed":
                 await refunds.provider_refunded(db, txn, order, self._now())
@@ -533,31 +715,62 @@ class PaymentService:
 
     async def stars_subscription_state(self, order_ref: str, payer_account_id: uuid.UUID | None,
                                        state: StarsSubscriptionState) -> None:
+        """Обновление `subscription` Telegram. Подписка — по invoice_payload и плательщику. Без пункта сверки и без
+        изменений нельзя: плательщик неизвестен (account_id null) или чужой — пункт stars_subscription_desync, статус
+        не меняется. Подписка с несоответствием: active — снова отменить автопродление, canceled — отмена дошла.
+        Возвращённая подписка снова включена — отменить автопродление (задача refund)."""
+        kicks: list[uuid.UUID] = []
+
         async def run(db: AsyncSession) -> None:
             now = self._now()
-            desync = f"stars_desync:update:{order_ref}:{state}:{now.date().isoformat()}"
-            try:
-                first = await self._find(db, STARS, order_ref)
-            except OrderNotFound:
-                first = None
-            sub = await db.scalar(select(StarsSubscription).where(
-                StarsSubscription.first_order_id == first.order_id)) if first is not None else None
-            if first is None or sub is None:
-                await recon_item(db, "stars_subscription_desync", desync[:300], at=now, provider=STARS,
+            desync = f"stars_desync:update:{order_ref}:{state}:{now.date().isoformat()}"[:300]
+            subs = list((await db.execute(select(StarsSubscription).where(
+                StarsSubscription.invoice_payload == str(order_ref)[:128]).order_by(StarsSubscription.created_at)
+                .execution_options(populate_existing=True))).scalars().all())
+            found = pick_subscription(subs, payer_account_id, None)
+            if found is None:
+                try:
+                    first: Order | None = await self._find(db, STARS, order_ref)
+                except OrderNotFound:
+                    first = None
+                await recon_item(db, "stars_subscription_desync", desync, at=now, provider=STARS,
                                  order_id=first.order_id if first else None,
                                  details={"state": state, "reason": "subscription_not_found"})
                 raise _Deferred(SubscriptionNotFound())
-            await self._locked(db, first)
-            sub = await db.get(StarsSubscription, sub.subscription_id, with_for_update=True, populate_existing=True)
+            if found.account_id is not None:
+                await lock_account(db, found.account_id)
+            sub = await db.get(StarsSubscription, found.subscription_id, with_for_update=True, populate_existing=True)
             assert sub is not None
-            if payer_account_id is not None and payer_account_id != sub.account_id:
-                await recon_item(db, "stars_subscription_desync", desync[:300], at=now, provider=STARS,
-                                 order_id=first.order_id, details={"state": state, "reason": "payer_mismatch"})
+            if payer_account_id is None or payer_account_id != sub.account_id:
+                if sub.status == state:
+                    return  # подтверждение уже известного (в т. ч. отмены в саге: Telegram ID уже снят)
+                await recon_item(db, "stars_subscription_desync", desync, at=now, provider=STARS,
+                                 order_id=sub.first_order_id,
+                                 details={"state": state, "reason": "payer_unknown" if payer_account_id is None
+                                          else "payer_mismatch", "subscription_id": str(sub.subscription_id)})
                 return
-            if sub.status in ("refunded", "ended") or sub.status == state:
+            if sub.purpose == "unmatched":
+                if state == "canceled":
+                    await stars_tasks.mark_canceled(db, sub, now)
+                    await stars_tasks.close_pending(db, sub.subscription_id, now)
+                elif state in ("active", "failed") and sub.status in ("canceled", "active", "failed"):
+                    sub.status, sub.updated_at = state, now
+                    await db.flush()
+                    if state == "active":  # автопродление снова включено — отменить ещё раз
+                        await self._cancel_autorenew(db, sub, sub.account_id, "unmatched", now, kicks)
+                return
+            if sub.status == "refunded":
+                if state == "active":  # возвращённая подписка снова продлевается — отменить автопродление
+                    await self._cancel_autorenew(db, sub, sub.account_id, "refund", now, kicks)
+                elif state == "canceled":
+                    await stars_tasks.close_pending(db, sub.subscription_id, now)
+                return
+            if sub.status == "ended" or sub.status == state:
                 return
             sub.status, sub.updated_at = state, now
             await db.flush()
+            if state == "canceled":
+                await stars_tasks.close_pending(db, sub.subscription_id, now)
             if sub.account_id is not None and not await is_deleted(db, sub.account_id):
                 await emit_event(db, STARS_SUB_CHANGED, {
                     "account_id": str(sub.account_id), "subscription_id": str(sub.subscription_id), "status": state,
@@ -565,6 +778,7 @@ class PaymentService:
                 await periods.emit_access(db, sub.account_id, now)
 
         await self._tx(run)
+        stars_tasks.kick(self.rt, kicks)
 
     async def get(self, provider: ProviderCode, provider_txn_id: str) -> TxnView:
         async with self.rt.transaction() as db:

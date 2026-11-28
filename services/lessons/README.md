@@ -277,6 +277,16 @@ ref_kind: room, ref_id: room_id, minutes_planned: PAIR_ROOM_MAX_MINUTES}`; пе�
 `lesson.pair.completed.v1.billing {payer_user_id, hold_id, billable_minutes}` (без удержания — `null`). Комната с
 ребёнком и комната без коуча (лимит, сценарий) — бесплатны, billing не вызывается.
 
+**Удержание после завершения (ревью бэкенда 🟢14).** Ответ billing пришёл, когда занятие уже закончилось (урок отменён,
+пока шёл запрос удержания; комната завершилась до записи удержания коуча), — событие завершения ушло без удержания.
+Такое удержание снимается сразу, а не истекает через 80 ч с пунктом сверки `hold_expired`: повтор события завершения
+с удержанием и 0 к списанию — `lesson.session.completed.v1 {status: cancelled | failed, billing_hold_id,
+billable_minutes: 0}` или `lesson.pair.completed.v1 {billing: {payer_user_id, hold_id, billable_minutes: 0}}` (billing
+закрывает удержание; остальные потребители этих итогов идемпотентны по сессии и комнате); коуч в закончившейся
+комнате не вызывается. Повтор старта уже законченного занятия удержание не запрашивает. Урок `completed` до решения
+billing недостижим (нужно пройти все шаги); повтор `completed` удвоил бы награды — такое удержание оставляется
+истечению (лог).
+
 **Данные (миграция 0004).** `sessions` + `ai_active_seconds`, `ai_lock_reason`, `billing_hold_id`, `billable_minutes`;
 `pair_rooms` + `billing_payer_user_id`, `billing_hold_id`, `coach_active_seconds`, `billable_minutes`. Сага: у комнат,
 где удалённый — плательщик, плательщик и удержание обнуляются (удержания снимает сага billing).

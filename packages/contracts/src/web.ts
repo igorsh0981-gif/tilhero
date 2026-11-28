@@ -9,14 +9,19 @@
  *
  * Вход — «Log In with Telegram» (OpenID Connect, Authorization Code + PKCE S256), перенаправлениями, без сторонних
  * скриптов; токен бота сайту не нужен:
- *  1. `GET /api/auth/start` → 302 на `https://oauth.telegram.org/auth?…` (state, code_challenge; cookie
- *     `__Host-wp_oidc` — HttpOnly, Secure, SameSite=Lax, 10 мин);
+ *  1. `GET /api/auth/start[?return_to=<путь сайта>]` → 302 на `https://oauth.telegram.org/auth?…` (state,
+ *     code_challenge; cookie `__Host-wp_oidc` — HttpOnly, Secure, SameSite=Lax, 10 мин). `return_to` — куда вернуть
+ *     после входа (например, страница заказа после возврата с провайдера с истёкшей сессией): только `/`, `/orders`,
+ *     `/orders/{order_no}`, `/buy/{code}` (белый список на сервере, иное — `/`); хранится в записи попытки входа, в
+ *     адрес Telegram не уходит;
  *  2. `GET /api/auth/callback?code&state` → проверка state (одноразово), обмен code, проверка id_token по JWKS (iss,
  *     aud, exp) → аккаунт TilHero по Telegram ID → cookie `__Host-wp_session` (HttpOnly, Secure, SameSite=Strict,
- *     Path=/; 30 мин скользящая, ≤ 2 ч) → 302 на `/` (адрес очищен от code и state). Не удалось — 302 на
+ *     Path=/; 30 мин скользящая, ≤ 2 ч) → 302 на `return_to` или `/` (адрес очищен от code и state). Не удалось — 302 на
  *     `/?login_error=<WebLoginError>`. Аккаунт на сайте не создаётся; Telegram ID и id_token нигде не хранятся;
  *  3. `POST /api/auth/logout` → 204 (сессия отозвана, cookie удалены).
- * ПДн в URL нет: только одноразовые code/state и номер заказа; scope `openid` (имя, username, телефон не запрашиваются).
+ * ПДн в URL нет: только одноразовые code/state и номер заказа. Scope `openid profile`: Telegram ID (claim `id`) по
+ * документации Telegram приходит только со scope `profile` (INTERNAL_API §14 L1); из `id_token` читается только `id`,
+ * имя, username и фото не читаются, не сохраняются и не логируются; телефон (`phone`) не запрашивается.
  *
  * Изменяющие запросы (POST) обязаны нести `X-CSRF-Token` = `WebMe.csrf_token` и `Origin` = origin сайта — иначе 403
  * CSRF_INVALID. Создание заказа — с `Idempotency-Key` (UUID).

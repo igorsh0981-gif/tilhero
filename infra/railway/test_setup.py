@@ -328,6 +328,9 @@ def test_billing_sprint8():
         assert "billing" in json.loads(env_of(files, callee)["INTERNAL_JWT_PUBLIC_KEYS"]), callee
     lessons = env_of(files, "lessons")
     assert lessons["BILLING_ENFORCED"] == "false" and lessons["BILLING_TIMEOUT_SECONDS"] == "2"
+    # пэйвол ai-gateway (авто-paid_only) выключен вместе с пэйволом lessons; переменная только у ai-gateway
+    assert env_of(files, "ai-gateway")["PAYWALL_ENABLED"] == "false"
+    assert {s.name for s in rs.SERVICES if "PAYWALL_ENABLED" in env_of(files, s.name)} == {"ai-gateway"}
     assert env_of(files, "telegram-bot-gateway")["TELEGRAM_TEST_ENV"] == "false"
     # telegram-bff: сайт оплаты выключен; секрет клиента OIDC — ссылка только здесь; своя подпись сессии сайта
     bff = env_of(files, "telegram-bff")

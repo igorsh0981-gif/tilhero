@@ -10,8 +10,11 @@
   billing заводит пункт сверки) → `game.til_pack.reversed.v1`.
 - Идемпотентность: повтор события (тот же event_id — inbox; другой event_id того же заказа — строка til_orders и ключ
   операции) второй операции не делает и лишь повторяет подтверждение с сохранёнными данными.
-- Возврат раньше начисления (события пришли не по порядку): заказ ещё не начислен → TransientError, шина повторит
-  доставку после `paid` (оплата всегда опубликована раньше возврата — outbox billing).
+- Возврат заказа, который не начислялся (ревью бэкенда спринта 8 🟢9): billing записывает несоответствующий платёж
+  Stars (заказ `paid` без `billing.order.paid.v1`) и возвращает его — возврат приходит без оплаты. Подтверждается
+  сразу, без повторов: `game.til_pack.reversed.v1 {outcome: not_credited}` и строка til_orders `not_credited`
+  («надгробие», миграция 0004). Если оплата того же заказа всё же придёт позже (доставка не по порядку), тилы по
+  возвращённому заказу не начисляются и подтверждения начисления нет — деньги уже возвращены.
 - `GET /internal/v1/game/purchases/by-order/{order_id}` (только billing) — пред-проверка возврата: сколько куплено и
   сколько на балансе получателя.
 """
@@ -26,7 +29,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tilhero_common.errors import ApiError, TransientError, not_found
+from tilhero_common.errors import ApiError, not_found
 from tilhero_gamification.domain.common import (
     TIL_PACK_CREDITED,
     TIL_PACK_REVERSED,
@@ -43,6 +46,7 @@ log = logging.getLogger("tilhero.gamification.til_packs")
 
 TIL_PACK = "til_pack"
 TIL_MAX = 100_000
+NOT_CREDITED = "not_credited"
 
 
 def purchase_not_found() -> ApiError:
@@ -104,8 +108,14 @@ async def on_order_paid(session: AsyncSession, settings: Settings, now: datetime
         await _ack_credited(session, order_id, user_id, til, None, "user_deleted", now, event_id)
         return
     row = await _locked_row(session, order_id)
+    if row is not None and row.status == NOT_CREDITED:
+        # заказ уже возвращён без начисления (возврат дошёл раньше оплаты): деньги вернули — тилы не начисляются,
+        # подтверждения начисления нет (billing получил not_credited по возврату)
+        log.warning("til pack paid after refund without credit: not credited")
+        return
     if row is not None:
         # повтор оплаты того же заказа: второй операции нет, подтверждение — ещё раз (billing идемпотентен)
+        assert row.til is not None and row.credited_at is not None  # ck_til_orders_not_credited
         await _ack_credited(session, order_id, row.user_id, row.til, row.op_id, "credited", row.credited_at,
                             event_id)
         return
@@ -137,8 +147,8 @@ async def _op_by_key(session: AsyncSession, user_id: uuid.UUID, key: str) -> uui
 
 async def on_order_refunded(session: AsyncSession, settings: Settings, now: datetime, payload: dict[str, Any],
                             event_id: str | None) -> None:
-    """billing.order.refunded.v1 → обратная запись пакета (баланс ≥ пакета) или tils_spent →
-    game.til_pack.reversed.v1."""
+    """billing.order.refunded.v1 → обратная запись пакета (баланс ≥ пакета), tils_spent или not_credited (пакет не
+    начислялся) → game.til_pack.reversed.v1."""
     if payload.get("product_kind") != TIL_PACK:
         return
     order_id = _uuid(payload.get("order_id"))
@@ -157,12 +167,18 @@ async def on_order_refunded(session: AsyncSession, settings: Settings, now: date
         return
     row = await _locked_row(session, order_id)
     if row is None:
-        # возврат пришёл раньше начисления: повтор доставки после billing.order.paid.v1
-        raise TransientError("til pack refund before credit")
+        # пакет не начислялся (несоответствующий платёж billing: заказ paid без billing.order.paid.v1) или оплата ещё
+        # не дошла: подтверждается сразу, без повторов; «надгробие» не даст начислить тилы поздней оплатой
+        session.add(TilOrder(order_id=order_id, user_id=user_id, til=None, op_id=None, reversal_op_id=None,
+                             status=NOT_CREDITED, credited_at=None, reversed_at=now))
+        await session.flush()
+        log.info("til pack refund without credit", extra={"outcome": NOT_CREDITED})
+        await _ack_reversed(session, order_id, user_id, NOT_CREDITED, now, event_id)
+        return
     if row.status != "credited":
         # повтор возврата: второй обратной записи нет, подтверждение — ещё раз
-        await _ack_reversed(session, order_id, row.user_id, row.status if row.status == "tils_spent" else "reversed",
-                            row.reversed_at or now, event_id)
+        outcome = row.status if row.status in ("tils_spent", NOT_CREDITED) else "reversed"
+        await _ack_reversed(session, order_id, row.user_id, outcome, row.reversed_at or now, event_id)
         return
     turn = await open_turn(session, settings, now, row.user_id, event_id=event_id)
     if turn is None:
@@ -193,9 +209,10 @@ async def on_order_refunded(session: AsyncSession, settings: Settings, now: date
 
 async def by_order(session: AsyncSession, order_id: uuid.UUID) -> dict[str, Any]:
     """{order_id, credited, til, til_balance, status}: credited — тилы пакета сейчас на счету (не возвращены);
-    til_balance — баланс тилов получателя. Нет начисления (или данные удалены) — 404 PURCHASE_NOT_FOUND."""
+    til_balance — баланс тилов получателя. Нет начисления (в том числе возврат без начисления — not_credited, или
+    данные удалены) — 404 PURCHASE_NOT_FOUND."""
     row = await session.get(TilOrder, order_id)
-    if row is None:
+    if row is None or row.status == NOT_CREDITED or row.til is None:
         raise purchase_not_found()
     wallet = await session.get(Wallet, row.user_id)
     return {"order_id": str(order_id), "credited": row.status == "credited", "til": int(row.til),

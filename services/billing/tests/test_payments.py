@@ -195,30 +195,51 @@ async def test_stars_til_pack_paid_then_credited(env: Env) -> None:
     await env.publish("game.til_pack.credited.v1", credited, "gamification")
     await env.publish("game.til_pack.credited.v1", {**credited, "order_id": str(uuid.uuid4())}, "lessons")
     assert (await env.one("SELECT status FROM orders WHERE order_id = :o", o=oid))[0] == "fulfilled"
-    # второй платёж за тот же заказ (другой charge id) — пункт сверки, без зачисления
-    with pytest.raises(ports.AlreadyPaid):
-        await env.pay.paid("telegram_stars", "ch-dup", payload, 15, payer_account_id=a, recurring=None,
-                           provider_time=env.now, meta={})
+    # второй платёж за тот же заказ (другой charge id) — записан на служебный заказ, пункт сверки, без зачисления
+    dup = await env.pay.paid("telegram_stars", "ch-dup", payload, 15, payer_account_id=a, recurring=None,
+                             provider_time=env.now, meta={})
+    assert dup.state == "performed" and dup.provider_meta["unmatched"] == "duplicate_payment"
+    assert dup.order_id != oid
     assert (await env.one("SELECT kind FROM reconciliation_items"))[0] == "duplicate_payment"
+    svc = await env.one("SELECT purpose, status, account_id, ref_order_id, amount_stars FROM orders "
+                        "WHERE order_id = :o", o=dup.order_id)
+    assert tuple(svc) == ("unmatched", "paid", a, oid, 15)
+    assert len(await env.events("billing.order.paid.v1")) == 1  # выдачи по служебному заказу нет
 
 
 async def test_stars_mismatches_are_recorded_not_rejected(env: Env) -> None:
+    """Каждый платёж — проведённая транзакция на служебном заказе (purpose unmatched, account_id — фактический
+    плательщик) и пункт сверки; заказ ученика не трогается (его ещё можно оплатить)."""
     a = await env.account()
+    stranger = await env.account()
     o1 = await env.order(a, "til_100", expect=201)
     o2 = await env.order(a, "til_550", expect=201)
     t = await env.pay.paid("telegram_stars", "ch-pm", f"o:{await _oid(env, o1['order_no'])}", 15,
-                           payer_account_id=uuid.uuid4(), recurring=None, provider_time=env.now, meta={})
-    assert t.state == "performed"
+                           payer_account_id=stranger, recurring=None, provider_time=env.now, meta={})
+    assert t.state == "performed" and t.provider_meta["unmatched"] == "payer_mismatch"
     await env.pay.paid("telegram_stars", "ch-am", f"o:{await _oid(env, o2['order_no'])}", 70, payer_account_id=a,
                        recurring=None, provider_time=env.now, meta={})
-    with pytest.raises(ports.OrderNotFound):
-        await env.pay.paid("telegram_stars", "ch-nf", f"o:{uuid.uuid4()}", 15, payer_account_id=a, recurring=None,
+    nf = await env.pay.paid("telegram_stars", "ch-nf", f"o:{uuid.uuid4()}", 15, payer_account_id=a, recurring=None,
+                            provider_time=env.now, meta={})
+    assert nf.provider_meta["unmatched"] == "unmatched_settlement"
+    # повтор charge id — та же транзакция, без второго служебного заказа
+    assert (await env.pay.paid("telegram_stars", "ch-nf", f"o:{uuid.uuid4()}", 15, payer_account_id=a,
+                               recurring=None, provider_time=env.now, meta={})).txn_id == nf.txn_id
+    # сумма вне диапазона — записать транзакцию нельзя (CHECK): только пункт сверки, ошибка после фиксации
+    with pytest.raises(ports.AmountMismatch):
+        await env.pay.paid("telegram_stars", "ch-zero", f"o:{uuid.uuid4()}", 0, payer_account_id=a, recurring=None,
                            provider_time=env.now, meta={})
     kinds = sorted(r[0] for r in await env.sql("SELECT kind FROM reconciliation_items"))
-    assert kinds == ["payer_mismatch", "unmatched_settlement", "unmatched_settlement"]
-    statuses = sorted(r[0] for r in await env.sql("SELECT status FROM orders"))
-    assert statuses == ["paid", "paid"]  # оплачено, не выдано — возврат сотрудником
+    assert kinds == ["payer_mismatch", "unmatched_settlement", "unmatched_settlement", "unmatched_settlement"]
+    rows = await env.sql("SELECT purpose, status, account_id FROM orders ORDER BY created_at")
+    assert [(r[0], r[1]) for r in rows] == [("sale", "pending"), ("sale", "pending"), ("unmatched", "paid"),
+                                            ("unmatched", "paid"), ("unmatched", "paid")]
+    assert [r[2] for r in rows[2:]] == [stranger, a, a]  # деньги вернутся фактическому плательщику
+    assert (await env.one("SELECT count(*) FROM provider_transactions WHERE state = 'performed'"))[0] == 3
     assert await env.events("billing.order.paid.v1") == []
+    # ученику служебные заказы не показываются
+    assert [i["status"] for i in (await env.get(a, "orders"))["items"]] == ["pending", "pending"]
+    assert (await env.get(stranger, "orders"))["items"] == []
 
 
 async def test_stars_subscription_first_payment_renewal_and_state(env: Env) -> None:
@@ -240,7 +261,14 @@ async def test_stars_subscription_first_payment_renewal_and_state(env: Env) -> N
     # обновление подписки: canceled → active → failed; неизвестная — пункт сверки
     await env.pay.stars_subscription_state(payload, a, "canceled")
     assert (await env.get(a, "subscription"))["stars_subscription"]["auto_renew"] is False
+    # ревью s8 🟢15: плательщик неизвестен (account_id null) — статус не меняется, пункт сверки
     await env.pay.stars_subscription_state(payload, None, "active")
+    assert (await env.one("SELECT status FROM stars_subscriptions"))[0] == "canceled"
+    item = await env.one("SELECT kind, details->>'reason' FROM reconciliation_items")
+    assert tuple(item) == ("stars_subscription_desync", "payer_unknown")
+    await env.pay.stars_subscription_state(payload, None, "canceled")  # то же, что известно — без пункта
+    assert (await env.one("SELECT count(*) FROM reconciliation_items"))[0] == 1
+    await env.pay.stars_subscription_state(payload, a, "active")
     await env.pay.stars_subscription_state(payload, a, "failed")
     states = [e.payload["status"] for e in await env.events("billing.stars_subscription.changed.v1")]
     assert states == ["active", "canceled", "active", "failed"]

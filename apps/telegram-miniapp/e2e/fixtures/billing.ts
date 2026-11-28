@@ -42,6 +42,8 @@ export interface BillingScenario {
   pairInvite?: SubscriptionRequiredReason | "billing_down";
   /** the offer version of the catalogue changes after the first order attempt (409 OFFER_VERSION_MISMATCH once) */
   offerChangesOnce?: boolean;
+  /** an invoice closed unpaid — its order expires at once (as after stars_order_ttl_minutes): «Заказ закрыт» (F8-5) */
+  expireUnpaid?: boolean;
 }
 
 export interface BillingCtx {
@@ -188,6 +190,7 @@ export class MockBilling {
   invoice(link: string, status: string): void {
     const o = this.orders.find((x) => x.view.invoice_link === link);
     if (o && status === "paid") o.paidInTelegram = true;
+    else if (o && this.sc.expireUnpaid && o.view.status === "pending") o.view = { ...o.view, status: "expired", invoice_link: null };
   }
 
   private read(o: Ord): StarsOrder {

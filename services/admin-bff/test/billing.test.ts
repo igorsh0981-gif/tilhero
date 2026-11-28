@@ -8,7 +8,7 @@
  * Общие матрицы (все маршруты admin-bff) — routes.test.ts и security.test.ts.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { AdminBillingAccount, AdminOrderCard, Adjustment, AiDegradationView, Dashboard, FinanceOverview, Page } from "@tilhero/contracts/admin";
+import type { AdminBillingAccount, AdminOrderCard, AdminOrderRow, Adjustment, AiDegradationView, Dashboard, FinanceOverview, Page } from "@tilhero/contracts/admin";
 import type { AiUnitCosts } from "@tilhero/contracts/ai";
 import { buildOverview, unitPeriodOf, type FinanceSources } from "../src/routes/finance.js";
 import { DEFAULT_ROLE_MATRIX } from "../src/rbac.js";
@@ -634,6 +634,68 @@ describe("формы ответов billing (services/billing api/admin.py, doma
     // название с одним языком — по-прежнему испорченный ответ
     h.fake.on("billing", "GET", `${IB}/orders/${ORDER_ID}`, () => json(200, orderCardDomain({ product_title: { ru: "Плюс" } })));
     expect((await get(s, `${BB}/orders/${ORDER_ID}`)).statusCode).toBe(503);
+  });
+
+  it("«Платёж без заказа» (purpose unmatched, ref_order_id): как есть в списке и карточке, возврат — тем же маршрутом; billing прошлой версии — sale и null; несогласованные поля → 503", async () => {
+    const { s } = await as("finance");
+    const unmatched = starsOrderCardDomain({ status: "paid", fulfilled_at: null, stars_subscription: null, stars_mode: null, purpose: "unmatched", ref_order_id: ORDER_ID });
+    h.fake.on("billing", "GET", `${IB}/orders/${ORDER_ID_STARS}`, () => json(200, unmatched));
+    const card = (await get(s, `${BB}/orders/${ORDER_ID_STARS}`)).json() as AdminOrderCard;
+    expect(card).toMatchObject({ purpose: "unmatched", ref_order_id: ORDER_ID, provider: "telegram_stars", can_refund: true });
+    h.fake.on("billing", "GET", `${IB}/orders`, () => json(200, { items: [orderRowDomain(), orderRowDomain({ ...unmatched, transactions: undefined })], next_cursor: null }));
+    const page = (await get(s, `${BB}/orders`)).json() as Page<AdminOrderRow>;
+    expect(page.items.map((o) => [o.purpose, o.ref_order_id])).toEqual([["sale", null], ["unmatched", ORDER_ID]]);
+    // возврат служебного заказа — обычный маршрут возврата
+    const refund = await send(s, "POST", `${BB}/orders/${ORDER_ID_STARS}/refunds`, { reason: "Платёж без заказа: чужой плательщик" }, { "idempotency-key": crypto.randomUUID() });
+    expect(refund.statusCode).toBe(201);
+    // billing прошлой версии полей не присылает — продажа без ссылки
+    const old = orderCardDomain();
+    delete (old as Record<string, unknown>).purpose;
+    delete (old as Record<string, unknown>).ref_order_id;
+    h.fake.on("billing", "GET", `${IB}/orders/${ORDER_ID}`, () => json(200, old));
+    expect((await get(s, `${BB}/orders/${ORDER_ID}`)).json()).toMatchObject({ purpose: "sale", ref_order_id: null });
+    // несогласованно: служебный не Stars, не оплачен, ссылка у продажи, ссылка на себя, неизвестное назначение
+    for (const body of [
+      orderCardDomain({ purpose: "unmatched" }),
+      starsOrderCardDomain({ purpose: "unmatched", status: "pending", paid_at: null, fulfilled_at: null }),
+      orderCardDomain({ ref_order_id: ORDER_ID_STARS }),
+      starsOrderCardDomain({ status: "paid", purpose: "unmatched", ref_order_id: ORDER_ID_STARS }),
+      orderCardDomain({ purpose: "gift" }),
+    ]) {
+      h.fake.on("billing", "GET", `${IB}/orders/${ORDER_ID}`, () => json(200, body));
+      expect((await get(s, `${BB}/orders/${ORDER_ID}`)).statusCode, JSON.stringify([body.purpose, body.ref_order_id, body.status])).toBe(503);
+    }
+  });
+
+  it("выдача пробного всем 14+: прогресс фонового прогона (status, времена, кто запустил) как есть; ответ billing прошлой версии {granted, skipped} — «завершено» без времён; неизвестный статус → 503", async () => {
+    const { s } = await as("finance");
+    const run = (body: Record<string, unknown>) => {
+      h.fake.on("billing", "POST", `${IB}/trials:grant-all`, () => json(200, body));
+      return send(s, "POST", `${BB}/trials:grant-all`, { reason: "Включение пэйвола, решение В4" }, { "idempotency-key": crypto.randomUUID() });
+    };
+    const running = await run({ granted: 40, skipped: 2, status: "running", started_at: "2026-11-28T09:00:00Z", updated_at: "2026-11-28T09:00:05Z", finished_at: null, requested_by: { staff_id: MONEY_APPROVER_ID, name: "Финансы" }, reason: "x", worker: "w" });
+    expect(running.json()).toEqual({ granted: 40, skipped: 2, status: "running", started_at: "2026-11-28T09:00:00Z", updated_at: "2026-11-28T09:00:05Z", finished_at: null, requested_by: { staff_id: MONEY_APPROVER_ID, name: "Финансы" }, error: null });
+    expect((await run({ granted: 120, skipped: 7 })).json()).toEqual({ granted: 120, skipped: 7, status: "completed", started_at: null, updated_at: null, finished_at: null, requested_by: null, error: null });
+    const failed = (await run({ granted: 1, skipped: 0, status: "failed", started_at: "2026-11-28T09:00:00Z", updated_at: "2026-11-28T09:01:00Z", finished_at: "2026-11-28T09:01:00Z", requested_by: null, error: "CATALOG_NOT_ACTIVE" })).json();
+    expect([failed.status, failed.error]).toEqual(["failed", "CATALOG_NOT_ACTIVE"]);
+    expect((await run({ granted: 1, skipped: 0, status: "paused" })).statusCode).toBe(503);
+    // каталог не активен — прогон не создан: 409 billing как есть (повторное ревью Н1)
+    h.fake.on("billing", "POST", `${IB}/trials:grant-all`, () => domainError(409, "CATALOG_NOT_ACTIVE"));
+    const rejected = await send(s, "POST", `${BB}/trials:grant-all`, { reason: "Включение пэйвола, решение В4" }, { "idempotency-key": crypto.randomUUID() });
+    expect([rejected.statusCode, rejected.json().code]).toEqual([409, "CATALOG_NOT_ACTIVE"]);
+  });
+
+  it("отчёты: платежи Stars без заказа — отдельной строкой (не продажи); billing прошлой версии — нули", async () => {
+    const { s } = await as("finance");
+    const summary = (await get(s, `${BB}/reports/summary?period=month`)).json();
+    expect(summary.stars.unmatched).toEqual({ payments: 1, amount_stars: 250, refunds_stars: 0 });
+    const { unmatched: _u, ...oldStars } = billingSummaryDomain().stars;
+    h.fake.on("billing", "GET", `${IB}/reports/summary`, () => json(200, billingSummaryDomain({ stars: oldStars })));
+    expect((await get(s, `${BB}/reports/summary?period=month`)).json().stars.unmatched).toEqual({ payments: 0, amount_stars: 0, refunds_stars: 0 });
+    h.fake.on("billing", "GET", `${IB}/reports/summary`, () => json(200, billingSummaryDomain({ stars: { ...oldStars, unmatched: { payments: 1, amount_stars: -5, refunds_stars: 0 } } })));
+    expect((await get(s, `${BB}/reports/summary?period=month`)).statusCode).toBe(503);
+    h.fake.on("billing", "GET", `${IB}/reports/daily`, (c) => json(200, { items: [{ date: c.query.from, web_revenue_tiyin: 0, web_refunds_tiyin: 0, stars_revenue_stars: 0, stars_refunds_stars: 0, stars_unmatched_stars: 500, orders_paid: 0, trials_started: 0, minutes_spent: 0 }] }));
+    expect((await get(s, `${BB}/reports/daily?from=2026-11-01&to=2026-11-02`)).json().items[0].stars_unmatched_stars).toBe(500);
   });
 
   it("заявки: фильтр account_id (в нижнем регистре) — в billing; неизвестный аккаунт — status none, не 404", async () => {

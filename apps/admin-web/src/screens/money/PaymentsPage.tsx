@@ -7,6 +7,8 @@
  * Payme and Uzum — in the provider's cabinet (the instruction comes back); a pack of tils — if the bought tils are spent,
  * billing refuses (409 REFUND_NOT_ALLOWED tils_spent) and the refund can be forced with a second confirmation.
  * The second tab — refunds by status; a refund waiting for the provider can be closed as failed.
+ * «Платёж без заказа» (purpose unmatched): a Telegram Stars payment billing could not deliver — marked in the list and
+ * the card, with a link to the order of its payload (if found); refunded by the same «Возврат».
  * Routes: #/payments · #/payments/orders/<order_id> · #/payments/refunds.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -217,6 +219,11 @@ function OrdersTab({ openId }: { openId: string | null }) {
                       № {o.order_no}
                     </button>
                     <span className="xs muted block">{fmt.dateTime(o.created_at)}</span>
+                    {o.purpose === "unmatched" && (
+                      <Pill tone="warn" testId={`pay-${o.order_id}-unmatched`}>
+                        {t("pay.unmatched")}
+                      </Pill>
+                    )}
                   </td>
                   <td className="small">
                     <span lang="ru">{o.product_title.ru || o.product_code}</span>
@@ -255,6 +262,7 @@ function OrdersTab({ openId }: { openId: string | null }) {
 
 function OrderDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const { t, fmt } = useI18n();
+  const { navigate } = useNav();
   const { can } = useSession();
   const money = useMoney();
   const [o, setO] = useState<AdminOrderCard | null>(null);
@@ -278,6 +286,7 @@ function OrderDrawer({ id, onClose, onChanged }: { id: string; onClose: () => vo
         o && (
           <>
             <Pill tone={ORDER_TONE[o.status]}>{t(`ost.${o.status}` as MessageKey)}</Pill>
+            {o.purpose === "unmatched" && <Pill tone="warn">{t("pay.unmatched")}</Pill>}
             <span>{t(`chn.${o.channel}` as MessageKey)}</span>
             <span>· {t(`bprv.${o.provider}` as MessageKey)}</span>
           </>
@@ -300,7 +309,23 @@ function OrderDrawer({ id, onClose, onChanged }: { id: string; onClose: () => vo
       ) : !o ? (
         <Spinner label={t("common.loading")} />
       ) : (
-        <div className="stack" data-testid="pay-order-body" data-status={o.status}>
+        <div className="stack" data-testid="pay-order-body" data-status={o.status} data-purpose={o.purpose}>
+          {o.purpose === "unmatched" && (
+            // платёж Telegram Stars, который нельзя выдать: деньги записаны ради возврата (тем же «Возвратом»)
+            <Callout kind="warn" icon="alert" testId="pay-unmatched">
+              <b>{t("pay.unmatched")}</b>
+              <span>{t("pay.unmatchedM")}</span>
+              {o.ref_order_id ? (
+                <button type="button" className="tr" onClick={() => navigate("payments", `orders/${o.ref_order_id}`)} data-testid="pay-unmatched-ref">
+                  {t("pay.unmatchedRef", { id: shortId(o.ref_order_id, 8, 4) })}
+                </button>
+              ) : (
+                <span className="xs muted" data-testid="pay-unmatched-noref">
+                  {t("pay.unmatchedNoRef")}
+                </span>
+              )}
+            </Callout>
+          )}
           <div className="kpis mem-kpis">
             <div className="card kpi">
               <div className="kpi-l">{t("pay.col.amount")}</div>

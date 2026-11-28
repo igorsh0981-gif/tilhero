@@ -40,7 +40,10 @@ def order_row(o: Order) -> dict[str, Any]:
             "amount_stars": o.amount_stars, "account_id": str(o.account_id) if o.account_id else None,
             "beneficiary_id": str(o.beneficiary_id) if o.beneficiary_id else None, "created_at": iso(o.created_at),
             "expires_at": iso(o.expires_at), "paid_at": iso(o.paid_at), "fulfilled_at": iso(o.fulfilled_at),
-            "closed_at": iso(o.closed_at)}
+            "closed_at": iso(o.closed_at),
+            # ревью s8 🔴1: служебный заказ платежа Stars без выдачи (возврат сотрудником); поля сверх admin.ts —
+            # admin-bff их пока отбрасывает
+            "purpose": o.purpose, "ref_order_id": str(o.ref_order_id) if o.ref_order_id else None}
 
 
 def txn_row(t: ProviderTransaction) -> dict[str, Any]:
@@ -144,7 +147,8 @@ async def account_view(db: AsyncSession, account_id: uuid.UUID, now: datetime) -
                               .order_by(MinuteHold.created_at))).scalars().all()
     pending = await db.scalar(select(func.count()).select_from(Adjustment).where(
         Adjustment.account_id == account_id, Adjustment.status == "pending"))
-    stars = st.stars or await db.scalar(select(StarsSubscription).where(StarsSubscription.account_id == account_id)
+    stars = st.stars or await db.scalar(select(StarsSubscription).where(StarsSubscription.account_id == account_id,
+                                                                        StarsSubscription.purpose == "sale")
                                         .order_by(StarsSubscription.created_at.desc()).limit(1))
     expiring = bool(st.active is not None and st.active.ends_at is not None and not st.scheduled
                     and (st.active.ends_at - now).days < 3)

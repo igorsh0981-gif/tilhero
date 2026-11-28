@@ -118,16 +118,22 @@ class FakeBotGw:
 
     def __init__(self) -> None:
         self.edits: list[dict[str, Any]] = []
+        self.attempts = 0
         self.down = False
         self.payer_unknown = False
+        self.telegram_rejects = False  # Telegram отказал (400) — 502 TELEGRAM_ERROR {permanent: true}
 
     def handler(self, request: httpx.Request) -> httpx.Response:
+        self.attempts += 1
         if self.down:
             return httpx.Response(503, json={"code": "UNAVAILABLE", "message": "down"})
         if request.url.path == "/internal/v1/stars/subscriptions/edit":
             body = json.loads(request.content)
             if self.payer_unknown:
                 return httpx.Response(409, json={"code": "STARS_PAYER_UNKNOWN", "message": "нет"})
+            if self.telegram_rejects:
+                return httpx.Response(502, json={"code": "TELEGRAM_ERROR", "message": "нет",
+                                                 "details": {"permanent": True, "telegram_status": 400}})
             self.edits.append(body)
             return httpx.Response(200, json={"ok": True})
         return httpx.Response(404, json={"code": "NOT_FOUND", "message": request.url.path})

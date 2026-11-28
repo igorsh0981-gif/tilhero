@@ -151,7 +151,7 @@ async def get_budget(session: AsyncSession, *, for_update: bool = False) -> Budg
 
 
 async def update_budget(session: AsyncSession, values: dict[str, Any], expected_updated_at: str | None, reason: str,
-                        actor: Actor, now: datetime) -> BudgetRow:
+                        actor: Actor, now: datetime, *, paywall: bool) -> BudgetRow:
     row = await get_budget(session, for_update=True)
     if expected_updated_at is not None and expected_updated_at != iso_z(row.updated_at):
         raise conflict("BUDGET_CONFLICT", "Бюджет изменился — обновите страницу", {"updated_at": iso_z(row.updated_at)})
@@ -191,7 +191,7 @@ async def update_budget(session: AsyncSession, values: dict[str, Any], expected_
                                                 before=caps_before, after=caps_after, reason=reason))
     # спринт 8: остановка и потолок меняют действующий уровень деградации — смена записывается сразу
     hint = degradation.REASON_EMERGENCY if before["ai_enabled"] != after["ai_enabled"] else None
-    await degradation.sync(session, now, budget=row, actor=actor, hint=hint)
+    await degradation.sync(session, now, paywall=paywall, budget=row, actor=actor, hint=hint)
     return row
 
 

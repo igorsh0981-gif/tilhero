@@ -156,10 +156,10 @@ describe("«Что нового» editor", () => {
     await screen.findByTestId("wn-editor");
     const group = screen.getByRole("radiogroup", { name: "Иллюстрация заставки" });
     const radios = within(group).getAllByRole("radio");
-    // sprint 7: + s7-social (adults) and s7-family (children, no podium)
-    expect(radios.map((r) => r.getAttribute("data-testid"))).toEqual(["wn-ill-none", "wn-ill-welcome", "wn-ill-s6-heroes", "wn-ill-s7-social", "wn-ill-s7-family"]);
+    // sprint 7: + s7-social (adults) and s7-family (children, no podium); sprint 8: + s8-plus and s8-plus-kids
+    expect(radios.map((r) => r.getAttribute("data-testid"))).toEqual(["wn-ill-none", "wn-ill-welcome", "wn-ill-s6-heroes", "wn-ill-s7-social", "wn-ill-s7-family", "wn-ill-s8-plus", "wn-ill-s8-plus-kids"]);
     expect(screen.getByTestId("wn-ill-none")).toBeChecked();
-    expect(group.querySelectorAll("img")).toHaveLength(4);
+    expect(group.querySelectorAll("img")).toHaveLength(6);
     expect(screen.queryByTestId("wn-pv-art")).toBeNull();
     fireEvent.click(within(group).getByRole("radio", { name: "welcome" }));
     expect(screen.getByTestId("wn-ill-welcome")).toBeChecked();

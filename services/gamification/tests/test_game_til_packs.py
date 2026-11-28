@@ -1,7 +1,8 @@
 """Спринт 8 — тилы за деньги (INTERNAL_API спринта 8 §6, AT-93, AT-94): billing.order.paid.v1 → операция purchase
 (ключ purchase:<order_id>, без лимитов, множителей и XP недели) → game.til_pack.credited.v1; billing.order.refunded.v1
 → обратная запись или tils_spent → game.til_pack.reversed.v1; только от billing, любой канал; повтор события — без
-второй операции; возврат раньше начисления — повтор доставки; by-order — только billing; сага."""
+второй операции; возврат без начисления (несоответствующий платёж billing) — not_credited сразу, без повторов, поздняя
+оплата тилы не начисляет; by-order — только billing; сага."""
 
 from __future__ import annotations
 
@@ -13,7 +14,6 @@ from typing import Any
 import pytest
 from conftest import Env
 
-from tilhero_common.errors import TransientError
 from tilhero_common.internal_auth import HEADER, issue_token
 from tilhero_common.messaging import Envelope, make_envelope
 
@@ -162,22 +162,40 @@ async def test_refund_after_tils_spent_no_operation(env: Env, user: uuid.UUID) -
     assert op.status == "confirmed"  # частичных обратных записей нет
 
 
-async def test_refund_before_credit_is_redelivered(env: Env, user: uuid.UUID) -> None:
+async def test_refund_without_credit_acknowledged_not_credited(env: Env, user: uuid.UUID) -> None:
+    """Ревью бэкенда спринта 8 🟢9: billing возвращает несоответствующий платёж Stars — заказ paid без
+    billing.order.paid.v1, возврат приходит без оплаты. Подтверждение сразу (not_credited), без повторов и DLQ."""
     order = uuid.uuid4()
     refund = make_envelope("billing.order.refunded.v1", _refunded(order, user), producer="billing")
-    with pytest.raises(TransientError):
-        await env.publish("billing.order.refunded.v1", {}, "billing", env=refund)
-    assert [d for d, _ in env.bus.transient] == ["gamification.billing"]  # повтор без DLQ
-    assert await env.events("game.til_pack.reversed.v1") == []
-    await env.publish("billing.order.paid.v1", _paid(order, user, til=100), "billing")
-    env.bus.errors.clear()
-    env.bus.transient.clear()
-    [spec] = [x for x in env.bus.specs if x.durable == "gamification.billing"]
-    await spec.handler(refund)  # повтор доставки шиной (NATS: nak с задержкой)
-    await env.flush()
-    assert (await env.wallet(user))["til"] == 0
+    await env.publish("billing.order.refunded.v1", {}, "billing", env=refund)
+    assert env.bus.transient == [] and env.bus.dlq == [] and env.bus.errors == []
     [ack] = await env.events("game.til_pack.reversed.v1")
-    assert ack.payload["outcome"] == "reversed"
+    assert ack.payload == {"order_id": str(order), "user_id": str(user), "outcome": "not_credited",
+                           "at": ack.payload["at"]} and ack.causation_id == refund.event_id
+    assert (await env.wallet(user))["til"] == 0 and await env.ops(user) == []
+    rows = await env.sql("SELECT status, til, op_id, credited_at, reversed_at IS NOT NULL FROM til_orders "
+                         "WHERE order_id = :o", o=order)
+    assert rows == [("not_credited", None, None, None, True)]
+    # billing видит: начисления нет (пред-проверка возврата)
+    assert (await _by_order(env, order, expect=404))["code"] == "PURCHASE_NOT_FOUND"
+    # повтор возврата (новое событие того же заказа) — то же подтверждение
+    await env.publish("billing.order.refunded.v1", _refunded(order, user), "billing")
+    assert [a.payload["outcome"] for a in await env.events("game.til_pack.reversed.v1")] == ["not_credited"] * 2
+
+
+async def test_paid_after_refund_without_credit_not_credited(env: Env, user: uuid.UUID) -> None:
+    """Доставка не по порядку: возврат обработан раньше оплаты — деньги вернули, тилы по заказу не начисляются и
+    подтверждения начисления нет."""
+    order = uuid.uuid4()
+    await env.publish("billing.order.refunded.v1", _refunded(order, user), "billing")
+    await env.publish("billing.order.paid.v1", _paid(order, user, til=100), "billing")
+    assert env.bus.transient == [] and env.bus.dlq == [] and env.bus.errors == []
+    assert (await env.wallet(user))["til"] == 0 and await _ops(env, user, "purchase") == []
+    assert await env.events("game.til_pack.credited.v1") == []
+    assert (await env.sql("SELECT status FROM til_orders WHERE order_id = :o", o=order)) == [("not_credited",)]
+    # обычная покупка того же ученика начисляется как прежде
+    await env.publish("billing.order.paid.v1", _paid(uuid.uuid4(), user, til=100), "billing")
+    assert (await env.wallet(user))["til"] == 100
 
 
 async def test_refund_of_anonymized_order(env: Env, user: uuid.UUID) -> None:

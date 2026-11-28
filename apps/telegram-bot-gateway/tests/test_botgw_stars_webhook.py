@@ -120,6 +120,18 @@ async def test_pre_checkout_account_being_deleted_is_refused(gw) -> None:
     assert gw.billing.calls[0]["json"]["account_id"] == ACCOUNT_ID
 
 
+async def test_pre_checkout_disabled_account_is_refused(gw) -> None:
+    """Ревью s8 🟢10: аккаунт заблокирован сотрудником (DISABLED) — отказ без обращения к billing, свой текст RU/UZ
+    (без других способов оплаты); платёж по уже одобренному счёту всё равно уходит в billing."""
+    gw.identity.statuses_by_user[TG_USER] = "DISABLED"
+    for lang in ("ru", "uz"):
+        reply = (await gw.webhook(pre_checkout(gw, lang=lang, qid=f"pcq-{lang}"))).json()
+        assert reply["ok"] is False and reply["error_message"] == texts.PRE_CHECKOUT_ERRORS[lang]["account_disabled"]
+    assert gw.billing.calls == []
+    assert (await gw.webhook(successful_payment(gw))).status_code == 200
+    assert gw.billing.calls[0]["json"]["account_id"] == ACCOUNT_ID
+
+
 async def test_pre_checkout_unknown_telegram_user_goes_as_null_account(gw) -> None:
     gw.billing.pre_checkout = {"ok": False, "error": "payer_mismatch"}
     reply = (await gw.webhook(pre_checkout(gw, uid=111))).json()
@@ -235,11 +247,28 @@ async def test_billing_network_error_is_retried_once(gw) -> None:
     assert r.status_code == 200 and len(gw.billing.calls) == 2 and gw.billing.credited == [CHARGE]
 
 
-async def test_billing_4xx_is_not_retried_but_not_marked(gw) -> None:
+@pytest.mark.parametrize("status", [401, 403, 404, 408, 429])
+async def test_billing_transient_4xx_is_not_retried_but_not_marked(gw, status: int) -> None:
+    """Настройка, выкладка, лимит (401/403/404/408/429): сразу не повторяем, отметку не ставим — Telegram повторит."""
     update = successful_payment(gw)
-    gw.billing.queue = [(409, {"code": "INVALID_STATE", "message": "x", "trace_id": "t", "details": {}})]
+    gw.billing.queue = [(status, {"code": "X", "message": "x", "trace_id": "t", "details": {}})]
     assert (await gw.webhook(update)).status_code == 503 and len(gw.billing.calls) == 1
     assert (await gw.webhook(update)).status_code == 200 and gw.billing.credited == [CHARGE]
+
+
+@pytest.mark.parametrize("status", [400, 409, 413, 422])
+async def test_billing_permanent_rejection_is_acknowledged(gw, status: int, caplog) -> None:
+    """Ревью s8 🔴1: постоянный отказ billing (тело не принято, конфликт) — подтверждение Telegram (2xx) и ошибка в
+    лог без Telegram ID и charge id: бесконечные повторы его не исправят. Отметка update_id ставится — дубль не идёт."""
+    update = successful_payment(gw)
+    gw.billing.queue = [(status, {"code": "VALIDATION_ERROR", "message": "x", "trace_id": "t", "details": {}})]
+    with caplog.at_level(logging.ERROR, logger="tilhero.botgw.stars"):
+        assert (await gw.webhook(update)).json() == {"ok": True}
+    assert len(gw.billing.calls) == 1
+    assert (await gw.webhook(update)).json() == {"ok": True} and len(gw.billing.calls) == 1
+    record = next(r for r in caplog.records if r.getMessage() == "billing rejected stars update permanently")
+    assert getattr(record, "status", None) == status
+    assert CHARGE not in caplog.text and str(TG_USER) not in caplog.text
 
 
 async def test_identity_unavailable_postpones_payment(gw) -> None:
@@ -289,8 +318,12 @@ async def test_refunded_payment_forwarded(gw) -> None:
     assert call["path"] == "/internal/v1/stars/refunds-received"
     assert call["json"] == {"telegram_payment_charge_id": CHARGE, "total_amount": 250, "invoice_payload": PAYLOAD}
     assert gw.identity.lookups == []  # плательщик для возврата не нужен
-    gw.billing.queue = [(409, {"code": "STARS_TXN_NOT_FOUND", "message": "x", "trace_id": "t", "details": {}})]
-    assert (await gw.webhook(refunded_payment(gw, charge="stxTEST-early"))).status_code == 503  # Telegram повторит
+    # неизвестный платёж: billing записывает пункт сверки и отвечает 2xx — подтверждаем
+    gw.billing.queue = [(200, {"ok": True, "matched": False})]
+    assert (await gw.webhook(refunded_payment(gw, charge="stxTEST-early"))).json() == {"ok": True}
+    # временный сбой billing — 503, Telegram повторит
+    gw.billing.queue = [(503, {"code": "X", "message": "x", "trace_id": "t", "details": {}})] * 2
+    assert (await gw.webhook(refunded_payment(gw, charge="stxTEST-later"))).status_code == 503
 
 
 @pytest.mark.parametrize("state", ["canceled", "active", "failed"])

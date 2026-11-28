@@ -36,7 +36,8 @@ async def test_setup_configures_bot() -> None:
     assert calls["setWebhook"] == {
         "url": WEBHOOK,
         "secret_token": SECRET,
-        "drop_pending_updates": True,
+        # ревью s8 🟢8: по умолчанию ожидающие обновления (в т. ч. необработанные платежи Stars) не сбрасываются
+        "drop_pending_updates": False,
         # спринт 8: платёжные обновления Stars — явно (при заданном списке приходят только перечисленные типы)
         "allowed_updates": ["message", "callback_query", "my_chat_member", "pre_checkout_query", "subscription"],
         "max_connections": 40,
@@ -107,6 +108,27 @@ def test_main_exit_codes(monkeypatch, capsys) -> None:
     )
     assert botgw_setup.main() == 2
     assert "TELEGRAM_WEBHOOK_URL" in capsys.readouterr().err
+    assert botgw_setup.main(["--drop"]) == 2  # неизвестный аргумент — ничего не вызываем
+    assert "--drop-pending-updates" in capsys.readouterr().err
+
+
+def test_main_drops_pending_updates_only_on_explicit_flag(monkeypatch, capsys) -> None:
+    """Ревью s8 🟢8: ручной запуск без флага не сбрасывает ожидающие обновления; с --drop-pending-updates — сбрасывает
+    и предупреждает."""
+    seen: list[bool] = []
+
+    async def fake_run_setup(settings, *, transport=None, drop_pending_updates=False):
+        seen.append(drop_pending_updates)
+        return ["setWebhook"]
+
+    monkeypatch.setattr(botgw_setup, "get_settings", lambda: make_settings("t_setup", telegram_webhook_url=WEBHOOK))
+    monkeypatch.setattr(botgw_setup, "run_setup", fake_run_setup)
+    assert botgw_setup.main([]) == 0
+    assert botgw_setup.main(["--drop-pending-updates"]) == 0
+    assert seen == [False, True]
+    assert "необработанные платежи" in capsys.readouterr().err
+    calls = botgw_setup.plan(make_settings("t_setup", telegram_webhook_url=WEBHOOK))
+    assert calls[0][1]["drop_pending_updates"] is False
 
 
 def test_settings_validation() -> None:

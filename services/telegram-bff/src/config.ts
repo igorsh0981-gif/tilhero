@@ -151,6 +151,9 @@ export interface Config {
   billingUrl: string | undefined;
   /** Таймаут вызовов billing, мс (5000; INTERNAL_API §0.3), повторы GET — UPSTREAM_RETRIES. */
   billingTimeoutMs: number;
+  /** Кеш признака «Купить тилы» игровой сводки (purchase_available) на ученика, секунды (60; 0 — без кеша); сбой
+   *  billing помнится ≤ 15 с (ревью F8-9). */
+  purchaseCacheSeconds: number;
   /** Спринт 8: сайт оплаты (/web/v1/*). */
   webPay: WebPayConfig;
 
@@ -488,6 +491,7 @@ export function loadConfig(env: Env = process.env): Config {
     gamificationUrl,
     billingUrl,
     billingTimeoutMs: int("BILLING_TIMEOUT_MS", 5000, 500, 30_000),
+    purchaseCacheSeconds: int("PURCHASE_CACHE_SECONDS", 60, 0, 600),
     webPay: { enabled: webEnabled, origin: webOrigin, clientId, clientSecret, oidcBase, sessionSecret: webSessionSecret },
     rateLimits: {
       userPerMinute: int("RATE_LIMIT_USER_PER_MIN", 120, 1, 100_000),

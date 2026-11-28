@@ -143,6 +143,59 @@ describe("GET /web/v1/auth/callback — успех", () => {
     expect(l.callback.headers.location).toBe("/");
   });
 
+  it("возврат после входа (ревью F8-6): ?return_to= из белого списка путей сайта — 302 на него; путь — в записи попытки, не в адресе", async () => {
+    const acc = h.fake.addAccount({ telegramId: 900001 });
+    let ip = 0;
+    const via = async (returnTo: string) => {
+      // свой адрес клиента на каждый вход: лимит web.auth_ip (20/мин на адрес) здесь не проверяется
+      const xff = { "x-forwarded-for": `198.51.100.${++ip}, 10.0.0.2` };
+      const res = await h.app.inject({ url: `${P}/auth/start?return_to=${encodeURIComponent(returnTo)}`, headers: xff });
+      const flow = setCookies(res).get("__Host-wp_oidc")?.value ?? "";
+      const location = String(res.headers.location ?? "");
+      // в адрес Telegram путь возврата не уходит
+      expect(location).not.toContain("return_to");
+      expect(location).not.toContain("orders");
+      const { callbackPath } = h.oidc.approve(location, acc.telegramId);
+      const cb = await h.app.inject({ url: viaCaddy(callbackPath), headers: { ...xff, cookie: `__Host-wp_oidc=${flow}` } });
+      expect(setCookies(cb).get("__Host-wp_session")?.value, returnTo).toBeTruthy();
+      return String(cb.headers.location);
+    };
+    for (const ok of ["/orders/2042", "/orders", "/buy/plus_30d", "/"]) expect(await via(ok), ok).toBe(ok);
+    // открытого перенаправления нет: чужие адреса, протоколы, обходы, query, hash, кодирование, мусор — на главную
+    for (const bad of [
+      "https://evil.example/orders/1",
+      "//evil.example",
+      "/\\evil.example",
+      "/%2F%2Fevil.example",
+      "javascript:alert(1)",
+      "/orders/2042?x=1",
+      "/orders/2042#x",
+      "/orders/0",
+      "/orders/2042/",
+      "/orders/../admin",
+      "/buy/Plus 30",
+      "/admin",
+      "orders/2042",
+      `/orders/${"9".repeat(40)}`,
+    ]) {
+      expect(await via(bad), bad).toBe("/");
+    }
+    // параметр дважды (массив) — главная
+    const res = await h.app.inject({ url: `${P}/auth/start?return_to=/orders/1&return_to=/orders/2`, headers: XFF });
+    const flow = setCookies(res).get("__Host-wp_oidc")!.value;
+    expect(JSON.parse((await testRedis().get(`${h.config.redisKeyPrefix}web:oidc:${flow}`))!)).toEqual({ v: expect.any(String) });
+  });
+
+  it("возврат после входа: неудачный вход — по-прежнему /?login_error= (путь возврата не используется)", async () => {
+    h.fake.addAccount({ telegramId: 900001 });
+    h.oidc.forge = null;
+    const res = await h.app.inject({ url: `${P}/auth/start?return_to=/orders/2042`, headers: XFF });
+    const flow = setCookies(res).get("__Host-wp_oidc")!.value;
+    const { callbackPath } = h.oidc.approve(String(res.headers.location), 900002); // аккаунта нет
+    const cb = await h.app.inject({ url: viaCaddy(callbackPath), headers: { ...XFF, cookie: `__Host-wp_oidc=${flow}` } });
+    expect(loginError(cb)).toBe("account_not_found");
+  });
+
   it("аккаунт DISABLED (TilHero выключен учеником) входит", async () => {
     const acc = h.fake.addAccount({ telegramId: 900001, status: "DISABLED" });
     expect((await login(h, acc)).callback.headers.location).toBe("/");

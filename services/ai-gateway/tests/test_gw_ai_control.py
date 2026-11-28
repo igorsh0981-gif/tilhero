@@ -37,8 +37,20 @@ STEP_UP = {"X-Step-Up": "ok"}
 
 @pytest.fixture
 async def gw():
+    """Пэйвол включён (PAYWALL_ENABLED=true, вместе с BILLING_ENFORCED lessons): авто-уровни В14 с paid_only.
+    Пэйвол выключен (по умолчанию) — test_paywall_off_auto_levels_like_sprint7."""
+    provider = ScriptedProvider(default=(CP_OK, 1000, 100))
+    async for e in make_env(provider=provider, paywall_enabled=True):
+        e.provider = provider
+        yield e
+
+
+@pytest.fixture
+async def gw_free():
+    """Пэйвол выключен (PAYWALL_ENABLED не задан — как в prod до решения владельца)."""
     provider = ScriptedProvider(default=(CP_OK, 1000, 100))
     async for e in make_env(provider=provider):
+        assert e.settings.paywall_enabled is False
         e.provider = provider
         yield e
 
@@ -300,6 +312,42 @@ async def test_thresholds_are_configurable(gw) -> None:
     assert [r["actor"] for r in rows] == [None, OPERATIONS.id, OPERATIONS.id]
 
 
+async def test_paywall_off_auto_levels_like_sprint7(gw_free) -> None:
+    """Ревью бэкенда спринта 8 🟡5: пэйвол выключен (BILLING_ENFORCED=false в lessons, PAYWALL_ENABLED=false здесь) —
+    подписчиков нет, авто-paid_only не наступает: как в спринте 7, ИИ работает всем до 100 % потолка месяца
+    (с economy_at_percent — резервной моделью), на 100 % — off. Ручной paid_only по-прежнему доступен сотруднику."""
+    gw = gw_free
+    free = uuid.uuid4()
+    await _spend(gw, "16.00", at=T0 - timedelta(hours=1))  # 80 % — economy
+    res = await gw.ok(user_id=free)
+    assert res["status"] == "ok" and res["model_id"] == "claude-sonnet-5-5"
+    await _spend(gw, "2.80", at=T0 - timedelta(hours=1))  # 94 % — с пэйволом было бы paid_only
+    gw.provider.calls.clear()
+    res = await gw.ok(user_id=free)
+    assert res["status"] == "ok" and res["model_id"] == "claude-sonnet-5-5"  # ученик без подписки — с ИИ
+    assert [c.model_id for c in gw.provider.calls] == ["claude-sonnet-5-5"]
+    status = await _status(gw)
+    assert status == {"ai_available": True, "speech_available": True, "level": "economy", "free_available": True,
+                      "paid_available": True}
+    await gw.publish_v2()
+    gw.provider.responses = [(gloss_out(), 200, 50)]
+    assert (await gw.gloss(gloss_context(), user_id=free)).json()["status"] == "ok"  # перевод по тапу — тоже
+    view = (await gw.c.get(DEGRADATION, headers=gw.h(ANALYST))).json()
+    assert (view["mode"], view["level"], view["paid_only_at_percent"]) == ("auto", "economy", 90)
+    assert view["spent_percent"] >= 90
+
+    await _spend(gw, "2.00", at=T0 - timedelta(hours=1))  # ≥ 100 % — off, как потолок спринта 7
+    res = await gw.ok(user_id=free)
+    assert (res["status"], res["reason"]) == ("unavailable", "budget_exceeded")
+    assert (await _status(gw))["level"] == "off"
+    assert [(e["from"], e["to"], e["reason"]) for e in await _level_events(gw)] == [
+        ("normal", "economy", "threshold"), ("economy", "off", "threshold")]
+    # новый месяц — normal; ручной paid_only (сотрудник, step-up) работает и без пэйвола
+    gw.set_now(datetime(2026, 12, 1, 0, 5, tzinfo=UTC))
+    assert (await _degradation(gw, {"mode": "manual", "manual_level": "paid_only"})).json()["level"] == "paid_only"
+    assert (await gw.ok(user_id=free))["reason"] == "degraded"
+
+
 # ---------------------------------------------------------------- уровни: вручную и аварийная остановка
 
 
@@ -500,10 +548,17 @@ def test_spent_percent_and_levels() -> None:
 
     assert d.spent_percent(Decimal("16"), Decimal("20")) == Decimal("80")
     assert d.shown_percent(d.spent_percent(Decimal("19.9999"), Decimal("20"))) == Decimal("99.99")
-    assert d.auto_level(d.spent_percent(Decimal("19.9999"), Decimal("20")), 100, 100) == "normal"
+    for paywall in (True, False):
+        assert d.auto_level(d.spent_percent(Decimal("19.9999"), Decimal("20")), 100, 100,
+                            paywall=paywall) == "normal"
+        assert d.auto_level(Decimal("99"), 100, 100, paywall=paywall) == "normal"
     assert d.spent_percent(Decimal("1"), Decimal("0")) == Decimal(1000)
     assert d.spent_percent(Decimal("0"), Decimal("0")) == Decimal(0)
     assert d.spent_percent(Decimal("500"), Decimal("1")) == Decimal(1000)
-    assert [d.auto_level(Decimal(p), 80, 90) for p in ("0", "79.99", "80", "89.99", "90", "99.99", "100")] == [
+    shares = ("0", "79.99", "80", "89.99", "90", "99.99", "100")
+    assert [d.auto_level(Decimal(p), 80, 90, paywall=True) for p in shares] == [
         "normal", "normal", "economy", "economy", "paid_only", "paid_only", "off"]
-    assert d.auto_level(Decimal("99"), 100, 100) == "normal"
+    # пэйвол выключен (подписчиков нет): paid_only не наступает — economy до 100 %, затем off (как в спринте 7)
+    assert [d.auto_level(Decimal(p), 80, 90, paywall=False) for p in shares] == [
+        "normal", "normal", "economy", "economy", "economy", "economy", "off"]
+    assert d.auto_level(Decimal("95"), 90, 90, paywall=False) == "economy"

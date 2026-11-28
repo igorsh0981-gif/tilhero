@@ -5,7 +5,7 @@
 1. истечение заказов (pending → expired);
 2. активация и завершение периодов (`ensure_current` по аккаунтам с истёкшим активным или с очередью без активного);
 3. конец подписок Stars (`expires_at` прошёл без продления: canceled — сразу, active/failed — после
-   STARS_RENEWAL_GRACE_MINUTES) → ended, событие;
+   STARS_RENEWAL_GRACE_MINUTES) → ended, событие; повтор отложенной отмены автопродления (domain/stars_tasks);
 4. `billing.subscription.expiring.v1` — за `expiring_days` и в день окончания (Ташкент), если нет следующего периода
    и подписки Stars с автопродлением (пороги, пересечённые с прошлого tick);
 5. истечение удержаний (минуты возвращаются, пункт hold_expired) и заявок «четыре глаза» (72 ч);
@@ -27,7 +27,17 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.orm import aliased
 
-from tilhero_billing.domain import adjustments, bootstrap, catalog, fiscal, minutes, orders, periods, reconciliation
+from tilhero_billing.domain import (
+    adjustments,
+    bootstrap,
+    catalog,
+    fiscal,
+    minutes,
+    orders,
+    periods,
+    reconciliation,
+    stars_tasks,
+)
 from tilhero_billing.domain.common import (
     STARS_SUB_CHANGED,
     SUBSCRIPTION_EXPIRING,
@@ -99,7 +109,7 @@ async def stars_end(rt: Runtime, settings: Settings, now: datetime, batch: int) 
                 continue
             sub.status, sub.updated_at = "ended", now
             ended += 1
-            if sub.account_id is not None and not await is_deleted(db, sub.account_id):
+            if sub.purpose == "sale" and sub.account_id is not None and not await is_deleted(db, sub.account_id):
                 await db.flush()
                 await emit_event(db, STARS_SUB_CHANGED, {
                     "account_id": str(sub.account_id), "subscription_id": str(sub.subscription_id),
@@ -194,6 +204,8 @@ async def run(rt: Runtime, settings: Settings, now: datetime) -> dict[str, Any]:
             out["orders_expired"] = await orders.expire_due(rt, now, batch)
             out["accounts_refreshed"] = await period_steps(rt, now, batch)
             out["stars_subscriptions_ended"] = await stars_end(rt, settings, now, batch)
+            # отложенная отмена автопродления Stars (возврат, несоответствие, сага удаления)
+            out["stars_cancel"] = await stars_tasks.run_due(rt, now, batch)
             out["expiring_sent"] = await expiring(rt, now, batch)
             out["holds_expired"] = await expire_holds(rt, now, batch)
             async with rt.transaction() as db:

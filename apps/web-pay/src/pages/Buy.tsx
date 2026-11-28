@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WebCatalog, WebMe, WebOrderRequest, WebProvider, WebSubscriptionView } from "@tilhero/contracts/web";
 import { ApiError, api, goToCheckout, newIdempotencyKey, safeHttps } from "../api";
-import { errorText, useI18n } from "../i18n";
+import { countText, errorText, useI18n } from "../i18n";
 import { formatDate, formatSum } from "../money";
 import { navigate } from "../router";
 import { ErrorBox, Link, Loading, Notice, useLoad } from "../ui";
@@ -50,7 +50,8 @@ function BuyForm({
   sub: WebSubscriptionView;
   onCatalogStale: () => void;
 }) {
-  const { t, lang } = useI18n();
+  const i18n = useI18n();
+  const { t, lang } = i18n;
   const product = catalog.products.find((p) => p.code === code);
   const self = me.learners.find((l) => l.kind === "self");
   const isSub = product?.kind === "subscription";
@@ -146,9 +147,9 @@ function BuyForm({
         <h2 className="block-title">{t("buy.includes")}</h2>
         {product.description && <p>{product.description[lang]}</p>}
         <ul className="facts">
-          {product.days !== null && <li>{t("cat.days", { days: product.days })}</li>}
-          {product.minutes !== null && <li>{t("cat.minutes", { minutes: product.minutes })}</li>}
-          {product.til !== null && <li>{t("cat.til", { til: product.til })}</li>}
+          {product.days !== null && <li>{countText(i18n, product.days, "days")}</li>}
+          {product.minutes !== null && <li>{countText(i18n, product.minutes, "minutes")}</li>}
+          {product.til !== null && <li>{countText(i18n, product.til, "til")}</li>}
         </ul>
         {product.features.length > 0 && (
           <ul className="features">

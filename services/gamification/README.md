@@ -246,17 +246,20 @@ gamification денег не знает: пакет тилов (`til_pack`, Mini
 - **`billing.order.refunded.v1`** (`til_pack`): на балансе ≥ пакета — обратная запись системой (reason `reversal`,
   исходная → `reversed`) → `reversed`; иначе `tils_spent` без операции (частичных обратных записей нет; billing
   заводит пункт сверки) → `game.til_pack.reversed.v1`. Заказ обезличен billing и не начислялся — подтверждать
-  некому (лог). Возврат раньше начисления (события не по порядку) — `TransientError`: шина повторит доставку после
-  `paid` (оба типа — одним потребителем `gamification.billing`).
+  некому (лог). **Пакет не начислялся** (billing вернул несоответствующий платёж Stars: заказ `paid` без
+  `billing.order.paid.v1`, ревью бэкенда спринта 8 🟢9) — подтверждение сразу, без повторов и DLQ: `outcome:
+  not_credited` и строка `til_orders` `not_credited` («надгробие», миграция 0004). Оплата того же заказа, пришедшая
+  позже (доставка не по порядку), тилы не начисляет и подтверждения начисления не шлёт — деньги уже возвращены.
 - **Идемпотентность:** тот же event_id — inbox; другой event_id того же заказа — строка `til_orders` и ключи операций:
   второй операции нет, подтверждение повторяется с сохранёнными данными. Операцию `purchase` сотрудник не отменяет
   (`OPERATION_NOT_REVERSIBLE`) — деньги и тилы возвращает только возврат заказа в billing.
 - **`GET /internal/v1/game/purchases/by-order/{order_id}`** (только billing, иначе 403 `CALLER_NOT_ALLOWED`) →
   `{order_id, credited (тилы сейчас на счету), til, til_balance (баланс получателя), status: credited | reversed |
-  tils_spent}`; нет начисления — 404 `PURCHASE_NOT_FOUND`.
+  tils_spent}`; нет начисления (в том числе `not_credited`) — 404 `PURCHASE_NOT_FOUND`.
 - `purchase_available` в `GameSummary` и `INSUFFICIENT_TILS` вычисляет telegram-bff по каталогу billing; здесь — `false`.
-- **Данные (миграция 0003):** `til_orders (order_id PK, user_id, til 1..100 000, op_id, reversal_op_id, status,
-  credited_at, reversed_at)`. Сага удаляет строки вместе с реестром. Обезличенная статистика — `purchased_til`.
+- **Данные (миграции 0003, 0004):** `til_orders (order_id PK, user_id, til 1..100 000, op_id, reversal_op_id, status
+  credited | reversed | tils_spent | not_credited, credited_at, reversed_at)`; у `not_credited` `til`, `op_id` и
+  `credited_at` — NULL. Сага удаляет строки вместе с реестром. Обезличенная статистика — `purchased_til`.
 
 ## Runbook
 - **Баланс не сходится** — tick раз в сутки сверяет и пересчитывает (`WALLET_DRIFT` в логах); принудительно — ждать

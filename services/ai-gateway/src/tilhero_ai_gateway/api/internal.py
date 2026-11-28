@@ -195,7 +195,7 @@ async def ai_status(request: Request, principal: Principal = Depends(invoke_auth
     speech = speech_deps_of(request)
     async with deps.rt.transaction() as s:
         budget = await costs.get_budget(s)
-        level = await degradation.sync(s, deps.clock(), budget=budget)
+        level = await degradation.sync(s, deps.clock(), paywall=deps.settings.paywall_enabled, budget=budget)
         speech_ok = await speech_available(s, speech.provider, speech.clock())
         ai_ok = bool(budget.ai_enabled and deps.provider.ready())
     return {"ai_available": ai_ok, "speech_available": speech_ok, "level": level.level,

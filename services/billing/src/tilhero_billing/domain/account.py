@@ -6,12 +6,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_billing import clients
@@ -21,6 +23,7 @@ from tilhero_billing.domain.common import (
     FEATURES,
     STARS_SUB_CHANGED,
     cursor_int,
+    emit_audit,
     emit_event,
     encode_cursor,
     is_deleted,
@@ -28,6 +31,7 @@ from tilhero_billing.domain.common import (
     iso_req,
     lock_account,
     now_of,
+    staff_ref,
     stars_subscription_not_found,
     stars_unavailable,
     trial_not_available,
@@ -35,11 +39,12 @@ from tilhero_billing.domain.common import (
     user_deleted,
 )
 from tilhero_billing.domain.learners import Caller
-from tilhero_billing.models import Learner, MinuteHold, MinuteLedger, Period, StarsSubscription
+from tilhero_billing.models import BulkRun, Learner, MinuteHold, MinuteLedger, Period, StarsSubscription
 from tilhero_billing.providers.base import FIAT_PROVIDERS
 from tilhero_billing.settings import Settings
 from tilhero_common.app import Runtime
 from tilhero_common.errors import conflict
+from tilhero_common.internal_auth import Actor
 
 log = logging.getLogger("tilhero.billing.account")
 
@@ -209,34 +214,116 @@ async def start_trial(db: AsyncSession, caller: Caller, now: datetime) -> None:
     await grant_trial(db, caller.account_id, cat, now)
 
 
-async def grant_trials_all(rt: Runtime, batch: int) -> dict[str, int]:
-    """Разовая выдача пробного всем активным 14+ (аккаунты проекции без пробного и без оплаченного периода)."""
+TRIALS_RUN = "trials_grant_all"
+
+
+def trials_run_view(run: BulkRun) -> dict[str, Any]:
+    """TrialsGrantAllResult (admin.ts: granted, skipped) + прогресс фонового прогона (status, error, времена)."""
+    return {"granted": int(run.granted), "skipped": int(run.skipped), "status": run.status, "error": run.error,
+            "started_at": iso(run.started_at), "updated_at": iso(run.updated_at), "finished_at": iso(run.finished_at),
+            "requested_by": staff_ref(run.requested_by, run.requested_by_name), "reason": run.reason}
+
+
+async def start_trials_grant(rt: Runtime, actor: Actor, reason: str) -> tuple[BulkRun, uuid.UUID | None]:
+    """Разовая выдача пробного всем активным 14+ — фоном с отметкой прогресса (ревью s8 🟢11). → (прогон, worker_id
+    нового прохода | None). Идёт — тот же прогресс, второй проход не запускается; завершён — тот же итог; прогон без
+    отметки жизни дольше TRIALS_GRANT_STALE_MINUTES (перезапуск сервиса) или упавший — продолжается с курсора.
+    Активного каталога нет (повторное ревью Н1) — 409 CATALOG_NOT_ACTIVE и запись аудита, прогон не создаётся: после
+    активации команда выдаёт штатно."""
+    settings = cast(Settings, rt.settings)
     now = now_of(rt)
-    granted = skipped = 0
-    last: uuid.UUID | None = None
+    async with rt.transaction() as db:
+        no_catalog = await catalog.active_catalog(db) is None
+        if no_catalog:
+            await emit_audit(db, actor, "billing.trials_grant_rejected", "billing_trials", "all",
+                             after={"error": "CATALOG_NOT_ACTIVE"}, reason=reason, at=now)
+    if no_catalog:
+        raise catalog.catalog_not_active()
+    async with rt.transaction() as db:
+        await db.execute(insert(BulkRun).values(
+            name=TRIALS_RUN, status="running", cursor=None, granted=0, skipped=0, worker_id=None,
+            requested_by=actor.id[:80], requested_by_name=(actor.name or "")[:120] or None, reason=reason[:500],
+            started_at=now, updated_at=now - timedelta(days=1), finished_at=None)
+            .on_conflict_do_nothing(index_elements=["name"]))
+        run = await db.get(BulkRun, TRIALS_RUN, with_for_update=True, populate_existing=True)
+        assert run is not None
+        stale = now - timedelta(minutes=settings.trials_grant_stale_minutes)
+        if run.status == "completed" or (run.status == "running" and run.updated_at > stale):
+            return run, None
+        worker = uuid.uuid4()
+        run.status, run.worker_id, run.updated_at, run.finished_at, run.error = "running", worker, now, None, None
+        await db.flush()
+        return run, worker
+
+
+async def trials_grant_progress(rt: Runtime) -> BulkRun | None:
+    async with rt.transaction() as db:
+        return await db.get(BulkRun, TRIALS_RUN, populate_existing=True)
+
+
+async def grant_trials_all(rt: Runtime, batch: int, worker: uuid.UUID) -> None:
+    """Проход фонового прогона с курсора: аккаунты проекции 14+ без пробного и без оплаченного периода. Отметка
+    прогресса — после каждой пачки (курсор, счётчики, updated_at); чужой worker_id — прогон перехвачен, выход."""
     while True:
         async with rt.transaction() as db:
-            stmt = select(Learner.user_id).where(Learner.kind == "account",
-                                                 Learner.age_band.in_(("14-17", "18+")))
-            if last is not None:
-                stmt = stmt.where(Learner.user_id > last)
+            run = await db.get(BulkRun, TRIALS_RUN, populate_existing=True)
+            if run is None or run.worker_id != worker or run.status != "running":
+                return
+            stmt = select(Learner.user_id).where(Learner.kind == "account", Learner.age_band.in_(("14-17", "18+")))
+            if run.cursor is not None:
+                stmt = stmt.where(Learner.user_id > run.cursor)
             ids = list((await db.execute(stmt.order_by(Learner.user_id).limit(batch))).scalars().all())
             cat = await catalog.active_catalog(db)
-        if not ids or cat is None:
-            return {"granted": granted, "skipped": skipped}
-        last = ids[-1]
-        for account in ids:
-            async with rt.transaction() as db:
-                await lock_account(db, account)
-                if await is_deleted(db, account):
-                    skipped += 1
-                    continue
-                if await grant_trial(db, account, cat, now, reason="trial_grant") is None:
-                    skipped += 1
-                else:
-                    granted += 1
-        if len(ids) < batch:
-            return {"granted": granted, "skipped": skipped}
+        granted = skipped = 0
+        if cat is not None:
+            for account in ids:
+                async with rt.transaction() as db:
+                    await lock_account(db, account)
+                    if await is_deleted(db, account):
+                        skipped += 1
+                        continue
+                    if await grant_trial(db, account, cat, now_of(rt), reason="trial_grant") is None:
+                        skipped += 1
+                    else:
+                        granted += 1
+        now = now_of(rt)
+        async with rt.transaction() as db:
+            run = await db.get(BulkRun, TRIALS_RUN, with_for_update=True, populate_existing=True)
+            if run is None or run.worker_id != worker or run.status != "running":
+                return
+            run.granted, run.skipped = int(run.granted) + granted, int(run.skipped) + skipped
+            run.updated_at = now
+            if cat is None:  # каталог пропал посреди прогона — не «завершён»: failed, повтор продолжит с курсора
+                run.status, run.finished_at, run.worker_id, run.error = "failed", now, None, "CATALOG_NOT_ACTIVE"
+                await emit_audit(db, None, "billing.trials_grant_failed", "billing_trials", "all",
+                                 after={"granted": int(run.granted), "skipped": int(run.skipped),
+                                        "error": "CATALOG_NOT_ACTIVE"}, reason=run.reason, at=now)
+                return
+            run.cursor = ids[-1] if ids else run.cursor
+            if not ids or len(ids) < batch:
+                run.status, run.finished_at, run.worker_id, run.error = "completed", now, None, None
+                await emit_audit(db, None, "billing.trials_grant_completed", "billing_trials", "all",
+                                 after={"granted": int(run.granted), "skipped": int(run.skipped)},
+                                 reason=run.reason, at=now)
+                return
+
+
+async def run_trials_grant(rt: Runtime, batch: int, worker: uuid.UUID) -> None:
+    """Обёртка фонового прохода: сбой — прогон failed (повтор команды продолжит с курсора)."""
+    try:
+        await grant_trials_all(rt, batch, worker)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        log.error("trials grant run failed", extra={"error_type": type(exc).__name__})
+        async with rt.transaction() as db:
+            run = await db.get(BulkRun, TRIALS_RUN, with_for_update=True, populate_existing=True)
+            if run is not None and run.worker_id == worker and run.status == "running":
+                run.status, run.finished_at, run.worker_id = "failed", now_of(rt), None
+                run.error = type(exc).__name__[:64]
+                await emit_audit(db, None, "billing.trials_grant_failed", "billing_trials", "all",
+                                 after={"granted": int(run.granted), "skipped": int(run.skipped),
+                                        "error": run.error}, reason=run.reason, at=now_of(rt))
 
 
 # ---------------------------------------------------------------- автопродление подписки Stars
@@ -358,7 +445,9 @@ async def settle_event(db: AsyncSession, hold_id: uuid.UUID, billable: int, now:
         return
     await lock_account(db, row.account_id)
     row = await db.get(MinuteHold, hold_id, with_for_update=True, populate_existing=True)
-    assert row is not None
+    if row is None:  # удержание удалено, пока ждали блокировку (сага удаления аккаунта) — списывать нечего
+        log.info("hold gone before settlement", extra={"code": "HOLD_NOT_FOUND"})
+        return
     cat = await catalog.active_catalog(db)
     await minutes.settle(db, row, billable, low_percent=cat.limits["low_minutes_percent"] if cat else 10, at=now,
                          causation_id=causation_id)

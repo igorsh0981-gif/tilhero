@@ -11,8 +11,11 @@ deleted_users, tick_state, projection_loads, outbox/inbox; триггеры не
   paid | fulfilled | expired | cancelled, paid → fulfilled | refunded, fulfilled → refunded, expired → paid |
   fulfilled); снимок, деньги, канал, провайдер неизменны; account_id / beneficiary_id → NULL — только в саге
   (`SET LOCAL tilhero.deletion = 'on'`); DELETE запрещён;
-- periods_guard: переходы §1.10 (scheduled → active | revoked, active → ended | superseded | revoked); снимок периода
-  неизменен; DELETE — только в саге;
+- orders_guard (дополнение ревью s8): служебный заказ платежа Stars без выдачи (purpose unmatched) вставляется сразу
+  `paid`; purpose и ref_order_id неизменны;
+- periods_guard: вставка — только `scheduled` или `active` (не закрытый); переходы §1.10 (scheduled → active |
+  revoked — без дат, active → ended | superseded | revoked); снимок периода неизменен; DELETE — только в саге;
+  CHECK ck_periods_scheduled: даты есть у active/ended/superseded, нет у scheduled, у revoked — как было до отзыва;
 - ledger_guard (minute_ledger): только добавление; в саге — DELETE и обезличивание learner_id (→ NULL).
 
 Каталог v1 (migrations/seed/catalog_v1.json) — черновик, одинаковый во всех средах: цены сайта из В2 и В5, цены в
@@ -109,15 +112,23 @@ def upgrade() -> None:
         sa.Column("status", sa.Text(), nullable=False),
         sa.Column("expires_at", TS, nullable=False),
         sa.Column("renewals", sa.Integer(), nullable=False, server_default=ZERO),
+        # sale — подписка, оплаченная по своему заказу; unmatched — первый платёж с несоответствием (чужой
+        # плательщик, сумма, дубль): записана, чтобы отменить автопродление и вернуть деньги, доступа не даёт
+        sa.Column("purpose", sa.Text(), nullable=False, server_default=sa.text("'sale'")),
+        # invoice_payload счёта как пришёл (o:<order_id>): по нему находятся продления и обновления подписки
+        sa.Column("invoice_payload", sa.Text(), nullable=False),
         sa.Column("created_at", TS, nullable=False, server_default=NOW),
         sa.Column("updated_at", TS, nullable=False, server_default=NOW),
         sa.CheckConstraint("amount_stars BETWEEN 1 AND 10000", name="ck_stars_subscriptions_amount"),
         sa.CheckConstraint(f"status {_in('active', 'canceled', 'failed', 'refunded', 'ended')}",
                            name="ck_stars_subscriptions_status"),
         sa.CheckConstraint("renewals >= 0", name="ck_stars_subscriptions_renewals"),
+        sa.CheckConstraint(f"purpose {_in('sale', 'unmatched')}", name="ck_stars_subscriptions_purpose"),
+        sa.CheckConstraint("char_length(invoice_payload) BETWEEN 1 AND 128", name="ck_stars_subscriptions_payload"),
     )
     op.create_index("uq_stars_sub_live", "stars_subscriptions", ["account_id"], unique=True,
-                    postgresql_where=sa.text("status IN ('active','canceled','failed')"))
+                    postgresql_where=sa.text("status IN ('active','canceled','failed') AND purpose = 'sale'"))
+    op.create_index("ix_stars_sub_payload", "stars_subscriptions", ["invoice_payload"])
 
     op.create_table(
         "orders",
@@ -149,6 +160,10 @@ def upgrade() -> None:
         sa.Column("paid_at", TS),
         sa.Column("fulfilled_at", TS),
         sa.Column("closed_at", TS),
+        # sale — заказ ученика; unmatched — служебный заказ платежа Stars, который нельзя выдать (заказ не найден,
+        # уже оплачен, чужой плательщик, сумма, получатель удалён): деньги записаны, возврат сотрудником (§1.5)
+        sa.Column("purpose", sa.Text(), nullable=False, server_default=sa.text("'sale'")),
+        sa.Column("ref_order_id", UID, sa.ForeignKey("orders.order_id", name="fk_orders_ref_order")),
         sa.CheckConstraint("channel IN ('miniapp','web','renewal')", name="ck_orders_channel"),
         sa.CheckConstraint("product_code ~ '^[a-z0-9_]{2,40}$'", name="ck_orders_product_code"),
         sa.CheckConstraint("product_kind IN ('subscription','til_pack')", name="ck_orders_product_kind"),
@@ -173,6 +188,10 @@ def upgrade() -> None:
         sa.CheckConstraint("start_mode IS NULL OR product_kind = 'subscription'", name="ck_orders_start_kind"),
         sa.CheckConstraint("(status IN ('paid','fulfilled','refunded')) = (paid_at IS NOT NULL)",
                            name="ck_orders_paid"),
+        sa.CheckConstraint("purpose IN ('sale','unmatched')", name="ck_orders_purpose"),
+        sa.CheckConstraint("purpose = 'sale' OR (provider = 'telegram_stars' AND status IN ('paid','refunded'))",
+                           name="ck_orders_unmatched"),
+        sa.CheckConstraint("ref_order_id IS NULL OR purpose = 'unmatched'", name="ck_orders_ref"),
         sa.UniqueConstraint("account_id", "idempotency_key", name="uq_orders_idempotency"),
     )
     op.create_index("ix_orders_account", "orders", ["account_id", sa.text("created_at DESC")])
@@ -295,6 +314,67 @@ def upgrade() -> None:
                     postgresql_where=sa.text("status IN ('awaiting_provider','completed')"))
     op.create_index("ix_refunds_status", "refunds", ["status", "requested_at"])
 
+    # Отложенная отмена автопродления подписки Stars (editUserStarSubscription is_canceled=true через bot-gateway):
+    # сбой при возврате, в саге удаления или у подписки с несоответствием — повтор tick'ом с паузой; после
+    # STARS_CANCEL_ATTEMPTS попыток (возврат и несоответствие — сразу) — пункт сверки stars_subscription_desync.
+    # deletion_*: сага ждёт эту задачу и подтверждает удаление (user.domain.deleted.v1) после её закрытия.
+    # account_id нужен bot-gateway (Telegram ID по аккаунту) и обнуляется при закрытии задачи.
+    op.create_table(
+        "stars_subscription_tasks",
+        sa.Column("task_id", UID, primary_key=True),
+        sa.Column("subscription_id", UID,
+                  sa.ForeignKey("stars_subscriptions.subscription_id", name="fk_stars_tasks_subscription"),
+                  nullable=False),
+        sa.Column("account_id", UID),
+        sa.Column("reason", sa.Text(), nullable=False),
+        sa.Column("status", sa.Text(), nullable=False),
+        sa.Column("attempts", sa.SmallInteger(), nullable=False, server_default=ZERO),
+        sa.Column("last_error", sa.Text()),
+        sa.Column("next_attempt_at", TS, nullable=False),
+        sa.Column("deletion_user_id", UID),
+        sa.Column("deletion_request_id", UID),
+        sa.Column("created_at", TS, nullable=False, server_default=NOW),
+        sa.Column("updated_at", TS, nullable=False, server_default=NOW),
+        sa.Column("closed_at", TS),
+        sa.CheckConstraint("reason IN ('refund','unmatched','deletion')", name="ck_stars_tasks_reason"),
+        sa.CheckConstraint("status IN ('pending','done','resolved')", name="ck_stars_tasks_status"),
+        sa.CheckConstraint("attempts >= 0", name="ck_stars_tasks_attempts"),
+        sa.CheckConstraint("last_error IS NULL OR char_length(last_error) <= 64", name="ck_stars_tasks_error"),
+        sa.CheckConstraint("(deletion_user_id IS NULL) = (deletion_request_id IS NULL)", name="ck_stars_tasks_deletion"),
+        sa.CheckConstraint("(status = 'pending') = (closed_at IS NULL)", name="ck_stars_tasks_closed"),
+    )
+    op.create_index("uq_stars_task_pending", "stars_subscription_tasks", ["subscription_id"], unique=True,
+                    postgresql_where=sa.text("status = 'pending'"))
+    op.create_index("ix_stars_task_due", "stars_subscription_tasks", ["next_attempt_at"],
+                    postgresql_where=sa.text("status = 'pending'"))
+    op.create_index("ix_stars_task_deletion", "stars_subscription_tasks", ["deletion_user_id"],
+                    postgresql_where=sa.text("status = 'pending'"))
+
+    # Массовые операции админки, которые идут фоном (trials:grant-all): одна строка на операцию — прогресс
+    # (курсор, счётчики), владелец прогона (worker_id) и отметка жизни (updated_at). Повтор команды не запускает
+    # второй проход: идёт — тот же прогресс; завершена — тот же итог; прогон без отметки дольше N минут продолжается.
+    op.create_table(
+        "bulk_runs",
+        sa.Column("name", sa.Text(), primary_key=True),
+        sa.Column("status", sa.Text(), nullable=False),
+        sa.Column("cursor", UID),
+        sa.Column("granted", sa.Integer(), nullable=False, server_default=ZERO),
+        sa.Column("skipped", sa.Integer(), nullable=False, server_default=ZERO),
+        sa.Column("worker_id", UID),
+        sa.Column("requested_by", sa.Text(), nullable=False),
+        sa.Column("requested_by_name", sa.Text()),
+        sa.Column("reason", sa.Text(), nullable=False),
+        sa.Column("started_at", TS, nullable=False),
+        sa.Column("updated_at", TS, nullable=False),
+        sa.Column("finished_at", TS),
+        sa.Column("error", sa.Text()),
+        sa.CheckConstraint("name IN ('trials_grant_all')", name="ck_bulk_runs_name"),
+        sa.CheckConstraint("status IN ('running','completed','failed')", name="ck_bulk_runs_status"),
+        sa.CheckConstraint("granted >= 0 AND skipped >= 0", name="ck_bulk_runs_counts"),
+        sa.CheckConstraint("char_length(reason) BETWEEN 10 AND 500", name="ck_bulk_runs_reason"),
+        sa.CheckConstraint("(status = 'running') = (finished_at IS NULL)", name="ck_bulk_runs_finished"),
+    )
+
     op.create_table(
         "periods",
         sa.Column("period_id", UID, primary_key=True),
@@ -323,7 +403,10 @@ def upgrade() -> None:
                            name="ck_periods_status"),
         sa.CheckConstraint("close_reason IN ('ended','superseded','refund','staff','deletion')",
                            name="ck_periods_close_reason"),
-        sa.CheckConstraint("(status = 'scheduled') = (starts_at IS NULL)", name="ck_periods_scheduled"),
+        # §1.10: даты есть у начавшихся (active, ended, superseded); у запланированного — нет; отозванный — из
+        # scheduled (без дат) или из active (с датами) — e2e scenario_money M16: возврат заказа «после текущего»
+        sa.CheckConstraint("CASE status WHEN 'scheduled' THEN starts_at IS NULL WHEN 'revoked' THEN true "
+                           "ELSE starts_at IS NOT NULL END", name="ck_periods_scheduled"),
         sa.CheckConstraint("starts_at IS NULL OR ends_at > starts_at", name="ck_periods_range"),
         sa.CheckConstraint("(source = 'order') = (order_id IS NOT NULL)", name="ck_periods_order"),
         sa.CheckConstraint("(source = 'grant') = (adjustment_id IS NOT NULL)", name="ck_periods_grant"),
@@ -657,10 +740,12 @@ def _triggers() -> None:
         CREATE OR REPLACE FUNCTION billing_orders_guard() RETURNS trigger AS $$
         BEGIN
           IF TG_OP = 'INSERT' THEN
-            IF NEW.status = 'pending' OR (NEW.channel = 'renewal' AND NEW.status IN ('fulfilled', 'paid')) THEN
+            IF (NEW.purpose = 'sale' AND NEW.status = 'pending')
+               OR (NEW.purpose = 'sale' AND NEW.channel = 'renewal' AND NEW.status IN ('fulfilled', 'paid'))
+               OR (NEW.purpose = 'unmatched' AND NEW.status = 'paid') THEN
               RETURN NEW;
             END IF;
-            RAISE EXCEPTION 'orders: insert only pending (Stars renewal: paid or fulfilled)' {DENY};
+            RAISE EXCEPTION 'orders: insert only pending (Stars renewal: paid or fulfilled; unmatched: paid)' {DENY};
           END IF;
           IF TG_OP = 'DELETE' THEN
             RAISE EXCEPTION 'orders: delete is not allowed (anonymize in the deletion saga)' {DENY};
@@ -668,12 +753,12 @@ def _triggers() -> None:
           IF ROW(NEW.order_id, NEW.order_no, NEW.channel, NEW.product_code, NEW.product_kind, NEW.catalog_version,
                  NEW.product_snapshot, NEW.provider, NEW.currency, NEW.amount_tiyin, NEW.amount_stars, NEW.stars_mode,
                  NEW.stars_subscription_id, NEW.start_mode, NEW.offer_version, NEW.locale, NEW.idempotency_key,
-                 NEW.expires_at, NEW.created_at)
+                 NEW.expires_at, NEW.created_at, NEW.purpose, NEW.ref_order_id)
              IS DISTINCT FROM
              ROW(OLD.order_id, OLD.order_no, OLD.channel, OLD.product_code, OLD.product_kind, OLD.catalog_version,
                  OLD.product_snapshot, OLD.provider, OLD.currency, OLD.amount_tiyin, OLD.amount_stars, OLD.stars_mode,
                  OLD.stars_subscription_id, OLD.start_mode, OLD.offer_version, OLD.locale, OLD.idempotency_key,
-                 OLD.expires_at, OLD.created_at) THEN
+                 OLD.expires_at, OLD.created_at, OLD.purpose, OLD.ref_order_id) THEN
             RAISE EXCEPTION 'orders: snapshot, money and channel are immutable' {DENY};
           END IF;
           IF (NEW.account_id IS DISTINCT FROM OLD.account_id OR NEW.beneficiary_id IS DISTINCT FROM OLD.beneficiary_id)
@@ -699,6 +784,12 @@ def _triggers() -> None:
     op.execute(f"""
         CREATE OR REPLACE FUNCTION billing_periods_guard() RETURNS trigger AS $$
         BEGIN
+          IF TG_OP = 'INSERT' THEN
+            IF NEW.status IN ('scheduled', 'active') AND NEW.closed_at IS NULL AND NEW.close_reason IS NULL THEN
+              RETURN NEW;
+            END IF;
+            RAISE EXCEPTION 'periods: insert only scheduled or active (not closed)' {DENY};
+          END IF;
           IF TG_OP = 'DELETE' THEN
             IF {SAGA} THEN RETURN OLD; END IF;
             RAISE EXCEPTION 'periods: delete only in the deletion saga' {DENY};
@@ -712,8 +803,11 @@ def _triggers() -> None:
                  OLD.created_at) THEN
             RAISE EXCEPTION 'periods: period snapshot is immutable' {DENY};
           END IF;
-          IF OLD.status = 'scheduled' AND NEW.status IN ('scheduled', 'active', 'revoked') THEN
+          IF OLD.status = 'scheduled' AND NEW.status IN ('scheduled', 'active') THEN
             RETURN NEW;
+          END IF;
+          IF OLD.status = 'scheduled' AND NEW.status = 'revoked' AND NEW.starts_at IS NULL AND NEW.ends_at IS NULL THEN
+            RETURN NEW;  -- отзыв запланированного (возврат, сотрудник, сага): период не начинался
           END IF;
           IF OLD.status = 'active' AND NEW.status IN ('ended', 'superseded', 'revoked')
              AND NEW.starts_at = OLD.starts_at AND NEW.ends_at = OLD.ends_at THEN
@@ -723,7 +817,7 @@ def _triggers() -> None:
         END;
         $$ LANGUAGE plpgsql;
     """)
-    op.execute("CREATE TRIGGER periods_guard BEFORE UPDATE OR DELETE ON periods "
+    op.execute("CREATE TRIGGER periods_guard BEFORE INSERT OR UPDATE OR DELETE ON periods "
                "FOR EACH ROW EXECUTE FUNCTION billing_periods_guard()")
 
     op.execute(f"""
@@ -775,7 +869,8 @@ def downgrade() -> None:
     op.drop_constraint("fk_stars_subscriptions_first_order", "stars_subscriptions", type_="foreignkey")
     for table in ("projection_loads", "tick_state", "deleted_users", "idempotency", "star_rates", "fx_rates",
                   "provider_calls", "reconciliation_items", "reconciliation_runs", "adjustments", "minute_holds",
-                  "minute_ledger", "period_balances", "periods", "refunds", "fiscal_receipts", "stars_pre_checkouts",
+                  "minute_ledger", "period_balances", "periods", "bulk_runs", "stars_subscription_tasks", "refunds",
+                  "fiscal_receipts", "stars_pre_checkouts",
                   "provider_transactions", "orders", "stars_subscriptions", "catalog_versions", "learners"):
         op.drop_table(table)
     for fn in ("billing_ledger_guard", "billing_periods_guard", "billing_orders_guard", "billing_txn_guard",

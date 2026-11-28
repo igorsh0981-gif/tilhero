@@ -14,8 +14,9 @@
 - `public-keys.json` — новый INTERNAL_JWT_PUBLIC_KEYS (действующие ключи + новых сервисов);
 - `updates.json` — что выставить существующим сервисам: адреса новых сервисов (по `calls`), новые открытые ключи,
   SCHEDULER_TOKEN новым запланированным сервисам, сопутствующие переменные нового сервиса у действующих
-  (`setup.COMPANION_VARS`; спринт 8: billing — TELEGRAM_TEST_ENV у bot-gateway, BILLING_ENFORCED у lessons; web-pay —
-  WEB_PAY_*, TELEGRAM_LOGIN_*, TELEGRAM_OIDC_BASE и новый WEB_SESSION_SECRET у telegram-bff).
+  (`setup.COMPANION_VARS`; спринт 8: billing — TELEGRAM_TEST_ENV у bot-gateway, BILLING_ENFORCED у lessons,
+  PAYWALL_ENABLED у ai-gateway; web-pay — WEB_PAY_*, TELEGRAM_LOGIN_*, TELEGRAM_OIDC_BASE и новый WEB_SESSION_SECRET
+  у telegram-bff).
 
 Спринт 8 (billing, payments-edge, web-pay — одним запуском, чтобы PAYMENTS_EDGE_TOKEN совпал у billing и
 payments-edge): ключи провайдеров и секрет клиента «Log In with Telegram» — только ссылки `${{shared.<ИМЯ>}}`;

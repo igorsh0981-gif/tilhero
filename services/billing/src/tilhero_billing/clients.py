@@ -47,6 +47,8 @@ async def edit_star_subscription(rt: Runtime, account_id: uuid.UUID, first_charg
                                     idempotency_key=f"stars-edit:{first_charge_id[:80]}:{int(is_canceled)}")
     except UpstreamError as exc:
         log.warning("bot-gateway stars edit failed", extra={"status": exc.status, "error_type": type(exc).__name__})
+        if exc.code == "TELEGRAM_ERROR" and (exc.details or {}).get("permanent") is True:
+            raise StarsGatewayError("TELEGRAM_ERROR", exc.status) from None  # Telegram отказал — повтор не поможет
         raise StarsGatewayError(exc.code if exc.status < 500 else "STARS_UNAVAILABLE", exc.status) from None
     except Exception as exc:
         log.warning("bot-gateway stars edit failed", extra={"error_type": type(exc).__name__})

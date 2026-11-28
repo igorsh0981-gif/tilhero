@@ -90,7 +90,7 @@ def test_categories_match_bff_contract() -> None:
         assert str(meta["ru"]).strip() and str(meta["uz"]).strip(), code
         assert not re.search(r"[А-Яа-яЁё]", str(meta["uz"])), code  # узбекский — латиница
     assert re.findall(r"'([A-Z_]+)'", CATEGORIES_SQL) == list(CATEGORIES)
-    assert {k for k, m in CATEGORIES.items() if not m["available"]} == {"SUBSCRIPTION_PAYMENT"}
+    assert {k for k, m in CATEGORIES.items() if not m["available"]} == set()  # спринт 8: оплата доступна (F8-1)
 
 
 def test_no_tourist_leftovers() -> None:

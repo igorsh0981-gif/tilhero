@@ -142,7 +142,8 @@ async def update_budget(body: BudgetIn, principal: Principal = Depends(staff_aut
 
     async def run() -> tuple[int, Any]:
         async with rt.transaction() as session:
-            row = await costs.update_budget(session, values, body.updated_at, body.reason, actor, now_of(rt))
+            row = await costs.update_budget(session, values, body.updated_at, body.reason, actor, now_of(rt),
+                                            paywall=settings_of(rt).paywall_enabled)
             return 200, costs.budget_view(row)
 
     return await idempotent(rt, scope=f"{actor.id}:ai:budget", key=idempotency_key, request=body.model_dump(),
@@ -159,7 +160,7 @@ async def emergency_stop(body: EmergencyStopIn, principal: Principal = Depends(s
     async def run() -> tuple[int, Any]:
         async with rt.transaction() as session:
             row = await costs.update_budget(session, {"ai_enabled": not body.enabled}, None, body.reason, actor,
-                                            now_of(rt))
+                                            now_of(rt), paywall=settings_of(rt).paywall_enabled)
             return 200, costs.budget_view(row)
 
     return await idempotent(rt, scope=f"{actor.id}:ai:emergency-stop", key=idempotency_key,
@@ -233,7 +234,7 @@ async def get_degradation(principal: Principal = Depends(staff_auth), rt: Runtim
     """AiDegradation (costs.read): режим, ручной уровень, пороги, действующий уровень, доля месяца, последние смены."""
     principal.require_permission(COSTS_READ)
     async with rt.transaction() as session:
-        return await degradation.view(session, now_of(rt))
+        return await degradation.view(session, now_of(rt), paywall=settings_of(rt).paywall_enabled)
 
 
 @router.put("/degradation", responses={403: {"description": "PERMISSION_DENIED | STEP_UP_REQUIRED"},
@@ -249,7 +250,8 @@ async def update_degradation(body: AiDegradationUpdate, request: Request, princi
         async with rt.transaction() as session:
             return 200, await degradation.update(
                 session, mode=body.mode, manual_level=body.manual_level, economy_at=body.economy_at_percent,
-                paid_only_at=body.paid_only_at_percent, reason=body.reason, actor=actor, now=now_of(rt))
+                paid_only_at=body.paid_only_at_percent, reason=body.reason, actor=actor, now=now_of(rt),
+                paywall=settings_of(rt).paywall_enabled)
 
     return await idempotent(rt, scope=f"{actor.id}:ai:degradation", key=idempotency_key,
                             request=body.model_dump(), run=run)

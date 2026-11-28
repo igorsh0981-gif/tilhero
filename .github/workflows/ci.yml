@@ -211,7 +211,8 @@ jobs:
           ANTI_STEERING_REQUIRE_DIST: "1"
         run: npx vitest run test/antiSteering.test.ts
       - name: E2E (Playwright, mocked BFF)
-        if: matrix.workspace == 'apps/telegram-miniapp' || matrix.workspace == 'apps/admin-web'
+        # спринт 8: + сайт оплаты (вход, покупка, заказы, адаптивность, CSP без нарушений, URL без ПДн)
+        if: matrix.workspace == 'apps/telegram-miniapp' || matrix.workspace == 'apps/admin-web' || matrix.workspace == 'apps/web-pay'
         working-directory: ${{ matrix.workspace }}
         run: |
           npx playwright install --with-deps chromium

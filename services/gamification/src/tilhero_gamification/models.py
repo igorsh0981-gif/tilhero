@@ -63,8 +63,8 @@ FAMILY_ROLES = ("owner", "adult", "teen", "child")
 GUARDIAN_CONSENTS = ("not_required", "pending", "granted", "declined")
 REFERRAL_OUTCOMES = ("rewarded", "inviter_capped", "legacy")
 PROJECTIONS = ("families", "friendships", "levels", "profiles")
-# спринт 8: пакет тилов по заказу billing
-TIL_ORDER_STATUSES = ("credited", "reversed", "tils_spent")
+# спринт 8: пакет тилов по заказу billing (not_credited — возврат заказа, оплата которого не начислялась; 0004)
+TIL_ORDER_STATUSES = ("credited", "reversed", "tils_spent", "not_credited")
 
 
 def _in(values: tuple[str, ...]) -> str:
@@ -887,7 +887,8 @@ class ProjectionLoad(Base):
 class TilOrder(Base):
     """Пакет тилов по оплаченному заказу billing (одна строка на заказ; миграция 0003): получатель, тилы, операция
     `purchase` (ключ `purchase:<order_id>`); возврат — обратная запись (reversed) или «тилы уже потрачены»
-    (tils_spent, без операции). Удаляется сагой вместе с реестром."""
+    (tils_spent, без операции). Возврат заказа, который не начислялся (0004), — строка not_credited без тилов,
+    операции и даты начисления: поздняя оплата того же заказа тилы не начисляет. Удаляется сагой вместе с реестром."""
 
     __tablename__ = "til_orders"
     __table_args__ = (
@@ -895,14 +896,16 @@ class TilOrder(Base):
         CheckConstraint(f"status {_in(TIL_ORDER_STATUSES)}", name="ck_til_orders_status"),
         CheckConstraint("(status = 'reversed') = (reversal_op_id IS NOT NULL)", name="ck_til_orders_reversal"),
         CheckConstraint("(status = 'credited') = (reversed_at IS NULL)", name="ck_til_orders_reversed_at"),
+        CheckConstraint("(status = 'not_credited') = (til IS NULL AND op_id IS NULL AND credited_at IS NULL)",
+                        name="ck_til_orders_not_credited"),
         Index("ix_til_orders_user", "user_id"),
     )
 
     order_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    til: Mapped[int] = mapped_column(Integer(), nullable=False)
-    op_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    til: Mapped[int | None] = mapped_column(Integer())
+    op_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     reversal_op_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     status: Mapped[str] = mapped_column(String(12), nullable=False)
-    credited_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    credited_at: Mapped[datetime | None] = mapped_column(TS)
     reversed_at: Mapped[datetime | None] = mapped_column(TS)

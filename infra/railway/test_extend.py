@@ -110,6 +110,7 @@ def test_extend_sprint8_billing_edge_web_pay(tmp_path: Path) -> None:
     for caller in ("telegram-bff", "admin-bff", "lessons", "telegram-bot-gateway", "n8n"):
         assert upd[caller]["BILLING_URL"] == billing_url, caller
     assert upd["lessons"]["BILLING_ENFORCED"] == "false" and upd["lessons"]["BILLING_TIMEOUT_SECONDS"] == "2"
+    assert upd["ai-gateway"]["PAYWALL_ENABLED"] == "false"  # действующему ai-gateway — флаг пэйвола (выключен)
     assert upd["telegram-bot-gateway"]["TELEGRAM_TEST_ENV"] == "false"
     bff = upd["telegram-bff"]
     assert bff["WEB_PAY_ENABLED"] == "false" and bff["TELEGRAM_OIDC_BASE"] == "https://oauth.telegram.org"

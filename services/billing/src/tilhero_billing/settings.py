@@ -111,6 +111,17 @@ class Settings(ServiceSettings):
     stale_click_minutes: int = Field(default=60, ge=10, le=1440)
     # подписка Stars: продление приходит около subscription_expiration_date — конец подписки tick'ом не раньше
     stars_renewal_grace_minutes: int = Field(default=60, ge=0, le=1440)
+    # отложенная отмена автопродления Stars (возврат, несоответствие, сага): пауза между попытками растёт от
+    # STARS_CANCEL_RETRY_MINUTES вдвое до STARS_CANCEL_RETRY_MAX_MINUTES; после STARS_CANCEL_ATTEMPTS попыток в саге
+    # удаления — пункт сверки (возврат и несоответствие — пункт сразу после первой неудачи); повтор продолжается до
+    # успеха или решения сотрудника
+    stars_cancel_attempts: int = Field(default=6, ge=1, le=100)
+    stars_cancel_retry_minutes: int = Field(default=5, ge=1, le=60)
+    stars_cancel_retry_max_minutes: int = Field(default=60, ge=5, le=1440)
+    # trials:grant-all: ответ ждёт фоновый прогон не дольше N секунд (дальше — прогресс), прогон без отметки жизни
+    # дольше N минут считается оборванным и продолжается повтором команды
+    trials_grant_wait_seconds: float = Field(default=10.0, ge=0, le=25)
+    trials_grant_stale_minutes: int = Field(default=10, ge=1, le=1440)
 
     # ---- входы
     # payments-edge → billing: заголовок X-Edge-Token (иначе 404); один токен у billing и payments-edge

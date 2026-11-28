@@ -10,10 +10,10 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, exists, func, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tilhero_billing.domain import adapters
+from tilhero_billing.domain import adapters, stars_tasks
 from tilhero_billing.domain.common import (
     cursor_time_id,
     emit_audit,
@@ -66,21 +66,30 @@ async def tick_checks(rt: Runtime, settings: Settings, now: datetime, run_id: uu
     """Быстрые проверки (без сети): оплачено, но не выполнено; зависшие транзакции; зависшие возвраты; нет чека."""
     found = {"paid_not_fulfilled": 0, "stale_created": 0, "refund_stuck": 0, "fiscal_missing": 0}
     async with rt.transaction() as db:
+        # служебные заказы (purpose unmatched) и заказы удалённого получателя выдачи не ждут — у них свой пункт
         for order_id, provider in (await db.execute(select(Order.order_id, Order.provider).where(
-                Order.status == "paid", Order.product_kind == "til_pack",
-                Order.paid_at < now - PAID_NOT_FULFILLED_AFTER).limit(batch))).all():
+                Order.status == "paid", Order.product_kind == "til_pack", Order.purpose == "sale",
+                Order.beneficiary_id.is_not(None), Order.paid_at < now - PAID_NOT_FULFILLED_AFTER,
+                ~_has_item(func.concat("paid_not_fulfilled:", Order.order_id)))
+                .order_by(Order.paid_at).limit(batch))).all():
             found["paid_not_fulfilled"] += await recon_item(
                 db, "paid_not_fulfilled", f"paid_not_fulfilled:{order_id}", at=now, provider=provider,
                 order_id=order_id, run_id=run_id)
+        # зависшие попытки: только старше порога провайдера, старые первыми и без пункта — иначе при большом числе
+        # свежих попыток (или уже заведённых пунктов) старые не попадали бы в пачку (ревью s8 🟢12)
         click_after = timedelta(minutes=settings.stale_click_minutes)
+        made = ProviderTransaction.created_at
+        stale_age = or_(and_(ProviderTransaction.provider == "payme", made < now - PAYME_STALE),
+                        and_(ProviderTransaction.provider != "payme", made < now - click_after))
         for txn_id, order_id, provider, created in (await db.execute(select(
                 ProviderTransaction.txn_id, ProviderTransaction.order_id, ProviderTransaction.provider,
-                ProviderTransaction.created_at).where(ProviderTransaction.state == "created").limit(batch))).all():
-            limit = PAYME_STALE if provider == "payme" else click_after
-            if now - created > limit:
-                found["stale_created"] += await recon_item(
-                    db, "stale_created", f"stale_created:{txn_id}", at=now, provider=provider, order_id=order_id,
-                    txn_id=txn_id, run_id=run_id, details={"age_minutes": int((now - created).total_seconds() // 60)})
+                ProviderTransaction.created_at).where(
+                ProviderTransaction.state == "created", stale_age,
+                ~_has_item(func.concat("stale_created:", ProviderTransaction.txn_id)))
+                .order_by(ProviderTransaction.created_at).limit(batch))).all():
+            found["stale_created"] += await recon_item(
+                db, "stale_created", f"stale_created:{txn_id}", at=now, provider=provider, order_id=order_id,
+                txn_id=txn_id, run_id=run_id, details={"age_minutes": int((now - created).total_seconds() // 60)})
         for refund_id, order_id, txn_id in (await db.execute(select(Refund.refund_id, Refund.order_id, Refund.txn_id)
                                                              .where(Refund.status == "awaiting_provider",
                                                                     Refund.requested_at < now - REFUND_STUCK_AFTER)
@@ -101,6 +110,10 @@ async def tick_checks(rt: Runtime, settings: Settings, now: datetime, run_id: uu
                                                         provider=provider, order_id=order_id, txn_id=txn_id,
                                                         run_id=run_id)
     return found
+
+
+def _has_item(dedup_key: Any) -> Any:
+    return exists().where(ReconciliationItem.dedup_key == dedup_key)
 
 
 async def balance_drift(rt: Runtime, now: datetime, run_id: uuid.UUID | None, batch: int) -> int:
@@ -297,8 +310,12 @@ async def resolve(db: AsyncSession, actor: Actor, item_id: uuid.UUID, status: st
     item.status, item.note, item.resolved_by, item.resolved_at = status, note, actor.id[:80], now
     item.resolved_by_name = (actor.name or "")[:120] or None
     await db.flush()
+    # пункт задачи отмены автопродления Stars: решение сотрудника закрывает задачу (сага удаления получает ACK)
+    task_closed = await stars_tasks.on_item_resolved(db, item, now)
     await emit_audit(db, actor, "billing.recon_resolved", "billing_recon_item", str(item_id),
-                     before={"status": "open", "kind": item.kind}, after={"status": status}, reason=note, at=now)
+                     before={"status": "open", "kind": item.kind},
+                     after={"status": status, **({"stars_task_closed": True} if task_closed else {})},
+                     reason=note, at=now)
     order_no = await db.scalar(select(Order.order_no).where(Order.order_id == item.order_id)) \
         if item.order_id else None
     return item_view(item, int(order_no) if order_no is not None else None)

@@ -10,8 +10,10 @@
  * WEB_PAY_ENABLED=false — область не регистрируется: /web/v1/* → 404 NOT_FOUND.
  *
  * Маршруты:
- *  - GET  /auth/start            → 302 на {oidcBase}/auth (state, PKCE; cookie `__Host-wp_oidc`, Redis 10 мин);
- *  - GET  /auth/callback         → 302 на `/` (cookie сессии) или `/?login_error=<WebLoginError>` — без ПДн в адресе;
+ *  - GET  /auth/start?return_to= → 302 на {oidcBase}/auth (state, PKCE; cookie `__Host-wp_oidc`, Redis 10 мин; путь
+ *                                  возврата `return_to` — только из белого списка путей сайта, хранится в той же записи);
+ *  - GET  /auth/callback         → 302 на путь возврата или `/` (cookie сессии) либо `/?login_error=<WebLoginError>` — без
+ *                                  ПДн в адресе;
  *  - POST /auth/logout           → 204 (сессия отозвана, cookie удалены);
  *  - GET  /me                    → WebMe (identity-consent /internal/v1/me; CSRF-токен сессии);
  *  - GET  /catalog, /subscription, /orders, /orders/{order_no} → billing (`chn web`);
@@ -103,6 +105,18 @@ export function webClientIp(req: { headers: Record<string, string | string[] | u
     .filter(Boolean);
   const candidate = list.length >= 2 ? list[list.length - 2] : undefined;
   return candidate && isIP(candidate) ? candidate : req.ip;
+}
+
+/**
+ * Куда вернуть покупателя после входа (ревью F8-6: возврат с провайдера на `/orders/{номер}` с истёкшей сессией): только
+ * внутренние пути сайта — главная, «Мои заказы», заказ, оформление товара. Всё прочее (чужой адрес, `//host`, `\`,
+ * query, hash, точки, кодирование, массив параметров) — главная: открытого перенаправления нет, `Location` собирается из
+ * пути, прошедшего белый список. ПДн нет — номер заказа и код товара (INTERNAL_API §3). Путь хранится в записи попытки
+ * входа (Redis, ключ — хеш state), а не в адресе callback.
+ */
+export const RETURN_PATH_RE = /^\/(?:orders(?:\/[1-9][0-9]{0,11})?|buy\/[a-z0-9_]{2,40})?$/;
+export function returnPathOf(v: unknown): string {
+  return typeof v === "string" && v.length <= 64 && RETURN_PATH_RE.test(v) ? v : "/";
 }
 
 /** Возраст аккаунта для сайта: дети 6–13 своего Telegram-аккаунта не имеют — «детский» возраст аккаунта не платит. */
@@ -264,7 +278,9 @@ export async function webRoutes(app: App, ctx: BffContext): Promise<void> {
           try {
             await limiter.enforce("web.auth_ip", () => limiter.hashedSubject("ip", webClientIp(req)));
             const p = newPkce();
-            await ctx.store(() => ctx.redis.set(flowKey(p.flowId), JSON.stringify({ v: p.verifier }), "EX", OIDC_FLOW_SECONDS));
+            const back = returnPathOf((req.query as Record<string, unknown> | undefined)?.return_to);
+            const flow = back === "/" ? { v: p.verifier } : { v: p.verifier, r: back };
+            await ctx.store(() => ctx.redis.set(flowKey(p.flowId), JSON.stringify(flow), "EX", OIDC_FLOW_SECONDS));
             void reply.header("set-cookie", serializeCookie(OIDC_COOKIE, p.flowId, { maxAge: OIDC_FLOW_SECONDS, sameSite: "Lax" }));
             return reply.redirect(oidc.authorizeUrl(p.state, p.challenge), 302);
           } catch (err) {
@@ -295,8 +311,11 @@ export async function webRoutes(app: App, ctx: BffContext): Promise<void> {
             }
             if (typeof q.code !== "string" || !CODE_RE.test(q.code)) throw new OidcFailure("no_code");
             let verifier: string;
+            let back = "/";
             try {
-              verifier = String((JSON.parse(stored) as { v?: unknown }).v ?? "");
+              const flow = JSON.parse(stored) as { v?: unknown; r?: unknown };
+              verifier = String(flow.v ?? "");
+              back = returnPathOf(flow.r);
             } catch {
               throw new OidcFailure("flow_corrupted");
             }
@@ -320,8 +339,8 @@ export async function webRoutes(app: App, ctx: BffContext): Promise<void> {
               serializeCookie(SESSION_COOKIE, token, { maxAge: session.exp - session.iat, sameSite: "Strict" }),
             ]);
             req.log.info({ event: "web_login", outcome: "success" }, "web-pay login");
-            // адрес очищен от code/state: только корень сайта
-            return reply.redirect("/", 302);
+            // адрес очищен от code/state: путь возврата из белого списка (ревью F8-6) или корень сайта
+            return reply.redirect(back, 302);
           } catch (err) {
             return loginFailed(reply, "auth_failed", reasonOf(err), req.log);
           }

@@ -22,6 +22,25 @@ export function parseRoute(pathname: string): Route {
   return { name: "not_found" };
 }
 
+/**
+ * Путь, на который вернуть покупателя после входа (ревью F8-6): текущая страница сайта в каноническом виде — «/»,
+ * «/orders», «/orders/{номер}», «/buy/{код}»; иное — «/». Без query и hash (ПДн в адрес не попадают). Сервер
+ * (telegram-bff /auth/start) проверяет путь по тому же белому списку ещё раз.
+ */
+export function returnPathOf(pathname: string): string {
+  const r = parseRoute(pathname);
+  switch (r.name) {
+    case "orders":
+      return "/orders";
+    case "order":
+      return `/orders/${r.orderNo}`;
+    case "buy":
+      return `/buy/${r.code}`;
+    default:
+      return "/";
+  }
+}
+
 const listeners = new Set<() => void>();
 
 export function navigate(path: string): void {

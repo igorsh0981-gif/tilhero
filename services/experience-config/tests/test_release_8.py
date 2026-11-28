@@ -1,8 +1,8 @@
 """Релиз 8: «Что нового» о подписке за Telegram Stars (миграция 0011) — ЧЕРНОВИКИ до включения продаж (PLAN спринта
 8, решение 20): s8-plus (подростки и взрослые, на «вы») и s8-plus-kids (дети, на «ты», без цен и покупок);
 иллюстрации и переходы — в основных списках каталога (перенос из planned — поток I); ученики их не видят, пока
-сотрудник не опубликует; анти-стиринг (только Stars: ни сайта, ни фиатных провайдеров, ни сумов); аудит создания
-от system:release; обратимость."""
+сотрудник не опубликует; анти-стиринг (только Stars: ни сайта, ни фиатных провайдеров, ни сумов, ни намёков на другой
+способ оплаты — ревью фронтенда F8-3); аудит создания от system:release; обратимость."""
 
 from __future__ import annotations
 
@@ -32,6 +32,9 @@ WRONG_APOSTROPHES = re.compile("['`‘ʼ’]")  # узбекская латин�
 STEERING = re.compile(r"payme|paycom|click|uzum|http|www\.|\.uz\b|\.com\b|сайт|веб|браузер|sayt|brauzer|интернет|"
                       r"internet|\bсум|soʻm|so'm|\bsom\b|uzs|тийин|tiyin|карт[аоуы]|karta|дешевле|arzon|другим способ|"
                       r"другой способ|boshqa usul", re.I)
+# ревью фронтенда F8-3: намёки на то, что вне Mini App способ оплаты другой («прямо в TilHero», «здесь — оплата»,
+# «только в приложении», «TilHero ichida»): заметка говорит, что появилось, без противопоставления
+HINTS = re.compile(r"здесь|прямо в|в приложении|только|внутри|bu yerda|ichida|ilova|faqat|tashqari", re.I)
 
 
 def migration() -> ModuleType:
@@ -89,12 +92,15 @@ async def test_release_notes_created_as_drafts(env) -> None:
         for lang in ("ru", "uz"):
             joined = " ".join(texts(n, lang))
             assert not STEERING.search(joined), (n["slug"], lang, STEERING.search(joined))
+            assert not HINTS.search(joined), (n["slug"], lang, HINTS.search(joined))
     assert [(i["icon"], i["link"]) for i in adult["items"]] == [
         ("star", "subscription"), ("chat", "subscription"), ("users", "friends"), ("gift", "subscription"),
         ("hero", "til_shop"), ("book", "lessons")]
     by_title = {i["title"]["ru"]: i["text"]["ru"] for i in adult["items"]}
-    assert "Telegram" in by_title["Подписка за Telegram Stars"] and "согласия родителя" in by_title[
-        "Подписка за Telegram Stars"]
+    assert by_title["Подписка за Telegram Stars"].startswith("Появилась подписка «Плюс» с оплатой звёздами Telegram")
+    assert "согласия родителя" in by_title["Подписка за Telegram Stars"]
+    uz_by_title = {i["title"]["uz"]: i["text"]["uz"] for i in adult["items"]}
+    assert uz_by_title["Telegram Stars evaziga obuna"].startswith("«Plus» obunasi paydo boʻldi")
     assert "ИИ-минут" in by_title["Уроки с ИИ"] and "«Подписка»" in by_title["Уроки с ИИ"]
     assert "один раз за урок" in by_title["Уроки вдвоём"] and "без подписки" in by_title["Уроки вдвоём"]
     assert "7 дней и 60 ИИ-минут" in by_title["Пробный период"]

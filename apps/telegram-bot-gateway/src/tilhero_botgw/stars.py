@@ -8,8 +8,12 @@ billing синхронно, повтор — через Telegram.
   `query_id`).
 - `message.successful_payment`, `message.refunded_payment`, `subscription` (BotSubscriptionUpdated) → billing
   (`stars/payments`, `stars/refunds-received`, `stars/subscription-updates`; 5 с на попытку, один повтор на сеть/5xx,
-  всё — ≤ 9 с). Webhook отмечает `update_id` только после 2xx billing (см. api/webhook.py), иначе 503 — Telegram
-  повторит; billing идемпотентен по `telegram_payment_charge_id`.
+  всё — ≤ 9 с). Webhook отмечает `update_id` только после 2xx billing (см. api/webhook.py); 503 Telegram — только при
+  временном сбое (сеть, таймаут, 5xx, 401/403/404/408/429 — настройка или выкладка): Telegram повторит. Постоянный
+  отказ billing (прочие 4xx: тело не принято, конфликт) — ошибка в лог и подтверждение (ревью s8 🔴1): повтор его не
+  исправит, а бесконечные повторы Telegram копились бы; billing сам записывает платёжные обновления и отвечает 2xx
+  даже на несоответствия (пункт сверки), расхождение найдёт сверка выписки. billing идемпотентен по
+  `telegram_payment_charge_id`.
 
 Telegram ID живёт только в памяти запроса: в billing уходит `account_id`, в логи — ни Telegram ID, ни payload, ни
 charge id (только `charge_ref` — хеш-префикс).
@@ -114,9 +118,13 @@ def _amount(value: Any) -> int:
     return amount
 
 
-# identity-consent `status` аккаунта: удаляемый — pre-checkout отказывает сам (billing не вызывается); платёж и
-# обновления подписки по удаляемому аккаунту всё равно уходят в billing (пункт сверки paid_after_deletion)
+# identity-consent `status` аккаунта: удаляемый или заблокированный сотрудником — pre-checkout отказывает сам (billing
+# не вызывается); платёж и обновления подписки по такому аккаунту всё равно уходят в billing (деньги уже списаны)
 STATUS_DELETION_REQUESTED = "DELETION_REQUESTED"
+STATUS_DISABLED = "DISABLED"
+# ответ billing на платёжное обновление, при котором Telegram должен повторить (временно: сеть, настройка, выкладка);
+# прочие 4xx — постоянный отказ: подтверждаем (повтор не исправит)
+RETRYABLE_STATUSES = frozenset({401, 403, 404, 408, 425, 429})
 
 
 async def account_for(rt: Runtime, settings: Settings, telegram_user_id: int | None) -> str | None:
@@ -170,6 +178,8 @@ async def answer_pre_checkout(rt: Runtime, settings: Settings, query: dict[str, 
         account, status = await account_with_status(rt, settings, _user_id(sender))
         if status == STATUS_DELETION_REQUESTED:  # аккаунт удаляется — новых покупок нет
             reason = "order_closed"
+        elif status == STATUS_DISABLED:  # заблокирован сотрудником — новых покупок нет (ревью s8 🟢10)
+            reason = "account_disabled"
         else:
             body["account_id"] = account
             result = await asyncio.wait_for(rt.client("billing").post(BILLING_PRE_CHECKOUT, json=body),
@@ -271,10 +281,15 @@ async def _post_billing(rt: Runtime, settings: Settings, path: str, body: dict[s
             await asyncio.wait_for(client.post(path, json=body),
                                    min(settings.stars_billing_timeout_seconds, remaining))
         except UpstreamError as exc:
+            if exc.status < 500 and exc.status not in RETRYABLE_STATUSES:
+                # постоянный отказ: повтор Telegram его не исправит — подтверждаем, в лог (без Telegram ID и charge id)
+                log.error("billing rejected stars update permanently", extra={
+                    **extra, "status": exc.status, "error_code": exc.code, "attempt": attempt})
+                return True
             log.warning("billing rejected stars update", extra={**extra, "status": exc.status, "error_code": exc.code,
                                                                  "attempt": attempt})
             if exc.status < 500:
-                return False  # 4xx: повтор сразу не поможет — Telegram повторит обновление позже
+                return False  # настройка или выкладка (401/403/404), лимит: Telegram повторит обновление позже
             continue
         except TimeoutError:
             log.warning("billing stars update timeout", extra={**extra, "attempt": attempt})

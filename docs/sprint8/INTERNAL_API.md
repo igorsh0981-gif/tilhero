@@ -102,6 +102,7 @@ bot-gateway принимает `iss` notifications (сообщения) и billi
 | billing | `PAYME_ENABLED`, `CLICK_ENABLED`, `UZUM_ENABLED` | false | провайдер на сайте и колбэки; Uzum — после сверки спецификации |
 | telegram-bff | `WEB_PAY_ENABLED` | false | маршруты `/web/v1/*` (вход и оплата на сайте); false — 404 |
 | lessons | `BILLING_ENFORCED` | false | пэйвол уроков с ИИ и уроков вдвоём |
+| ai-gateway | `PAYWALL_ENABLED` | false | авто-уровень деградации `paid_only` (§7); включается и выключается вместе с `BILLING_ENFORCED` |
 | billing | `TRIAL_ON_ENFORCEMENT` | false | разрешает разовую выдачу пробного всем активным 14+ (`POST …/trials:grant-all`) |
 
 ### 0.8 Секреты
@@ -167,10 +168,16 @@ CREATE TABLE stars_subscriptions (
   status          text NOT NULL CHECK (status IN ('active','canceled','failed','refunded','ended')),
   expires_at      timestamptz NOT NULL,         -- subscription_expiration_date последнего платежа
   renewals        integer NOT NULL DEFAULT 0 CHECK (renewals >= 0),
+  -- ревью s8: unmatched — первый платёж с несоответствием (чужой плательщик, сумма, дубль): запись ради отмены
+  -- автопродления и возврата, доступа не даёт, «живой» не считается; account_id — фактический плательщик
+  purpose         text NOT NULL DEFAULT 'sale' CHECK (purpose IN ('sale','unmatched')),
+  invoice_payload text NOT NULL CHECK (char_length(invoice_payload) BETWEEN 1 AND 128),  -- продления и обновления
   created_at      timestamptz NOT NULL DEFAULT now(),
   updated_at      timestamptz NOT NULL DEFAULT now()
 );
-CREATE UNIQUE INDEX uq_stars_sub_live ON stars_subscriptions (account_id) WHERE status IN ('active','canceled','failed');
+CREATE UNIQUE INDEX uq_stars_sub_live ON stars_subscriptions (account_id)
+  WHERE status IN ('active','canceled','failed') AND purpose = 'sale';
+CREATE INDEX ix_stars_sub_payload ON stars_subscriptions (invoice_payload);
 
 -- Заказ: что, кому, за сколько, через кого, из какого канала
 CREATE TABLE orders (
@@ -200,7 +207,15 @@ CREATE TABLE orders (
   paid_at          timestamptz,
   fulfilled_at     timestamptz,
   closed_at        timestamptz,                 -- expired | cancelled | refunded
+  -- ревью s8: unmatched — служебный заказ платежа Stars, который нельзя выдать (заказ не найден, уже оплачен,
+  -- чужой плательщик, сумма, получатель удалён, продление без подписки / после возврата): сразу paid, без выдачи,
+  -- account_id и beneficiary_id — фактический плательщик (выдачи не было; billing.order.refunded.v1 несёт
+  -- beneficiary_user_id), ref_order_id — заказ из payload; возврат сотрудником как у обычного заказа
+  purpose          text NOT NULL DEFAULT 'sale' CHECK (purpose IN ('sale','unmatched')),
+  ref_order_id     uuid REFERENCES orders(order_id),
   UNIQUE (account_id, idempotency_key),
+  CHECK (purpose = 'sale' OR (provider = 'telegram_stars' AND status IN ('paid','refunded'))),
+  CHECK (ref_order_id IS NULL OR purpose = 'unmatched'),
   CHECK ((currency = 'XTR') = (provider = 'telegram_stars')),
   CHECK ((currency = 'UZS') = (amount_tiyin IS NOT NULL)),
   CHECK ((currency = 'XTR') = (amount_stars IS NOT NULL)),
@@ -293,6 +308,32 @@ CREATE TABLE refunds (
 );
 CREATE UNIQUE INDEX uq_refund_order_live ON refunds (order_id) WHERE status IN ('awaiting_provider','completed');
 
+-- Отложенная отмена автопродления Stars (ревью s8): возврат, подписка с несоответствием, сага удаления
+CREATE TABLE stars_subscription_tasks (
+  task_id             uuid PRIMARY KEY,
+  subscription_id     uuid NOT NULL REFERENCES stars_subscriptions(subscription_id),
+  account_id          uuid,                     -- для bot-gateway (Telegram ID по аккаунту); NULL после закрытия
+  reason              text NOT NULL CHECK (reason IN ('refund','unmatched','deletion')),
+  status              text NOT NULL CHECK (status IN ('pending','done','resolved')),  -- resolved — решение сотрудника
+  attempts            smallint NOT NULL DEFAULT 0,
+  last_error          text CHECK (last_error IS NULL OR char_length(last_error) <= 64),
+  next_attempt_at     timestamptz NOT NULL,
+  deletion_user_id    uuid, deletion_request_id uuid,  -- сага ждёт задачу до ACK
+  created_at, updated_at timestamptz NOT NULL DEFAULT now(), closed_at timestamptz,
+  CHECK ((deletion_user_id IS NULL) = (deletion_request_id IS NULL)),
+  CHECK ((status = 'pending') = (closed_at IS NULL))
+);
+CREATE UNIQUE INDEX uq_stars_task_pending ON stars_subscription_tasks (subscription_id) WHERE status = 'pending';
+
+-- Фоновые массовые операции админки (trials:grant-all): прогресс и владелец прогона
+CREATE TABLE bulk_runs (
+  name text PRIMARY KEY CHECK (name IN ('trials_grant_all')),
+  status text NOT NULL CHECK (status IN ('running','completed','failed')),
+  cursor uuid, granted integer NOT NULL DEFAULT 0, skipped integer NOT NULL DEFAULT 0, worker_id uuid,
+  requested_by text NOT NULL, requested_by_name text, reason text NOT NULL,
+  started_at timestamptz NOT NULL, updated_at timestamptz NOT NULL, finished_at timestamptz, error text
+);
+
 -- Периоды подписки (§1.10)
 CREATE TABLE periods (
   period_id       uuid PRIMARY KEY,
@@ -312,7 +353,8 @@ CREATE TABLE periods (
   created_at      timestamptz NOT NULL DEFAULT now(),
   closed_at       timestamptz,
   close_reason    text CHECK (close_reason IN ('ended','superseded','refund','staff','deletion')),
-  CHECK ((status = 'scheduled') = (starts_at IS NULL)),
+  -- даты есть у начавшихся; у запланированного — нет; revoked — из scheduled (без дат) или из active (с датами)
+  CHECK (CASE status WHEN 'scheduled' THEN starts_at IS NULL WHEN 'revoked' THEN true ELSE starts_at IS NOT NULL END),
   CHECK (starts_at IS NULL OR ends_at > starts_at),
   CHECK ((source = 'order') = (order_id IS NOT NULL)),
   CHECK ((source = 'grant') = (adjustment_id IS NOT NULL))
@@ -465,13 +507,17 @@ CREATE TABLE star_rates (                       -- оценка вознагра
 ```
 
 Модели SQLAlchemy — зеркало миграции (тест `schema_drift`). Миграция 0001 создаёт всё, включая таблицы адаптеров, и
-каталог v1 **черновиком** (§1.2).
+каталог v1 **черновиком** (§1.2). Триггер `periods_guard` проверяет и вставку (только `scheduled`/`active`, не
+закрытый); `orders_guard` — служебный заказ (`purpose unmatched`) вставляется сразу `paid`, `purpose` и
+`ref_order_id` неизменны (ревью s8, миграция 0001 исправлена на месте — в prod её не было).
 
 ### 1.2 Каталог тарифов и товаров (ADM-MONEY-03, APP-BILL-01)
 - Версии — как правила игры спринта 6: один черновик, одна активная. `PUT /catalog/draft` (If-Match `updated_at`) →
   `POST /catalog/draft/validate` → `POST /catalog/draft/activate {comment ≥ 10}` (`billing.publish` + step-up; черновик
   изменён после проверки — 409 `CATALOG_NOT_VALIDATED`) → прежняя — `archived`. Откат — `POST /catalog/{version}/rollback
-  {comment}`: новая версия `max + 1` из архивной, через валидатор. Событие `billing.catalog.activated.v1`.
+  {comment}`: новая версия `max + 1` из архивной, через валидатор; есть черновик — активная получает его номер, а
+  черновик (содержимое, автор, `updated_at` для If-Match) — следующий номер (ревью s8 🟢18). Событие
+  `billing.catalog.activated.v1`.
 - **Применение к оплаченному** (ADM-MONEY-03): заказ хранит снимок товара; оплаченный период живёт по снимку; новая
   цена — для новых заказов. Подписка Stars продлевается Telegram по цене первого платежа: новая цена в Stars действует
   для новых подписок (смена цены живой подписки — отмена и новая покупка).
@@ -545,7 +591,8 @@ CREATE TABLE star_rates (                       -- оценка вознагра
   null.
 - Возврат покупателя с сайта провайдера — `{WEB_PAY_ORIGIN}/orders/{order_no}` (страница заказа сайта, §3).
 - `GET /internal/v1/me/billing/orders?cursor` — заказы аккаунта **своего канала** (`miniapp` видит `miniapp` и
-  `renewal`, `web` — `web`); `GET …/orders/{order_no}` — чужой или другого канала → 404.
+  `renewal`, `web` — `web`); `GET …/orders/{order_no}` — чужой или другого канала → 404. Служебные заказы платежей без
+  выдачи (`purpose unmatched`, §1.5) ученику не показываются (404) — их разбирает сотрудник.
 - `POST …/orders/{order_no}/cancel` — только `pending` без живой транзакции → `cancelled`; иначе 409 `ORDER_STATE`.
 - Истечение — tick (`pending` → `expired`). Истечение запрещает новые транзакции; у Payme и Click уже созданную
   транзакцию провайдер может провести в пределах своего таймаута — тогда заказ оплачивается (§1.4). У Stars истёкший
@@ -571,10 +618,10 @@ advisory-блокировками аккаунта и заказа (всегда
 | `check(provider, order_ref, amount, payer_account_id?)` → `CheckOk {order, fiscal_items}` | `OrderNotFound`, `OrderClosed`, `AlreadyPaid`, `AmountMismatch`, `OrderBusy` (только Payme), `PayerMismatch` (только Stars), `PaymentsDisabled` |
 | `create(provider, provider_txn_id, order_ref, amount, provider_time, meta)` → `TxnView` | те же; повтор id → тот же `TxnView` |
 | `perform(provider, provider_txn_id)` → `TxnView` | `TxnNotFound`, `TxnTimedOut`, `InvalidState` |
-| `paid(provider, provider_txn_id, order_ref, amount, payer_account_id?, recurring)` → `TxnView` (Stars: создать сразу `performed`) | повтор → тот же; ошибки не прерывают приём денег — пункт сверки (§1.5) |
+| `paid(provider, provider_txn_id, order_ref, amount, payer_account_id?, recurring)` → `TxnView` (Stars: создать сразу `performed`) | повтор → тот же; несоответствие — служебный заказ и пункт сверки, `TxnView.provider_meta.unmatched` = вид пункта (§1.5); сумма вне 1..100 000 — пункт и `AmountMismatch` после фиксации |
 | `cancel(provider, provider_txn_id, reason, provider_reason)` → `TxnView` | `TxnNotFound` (для `performed` — возврат §1.12) |
-| `refunded(provider, provider_txn_id)` | возврат по инициативе провайдера или подтверждение нашего |
-| `stars_subscription_state(order_ref, payer_account_id?, state)` | `SubscriptionNotFound` |
+| `refunded(provider, provider_txn_id)` | возврат по инициативе провайдера или подтверждение нашего; неизвестный charge Stars — пункт `refund_without_request` и `TxnNotFound` после фиксации |
+| `stars_subscription_state(order_ref, payer_account_id?, state)` | `SubscriptionNotFound`; плательщик неизвестен или чужой — пункт сверки без изменений |
 | `get(...)`, `statement(provider, from, to)` | `TxnNotFound` |
 | `store_fiscal(provider, provider_receipt_ref, kind, data)` | `ReceiptTxnNotFound` |
 
@@ -606,6 +653,7 @@ pending --> cancelled : ученик (нет живой транзакции) / 
 paid --> refunded : возврат completed
 fulfilled --> refunded : возврат completed
 [*] --> fulfilled : продление Stars (channel renewal, создаётся оплаченным)
+[*] --> paid : служебный заказ платежа Stars без выдачи (purpose unmatched)
 @enduml
 ```
 - По `cancelled`/`refunded` провести нельзя (`InvalidState`: Payme -31008, Click -9, Uzum 10015); при `expired → paid |
@@ -643,24 +691,41 @@ billing получает от него обновления уже с `account_i
     `channel renewal` (снимок первого, `amount_stars = total_amount`, idempotency `renewal:<charge_id>`), транзакция
     `performed`, период: начало — конец предыдущего периода подписки (если он кончился не раньше суток назад, иначе
     сейчас), конец — `subscription_expiration_date`; `renewals + 1`, `status active`;
-  - деньги уже получены, поэтому несоответствия **не отвергаются**: заказ не найден, сумма не та, `account_id` пустой
-    или чужой, аккаунт удалён → транзакция записывается, заказ не выдаётся, пункт сверки (`payer_mismatch`,
-    `paid_after_deletion`, `unmatched_settlement`) → возврат сотрудником;
+  - деньги уже получены, поэтому несоответствия **не отвергаются** и **каждый** платёж — проведённая транзакция,
+    которую сотрудник может вернуть (ревью s8 🔴1): заказ не найден, уже оплачен (второй платёж), отменён или возвращён,
+    сумма не та, `account_id` пустой или чужой, плательщик или получатель (детский профиль) удалён, у подписки уже
+    есть живая подписка Stars, продление без подписки, продление после возврата, продление подписки с
+    несоответствием → **служебный заказ** `purpose unmatched` (`paid`, `account_id` — фактический плательщик,
+    `ref_order_id` — заказ из payload, ученику не показывается) с транзакцией `performed` и пункт сверки
+    (`unmatched_settlement`, `duplicate_payment`, `payer_mismatch`, `paid_after_deletion`, `stars_subscription_desync`)
+    → возврат сотрудником обычным `POST …/orders/{order_id}/refunds` (refundStarPayment фактическому плательщику);
+    ответ `{ok: true, reconciliation: <вид пункта>}`;
+  - первый платёж подписки с несоответствием — ещё и строка `stars_subscriptions` (`purpose unmatched`) и сразу отмена
+    автопродления (`edit … is_canceled: true` фоном после фиксации; сбой — задача с повтором tick'ом и пункт
+    `stars_subscription_desync`); её продления — служебные заказы `renewal` и снова отмена;
+  - продление и обновление подписки находят её по `invoice_payload` и плательщику (несколько у одного — по
+    `subscription_expiration_date`); продление возвращённой подписки — без выдачи и без смены статуса;
+  - сумма вне 1..100 000 (транзакцию не записать) — только пункт `unmatched_settlement`, ответ 200;
   - ответ 200 — только после фиксации; 5xx → bot-gateway отвечает Telegram 503, Telegram повторит обновление.
+    Постоянных отказов (409) на платёжные обновления нет.
 - **`POST /internal/v1/stars/refunds-received`** (только bot-gateway; сообщение `refunded_payment`) `{telegram_payment_charge_id,
   total_amount, invoice_payload}` → `refunded` (§1.12: подтверждение нашего или возврат по инициативе Telegram).
+  Неизвестный charge id — пункт `refund_without_request` и 200 `{ok: true, matched: false}` (раньше — 409 и
+  бесконечный повтор); платёж с этим charge id, пришедший позже, сразу оформляется возвращённым.
 - **`POST /internal/v1/stars/subscription-updates`** (только bot-gateway; обновление `subscription`,
   BotSubscriptionUpdated) `{account_id | null, invoice_payload, state: canceled | active | failed}` → `stars_subscriptions.status`
   (`canceled` — автопродление выключено пользователем, `active` — включено снова, `failed` — продление не удалось);
-  текущий период живёт до конца; событие `billing.stars_subscription.changed.v1`. Подписка не найдена — пункт сверки
-  `stars_subscription_desync`.
+  текущий период живёт до конца; событие `billing.stars_subscription.changed.v1`. Подписка не найдена, `account_id`
+  null или чужой — пункт сверки `stars_subscription_desync`, статус не меняется (ревью s8 🟢15). `active` у подписки
+  с несоответствием или возвращённой — автопродление отменяется снова.
 - **Автопродление из Mini App:** `POST /internal/v1/me/billing/stars-subscription {auto_renew: bool}` (плательщик, канал
   `miniapp`) → bot-gateway `POST /internal/v1/stars/subscriptions/edit {account_id, telegram_payment_charge_id:
   first_charge_id, is_canceled: !auto_renew}` → `editUserStarSubscription` → статус `canceled`/`active`. Живой подписки
   нет — 404 `STARS_SUBSCRIPTION_NOT_FOUND`.
 - **Возврат** (§1.12) → bot-gateway `POST /internal/v1/stars/refunds {account_id, telegram_payment_charge_id}` →
   `refundStarPayment` → `api_ok` (возврат `completed` сразу); для подписки дополнительно `edit … is_canceled: true` и
-  статус `refunded`. Плательщик неизвестен (аккаунт удалён) — 409 `STARS_PAYER_UNKNOWN`: возврат через API невозможен.
+  статус `refunded`; отмена не удалась — задача с повтором tick'ом и пункт `stars_subscription_desync` (ревью s8 🟡3).
+  Плательщик неизвестен (аккаунт удалён) — 409 `STARS_PAYER_UNKNOWN`: возврат через API невозможен.
 - **Конец подписки:** `expires_at` прошёл без продления → tick: `status ended` (или `failed` остаётся до конца
   периода), событие `billing.stars_subscription.changed.v1`.
 - **Сверка** (`remote_status`): bot-gateway `GET /internal/v1/stars/transactions?offset&limit` (`getStarTransactions`,
@@ -676,8 +741,11 @@ billing получает от него обновления уже с `account_i
 считает -32400), `{"jsonrpc": "2.0", "id", "result" | "error"}`; `error = {code, message: {ru, uz, en}, data}`. Поле
 Account — `order_id` (`order_no`; имя поля задаётся в кабинете кассы). Время — мс. Суммы — тийины.
 - **Авторизация:** `Authorization: Basic base64(login:password)`; пароль — ключ кассы (`PAYME_KEY`; в песочнице —
-  тестовый), сравнение за постоянное время; логин — `PAYME_LOGIN` (по практике `Paycom` — §14 P1). Нет, неверный,
-  `PAYMENTS_ENABLED=false` или `PAYME_ENABLED=false` → -32504. IP — `PAYME_ALLOWED_CIDRS` (пусто — не проверяется).
+  тестовый), сравнение за постоянное время; логин — `PAYME_LOGIN` (по практике `Paycom` — §14 P1). Нет или неверный →
+  -32504. `PAYMENTS_ENABLED=false` или `PAYME_ENABLED=false` → -32504 **только** на `CheckPerformTransaction` и
+  `CreateTransaction` новой транзакции; Perform, Cancel, CheckTransaction, GetStatement, SetFiscalData и повтор Create
+  уже созданных транзакций обрабатываются — как у Click и Uzum (ревью s8 🟡6). IP — `PAYME_ALLOWED_CIDRS` (пусто — не
+  проверяется). Тело > 64 КиБ → HTTP 200, -32600, `id: null` (ревью s8 🟢17).
 - **Общие ошибки:** не POST → -32300; не JSON → -32700; нет полей или не тот тип → -32600; неизвестный метод (в т. ч.
   `ChangePassword`) → -32601; сбой БД → -32400.
 
@@ -833,6 +901,12 @@ active --> revoked : возврат / сотрудник (четыре глаз�
   возврата): то же + `initiated_by provider` + пункт `refund_without_request`.
 - `awaiting_provider` дольше 3 суток — пункт `refund_stuck`. `POST …/refunds/{id}/fail {note}` (`billing.refund`) —
   закрыть как `failed`.
+- **Служебный заказ платежа Stars без выдачи** (`purpose unmatched`, §1.5) возвращается тем же маршрутом: условия те
+  же (`paid`, проведённая транзакция, плательщик известен), деньги уходят фактическому плательщику (`account_id`
+  служебного заказа); пакет тилов — пред-проверка by-order (не начислялся — `not_credited`).
+- **Отмена автопродления при возврате подписки Stars** не удалась — возврат всё равно `completed`, задача
+  `stars_subscription_tasks` (reason refund) с повтором tick'ом и пункт `stars_subscription_desync` сразу; успех
+  повтора закрывает задачу и сам разбирает пункт (ревью s8 🟡3).
 
 ### 1.13 Корректировки «четыре глаза» (ADM-USR-04, ADM-MONEY-05)
 - **Заявка:** `POST /internal/v1/admin/billing/accounts/{account_id}/adjustments {kind, minutes?, days?, period_id?,
@@ -853,7 +927,7 @@ active --> revoked : возврат / сотрудник (четыре глаз�
 | Вид | Когда |
 |---|---|
 | `paid_not_fulfilled` | заказ `paid` (тилы) без подтверждения gamification > 15 мин |
-| `stale_created` | транзакция `created` дольше 12 ч 15 мин (Payme) или Click Prepare без Complete > 1 ч |
+| `stale_created` | транзакция `created` дольше 12 ч 15 мин (Payme) или Click Prepare без Complete > 1 ч; выборка — только старше порога, старые первыми, без уже заведённого пункта (ревью s8 🟢12) |
 | `provider_mismatch` | Click `status_by_mti` ≠ наше состояние; Payme `receipts.get_all` (если доступен) |
 | `duplicate_payment` | вторая успешная оплата по оплаченному заказу |
 | `refund_without_request`, `refund_stuck` | §1.12 |
@@ -861,28 +935,35 @@ active --> revoked : возврат / сотрудник (четыре глаз�
 | `tils_spent_on_refund` | §1.12 |
 | `paid_after_deletion`, `payer_mismatch` | платёж за удалённый аккаунт; плательщик Stars ≠ владелец заказа |
 | `stars_unmatched` | `getStarTransactions` ↔ наши транзакции Stars (обе стороны) |
-| `stars_subscription_desync` | обновление подписки без записи у нас; `expires_at` ≠ последнему `subscription_expiration_date` |
+| `stars_subscription_desync` | обновление подписки без записи у нас, с неизвестным или чужим плательщиком; продление возвращённой подписки; отмена автопродления не удалась (`stars_task:<task_id>`: возврат и несоответствие — сразу, сага — после `STARS_CANCEL_ATTEMPTS`; постоянная ошибка — сразу) |
 | `hold_expired`, `unmatched_settlement` | §1.11, §1.5 |
 | `balance_drift` | `period_balances` ≠ сумм реестра (пересчёт и пункт) |
 
 Разбор: `POST /internal/v1/admin/billing/reconciliation/items/{id}/resolve {status: resolved | ignored, note ≥ 10}`
-(`billing.manage`); денежные последствия — только возвратом или корректировкой. Импорт реестров файлом — спринт 9.
+(`billing.manage`); денежные последствия — только возвратом или корректировкой. Разбор пункта `stars_task:<task_id>` —
+решение сотрудника по отмене автопродления: задача закрывается (`resolved`), сага удаления получает подтверждение;
+в аудите `after.stars_task_closed: true`. Импорт реестров файлом — спринт 9.
 
 ### 1.15 Отчёты и курсы (ADM-DASH-04)
 - `GET /internal/v1/admin/billing/reports/summary?period=day|week|month` (`billing.read` | `dashboard.read`) → `{period,
   from, to, web: {revenue_tiyin, refunds_tiyin, net_tiyin, orders_paid, by_provider: {payme|click|uzum: {orders,
   revenue_tiyin}}}, stars: {revenue_stars, refunds_stars, net_stars, orders_paid, renewals, est_net_tiyin | null},
-  by_product: {<code>: {orders, revenue_tiyin, revenue_stars}}, active_subscriptions, stars_subscriptions_live,
-  trials_started, trials_converted, conversion_pct | null, minutes: {granted, spent, expired, revoked, overage}, fx:
-  {usd_in_tiyin, valid_from} | null, star_rate: {star_in_tiyin, valid_from} | null}`. Дни и месяц — Asia/Tashkent
+  by_product: {<code>: {orders, revenue_tiyin, revenue_stars}}, refunds_count, recon_open, active_subscriptions,
+  stars_subscriptions_live, trials_started, trials_converted, conversion_pct | null, minutes: {granted, spent, expired, revoked, overage}, fx:
+  {usd_in_tiyin, valid_from} | null, star_rate: {star_in_tiyin, valid_from} | null}`; продажи — только заказы
+  учеников, служебные заказы Stars — `stars.unmatched {payments, amount_stars, refunds_stars}` («платежи без заказа»,
+  в daily — `stars_unmatched_stars`; повторное ревью Н5). Дни и месяц — Asia/Tashkent
   (потолок ИИ — месяц UTC; обзор указывает оба). `est_net_tiyin` — оценка по `star_rates`, с пометкой.
+  `refunds_count` — возвраты, завершённые (`completed`) в периоде; `recon_open` — открытые пункты сверки **сейчас** (не за
+  период). Блок «Деньги» главной админки (admin-bff `dashboard.money`) берёт оба из одной сводки `period=day`.
 - `GET …/reports/daily?from&to` — по дням (≤ 92). Курсы: `GET|PUT …/fx`, `GET|PUT …/star-rate {star_in_tiyin,
   valid_from, reason}` (`billing.manage`, аудит).
 - Комиссии провайдеров и магазинов приложений в отчёте не учитываются (данных нет) — подпись в обзоре.
 
 ### 1.16 tick, проекция учеников, сага
 - **`POST /internal/v1/billing:tick`** (n8n каждые 5 мин; advisory-блокировка, иначе `{skipped: true}`, пачками по 500):
-  истечение заказов; активация и завершение периодов; конец подписок Stars по `expires_at`;
+  истечение заказов; активация и завершение периодов; конец подписок Stars по `expires_at`; повтор отложенной отмены
+  автопродления Stars (`stars_subscription_tasks`, пауза 5 → 60 мин, ответ tick — `stars_cancel {done, postponed}`);
   `billing.subscription.expiring.v1` (за `expiring_days` и в день окончания, если нет следующего и нет живой подписки
   Stars с автопродлением); истечение удержаний и заявок (72 ч); повторы фискализации Click; проверки сверки tick-вида;
   чистка `provider_calls` (90 дней), `stars_pre_checkouts` (30 дней) и ключей идемпотентности.
@@ -891,13 +972,19 @@ active --> revoked : возврат / сотрудник (четыре глаз�
 - **Сага** `user.deletion.requested.v1` (только identity-consent), под блокировкой аккаунта и `SET LOCAL
   tilhero.deletion = 'on'`:
   - аккаунт: **до удаления данных** — живая подписка Stars → bot-gateway `edit … is_canceled: true` (bot-gateway ещё
-    знает Telegram ID: identity-consent удаляет его последним в саге; ошибка — пункт сверки, сага не блокируется);
+    знает Telegram ID: identity-consent отдаёт его для аккаунта в `DELETION_REQUESTED` и снимает только после ACK всех
+    доменов). Ошибка (ревью s8 🟡4) — данные всё равно удаляются, но **ACK billing не отправляется**: задача отмены
+    (reason deletion) повторяется tick'ом; после `STARS_CANCEL_ATTEMPTS` попыток (постоянная ошибка — сразу) — пункт
+    `stars_subscription_desync`; ACK — после успешной отмены или решения сотрудника (разбор пункта). Так же сага ждёт
+    живые задачи отмены по подпискам аккаунта (возврат, несоответствие); повтор события до этого ACK не отправляет;
     заказы `pending` → `cancelled`, их `created`-транзакции → `cancelled (order_closed)`; активный период → `revoked
     (deletion)` без возврата; удаляются реестр минут, удержания, остатки, периоды, заявки, строки `learners`;
     **заказы, транзакции, возвраты, подписки Stars, фискальные чеки — сохраняются обезличенными** (`account_id`,
-    `beneficiary_id` → NULL; В15);
-  - детский профиль: `learner_id` в реестре и удержаниях → NULL (удержания — снять), заказы с получателем-ребёнком →
-    `beneficiary_id` NULL;
+    `beneficiary_id` → NULL; В15); ответы команд сотрудников (Idempotency-Key), где есть id ученика, — удалить;
+  - детский профиль: заказы с получателем-ребёнком `pending` → `cancelled`, `created`-транзакции этих и истёкших
+    заказов → `cancelled (order_closed)` (ревью s8 🔴1а: платёж Stars по ним — служебный заказ на плательщика и пункт
+    `paid_after_deletion`, возврат сотрудником); `learner_id` в реестре и удержаниях → NULL (удержания — снять), заказы
+    с получателем-ребёнком → `beneficiary_id` NULL;
   - ACK `user.domain.deleted.v1 {domain: "billing", mode: "anonymized"}`; платёж после удаления — пункт
     `paid_after_deletion`.
 
@@ -931,18 +1018,19 @@ billing:reconcile`, `POST /internal/v1/projections/bootstrap` (токен пла
 | `GET /accounts/{account_id}` (статус, периоды, остатки, удержания, подписка Stars), `GET /accounts/{account_id}/ledger?cursor` | billing.read |
 | `POST /accounts/{account_id}/adjustments` | subscriptions.override + step-up |
 | `GET /adjustments?status&cursor` / `POST /adjustments/{id}/approve \| reject` | billing.read / billing.approve + step-up |
-| `POST /adjustments/{id}/cancel` | автор |
+| `POST /adjustments/{id}/cancel` («Отозвать») | subscriptions.override, только автор (не автор — 404 `ADJUSTMENT_NOT_FOUND`) |
 | `POST /orders/{order_id}/refunds`, `POST /refunds/{id}/fail` | billing.refund + step-up |
 | `GET /refunds?status&cursor` | billing.read |
 | `GET /reconciliation/items?status&kind&cursor` / `POST /reconciliation/runs`, `POST /reconciliation/items/{id}/resolve` | billing.read / billing.manage |
 | `GET /reports/summary`, `GET /reports/daily` | billing.read \| dashboard.read |
 | `GET /fx`, `PUT /fx`, `GET /star-rate`, `PUT /star-rate` | billing.read / billing.manage |
 | `GET /providers` → `[{provider, enabled, configured, last_callback_at, last_error_code}]` (Stars — доступность bot-gateway) | billing.read |
-| `POST /trials:grant-all {reason}` | billing.publish + step-up |
+| `POST /trials:grant-all {reason}` — фоном: 200 `{granted, skipped, status: running \| completed \| failed, started_at, updated_at, finished_at, requested_by, reason}`; ждёт до `TRIALS_GRANT_WAIT_SECONDS`; повтор — текущий прогресс, второй проход не запускается; оборванный прогон продолжается с курсора (ревью s8 🟢11); нет активного каталога — 409 `CATALOG_NOT_ACTIVE` без прогона, каталог пропал в ходе прогона — `failed` с `error` (повторное ревью Н1) | billing.publish + step-up |
 
 Аудит: `billing.catalog_activated | catalog_rolled_back | adjustment_requested | adjustment_approved |
 adjustment_rejected | adjustment_cancelled | refund_requested | refund_completed | refund_failed | recon_resolved |
-fx_updated | star_rate_updated | trials_granted`.
+fx_updated | star_rate_updated | trials_granted` (команда сотрудника, `after.status: running`) + системная
+`trials_grant_completed` (итог фонового прогона).
 
 ## 2. telegram-bot-gateway — Stars
 - **Почему здесь:** токен бота уже живёт в bot-gateway, он же принимает webhook Telegram. Новых держателей токена нет.
@@ -966,12 +1054,21 @@ fx_updated | star_rate_updated | trials_granted`.
   - `successful_payment`, `refunded_payment`, `subscription` → перевод Telegram ID в `account_id` → billing
     (`stars/payments`, `stars/refunds-received`, `stars/subscription-updates`, 5 с, один повтор на сеть). **Отметка
     `update_id` в Redis ставится только после ответа billing 2xx**; иначе — ключ снимается, ответ Telegram 503
-    (Telegram повторит обновление). Billing идемпотентен по `telegram_payment_charge_id`.
+    (Telegram повторит обновление). 503 — только временный сбой: сеть, таймаут, 5xx, 401/403/404/408/425/429
+    (настройка, выкладка, лимит). Прочие 4xx (тело не принято, конфликт) — постоянный отказ: ошибка в лог, отметка и
+    2xx Telegram (ревью s8 🔴1; billing сам отвечает 2xx на все несоответствия, расхождение найдёт сверка выписки).
+    Billing идемпотентен по `telegram_payment_charge_id`.
   - Правило «ack ≤ 1 с без исходящих запросов» остаётся для прочих обновлений; платёжные — исключение (≤ 9 с).
 - **Команды** (setMyCommands + обработка; тексты RU/UZ — О6): `/paysupport` и `/support` — «Вопросы по оплате —
   в поддержке TilHero» + кнопка `web_app` на `startapp=route_support` и пояснение, что поддержка Telegram по покупкам в
   боте не помогает; `/terms` — ссылка на оферту (домен Mini App). Без ссылок на сайт оплаты. Требование Telegram для
   продаж за Stars (payments-stars: `/paysupport`, `/terms`, `/support`).
+- pre-checkout: аккаунт `DELETION_REQUESTED` или `DISABLED` (заблокирован сотрудником, ревью s8 🟢10) — отказ без
+  billing (`order_closed` / `account_disabled` — свой текст RU/UZ); платёж по уже одобренному счёту — в billing.
+- `subscriptions/edit` и `refunds` работают и для аккаунта в `DELETION_REQUESTED` (статус не проверяется — только
+  наличие Telegram ID у identity-consent): сага billing отменяет автопродление до своего ACK.
+- **Настройка:** `python -m tilhero_botgw.setup` по умолчанию **не** сбрасывает ожидающие обновления (среди них могут
+  быть необработанные `successful_payment`); сброс — только `--drop-pending-updates` (ревью s8 🟢8).
 - **Тестовая среда:** `TELEGRAM_TEST_ENV=true` → методы `{TELEGRAM_API_BASE}/bot<token>/test/<METHOD>`.
 - **Логи:** без Telegram ID, payload, charge id целиком (только хеш-префикс), текстов.
 - Переменные: + `BILLING_URL`, `TELEGRAM_TEST_ENV`; открытый ключ издателя billing; bot-gateway — вызывающий billing.
@@ -988,7 +1085,8 @@ fx_updated | star_rate_updated | trials_granted`.
 - **Вход — «Log In with Telegram» (OIDC, Authorization Code + PKCE S256):**
   1. `GET /api/auth/start` → telegram-bff: `state`, `code_verifier` (Redis 10 мин, ключ — `state`) и cookie
      `__Host-wp_oidc` (HttpOnly, Secure, SameSite=Lax, 10 мин, хеш `state`) → 302 на
-     `https://oauth.telegram.org/auth?client_id={TELEGRAM_LOGIN_CLIENT_ID}&redirect_uri={WEB_PAY_ORIGIN}/api/auth/callback&response_type=code&scope=openid&state&code_challenge&code_challenge_method=S256`;
+     `https://oauth.telegram.org/auth?client_id={TELEGRAM_LOGIN_CLIENT_ID}&redirect_uri={WEB_PAY_ORIGIN}/api/auth/callback&response_type=code&scope=openid+profile&state&code_challenge&code_challenge_method=S256`
+     (scope `openid profile` — см. ниже и §14 L1);
   2. `GET /api/auth/callback?code&state` → сверка `state` с cookie и Redis (одноразово) → `POST
      https://oauth.telegram.org/token` (`grant_type=authorization_code`, `code`, `redirect_uri`, `client_id`,
      `code_verifier`; Basic `client_id:client_secret`) → `id_token`: подпись по JWKS
@@ -999,7 +1097,12 @@ fx_updated | star_rate_updated | trials_granted`.
      (HttpOnly, Secure, SameSite=Strict, Path=/; JWT `WEB_SESSION_SECRET`, `sub` = аккаунт, `jti`; 30 мин скользящая, ≤ 2
      ч) → 302 на `/` (адрес очищен от `code`/`state`). Telegram ID и `id_token` нигде не хранятся.
 - **ПДн в URL нет:** в адресах только `code`/`state` (одноразовые, на один переход) и номер заказа; имя, username,
-  Telegram ID, телефон не передаются и не запрашиваются (scope `openid`).
+  Telegram ID, телефон в URL не передаются.
+- **Scope `openid profile`** (уточнено потоком I по ревью F8-7): по документации Telegram claim `id` (Telegram ID)
+  приходит только со scope `profile`, `openid` даёт лишь непрозрачный `sub`, по которому аккаунт TilHero не найти (§14
+  L1). Минимизация ПДн: из `id_token` читается только `id`; имя, username и фото не читаются, не сохраняются и не
+  попадают в логи (тест telegram-bff `test/web/security.test.ts`); `phone` не запрашивается. Если проверка на реальном
+  боте покажет `id` при `openid` — сузить до `openid` (константа `OIDC_SCOPE` в `services/telegram-bff/src/web/oidc.ts`).
 - **API** (`/web/v1/*`, `WEB_PAY_ENABLED`; изменяющие запросы — заголовок `X-CSRF-Token` (выдаёт `GET /me`, привязан к
   сессии) и `Origin = WEB_PAY_ORIGIN`, иначе 403 `CSRF_INVALID`):
 
@@ -1046,6 +1149,10 @@ fx_updated | star_rate_updated | trials_granted`.
 - **ИИ-секунды:** активное время в `in_progress`, пока `ai_mode = full` и `ai_degraded = false` (правила бездействия —
   как у `active_seconds`); `billable_minutes = ⌈ai_active_seconds/60⌉ ≤ minutes`.
 - **Завершение:** `lesson.session.completed.v1` + `billable_minutes`, `billing_hold_id | null` (любой итог).
+- **Удержание после завершения** (ответ billing пришёл, когда занятие или комната уже закончились и событие ушло без
+  удержания; ревью бэкенда 🟢14): снимается сразу повтором события завершения с удержанием и 0 к списанию —
+  `lesson.session.completed.v1 {status cancelled | failed, billing_hold_id, billable_minutes: 0}` /
+  `lesson.pair.completed.v1 {billing: {…, billable_minutes: 0}}`; потребители итогов идемпотентны по сессии и комнате.
 - **Урок вдвоём:** приглашение 14+ без ребёнка в комнате → `GET /internal/v1/access/{inviter}?feature=pair_lessons` →
   не разрешено → 403 `SUBSCRIPTION_REQUIRED {feature, reason}`; billing недоступен → 503 `BILLING_UNAVAILABLE`. Старт
   с коучем → удержание у пригласившего (`ref_kind room`, `minutes_planned = PAIR_ROOM_MAX_MINUTES`); не разрешено или
@@ -1055,12 +1162,15 @@ fx_updated | star_rate_updated | trials_granted`.
 
 ## 6. gamification
 - **`til_orders`** (миграция 0003): `order_id` PK, `user_id`, `til` (1..100 000), `op_id`, `reversal_op_id`, `status`
-  (`credited | reversed | tils_spent`), `credited_at`, `reversed_at`.
+  (`credited | reversed | tils_spent`; 0004 — `not_credited`, без `til`, `op_id`, `credited_at`), `credited_at`,
+  `reversed_at`.
 - **Consumer `billing.order.paid.v1`** (только billing; `product_kind til_pack`, любой канал): под блокировкой
   получателя, удалённый — без операции (`outcome user_deleted`); операция `til +til`, reason `purchase`, ключ
   `purchase:<order_id>`, без лимитов, множителей и XP недели → `game.til_pack.credited.v1`.
 - **Consumer `billing.order.refunded.v1`** (`til_pack`): `til_balance ≥ til` → обратная запись (системный путь) →
-  `reversed`; иначе `tils_spent` → `game.til_pack.reversed.v1`.
+  `reversed`; иначе `tils_spent` → `game.til_pack.reversed.v1`. Пакет не начислялся (возврат несоответствующего
+  платежа: заказ `paid` без `billing.order.paid.v1`) — сразу, без повторов, `not_credited` и строка `not_credited`;
+  оплата того же заказа после неё тилы не начисляет (ревью бэкенда 🟢9).
 - **`GET /internal/v1/game/purchases/by-order/{order_id}`** (только billing) → `{order_id, credited, til, til_balance,
   status}`; нет — 404 `PURCHASE_NOT_FOUND`.
 - `purchase_available` в `GameSummary` и `INSUFFICIENT_TILS` вычисляет telegram-bff (§12); gamification отдаёт `false`.
@@ -1077,7 +1187,9 @@ fx_updated | star_rate_updated | trials_granted`.
   `paid_until` null или > now; нет строки — `free`.
 - **Дневной лимит:** `free` — `learner_daily_cap_usd` (0,05), `paid` — `paid_learner_daily_cap_usd` (0,30).
 - **Уровни:** аварийная остановка → `off`; `manual` → заданный; `auto` → по доле расхода месяца (с резервами): `<
-  economy_at` — `normal`, `< paid_only_at` — `economy`, `< 100 %` — `paid_only`, иначе `off`. `economy` — попытки с
+  economy_at` — `normal`, `< paid_only_at` — `economy`, `< 100 %` — `paid_only`, иначе `off`; авто-`paid_only` — только
+  при `PAYWALL_ENABLED=true` (без пэйвола подписчиков нет: `< economy_at` — `normal`, `< 100 %` — `economy`, иначе
+  `off` — ИИ всем до 100 %, как в спринте 7; ревью бэкенда 🟡5), ручной — всегда. `economy` — попытки с
   `fallback_model_id`; `paid_only` — ученик `free` → `unavailable: degraded` до провайдера, `paid` — как `economy`;
   `off` — `ai_disabled` / `budget_exceeded`. Золотые прогоны — только потолок месяца; произношение (Whisper) — только
   `off`. Смена действующего уровня → `degradation_events` + `ai.degradation.changed.v1`; ручная — ещё аудит
@@ -1122,6 +1234,9 @@ fx_updated | star_rate_updated | trials_granted`.
 - **experience-config:** 0010 — `ADMIN_MENU` 1.8.0, группа «Деньги»: `tariffs`, `payments`, `adjustments`,
   `reconciliation`, `finance`; 0011 — заметка «Что нового» (PLAN, решение 20).
 - **audit:** издатель `billing`. **user-admin (0004):** consumer `billing.access.changed.v1`, фильтр `tier`.
+- **support:** категория `SUBSCRIPTION_PAYMENT` («Подписка и оплата» / «Obuna va toʻlov») доступна (`available: true`) —
+  «Вопрос по оплате» и «Вопрос по заказу» Mini App создают обращение (ревью фронтенда F8-1); шаблон ответа «Оплата:
+  проверяем» RU/UZ без сайта, ссылок, фиатных провайдеров и сумм; проверка платежа — эскалация `billing_review`.
 
 ## 10. События (новые и изменённые)
 Схемы строгие (`additionalProperties: false`, вложенные тоже); потребитель проверяет издателя. Без ПДн и Telegram ID.
@@ -1138,7 +1253,7 @@ fx_updated | star_rate_updated | trials_granted`.
 | `billing.adjustment.applied.v1` | billing | `adjustment_id, account_id, kind, minutes \| null, days \| null, period_id \| null, applied_at` | notifications |
 | `billing.catalog.activated.v1` | billing | `version, activated_at` | — |
 | `game.til_pack.credited.v1` | gamification | `order_id, user_id, til, op_id \| null, outcome: credited\|user_deleted, credited_at` | billing |
-| `game.til_pack.reversed.v1` | gamification | `order_id, user_id, outcome: reversed\|tils_spent\|user_deleted, at` | billing |
+| `game.til_pack.reversed.v1` | gamification | `order_id, user_id, outcome: reversed\|tils_spent\|user_deleted\|not_credited, at` | billing |
 | `ai.degradation.changed.v1` | ai-gateway | `from, to, mode, reason, spent_percent, at` | — |
 | `lesson.session.completed.v1` (изм.) | lessons | + `billable_minutes`, `billing_hold_id` (необязательные) | + billing, ai-gateway; прежние — терпимые читатели |
 | `lesson.pair.completed.v1` (изм.) | lessons | + `billing {payer_user_id, hold_id, billable_minutes} \| null` | + billing, ai-gateway |
@@ -1152,15 +1267,23 @@ fx_updated | star_rate_updated | trials_granted`.
   `GUARDIAN_CONSENT_REQUIRED`, `BENEFICIARY_NOT_ALLOWED`, `PRODUCT_NOT_FOUND`, `PRODUCT_NOT_AVAILABLE`,
   `OFFER_VERSION_MISMATCH`, `FORFEIT_CONFIRMATION_REQUIRED`, `ACTIVE_PERIOD_EXISTS`, `STARS_SUBSCRIPTION_EXISTS`,
   `STARS_SUBSCRIPTION_NOT_FOUND`, `STARS_UNAVAILABLE`, `ORDERS_LIMIT`, `ORDER_NOT_FOUND`, `ORDER_STATE`, `TRIAL_USED`,
-  `TRIAL_NOT_AVAILABLE`, `SUBSCRIPTION_REQUIRED`, `BILLING_UNAVAILABLE`; сайт: `AUTH_FAILED`, `ACCOUNT_NOT_FOUND`,
-  `SESSION_EXPIRED`, `CSRF_INVALID`, `WEB_PAY_DISABLED`.
+  `TRIAL_NOT_AVAILABLE`, `SUBSCRIPTION_REQUIRED`, `BILLING_UNAVAILABLE`, 410 `USER_DELETED` (данные аккаунта удалены
+  по запросу — сага; как в прочих доменах), 422 `IDEMPOTENCY_KEY_REUSED` (тот же `Idempotency-Key` с другим телом; у
+  сотрудников — тоже); сайт: `AUTH_FAILED`, `ACCOUNT_NOT_FOUND`, `SESSION_EXPIRED`, `CSRF_INVALID`, `WEB_PAY_DISABLED`.
+- **Язык:** название товара в счёте Stars (`title`, `description` `createInvoiceLink`) и названия каталога — по заголовку
+  `Accept-Language` вызова billing (telegram-bff передаёт язык Mini App: `uz…` — узбекский, иначе русский); в теле
+  запроса языка нет.
 - **Внутренние:** `USER_CONTEXT_MISMATCH`, `CALLER_NOT_ALLOWED`, `PURCHASE_NOT_FOUND`, `STARS_PAYER_UNKNOWN`,
-  `TELEGRAM_ERROR`.
+  `TELEGRAM_ERROR`; Stars (billing ← bot-gateway): 503 `STARS_PRE_CHECKOUT_TIMEOUT` (pre-checkout не уложился в бюджет
+  billing — bot-gateway отвечает `ok: false` «Оплата временно недоступна»), `STARS_TXN_NOT_FOUND` — **выведен** по ревью
+  🔴1 п. 4: `refunded_payment` по неизвестному charge больше не 409, а пункт `refund_without_request` и 200 `{ok: true,
+  matched: false}` (§1.5); код зарезервирован, на платёжные обновления постоянных отказов нет.
 - **Админка:** `CATALOG_INVALID`, `CATALOG_NOT_VALIDATED`, `CATALOG_STATE`, `CATALOG_DRAFT_NOT_FOUND`, `DRAFT_CONFLICT`,
   `ACCOUNT_NOT_FOUND`, `ADJUSTMENT_NOT_FOUND`, `ADJUSTMENT_STATE`, `ADJUSTMENT_INVALID`, `SELF_APPROVAL`,
   `BALANCE_NEGATIVE`, `REFUND_STATE`, `REFUND_NOT_ALLOWED {reason: provider_window | tils_spent | not_paid}`,
   `REFUND_NOT_FOUND`, `RECON_ITEM_NOT_FOUND`, `RECON_ITEM_STATE`, `FX_INVALID`, `DEGRADATION_INVALID`,
-  `STEP_UP_REQUIRED`.
+  `STEP_UP_REQUIRED`, 404 `CATALOG_VERSION_NOT_FOUND` (`GET /catalog/{version}`, откат на несуществующую версию), 409
+  `TRIAL_GRANT_DISABLED` (`POST /trials:grant-all` при `TRIAL_ON_ENFORCEMENT=false`).
 - Коды провайдеров — только в ответах колбэков (§1.5–1.8).
 
 ## 12. Маршруты BFF → домен
@@ -1194,7 +1317,8 @@ Step-up в admin-bff: `catalog/draft/activate`, `catalog/{v}/rollback`, `account
   `tg.billing.read` (telegram-bff, user, 120/60 с, open); `tg.billing.order` (telegram-bff, user, 10/600 с, open);
   `web.auth_ip` (telegram-bff, ip, 20/60 с, closed); `web.read` (telegram-bff, user, 120/60 с, open); `web.order`
   (telegram-bff, user, 10/600 с, open); `pay.callback_ip` (billing, ip, 600/60 с, open).
-- **n8n:** `billing-tick.json` (каждые 5 мин), `billing-reconcile.json` (23:15 UTC); переменная `BILLING_URL`.
+- **n8n:** `billing-tick.json` (каждые 5 мин), `billing-reconcile.json` (23:15 UTC); переменная `BILLING_URL` — оба
+  включаются при заданном адресе, флаги продаж на них не влияют (§16).
 - **billing:** общие (`DATABASE_URL`, `MIGRATION_DATABASE_URL`, `REDIS_URL`, `NATS_URL`, внутренний JWT,
   `SCHEDULER_TOKEN`), `IDENTITY_CONSENT_URL`, `GAMIFICATION_URL`, `BOTGW_URL` (`:8108`), `WEB_PAY_ORIGIN`, `TIMEZONE`,
   флаги §0.7; Payme — `PAYME_MERCHANT_ID`, `PAYME_LOGIN`, `PAYME_KEY`, `PAYME_CHECKOUT_URL`, `PAYME_ALLOWED_CIDRS`,
@@ -1206,7 +1330,7 @@ Step-up в admin-bff: `catalog/draft/activate`, `catalog/{v}/rollback`, `account
   `WEB_PAY_ORIGIN`, `TELEGRAM_LOGIN_CLIENT_ID`, `TELEGRAM_LOGIN_CLIENT_SECRET`, `TELEGRAM_OIDC_BASE`
   (`https://oauth.telegram.org`; другое значение — только dev/test), `WEB_SESSION_SECRET`. **web-pay:** `BFF_URL`.
   **payments-edge:** `BILLING_URL`, `PAYMENTS_EDGE_TOKEN`. **lessons:** `BILLING_URL`, `BILLING_ENFORCED`,
-  `BILLING_TIMEOUT_SECONDS`. **admin-bff:** `BILLING_URL`.
+  `BILLING_TIMEOUT_SECONDS`. **ai-gateway:** `PAYWALL_ENABLED` (false). **admin-bff:** `BILLING_URL`.
 - `infra/railway/setup.py`: `billing` (8118, `calls=("identity-consent", "gamification", "telegram-bot-gateway")`),
   `payments-edge` и `web-pay` (public, без БД); billing в `calls` у telegram-bff, admin-bff, lessons,
   telegram-bot-gateway, n8n; billing — издатель JWT; `BOT_TOKEN` — по-прежнему только у telegram-bot-gateway и
@@ -1216,12 +1340,12 @@ Step-up в admin-bff: `catalog/draft/activate`, `catalog/{v}/rollback`, `account
 | # | Тема | Неизвестно | Как закрываем |
 |---|---|---|---|
 | S1 | Stars | как получить звёзды для оплаты в тестовой среде Telegram (документация говорит лишь, что платежи можно проверить в тестовой среде) | проверить на тестовом боте до включения; e2e — на моке |
-| S2 | Stars | приходит ли `pre_checkout_query` на автопродление подписки | обработчик готов к обоим вариантам: при живой подписке — `ok` |
+| S2 | Stars | приходит ли `pre_checkout_query` на автопродление подписки | ревью s8 🟡2: pre-checkout по payload оплаченного заказа (в т. ч. первого заказа подписки) — `already_paid` (вторую подписку по той же ссылке не оформить); если на продление pre-checkout приходит — продление будет отклонено: проверить в тестовой среде до включения продаж (чек-лист S2), при необходимости — отдельное правило по `subscription_expiration_date` |
 | S3 | Stars | `subscription` (BotSubscriptionUpdated) — версия Bot API и нужно ли явно включать в `allowed_updates` | включаем явно; проверка в тестовой среде (R17) |
 | S4 | Stars | совпадает ли `StarTransaction.id` с `telegram_payment_charge_id` | сверка по тестовому платежу; иначе сопоставление по `invoice_payload` и сумме |
 | S5 | Stars | точные значения статусов `openInvoice` / `invoiceClosed` (ожидаем `paid`, `cancelled`, `failed`, `pending`) | Mini App всё равно опрашивает заказ — источник истины billing |
 | S6 | Stars | вывод вознаграждения (Fragment/TON), сроки удержания, курс, комиссия магазинов (оценка ~30 %) — в прочитанных источниках нет | О2, R12–R14 |
-| L1 | Вход | содержит ли `id_token` claim `id` при scope `openid` (пример документации — со scope `openid profile phone`); возвращается ли `state` в redirect | проверка на реальном боте; при отсутствии `id` — scope `openid profile` (профиль не сохраняется); `state` + cookie + PKCE |
+| L1 | Вход | содержит ли `id_token` claim `id` при scope `openid` (пример документации — со scope `openid profile phone`); возвращается ли `state` в redirect | проверка на реальном боте; до неё — scope `openid profile` (из `id_token` читается только `id`, профиль не сохраняется; §3); `state` + cookie + PKCE |
 | P1 | Payme | логин Basic (по практике `Paycom`) | `PAYME_LOGIN`; песочница |
 | P2 | Payme | код «у заказа уже есть транзакция в ожидании»: песочница ожидает -31008, практика — -31050…-31099 | одна константа; песочница |
 | P3 | Payme | таймаут ответа мерчанта, IP-адреса | отвечать ≤ 2 с; IP — О8 |
@@ -1272,9 +1396,12 @@ Step-up в admin-bff: `catalog/draft/activate`, `catalog/{v}/rollback`, `account
   `X-Forwarded-For` (как admin-bff), у payments-edge → billing — так же.
 - **Лимиты (§13):** префиксы политик `web.` и `pay.` добавлены в допустимые (py-common); `web.auth_ip` — fail closed.
 - **«Что нового»:** ключи `s8-plus`, `s8-plus-kids` и переходы `subscription`, `til_shop` — в `release-notes.json`
-  блоком `planned` (основные списки сверяются клиентами целиком и требуют файл иллюстрации); перенос — поток I.
-- **n8n:** `billing-tick`, `billing-reconcile` с `"active": false` — entrypoint не включает их и при заданном
-  `BILLING_URL`; включение — правка JSON на `true` вместе с выкладкой billing (поток A / I).
+  блоком `planned` (основные списки сверяются клиентами целиком и требуют файл иллюстрации); перенос — поток I
+  (**сделано**: ключи в основных списках, блока `planned` нет).
+- **n8n:** ~~`billing-tick`, `billing-reconcile` с `"active": false`~~ — **уточнено потоком I (ревью 🟡7):** оба
+  `"active": true` и включаются entrypoint при заданном `BILLING_URL` **независимо от флагов продаж** (истечение
+  удержаний и заявок, конец подписок Stars, сверка, повтор начальной загрузки проекции `learners` нужны и при
+  выключенных продажах); выкладка billing и `BILLING_URL` у n8n — в одном релизе (DEPLOYMENT §12).
 - **Фильтр логов:** `key` и `code` — только точные имена поля; бизнес-код ошибки (UPPER_SNAKE) в `code` остаётся
   виден (py-common и ts-common одинаково); ts-common применяет фильтр ко всем логам `buildBase`.
 

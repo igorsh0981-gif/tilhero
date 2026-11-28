@@ -410,7 +410,8 @@ describe("i18n dictionaries", () => {
     expect(from).toBeGreaterThan(0);
     const rest = doc.slice(from + 4);
     const block = rest.slice(0, rest.search(/\n(- \*\*|#)/));
-    const codes = [...new Set([...block.matchAll(/`([A-Z][A-Z0-9_]+)/g)].map((m) => m[1]!))];
+    // a code is a whole `CODE` or `CODE {details}` — not `GET /path`, `POST …` or `ENV_NAME=value` of the prose
+    const codes = [...new Set([...block.matchAll(/`([A-Z][A-Z0-9_]+)(?=`| \{)/g)].map((m) => m[1]!))];
     expect(codes).toEqual(expect.arrayContaining(["CATALOG_INVALID", "SELF_APPROVAL", "REFUND_NOT_ALLOWED", "DEGRADATION_INVALID", "STEP_UP_REQUIRED"]));
     expect(codes.filter((c) => !has(`err.${c}`))).toEqual([]);
     expect(codes.filter((c) => !(`err.${c}` in en))).toEqual([]);

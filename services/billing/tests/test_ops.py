@@ -128,14 +128,14 @@ async def test_stars_renewal_pre_checkout_and_auto_renew(env: Env) -> None:
     a = await env.account()
     first = await _stars_sub(env, a)
     payload = f"o:{first}"
-    # pre-checkout продления (§14 S2) — по payload первого заказа живой подписки; и при STARS_ENABLED=false
+    # ревью s8 🟡2: pre-checkout по payload уже оплаченного первого заказа подписки — already_paid (вторую подписку
+    # по той же ссылке не оформить; приходит ли pre-checkout на продление — чек-лист S2 в тестовой среде)
+    for payer in (a, uuid.uuid4()):
+        with pytest.raises(ports.AlreadyPaid):
+            await env.pay.check("telegram_stars", payload, 250, payer_account_id=payer)
     env.settings.stars_enabled = False
-    ok = await env.pay.check("telegram_stars", payload, 250, payer_account_id=a)
-    assert ok.order.order_id == first
-    with pytest.raises(ports.PayerMismatch):
-        await env.pay.check("telegram_stars", payload, 250, payer_account_id=uuid.uuid4())
-    with pytest.raises(ports.AmountMismatch):
-        await env.pay.check("telegram_stars", payload, 300, payer_account_id=a)
+    with pytest.raises(ports.PaymentsDisabled):
+        await env.pay.check("telegram_stars", payload, 250, payer_account_id=a)
     env.settings.stars_enabled = True
     # автопродление из Mini App → bot-gateway (адаптер без edit_subscription — прямой вызов)
     view = await env.post(a, "stars-subscription", {"auto_renew": False})

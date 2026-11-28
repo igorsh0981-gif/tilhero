@@ -95,6 +95,7 @@ PRE_CHECKOUT_ERRORS: dict[Lang, dict[str, str]] = {
         "already_paid": "Этот счёт уже оплачен — покупка появится в TilHero.",
         "subscription_exists": "Подписка TilHero Плюс уже активна. Управлять ею можно в TilHero → «Подписка».",
         "payments_disabled": "Покупки в TilHero сейчас недоступны. Попробуйте позже.",
+        "account_disabled": "Покупки для этого аккаунта TilHero недоступны. Напишите в поддержку TilHero.",
         "unavailable": "Оплата временно недоступна. Попробуйте ещё раз через несколько минут.",
     },
     "uz": {
@@ -108,6 +109,8 @@ PRE_CHECKOUT_ERRORS: dict[Lang, dict[str, str]] = {
         "subscription_exists": "TilHero Plus obunasi allaqachon faol. Uni TilHero → «Obuna» boʻlimida boshqarish "
         "mumkin.",
         "payments_disabled": "TilHeroʼda xaridlar hozir mavjud emas. Keyinroq urinib koʻring.",
+        "account_disabled": "Bu TilHero hisobi uchun xaridlar mavjud emas. TilHero qoʻllab-quvvatlash xizmatiga "
+        "yozing.",
         "unavailable": "Toʻlov vaqtincha mavjud emas. Bir necha daqiqadan soʻng qayta urinib koʻring.",
     },
 }

@@ -54,6 +54,11 @@ class Settings(ServiceSettings):
     golden_run_stale_minutes: int = Field(default=60, ge=5, le=24 * 60)
     # не больше N золотых прогонов в сутки (по TIMEZONE) на все агенты — прогон на anthropic стоит денег (ревью R1-11)
     golden_runs_daily_limit: int = Field(default=20, ge=1, le=1000)
+    # Спринт 8 (ревью бэкенда 🟡5): пэйвол включён — автоуровень деградации `paid_only` (с paid_only_at_percent,
+    # 90 %) оставляет ИИ только подписчикам. Включается вместе с BILLING_ENFORCED lessons (тот же смысл — подписчики
+    # есть): false (по умолчанию) — авто без paid_only, как в спринте 7 ИИ работает всем до 100 % потолка месяца
+    # (economy с economy_at_percent — резервная модель, на 100 % — off). Ручной paid_only доступен всегда.
+    paywall_enabled: bool = False
 
     @field_validator("anthropic_api_key", "azure_speech_key", mode="before")
     @classmethod

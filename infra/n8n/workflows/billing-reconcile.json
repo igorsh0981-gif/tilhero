@@ -1,7 +1,7 @@
 {
   "id": "TilHeroBillRecon",
   "name": "billing-reconcile",
-  "active": false,
+  "active": true,
   "nodes": [
     {
       "id": "7f1e0000-0000-4000-8000-000000008041",
@@ -51,7 +51,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
-      "notes": "Источник — infra/n8n/workflows/billing-reconcile.json (импортируется при каждом старте, правки в UI перезаписываются). Спринт 8 (INTERNAL_API §1.14): ежедневная сверка в 23:15 UTC — оплачено, но не выполнено, зависшие транзакции, Click status_by_mti, возвраты без заявки, фискальные чеки, выписка Stars, подписки Stars, расхождение остатков → очередь сверки. Секрет — SCHEDULER_TOKEN. ВЫКЛЮЧЕН в репозитории (\"active\": false) до выкладки billing со сверкой (поток A) — entrypoint.sh такой workflow не включает даже при заданном BILLING_URL.",
+      "notes": "Источник — infra/n8n/workflows/billing-reconcile.json (импортируется при каждом старте, правки в UI перезаписываются). Спринт 8 (INTERNAL_API §1.14): ежедневная сверка в 23:15 UTC — оплачено, но не выполнено, зависшие транзакции, Click status_by_mti, возвраты без заявки, фискальные чеки, выписка Stars, подписки Stars, расхождение остатков → очередь сверки. Секрет — SCHEDULER_TOKEN. Включается entrypoint.sh при заданном BILLING_URL — независимо от флагов продаж (сверка нужна и после аварийного выключения продаж: зависшие транзакции, возвраты, выписка Stars; ревью спринта 8, 🟡7).",
       "notesInFlow": false
     }
   ],

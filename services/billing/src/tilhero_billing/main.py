@@ -24,7 +24,7 @@ from tilhero_billing.api.learner import router as learner_router
 from tilhero_billing.api.scheduler import router as scheduler_router
 from tilhero_billing.clients import BOTGW, GAMIFICATION, IDENTITY
 from tilhero_billing.domain import adapters as adapter_registry
-from tilhero_billing.domain import bootstrap, stand
+from tilhero_billing.domain import bootstrap, stand, stars_tasks
 from tilhero_billing.domain.payments import PaymentService
 from tilhero_billing.providers.base import ProviderAdapter
 from tilhero_billing.settings import Settings, get_settings
@@ -69,6 +69,7 @@ def build_app(settings: Settings | None = None, runtime: Runtime | None = None, 
                            transport=tr.get(BOTGW))
         rt.billing_adapters = adapter_registry.load(rt, adapters)  # type: ignore[attr-defined]
         consumers.register(rt)
+        rt.on_shutdown(stars_tasks.on_shutdown)  # фоновые попытки отмены автопродления Stars — повторит tick
         if settings.database_url:
             rt.on_startup(stand.on_start)
             if settings.projection_bootstrap_on_start:

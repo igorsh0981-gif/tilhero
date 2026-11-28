@@ -361,6 +361,9 @@ describe("лимиты tg.billing.*", () => {
 
 describe("игра: purchase_available (спринт 8)", () => {
   it("сводка: true — продажи, право платить, пакет тилов за Stars; false — продажи выключены, детский профиль, billing недоступен", async () => {
+    // без кеша (PURCHASE_CACHE_SECONDS=0): каждая сводка спрашивает billing; кеш — следующий тест
+    await h.close();
+    await setup({ PURCHASE_CACHE_SECONDS: "0" });
     expect((await get("/v1/game/summary")).json().purchase_available).toBe(true);
     expect(billingCalls("GET", "/internal/v1/me/billing/catalog")[0]!.claims).toMatchObject({ chn: "miniapp" });
     h.fake.billing.salesEnabled = false;
@@ -379,7 +382,46 @@ describe("игра: purchase_available (спринт 8)", () => {
     expect(billingCalls()).toHaveLength(n);
   });
 
+  it("кеш (ревью F8-9): сводки ученика — один запрос каталога за TTL (и параллельные — один); свежий GET /v1/billing/catalog обновляет признак; сбой billing помнится, затем — снова billing", async () => {
+    await h.close();
+    await setup({ PURCHASE_CACHE_SECONDS: "1" });
+    const catalogCalls = () => billingCalls("GET", "/internal/v1/me/billing/catalog").length;
+    const summary = async (token = s.access) => (await get("/v1/game/summary", token)).json().purchase_available as boolean;
+    expect(await Promise.all([summary(), summary(), summary()])).toEqual([true, true, true]);
+    expect(await summary()).toBe(true);
+    expect(catalogCalls()).toBe(1);
+    // продажи выключили: сводка в пределах TTL — прежний признак без вызова billing
+    h.fake.billing.salesEnabled = false;
+    expect(await summary()).toBe(true);
+    expect(catalogCalls()).toBe(1);
+    // ученик открыл каталог — признак свежий и для сводки
+    expect((await get("/v1/billing/catalog")).json().sales_enabled).toBe(false);
+    expect(catalogCalls()).toBe(2);
+    expect(await summary()).toBe(false);
+    expect(catalogCalls()).toBe(2);
+    // TTL прошёл — снова billing
+    h.fake.billing.salesEnabled = true;
+    await new Promise((r) => setTimeout(r, 1100));
+    expect(await summary()).toBe(true);
+    expect(catalogCalls()).toBe(3);
+    // billing недоступен: false помнится (не ждём billing на каждой сводке), после срока — снова billing
+    await new Promise((r) => setTimeout(r, 1100));
+    h.fake.down.add("billing");
+    expect(await summary()).toBe(false);
+    h.fake.down.delete("billing");
+    expect(await summary()).toBe(false);
+    await new Promise((r) => setTimeout(r, 1100));
+    expect(await summary()).toBe(true);
+    // детский профиль — false без вызова billing и без записи в кеш аккаунта
+    const n = catalogCalls();
+    const k = await kid();
+    expect(await summary(k.access)).toBe(false);
+    expect(catalogCalls()).toBe(n);
+  });
+
   it("INSUFFICIENT_TILS {…, purchase_available} — по каталогу billing; выбор героя и экипировка — тоже со сводкой", async () => {
+    await h.close();
+    await setup({ PURCHASE_CACHE_SECONDS: "0" });
     const buy = (item_code: string) => post("/v1/game/shop/purchases", { item_code }, idem());
     expect((await buy("bg_forest")).statusCode).toBe(200);
     const poor = await buy("frame_gold");

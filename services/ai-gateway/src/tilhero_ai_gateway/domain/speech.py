@@ -247,7 +247,7 @@ async def speech_available(session: AsyncSession, provider: SpeechProvider, now:
     if budget is None or not budget.ai_enabled or not provider.ready():
         return False
     # спринт 8: уровень off (ручной или авто — потолок месяца) выключает и произношение (Whisper, $0)
-    if (await degradation.current(session, budget, now)).level == degradation.OFF:
+    if await degradation.is_off(session, budget, now):
         return False
     model = await speech_model(session, provider)
     if model is None or not model.active:
@@ -277,7 +277,8 @@ async def assess(deps: SpeechDeps, meta: SpeechAssessMeta, audio: bytes, info: W
         budget = await s.get(BudgetRow, 1)
         model = await speech_model(s, provider)
         # спринт 8: из уровней деградации произношение выключает только off; дневной лимит — по тарифу
-        level = await degradation.sync(s, deps.clock(), budget=budget) if budget is not None else None
+        level = await degradation.sync(s, deps.clock(), paywall=deps.settings.paywall_enabled,
+                                       budget=budget) if budget is not None else None
         paid = await tiers.is_paid(s, user_id, deps.clock())
     base: dict[str, Any] = {
         "call_id": call_id, "request_id": meta.request_id, "caller": caller[:32], "agent_id": AGENT_ID,

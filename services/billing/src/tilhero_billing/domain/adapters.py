@@ -153,7 +153,8 @@ def of(rt: Runtime) -> Adapters:
 async def edit_star_subscription(rt: Runtime, account_id: UUID, first_charge_id: str, *, is_canceled: bool) -> None:
     """Автопродление подписки Stars (Mini App, возврат, сага) — через адаптер Stars (`edit_subscription`, поток G);
     адаптера без метода — прямой вызов bot-gateway (clients). Ошибки → `clients.StarsGatewayError`:
-    `STARS_PAYER_UNKNOWN` (409 — Telegram ID аккаунта неизвестен) или `STARS_UNAVAILABLE` (503)."""
+    `STARS_PAYER_UNKNOWN` (409 — Telegram ID аккаунта неизвестен), `TELEGRAM_ERROR` (Telegram отказал — повтор не
+    поможет) или `STARS_UNAVAILABLE` (bot-gateway / Telegram недоступны — временно)."""
     from tilhero_billing import clients
     from tilhero_common.errors import ApiError
 
@@ -164,7 +165,12 @@ async def edit_star_subscription(rt: Runtime, account_id: UUID, first_charge_id:
     try:
         await edit(account_id=account_id, first_charge_id=first_charge_id, is_canceled=is_canceled)
     except ApiError as exc:
-        code = "STARS_PAYER_UNKNOWN" if exc.code == "STARS_PAYER_UNKNOWN" else "STARS_UNAVAILABLE"
+        if exc.code == "STARS_PAYER_UNKNOWN":
+            code = "STARS_PAYER_UNKNOWN"
+        elif getattr(exc, "permanent", False) is True:
+            code = "TELEGRAM_ERROR"
+        else:
+            code = "STARS_UNAVAILABLE"
         raise clients.StarsGatewayError(code, exc.status) from None
     except Exception as exc:
         log.warning("stars edit_subscription failed", extra={"error_type": type(exc).__name__})

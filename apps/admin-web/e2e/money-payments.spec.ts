@@ -17,7 +17,7 @@ test("filters: channel and provider never mix; the order card shows sums or Star
   const urls: string[] = [];
   page.on("request", (r) => urls.push(r.url()));
   await expect(page.getByTestId("pay-channels-note")).toContainText("Mini App — только Telegram Stars");
-  await expect(page.getByTestId("pay-rows").locator("tbody tr")).toHaveCount(7);
+  await expect(page.getByTestId("pay-rows").locator("tbody tr")).toHaveCount(8);
   await page.getByTestId("pay-channel").selectOption("web");
   // the provider list of the site has no Stars
   await expect(page.getByTestId("pay-provider").locator("option[value=telegram_stars]")).toHaveCount(0);
@@ -115,4 +115,30 @@ test("refunds: a refund waiting for the cabinet is closed as failed with a note 
   await typeOtp(page, "stepup");
   await expect(page.getByText("Возврат закрыт как неудачный")).toBeVisible();
   expect(bff.money.refunds.find((r) => r.refund_id === REFUND.awaiting)!.status).toBe("failed");
+});
+
+test("«Платёж без заказа» (billing: purpose unmatched): помечен в списке и карточке, ссылка на исходный заказ, возврат — тем же «Возвратом»", async ({ page }) => {
+  const bff = await openAs(page, "ops@tilhero.local", "#/payments");
+  await expect(page.getByTestId(`pay-${ORDER.unmatched}-unmatched`)).toHaveText("Платёж без заказа");
+  await expect(page.getByTestId(`pay-${ORDER.stars}-unmatched`)).toHaveCount(0);
+  await page.getByTestId(`pay-open-${ORDER.unmatched}`).click();
+  const card = page.getByTestId("pay-order");
+  await expect(card.getByTestId("pay-order-body")).toHaveAttribute("data-purpose", "unmatched");
+  await expect(card.getByTestId("pay-unmatched")).toContainText("Платёж Telegram Stars не удалось выдать");
+  await expect(card.getByTestId("pay-order-amount")).toContainText("⭐ 250");
+  // возврат — обычный маршрут возврата этого заказа (Stars — сразу)
+  await card.getByTestId("pay-refund").click();
+  const dlg = page.getByTestId("pay-refund-dialog");
+  await dlg.locator("#cmd-reason").fill("Платёж без заказа: оплатил чужой Telegram");
+  await dlg.getByTestId("confirm-ok").click();
+  await expect(page.getByTestId("stepup")).toBeVisible();
+  await typeOtp(page, "stepup");
+  await expect(card.getByTestId("pay-refund-result")).toBeVisible();
+  const calls = bff.calls("POST", `/billing/orders/${ORDER.unmatched}/refunds`);
+  expect(calls.map((c) => c.headers["idempotency-key"])).toEqual([calls[0]!.headers["idempotency-key"], calls[0]!.headers["idempotency-key"]]);
+  // ссылка на исходный заказ (из payload платежа) — его карточка
+  await page.goto(`/#/payments/orders/${ORDER.unmatched}`);
+  await page.getByTestId("pay-unmatched-ref").click();
+  await expect(page).toHaveURL(new RegExp(`#/payments/orders/${ORDER.stars}$`));
+  await expect(page.getByTestId("pay-order-body")).toHaveAttribute("data-purpose", "sale");
 });

@@ -28,6 +28,7 @@ import type {
   AdminLedgerEntry,
   AdminMinuteHold,
   AdminOrderCard,
+  AdminOrderPurpose,
   AdminOrderRow,
   AdminProviderCall,
   AdminProviderTxn,
@@ -64,6 +65,7 @@ import type {
   StarRate,
   StarRateRef,
   TrialsGrantAllResult,
+  TrialsGrantStatus,
 } from "@tilhero/contracts/admin";
 import type {
   BillingFeature,
@@ -323,14 +325,20 @@ const ROW_PROPS = {
   paid_at: N_TIME,
   fulfilled_at: N_TIME,
   closed_at: N_TIME,
+  // служебный заказ платежа Stars без выдачи (billing, ревью s8): billing прошлой версии поля не присылает — продажа
+  purpose: C.fallback(C.oneOf<AdminOrderPurpose>(["sale", "unmatched"]), "sale"),
+  ref_order_id: C.nullable(C.uuid),
 };
 
-/** Заказ: одна сумма в валюте заказа, канал и провайдер не смешиваются. */
+/** Заказ: одна сумма в валюте заказа, канал и провайдер не смешиваются; «Платёж без заказа» (unmatched) — только Stars,
+ *  оплачен или возвращён; ссылка на исходный заказ — только у него и не на себя. */
 function orderChecks<T extends AdminOrderRow>(c: Codec<T>): Codec<T> {
   const amounts = oneAmount(c, (o) => o.currency === "XTR");
   return C.map(amounts, c.schema, (o, p) => {
     if (!channelAllows(o.channel, o.provider)) return bad(`${p}.provider`);
     if ((o.currency === "XTR") !== (o.provider === "telegram_stars")) return bad(`${p}.currency`);
+    if (o.purpose === "unmatched" && (o.provider !== "telegram_stars" || (o.status !== "paid" && o.status !== "refunded"))) return bad(`${p}.purpose`);
+    if (o.ref_order_id !== null && (o.purpose !== "unmatched" || o.ref_order_id === o.order_id)) return bad(`${p}.ref_order_id`);
     return o;
   });
 }
@@ -636,6 +644,11 @@ export const SUMMARY_STARS: Codec<Stars> = C.obj<Stars>({
   orders_paid: COUNT,
   renewals: COUNT,
   est_net_tiyin: C.nullable(SIGNED),
+  // платежи без заказа (служебные заказы): не продажи; billing до повторного ревью их не присылал — нули
+  unmatched: C.fallback(
+    C.obj<Stars["unmatched"]>({ payments: COUNT, amount_stars: TOTAL, refunds_stars: TOTAL }),
+    { payments: 0, amount_stars: 0, refunds_stars: 0 },
+  ),
 });
 export const BY_PRODUCT = C.dict(/^[a-z0-9_]{2,40}$/, C.obj<BillingSummary["by_product"][string]>({ orders: COUNT, revenue_tiyin: TOTAL, revenue_stars: TOTAL }), 200);
 
@@ -664,6 +677,7 @@ export const DAILY_ROW: Codec<BillingDailyRow> = C.obj<BillingDailyRow>({
   web_refunds_tiyin: TOTAL,
   stars_revenue_stars: TOTAL,
   stars_refunds_stars: TOTAL,
+  stars_unmatched_stars: C.fallback(TOTAL, 0),
   orders_paid: COUNT,
   trials_started: COUNT,
   minutes_spent: TOTAL,
@@ -697,7 +711,18 @@ export const PROVIDER_STATUS: Codec<BillingProviderStatus> = C.obj<BillingProvid
 });
 export const PROVIDER_LIST = itemsOf(PROVIDER_STATUS, 10);
 
-export const TRIALS_RESULT: Codec<TrialsGrantAllResult> = C.obj<TrialsGrantAllResult>({ granted: COUNT, skipped: COUNT });
+/** Прогресс фоновой выдачи пробного (billing ревью s8): billing прошлой версии выдавал синхронно и присылал только
+ *  {granted, skipped} — тогда «завершено» без времён. */
+export const TRIALS_RESULT: Codec<TrialsGrantAllResult> = C.obj<TrialsGrantAllResult>({
+  granted: COUNT,
+  skipped: COUNT,
+  status: C.fallback(C.oneOf<TrialsGrantStatus>(["running", "completed", "failed"]), "completed"),
+  started_at: N_TIME,
+  updated_at: N_TIME,
+  finished_at: N_TIME,
+  requested_by: C.nullable(STAFF_REF),
+  error: C.optText(64),
+});
 
 // ---------------------------------------------------------------- ученик → аккаунт (вкладка «Тариф»)
 

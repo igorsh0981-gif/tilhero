@@ -7,6 +7,10 @@
   `< paid_only_at_percent` — `economy`, `< 100 %` — `paid_only`, иначе `off` (`threshold`; снижение уровня из-за
   нового месяца — `month_reset`). Потолок месяца 0 без расхода — `normal` (LLM всё равно упирается в потолок при
   резерве; Whisper, $0, работает), с расходом — `off`.
+  `paid_only` в авто — только при включённом пэйволе (`PAYWALL_ENABLED`, вместе с `BILLING_ENFORCED` lessons; ревью
+  бэкенда спринта 8 🟡5): без пэйвола подписчиков нет, и `paid_only` выключил бы ИИ всем с 90 % — раньше, чем в
+  спринте 7. Пэйвол выключен — `< economy_at_percent` — `normal`, `< 100 %` — `economy`, иначе `off`; ручной
+  `paid_only` (сотрудник, step-up) работает всегда.
 
 Что делает уровень с вызовами учеников (`domain/invoke.py`, `domain/speech.py`, `domain/transcribe.py`):
 - `economy` — попытки сразу резервной моделью версии (`fallback_model_id`; её нет — основной);
@@ -109,28 +113,34 @@ def shown_percent(pct: Decimal) -> Decimal:
     return pct.quantize(Q2, rounding=ROUND_DOWN)
 
 
-def auto_level(pct: Decimal, economy_at: int, paid_only_at: int) -> str:
+def auto_level(pct: Decimal, economy_at: int, paid_only_at: int, *, paywall: bool) -> str:
+    """Авто-уровень по доле месяца. paywall=False (подписчиков нет) — без paid_only: economy до 100 %, затем off."""
     if pct < economy_at:
         return NORMAL
-    if pct < paid_only_at:
+    if pct < paid_only_at or (not paywall and pct < 100):
         return ECONOMY
     if pct < 100:
         return PAID_ONLY
     return OFF
 
 
-def resolve(budget: BudgetRow, pct: Decimal) -> LevelState:
+def resolve(budget: BudgetRow, pct: Decimal, *, paywall: bool) -> LevelState:
     if not budget.ai_enabled:
         return LevelState(OFF, pct, budget.degradation_mode, REASON_EMERGENCY)
     if budget.degradation_mode == MANUAL and budget.degradation_level in LEVELS:
         return LevelState(str(budget.degradation_level), pct, MANUAL, REASON_MANUAL)
-    return LevelState(auto_level(pct, budget.economy_at_percent, budget.paid_only_at_percent), pct, AUTO,
-                      REASON_THRESHOLD)
+    return LevelState(auto_level(pct, budget.economy_at_percent, budget.paid_only_at_percent, paywall=paywall), pct,
+                      AUTO, REASON_THRESHOLD)
 
 
-async def current(session: AsyncSession, budget: BudgetRow, now: datetime) -> LevelState:
+async def current(session: AsyncSession, budget: BudgetRow, now: datetime, *, paywall: bool) -> LevelState:
     pct = spent_percent(await month_spent(session, now), Decimal(budget.monthly_cap_usd))
-    return resolve(budget, pct)
+    return resolve(budget, pct, paywall=paywall)
+
+
+async def is_off(session: AsyncSession, budget: BudgetRow, now: datetime) -> bool:
+    """Действующий уровень — off (без записи смены). Пэйвол на off не влияет: он решает только paid_only/economy."""
+    return (await current(session, budget, now, paywall=False)).level == OFF
 
 
 async def _locked_budget(session: AsyncSession) -> BudgetRow:
@@ -162,18 +172,19 @@ async def _event_reason(session: AsyncSession, budget: BudgetRow, state: LevelSt
     return state.cause
 
 
-async def sync(session: AsyncSession, now: datetime, *, budget: BudgetRow | None = None,
+async def sync(session: AsyncSession, now: datetime, *, paywall: bool, budget: BudgetRow | None = None,
                actor: Actor | None = None, hint: str | None = None) -> LevelState:
     """Действующий уровень; смена (≠ budget.last_level) записывается: degradation_events + ai.degradation.changed.v1.
-    hint — основание смены, известное вызывающему (manual — правка сотрудником, emergency_stop — остановка)."""
+    paywall — Settings.paywall_enabled (авто-paid_only только с пэйволом); hint — основание смены, известное
+    вызывающему (manual — правка сотрудником, emergency_stop — остановка)."""
     row = budget if budget is not None else await session.get(BudgetRow, 1)
     if row is None:  # pragma: no cover — сид миграции 0001
         raise not_found("BUDGET_NOT_FOUND", "Бюджет не настроен")
-    state = await current(session, row, now)
+    state = await current(session, row, now, paywall=paywall)
     if state.level == row.last_level:
         return state
     row = await _locked_budget(session)
-    state = await current(session, row, now)
+    state = await current(session, row, now, paywall=paywall)
     if state.level == row.last_level:
         return state
     reason = await _event_reason(session, row, state, now, hint)
@@ -198,12 +209,12 @@ def _event_view(e: DegradationEventRow) -> dict[str, Any]:
             "spent_percent": float(e.spent_percent), "actor": e.actor, "at": iso_z(e.at)}
 
 
-async def view(session: AsyncSession, now: datetime) -> dict[str, Any]:
+async def view(session: AsyncSession, now: datetime, *, paywall: bool) -> dict[str, Any]:
     """AiDegradation (ai.ts): настройки, действующий уровень (смена — записывается), доля месяца, последние смены."""
     budget = await session.get(BudgetRow, 1)
     if budget is None:  # pragma: no cover
         raise not_found("BUDGET_NOT_FOUND", "Бюджет не настроен")
-    state = await sync(session, now, budget=budget)
+    state = await sync(session, now, paywall=paywall, budget=budget)
     budget = await session.get(BudgetRow, 1)
     assert budget is not None
     events = (await session.execute(select(DegradationEventRow).order_by(DegradationEventRow.seq.desc())
@@ -241,13 +252,13 @@ def validate_update(mode: str, manual_level: str | None, economy_at: int, paid_o
 
 
 async def update(session: AsyncSession, *, mode: str, manual_level: str | None, economy_at: int, paid_only_at: int,
-                 reason: str, actor: Actor, now: datetime) -> dict[str, Any]:
+                 reason: str, actor: Actor, now: datetime, paywall: bool) -> dict[str, Any]:
     """PUT /admin/v1/ai/degradation: настройки → аудит ai.degradation_updated (если что-то поменялось) → смена
     действующего уровня (если есть) с основанием manual и автором."""
     validate_update(mode, manual_level, economy_at, paid_only_at)
     budget = await _locked_budget(session)
     # смена уровня, накопившаяся до правки (порог, новый месяц), записывается со своим основанием
-    before_state = await sync(session, now, budget=budget)
+    before_state = await sync(session, now, paywall=paywall, budget=budget)
     before = {"mode": budget.degradation_mode, "manual_level": budget.degradation_level,
               "economy_at_percent": int(budget.economy_at_percent),
               "paid_only_at_percent": int(budget.paid_only_at_percent)}
@@ -260,8 +271,8 @@ async def update(session: AsyncSession, *, mode: str, manual_level: str | None, 
         budget.paid_only_at_percent = paid_only_at
         budget.degradation_updated_at = now
         await session.flush()
-        state = await sync(session, now, budget=budget, actor=actor, hint=REASON_MANUAL)
+        state = await sync(session, now, paywall=paywall, budget=budget, actor=actor, hint=REASON_MANUAL)
         await emit_audit(session, audit_payload(actor, AUDIT_ACTION, "ai_budget", "degradation",
                                                 before={**before, "level": before_state.level},
                                                 after={**after, "level": state.level}, reason=reason))
-    return await view(session, now)
+    return await view(session, now, paywall=paywall)

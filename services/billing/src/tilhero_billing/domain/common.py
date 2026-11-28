@@ -59,6 +59,7 @@ REPORT_TZ: Final = "Asia/Tashkent"
 
 _LOCK_ACCOUNT: Final = 0x42494C41  # 'BILA' — всё, что меняет деньги и минуты аккаунта
 _LOCK_ORDER: Final = 0x42494C4F  # 'BILO' — заказ (после блокировки аккаунта)
+_LOCK_CHARGE: Final = 0x42494C43  # 'BILC' — платёж провайдера по id (раньше аккаунта и заказа)
 
 
 # ---------------------------------------------------------------- ошибки (§11)
@@ -187,6 +188,13 @@ async def lock_order(session: AsyncSession, order_id: uuid.UUID) -> None:
 async def lock_accounts(session: AsyncSession, accounts: Iterable[uuid.UUID]) -> None:
     for account in sorted(set(accounts), key=lambda u: u.bytes):
         await lock_account(session, account)
+
+
+async def lock_charge(session: AsyncSession, provider: str, provider_txn_id: str) -> None:
+    """Платёж провайдера по его id (Stars — charge id) — ПЕРВОЙ, до «аккаунт → заказ»: параллельные доставки одного
+    платежа (в т. ч. без найденного заказа) записываются один раз."""
+    await session.execute(text("SELECT pg_advisory_xact_lock(:c, hashtext(:k))"),
+                          {"c": _LOCK_CHARGE, "k": f"{provider}:{provider_txn_id[:128]}"})
 
 
 async def is_deleted(session: AsyncSession, user_id: uuid.UUID | None) -> bool:

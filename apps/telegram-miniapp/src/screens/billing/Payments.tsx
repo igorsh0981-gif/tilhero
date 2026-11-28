@@ -1,5 +1,5 @@
 import type { BillingOrderStatus, MinuteEntry, Page, StarsOrder } from "@tilhero/contracts/bff";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { errorText } from "../../api/errors";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
@@ -87,6 +87,13 @@ function OrderRow({ o, onChanged }: { o: StarsOrder; onChanged: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  // the order closed while paying (expired, cancelled elsewhere) — the list shows its real status, no «Оплатить»
+  const closed = pay.phase.k === "closed";
+  const changed = useRef(onChanged);
+  changed.current = onChanged;
+  useEffect(() => {
+    if (closed) changed.current();
+  }, [closed]);
   const cancel = async () => {
     if (lock.current) return;
     lock.current = true;
@@ -122,9 +129,9 @@ function OrderRow({ o, onChanged }: { o: StarsOrder; onChanged: () => void }) {
         {o.refund ? <Pill tone={o.refund.status === "failed" ? "err" : undefined}>{t(`bill.ord.refund.${o.refund.status}` as MessageKey)}</Pill> : null}
       </div>
       <ErrorLine text={error} />
-      <PayStatus phase={pay.phase} onAgain={() => void pay.pay(o)} onRecheck={() => void pay.recheck()} />
+      <PayStatus phase={pay.phase} onAgain={() => void pay.pay(o)} onRecheck={() => void pay.recheck()} onCheck={() => void pay.check()} />
       <div className="duo">
-        {pending && pay.phase.k !== "done" ? (
+        {pending && pay.phase.k !== "done" && !closed ? (
           <>
             <Btn busy={pay.phase.k === "checking" || pay.phase.k === "invoice"} disabled={busy} onClick={() => void pay.pay(o)} data-testid={`order-pay-${o.order_no}`}>
               {t("bill.ord.pay")}

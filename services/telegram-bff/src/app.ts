@@ -16,7 +16,7 @@ import { ExperienceCache } from "./experience.js";
 import { schemaErrors, type App } from "./http.js";
 import { EXTRA_REDACT_PATHS, scrub, type LogSink } from "./logging.js";
 import { createLimiter } from "./rateLimit.js";
-import { billingRoutes } from "./routes/billing.js";
+import { PurchaseCache, billingRoutes } from "./routes/billing.js";
 import { familyRoutes } from "./routes/family.js";
 import { gameRoutes } from "./routes/game.js";
 import { leaguesRoutes } from "./routes/leagues.js";
@@ -265,6 +265,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}): Promise<App>
       onFailure: (info) =>
         log.warn({ upstream: info.service, upstream_status: info.status, upstream_code: info.code }, "domain unavailable"),
     }),
+    purchases: new PurchaseCache(config.purchaseCacheSeconds * 1000),
     log,
     store: makeStoreGuard(log),
   };

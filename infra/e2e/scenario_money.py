@@ -1661,6 +1661,85 @@ def s_refunds(c: s2.Ctx) -> None:
           "CancelTransaction (state −2) → refunded, чек отмены отдельно", flush=True)
 
 
+def s_stars_unmatched(c: s2.Ctx) -> None:
+    """Ревью s8 🔴1 и 🟡2 (INTERNAL_API §1.5, §1.12): деньги Stars уже у бота — каждый платёж записывается и его можно
+    вернуть. Второй платёж (другой charge id) по оплаченному заказу → служебный заказ `purpose unmatched` (`paid`,
+    `ref_order_id` — исходный, ученику не виден) + пункт `duplicate_payment`, webhook 200; возврат сотрудником обычным
+    маршрутом → refundStarPayment фактическому плательщику, начисленное по исходному заказу не трогается
+    (gamification: `not_credited`). `refunded_payment` по неизвестному charge → 200 и пункт `refund_without_request`
+    (раньше 409 и бесконечный повтор). pre_checkout по ссылке оплаченной подписки → `ok: false` (`already_paid`)."""
+    need(c, "stars_done", "learners_done")
+    a, e_ = u_(c, "A"), u_(c, "E")
+    fin = c.staff["fin"]
+    since = int(time.time()) - 1
+    # 🟡2: повторное открытие ссылки уже оплаченной подписки — отказ до оплаты
+    pc = stars_checkout(a, c.data["a_link"])["answer"]
+    check(pc["ok"] is False and pc.get("error_message") and not steering_leaks(pc["error_message"], "текст отказа"),
+          f"pre_checkout по оплаченной подписке: {pc}")
+    # 🔴1: второй платёж по оплаченному заказу тилов (другой charge id)
+    o = stars_order(e_, "til_100")
+    check(stars_checkout(e_, o["invoice_link"])["answer"]["ok"] is True, "pre_checkout тилов E")
+    first = stars_pay(e_, o["invoice_link"])
+    check(first["status"] == 200, f"successful_payment: {first}")
+    poll_order(e_, o["order_no"], ("fulfilled",))
+    wait_for(lambda: [x for x in outbox("gamification", "game.til_pack.credited.v1", since)
+                      if x["order_id"] == order_db(o["order_no"])["order_id"]], 30, what="тилы E зачислены")
+    bal = til_balance(c, e_, e_.account_id)
+    orig = order_db(o["order_no"])
+    dup = stars_pay(e_, o["invoice_link"], charge_id=f"stxE2Edup{secrets.token_hex(8)}")
+    check(dup["status"] == 200 and not dup["repeat_charge"], f"второй платёж (другой charge): webhook {dup['status']}")
+    svc = pj("SELECT row_to_json(x) FROM (SELECT o.order_id, o.order_no, o.purpose, o.status, o.ref_order_id, "
+             "o.account_id, t.txn_id, t.state FROM billing.orders o JOIN billing.provider_transactions t ON "
+             "t.order_id = o.order_id WHERE t.provider = 'telegram_stars' AND t.provider_txn_id = "
+             f"'{re.sub(r'[^A-Za-z0-9]', '', dup['charge_id'])}') x")
+    check(svc and svc["purpose"] == "unmatched" and svc["status"] == "paid" and svc["state"] == "performed"
+          and svc["ref_order_id"] == orig["order_id"] and svc["account_id"] == e_.account_id,
+          f"служебный заказ второго платежа: {svc}")
+    items = [x for x in recon_items("duplicate_payment", since)
+             if x["order_id"] in (svc["order_id"], orig["order_id"]) or x["txn_id"] == svc["txn_id"]]
+    check(items, f"пункт duplicate_payment: {recon_items('duplicate_payment', since)}")
+    check(order_db(o["order_no"])["status"] == "fulfilled", "исходный заказ изменился")
+    hist = {x["order_no"] for x in e_.ok("GET", "/v1/billing/orders")["items"]}
+    check(o["order_no"] in hist and svc["order_no"] not in hist, f"служебный заказ в истории Mini App: {sorted(hist)}")
+    e_.ok("GET", f"/v1/billing/orders/{svc['order_no']}", 404)
+    # возврат сотрудником обычным маршрутом → refundStarPayment фактическому плательщику
+    card = admin(fin, "GET", f"/orders/{svc['order_id']}")
+    check(card["can_refund"] is True, f"карточка служебного заказа: {str(card)[:300]}")
+    seq0 = tg_seq()
+    rf = admin(fin, "POST", f"/orders/{svc['order_id']}/refunds", 201, step_up=True,
+               body={"reason": f"e2e {c.tag}: второй платёж Stars по оплаченному заказу"})
+    # пред-проверка тилов (by-order, §1.12): по служебному заказу gamification ничего не начисляла — not_credited
+    check(rf["status"] == "completed" and rf["method"] == "provider_api" and rf["tils_check"]
+          and rf["tils_check"]["status"] == "not_credited", f"возврат служебного заказа: {rf}")
+    calls = tg_method_calls("refundStarPayment", seq0)
+    check(len(calls) == 1 and calls[0]["payload"]["telegram_payment_charge_id"] == dup["charge_id"]
+          and calls[0]["payload"]["user_id"] == e_.tg_id, f"refundStarPayment: {calls}")
+    wait_for(lambda: int(s1._psql("SELECT count(*) FROM gamification.inbox WHERE event_type = "
+                                  "'billing.order.refunded.v1' AND event_id::text = (SELECT envelope->>'event_id' FROM "
+                                  "billing.outbox WHERE envelope->>'event_type' = 'billing.order.refunded.v1' AND "
+                                  f"envelope->'payload'->>'order_id' = '{uid(svc['order_id'])}' LIMIT 1)")) == 1, 30,
+             what="gamification обработала billing.order.refunded.v1 служебного заказа")
+    rev = [x for x in outbox("gamification", "game.til_pack.reversed.v1", since) if x["order_id"] == svc["order_id"]]
+    check(all(x["outcome"] == "not_credited" for x in rev), f"gamification по служебному заказу: {rev}")
+    check(til_balance(c, e_, e_.account_id) == bal, "возврат служебного заказа списал тилы исходной покупки")
+    check(order_db(o["order_no"])["status"] == "fulfilled", "исходный заказ изменился после возврата служебного")
+    # refunded_payment по неизвестному charge → 200 и пункт сверки (без повторов Telegram)
+    ghost = f"stxE2Eghost{secrets.token_hex(8)}"
+    upd = tg_post("/_mock/updates", {"update": {"message": {
+        "message_id": 1, "date": int(time.time()), "from": {"id": e_.tg_id, "is_bot": False, "first_name": "E2E"},
+        "chat": {"id": e_.tg_id, "type": "private"},
+        "refunded_payment": {"currency": "XTR", "total_amount": 15, "invoice_payload": f"o:{uuid.uuid4()}",
+                             "telegram_payment_charge_id": ghost, "provider_payment_charge_id": ""}}}})
+    check(upd["status"] == 200, f"refunded_payment по неизвестному charge: webhook {upd}")
+    wait_for(lambda: [x for x in recon_items("refund_without_request", since) if ghost in json.dumps(x["details"])], 20,
+             what="пункт refund_without_request")
+    c.data["stars_unmatched_done"] = True
+    print(f"      pre_checkout по оплаченной подписке A — ok:false; второй платёж по заказу {o['order_no']} → служебный "
+          f"{svc['order_no']} (unmatched, paid, не виден ученику) + duplicate_payment → возврат сотрудником → "
+          "refundStarPayment плательщику, тилы исходной покупки целы (not_credited); refunded_payment по неизвестному "
+          "charge → 200 + refund_without_request", flush=True)
+
+
 # ---------------------------------------------------------------- M17 сверка (AT-97)
 
 
@@ -1718,7 +1797,7 @@ def s_reconciliation(c: s2.Ctx) -> None:
 
 
 def s_deletion(c: s2.Ctx) -> None:
-    need(c, "stars_done")
+    need(c, "stars_done", "site_done")  # заказ сайта A (Payme) и вход на сайт — из M09
     a = u_(c, "A")
     site: Site = c.data["site"]
     prov: mp.Provider = c.data["provider"]
@@ -2025,6 +2104,8 @@ STEPS: list[tuple[str, Callable[[s2.Ctx], None], bool]] = [
      s_ai_control, False),
     ("M16 AT-94 возвраты: Click (reversal, тилы обратно), Stars (refundStarPayment + отмена подписки), Payme "
      "(awaiting_provider → CancelTransaction)", s_refunds, False),
+    ("M16b ревью 🔴1/🟡2: второй платёж Stars → служебный заказ unmatched + возврат сотрудником; pre_checkout по "
+     "оплаченной подписке — отказ; refunded_payment по неизвестному charge — 200 и пункт сверки", s_stars_unmatched, False),
     ("M17 AT-97 сверка: stars_unmatched, stale_created (Click −2 ч), разбор с заметкой, ручной прогон, сводка",
      s_reconciliation, False),
     ("M18 AT-101 удаление A: отмена автопродления Stars до удаления, данные удалены/обезличены, ACK billing, "

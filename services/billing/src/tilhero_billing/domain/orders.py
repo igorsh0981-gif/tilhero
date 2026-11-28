@@ -294,13 +294,15 @@ async def find(db: AsyncSession, caller: Caller, order_no: int) -> Order:
     """Свой заказ своего канала; чужой или другого канала — 404 (не раскрывать существование)."""
     order = await db.scalar(select(Order).where(Order.order_no == order_no)
                             .execution_options(populate_existing=True))
-    if order is None or order.account_id != caller.account_id or order.channel not in CHANNEL_SEES[caller.channel]:
+    if order is None or order.account_id != caller.account_id or order.channel not in CHANNEL_SEES[caller.channel] \
+            or order.purpose != "sale":
         raise order_not_found()
     return order
 
 
 async def page(db: AsyncSession, caller: Caller, cursor: str | None, limit: int) -> tuple[list[Order], str | None]:
-    stmt = select(Order).where(Order.account_id == caller.account_id,
+    # служебные заказы платежей без выдачи (purpose unmatched) ученику не показываются — их разбирает сотрудник
+    stmt = select(Order).where(Order.account_id == caller.account_id, Order.purpose == "sale",
                                Order.channel.in_(CHANNEL_SEES[caller.channel]))
     after = cursor_time_id(cursor)
     if after is not None:

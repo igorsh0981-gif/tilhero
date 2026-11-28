@@ -33,7 +33,7 @@ export function Header({ onLogout, current }: { onLogout?: () => void; current?:
           <span className="brand__name">TilHero</span>
           <span className="brand__sub">{t("brand.sub")}</span>
         </Link>
-        <nav className="topbar__nav" aria-label="menu">
+        <nav className="topbar__nav" aria-label={t("nav.label")}>
           {onLogout && (
             <>
               <Link to="/" className={`navlink${current === "plans" ? " navlink--on" : ""}`}>

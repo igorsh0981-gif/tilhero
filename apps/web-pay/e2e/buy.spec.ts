@@ -19,7 +19,13 @@ test("тарифы: цены «49 000 сум» из тийинов, срок, м
   await expect(plus).toContainText("Уроки вдвоём");
   await expect(page.getByTestId("product-plus_90d").getByTestId("price")).toHaveText("129 000 сум");
   await expect(page.getByTestId("product-til_100").getByTestId("price")).toHaveText("5 000 сум");
-  await expect(page.getByTestId("product-til_1200")).toContainText("1200 тилов");
+  // количества — с группами и склонением (ревью F8-8): «1 200 тилов», как «49 000 сум» рядом
+  await expect(page.getByTestId("product-til_1200")).toContainText("1 200 тилов");
+  expect(await page.getByTestId("product-til_1200").locator("li").first().textContent()).toBe("1\u00a0200\u00a0тилов");
+  await expect(page.getByTestId("product-til_100")).toContainText("100 тилов");
+  // у главной есть h1 (для экранных чтецов), подпись меню — на языке интерфейса
+  await expect(page.getByRole("heading", { level: 1, name: "Тарифы и пакеты тилов" })).toBeAttached();
+  await expect(page.getByRole("navigation", { name: "Меню" })).toBeVisible();
   await expect(page.getByTestId("subscription")).toContainText("«Плюс на 30 дней» — активна до 10 декабря 2026");
   await expect(page.getByTestId("subscription")).toContainText("ИИ-минуты: осталось 180 из 300");
   // в разметке нет встроенных стилей (CSP style-src 'self')
@@ -35,7 +41,10 @@ test("UZ: «49 000 soʻm» (U+02BB), названия и функции на у�
   await expect(plus.getByTestId("price")).toHaveText("49 000 soʻm");
   await expect(plus).toContainText("Plus — 30 kun");
   await expect(plus).toContainText("300 SI daqiqasi");
-  await expect(page.getByRole("heading", { name: "Til paketlari" })).toBeVisible();
+  await expect(page.getByTestId("product-til_1200")).toContainText("1 200 til");
+  await expect(page.getByRole("heading", { level: 1, name: "Tariflar va til paketlari" })).toBeAttached();
+  await expect(page.getByRole("navigation", { name: "Menyu" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Til paketlari", exact: true })).toBeVisible();
 });
 
 test("подписка при активном периоде: «после текущего» по умолчанию, Click, оферта → заказ и переход к провайдеру", async ({ page }) => {

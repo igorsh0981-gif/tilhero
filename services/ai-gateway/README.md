@@ -126,9 +126,12 @@ pattern, anyOf; прочие ключевые слова отклоняются 
   `learner_daily ≤ paid_daily ≤ monthly` (иначе 422 `BUDGET_INVALID {fields: [paid_learner_daily_cap_usd]}`).
 - **Уровни деградации** (domain/degradation.py): аварийная остановка → `off`; `manual` → заданный; `auto` — по доле
   расхода месяца UTC с резервами: `< economy_at_percent` (80) — `normal`, `< paid_only_at_percent` (90) — `economy`,
-  `< 100 %` — `paid_only`, иначе `off`. `economy` (и `paid_only` у подписчика) — попытки сразу резервной моделью
-  версии; `paid_only` у ученика free — `unavailable: degraded` до провайдера ($0, строка usage); `off` — `ai_disabled`
-  (остановка или ручной off) / `budget_exceeded` (авто). Золотые прогоны — только потолок месяца; произношение и голос
+  `< 100 %` — `paid_only`, иначе `off`. **`paid_only` в авто — только при `PAYWALL_ENABLED=true`** (включается вместе с
+  `BILLING_ENFORCED` lessons): без пэйвола подписчиков нет, и авто-`paid_only` выключил бы ИИ всем с 90 % — раньше, чем
+  в спринте 7; поэтому при `false` (по умолчанию) авто — `normal` → `economy` (с `economy_at_percent`) → `off` на 100 %
+  (ревью бэкенда спринта 8 🟡5). Ручной `paid_only` доступен всегда. `economy` (и `paid_only` у подписчика) —
+  попытки сразу резервной моделью версии; `paid_only` у ученика free — `unavailable: degraded` до провайдера ($0,
+  строка usage); `off` — `ai_disabled` (остановка или ручной off) / `budget_exceeded` (авто). Золотые прогоны — только потолок месяца; произношение и голос
   комнаты (Whisper) — только `off`. Тариф проверяется по `user_id` вызова: коуч оплаченной комнаты урока вдвоём
   вызывается от имени плательщика (lessons, поток C) — бесплатный приглашённый его не останавливает.
 - **Смена действующего уровня** фиксируется там, где её видно (вызов, `/status`, чтение и правка настроек, бюджет,
@@ -378,14 +381,18 @@ Azure F0 — 5 ч в месяц, шлюз его не учитывает и сч
 и публикация черновиков сида по прогону на fake при старте), `SPEECH_PROVIDER` (whisper | azure | fake), `TTS_URL` (whisper), `AZURE_SPEECH_KEY`,
 `AZURE_SPEECH_REGION`, `SEED_DIR`,
 `TIMEZONE` (Asia/Tashkent), `GOLDEN_RUN_MAX_AGE_DAYS` (14), `GOLDEN_RUN_STALE_MINUTES` (60), `GOLDEN_RUNS_DAILY_LIMIT`
-(20), `INVOKE_CACHE_TTL_SECONDS`
+(20), `PAYWALL_ENABLED` (false; спринт 8 — авто-уровень `paid_only` только с пэйволом, включать вместе с
+`BILLING_ENFORCED` lessons), `INVOKE_CACHE_TTL_SECONDS`
 (86400), `CACHE_NAMESPACE`, общие `DATABASE_URL`, `MIGRATION_DATABASE_URL`, `REDIS_URL`, `NATS_URL`, внутренний JWT.
 
 ## Runbook
 - **Авария провайдера / расходы:** `POST /admin/v1/ai/emergency-stop {enabled: true}` — все вызовы `ai_disabled`.
 - **Потолок месяца на исходе (спринт 8):** `PUT /admin/v1/ai/degradation {mode: manual, manual_level: paid_only}`
   (TOTP) — ИИ только подписчикам и резервной моделью; возврат — `{mode: auto, manual_level: null}`. Пороги авто —
-  `economy_at_percent` / `paid_only_at_percent`; история смен — `GET /admin/v1/ai/degradation`.
+  `economy_at_percent` / `paid_only_at_percent` (второй действует только при `PAYWALL_ENABLED=true`); история смен —
+  `GET /admin/v1/ai/degradation`.
+- **Включение пэйвола:** `BILLING_ENFORCED=true` у lessons и `PAYWALL_ENABLED=true` у ai-gateway — вместе (redeploy
+  обоих); выключение — тоже вместе.
 - **Регрессия версии:** `POST /agents/{id}/rollback` (снимает и канарейку).
 - **Прогон «завис» в running** (рестарт процесса): при старте прогоны старше 60 минут помечаются `failed`.
 - **Произношение не работает:** `GET /admin/v1/ai/provider` → `speech`. whisper: `key_configured` — задан ли

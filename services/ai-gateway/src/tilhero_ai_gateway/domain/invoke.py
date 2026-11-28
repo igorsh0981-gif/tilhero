@@ -263,7 +263,7 @@ async def invoke(deps: Deps, req: InvokeRequest, *, caller: str, version_overrid
         level: degradation.LevelState | None = None
         paid = False
         if budget is not None and learner_limits:
-            level = await degradation.sync(s, now, budget=budget)
+            level = await degradation.sync(s, now, paywall=deps.settings.paywall_enabled, budget=budget)
             paid = await tiers.is_paid(s, user_id, now)
     if free_text and req.audience == "kids":
         await _record_early(deps, base, "refused", "kids_not_allowed", started)

@@ -305,6 +305,8 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 - **`purchase_available`** (`GameSummary` — сводка, выбор героя, экипировка; `INSUFFICIENT_TILS.details`): `sales_enabled
   ∧ can_pay ∧ есть пакет тилов с ценой в Stars` по каталогу billing того же ученика, параллельно с gamification, таймаут
   `min(BILLING_TIMEOUT_MS, 1500)` без повторов; детский профиль, нет billing, сбой — `false` (лимиты billing не тратятся).
+  Итог кешируется в памяти инстанса на ученика (`PURCHASE_CACHE_SECONDS`, 60 с; сбой — 15 с; одновременные запросы —
+  один вызов billing; `GET /v1/billing/catalog` обновляет запись) — сводка игры не ходит в billing каждый раз (ревью F8-9).
 
 ## Переменные окружения
 
@@ -336,6 +338,7 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 | `PAIR_ROOM_POLL_TIMEOUT_MS` | `30000` | спринт 7: таймаут long-poll ленты парной комнаты (`GET /v1/pair-rooms/{id}/state`), 1000–120000; lessons держит запрос до 25 с, поэтому в **stage/prod — больше 25000** (иначе процесс не стартует); без повторов. Остальные вызовы lessons — `LESSONS_TIMEOUT_MS`, social — `UPSTREAM_TIMEOUT_MS` |
 | `PAIR_ROOM_COACH_TIMEOUT_MS` | `30000` | спринт 7: таймаут `join`, `turns`, `leave` парной комнаты — lessons синхронно ждёт ИИ-коуча; 1000–120000, в **stage/prod — не меньше 25000**; без повторов |
 | `BILLING_URL` / `BILLING_TIMEOUT_MS` | — / `5000` | спринт 8: billing (Railway: `http://billing.railway.internal:8118`). **Необязателен и в stage/prod**: без него `/v1/billing/*` и `/web/v1/*` отвечают 503 `BILLING_UNAVAILABLE`, при старте — предупреждение `BILLING_URL is not set` (учёба работает). Один клиент `ctx.billing` на Mini App (claim `chn: miniapp`) и сайт оплаты (`chn: web`); таймаут 500–30000, повторы GET — `UPSTREAM_RETRIES` |
+| `PURCHASE_CACHE_SECONDS` | `60` | спринт 8: кеш `purchase_available` игровой сводки на ученика (0–600; 0 — без кеша); сбой billing помнится ≤ 15 с |
 | `WEB_PAY_ENABLED` | `false` | спринт 8: сайт оплаты — маршруты `/web/v1/*` (src/web/); `false` — не регистрируются (404) |
 | `WEB_PAY_ORIGIN` | dev: `http://localhost:5175` | origin сайта оплаты (Railway: `https://${{web-pay.RAILWAY_PUBLIC_DOMAIN}}`): проверка `Origin`, redirect URI OIDC `{origin}/api/auth/callback`. В stage/prod при `WEB_PAY_ENABLED=true` обязателен, только https и не origin Mini App |
 | `TELEGRAM_LOGIN_CLIENT_ID` / `TELEGRAM_LOGIN_CLIENT_SECRET` | dev: фиктивные | «Log In with Telegram» (OIDC): Client ID = ID бота (цифры), секрет клиента из BotFather — вводит владелец (общая переменная проекта, ссылка только у telegram-bff); ≠ `BOT_TOKEN`, в лог и ошибки не попадает. В stage/prod при `WEB_PAY_ENABLED=true` обязательны, dev-значения запрещены |

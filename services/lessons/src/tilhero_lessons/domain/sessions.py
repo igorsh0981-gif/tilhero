@@ -11,7 +11,9 @@
 (ref session_id, идемпотентно) и статус ai-gateway, затем под блокировкой — режим: удержано и ИИ для подписчика
 доступен → full; удержано, но ИИ недоступен → «варианты» с деградацией (удержание закроется событием с 0); отказ →
 «варианты» с плашкой `ai_locked {reason}`. Так 409 SESSION_ACTIVE и повтор ключа не оставляют удержаний без сессии.
-Повтор старта той же сессии доводит незавершённое решение (удержание то же). BILLING_ENFORCED=false — как в спринте 7.
+Повтор старта той же сессии доводит незавершённое решение (удержание то же). Занятие закончилось раньше решения
+(отмена во время запроса к billing) — удержание снимается сразу повтором события завершения с ним и 0 к списанию
+(machine.release_late_hold), а не истекает через 80 ч. BILLING_ENFORCED=false — как в спринте 7.
 """
 
 from __future__ import annotations
@@ -549,18 +551,26 @@ def _with_open_answer(s: Session) -> None:
 
 
 async def _billed(ctx: Ctx, s: Session) -> Session:
-    """Довести решение billing по сессии (повтор старта — то же удержание по (session, session_id))."""
+    """Довести решение billing по сессии (повтор старта — то же удержание по (session, session_id)). Занятие уже
+    закончилось (повтор старта после отмены) — удержание не запрашивается; закончилось, пока billing отвечал, —
+    полученное удержание снимается сразу (_finished_meanwhile), а не истекает через 80 ч (ревью бэкенда 🟢14)."""
     if not _pending(s):
         return s
-    minutes = min(120, 2 * int(s.duration_min))
-    hold, ai_ok = await asyncio.gather(
-        clients.create_hold(ctx.rt, user_id=s.user_id, feature="ai_lessons", ref_kind="session", ref_id=s.session_id,
-                            minutes_planned=minutes),
-        _bounded(clients.paid_ai_available(ctx.rt), ctx.settings.ai_status_timeout_seconds, True, "ai_status"))
+    hold: clients.Hold | None = None
+    ai_ok = False
+    if s.status not in machine.TERMINAL:
+        minutes = min(120, 2 * int(s.duration_min))
+        hold, ai_ok = await asyncio.gather(
+            clients.create_hold(ctx.rt, user_id=s.user_id, feature="ai_lessons", ref_kind="session",
+                                ref_id=s.session_id, minutes_planned=minutes),
+            _bounded(clients.paid_ai_available(ctx.rt), ctx.settings.ai_status_timeout_seconds, True, "ai_status"))
     async with ctx.rt.transaction() as db:
         fresh = await own(db, ctx.learner, s.session_id, lock=True)
         if not _pending(fresh):
             return fresh  # решение уже принято параллельным повтором
+        if hold is None or fresh.status in machine.TERMINAL:
+            await _finished_meanwhile(db, fresh, hold)
+            return fresh
         fresh_ready = fresh.status == "ready" and fresh.step_index == 0
         info: dict[str, Any] = {"pending": False}
         if hold.allowed and hold.hold_id is not None:
@@ -584,6 +594,20 @@ async def _billed(ctx: Ctx, s: Session) -> Session:
         flow.put(fresh, billing=info)
         await db.flush()
         return fresh
+
+
+async def _finished_meanwhile(db: AsyncSession, s: Session, hold: clients.Hold | None) -> None:
+    """Решение billing по занятию, которое уже закончилось (событие завершения ушло без удержания): режим не меняется;
+    удержание, если billing его дал, снимается сразу — повтором события завершения с ним и 0 к списанию
+    (machine.release_late_hold)."""
+    info: dict[str, Any] = {"pending": False, "outcome": "finished"}
+    if hold is not None and hold.allowed and hold.hold_id is not None:
+        if await machine.release_late_hold(db, s, hold.hold_id):
+            info["outcome"] = "released"
+        else:
+            log.warning("billing hold after finish left to expire", extra={"status": s.status})
+    flow.put(s, billing=info)
+    await db.flush()
 
 
 async def start_scenario(ctx: Ctx, scenario_id: str, pair_id: str, hint: str | None, locale: str,

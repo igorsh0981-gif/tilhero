@@ -3,6 +3,7 @@
  * разрешено (решение В1): «откройте TilHero в Telegram». Тексты не содержат ПДн и адресов.
  */
 import { createContext, useContext } from "react";
+import { formatCount } from "./money";
 
 export type Lang = "ru" | "uz";
 export const LANGS: Lang[] = ["ru", "uz"];
@@ -18,6 +19,8 @@ const ru = {
   "nav.plans": "Тарифы",
   "nav.orders": "Мои заказы",
   "nav.logout": "Выйти",
+  "nav.label": "Меню",
+  "home.title": "Тарифы и пакеты тилов",
 
   "login.title": "Подписка TilHero и тилы",
   "login.lead": "Оплата картой через Payme, Click или Uzum. Войдите тем же аккаунтом Telegram, что и в TilHero.",
@@ -40,9 +43,12 @@ const ru = {
 
   "cat.subscriptions": "Подписка",
   "cat.tils": "Пакеты тилов",
-  "cat.days": "{days} дней",
-  "cat.minutes": "{minutes} ИИ-минут",
-  "cat.til": "{til} тилов",
+  "cat.days": "{n}\u00a0{w}",
+  "cat.minutes": "{n}\u00a0{w}",
+  "cat.til": "{n}\u00a0{w}",
+  "word.days": "день|дня|дней",
+  "word.minutes": "ИИ-минута|ИИ-минуты|ИИ-минут",
+  "word.til": "тил|тила|тилов",
   "cat.choose": "Выбрать",
   "cat.unavailable": "Оплата временно недоступна. Попробуйте позже.",
   "cat.empty": "Сейчас нечего купить.",
@@ -106,6 +112,9 @@ const ru = {
   "order.receipt.open": "Открыть чек",
   "order.pay": "Перейти к оплате",
   "order.cancel": "Отменить заказ",
+  "order.cancel.confirm": "Отменить заказ № {no}? Оплатить его будет нельзя — для покупки понадобится новый заказ.",
+  "order.cancel.yes": "Да, отменить",
+  "order.cancel.no": "Не отменять",
   "order.checking": "Проверяем оплату…",
   "order.check_later": "Оплата ещё не подтверждена. Если вы уже оплатили — обновите страницу через пару минут.",
   "order.done.subscription": "Готово! Подписка активна — откройте TilHero в Telegram.",
@@ -134,6 +143,8 @@ const uz: Dict = {
   "nav.plans": "Tariflar",
   "nav.orders": "Buyurtmalarim",
   "nav.logout": "Chiqish",
+  "nav.label": "Menyu",
+  "home.title": "Tariflar va til paketlari",
 
   "login.title": "TilHero obunasi va tillar",
   "login.lead": "Payme, Click yoki Uzum orqali karta bilan toʻlov. TilHeroda foydalanadigan Telegram hisobingiz bilan kiring.",
@@ -156,9 +167,12 @@ const uz: Dict = {
 
   "cat.subscriptions": "Obuna",
   "cat.tils": "Til paketlari",
-  "cat.days": "{days} kun",
-  "cat.minutes": "{minutes} SI daqiqasi",
-  "cat.til": "{til} til",
+  "cat.days": "{n}\u00a0{w}",
+  "cat.minutes": "{n}\u00a0{w}",
+  "cat.til": "{n}\u00a0{w}",
+  "word.days": "kun",
+  "word.minutes": "SI daqiqasi",
+  "word.til": "til",
   "cat.choose": "Tanlash",
   "cat.unavailable": "Toʻlov vaqtincha mavjud emas. Keyinroq urinib koʻring.",
   "cat.empty": "Hozir sotib olish uchun hech narsa yoʻq.",
@@ -222,6 +236,9 @@ const uz: Dict = {
   "order.receipt.open": "Chekni ochish",
   "order.pay": "Toʻlovga oʻtish",
   "order.cancel": "Buyurtmani bekor qilish",
+  "order.cancel.confirm": "Buyurtma № {no} bekor qilinsinmi? Uni toʻlab boʻlmaydi — xarid uchun yangi buyurtma kerak boʻladi.",
+  "order.cancel.yes": "Ha, bekor qilish",
+  "order.cancel.no": "Bekor qilmaslik",
   "order.checking": "Toʻlov tekshirilmoqda…",
   "order.check_later": "Toʻlov hali tasdiqlanmadi. Agar toʻlagan boʻlsangiz, bir necha daqiqadan soʻng sahifani yangilang.",
   "order.done.subscription": "Tayyor! Obuna faol — Telegramda TilHeroni oching.",
@@ -242,6 +259,25 @@ export type Params = Record<string, string | number>;
 
 export function translate(lang: Lang, key: MsgKey, params: Params = {}): string {
   return MESSAGES[lang][key].replace(/\{(\w+)\}/g, (_, name: string) => (name in params ? String(params[name]) : `{${name}}`));
+}
+
+/**
+ * Слово после числа (`forms` — «один|несколько|много» из словаря): русский — 1 тил, 2 тила, 5 тилов, 11 тилов, 21 тил,
+ * 1 200 тилов; узбекский после числа не меняется («1 200 til») — одна форма.
+ */
+export function plural(lang: Lang, n: number, forms: string): string {
+  const f = forms.split("|");
+  if (lang !== "ru" || f.length < 3) return f[0]!;
+  const n10 = n % 10;
+  const n100 = n % 100;
+  if (n10 === 1 && n100 !== 11) return f[0]!;
+  if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return f[1]!;
+  return f[2]!;
+}
+
+/** «1 200 тилов», «30 дней», «300 ИИ-минут» / «1 200 til»: число с группами (NBSP) и слово в нужной форме. */
+export function countText(i18n: Pick<I18n, "t" | "lang">, n: number, what: "days" | "minutes" | "til"): string {
+  return i18n.t(`cat.${what}`, { n: formatCount(n), w: plural(i18n.lang, n, i18n.t(`word.${what}`)) });
 }
 
 /** Язык по умолчанию: сохранённый выбор → язык браузера (uz) → ru. */

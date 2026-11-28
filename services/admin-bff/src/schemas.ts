@@ -98,6 +98,8 @@ export const NOTE_ROUTES = [
   "heroes", "shop", "badges", "game_history", "game_settings", "dictionary", "reading",
   // спринт 7: друзья (заявки, блокировки, санкции), лиги недели, дуэли, рефералы
   "friends", "leagues", "duels", "referrals",
+  // спринт 8: «Подписка» и «Купить тилы» (за Stars; как admin.ts и release-notes.json)
+  "subscription", "til_shop",
 ] as const;
 /**
  * Ключ иллюстрации заметки (релиз 6.1) — limits.illustration_pattern каталога release-notes.json. Список ключей

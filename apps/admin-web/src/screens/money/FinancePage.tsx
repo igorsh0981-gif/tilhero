@@ -107,6 +107,16 @@ export function FinancePage() {
                   />
                   <Kv k={t("fin.ordersPaid")} v={fmt.num(r.stars.orders_paid)} />
                   <Kv k={t("fin.renewals")} v={fmt.num(r.stars.renewals)} />
+                  <Kv
+                    k={t("fin.unmatched")}
+                    v={t("fin.unmatchedV", {
+                      n: fmt.num(r.stars.unmatched.payments),
+                      a: money.stars(r.stars.unmatched.amount_stars),
+                      r: money.stars(r.stars.unmatched.refunds_stars),
+                    })}
+                    testId="fin-stars-unmatched"
+                  />
+                  <p className="xs muted">{t("fin.unmatchedH")}</p>
                   <p className="xs muted">{t("fin.starsNote")}</p>
                 </>
               )}
