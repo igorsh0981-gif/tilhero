@@ -441,7 +441,9 @@ export type ReleaseNoteRoute =
   // спринт 7: друзья (заявки, блокировки, санкции), лиги недели, дуэли, рефералы
   | "friends" | "leagues" | "duels" | "referrals"
   // спринт 8: «Подписка» (за Stars) и «Купить тилы» (за Stars; детскому профилю экран без цен)
-  | "subscription" | "til_shop";
+  | "subscription" | "til_shop"
+  // спринт 9 (заметка s9, поток E): «Уроки» → «Все уроки»; «Словарь» → «Наборы слов»
+  | "all_lessons" | "word_sets";
 export type ReleaseNoteIcon =
   | "spark" | "hero" | "calendar" | "clock" | "bell" | "book" | "chat" | "mic" | "star" | "flame" | "users" | "gift"
   | "shield" | "globe" | "trophy" | "news";
@@ -1111,7 +1113,10 @@ export interface LessonPartMinutes {
 
 /** Части урока для списков (LessonCard в Trajectory / CourseTree — снимок курса их не содержит):
  *  GET /internal/v1/lessons/parts?ids=a,b (≤ 50; вызывающие — telegram-bff, learning-plan) → {items: LessonPartsInfo[]}
- *  — опубликованные уроки (неопубликованных в ответе нет). */
+ *  — опубликованные уроки (неопубликованных в ответе нет).
+ *  Mini App (поток E): GET /v1/lessons/parts?ids=a,b (≤ 50, id контента через запятую) → {items: LessonPartsInfo[]} —
+ *  минуты частей в карточках «Мой план» / «Все уроки»; ошибки lessons — как есть (Mini App тогда показывает duration_min
+ *  карточки — части лишь украшение списка). */
 export interface LessonPartsInfo {
   lesson_id: string;
   version: number;
@@ -1151,7 +1156,10 @@ export interface PartDoneStep {
 // ---------- «Слишком сложно» и «Как вам урок?» (К7, AT-107, AT-108) ----------
 export type TooHardReason = "words" | "grammar" | "speed" | "other";
 /** POST /v1/sessions/{id}/too-hard TooHardRequest → TooHardResult (лимит 10/ч). Идемпотентно по сессии: повтор — тот же
- *  результат без повторного понижения. Только незавершённый урок (kind lesson), иначе 409 SESSION_STATE. */
+ *  результат без повторного понижения. Только незавершённый урок (kind lesson), иначе 409 SESSION_STATE.
+ *  Поток E: завершённый урок — «Как вам урок?» → «Сложно» → «Снизить уровень»: BFF сохраняет оценку «Сложно» (lessons
+ *  difficulty, повтор с hard — тот же ответ; другая оценка уже сохранена — 409 DIFFICULTY_ALREADY_SET) и понижает
+ *  рабочий уровень по lesson_level из её ответа; easy_mode в ответе — false (урок уже пройден). */
 export interface TooHardRequest {
   reason: TooHardReason | null;
 }

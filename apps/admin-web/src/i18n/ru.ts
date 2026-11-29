@@ -4,8 +4,8 @@
  * texts of the previews (RU/UZ) live in learner.ts.
  *
  * Sprint 9 (stream T): this file is the core — the shell, sign-in, the menu with every section title, roles, errors,
- * the sections of sprints 1–2. The texts of the sections of sprints 3–8 (ru.content / ai / memory / game / social /
- * money.ts) are loaded with the screens that use them (sections.ts, Shell.tsx); MessageKey covers them all.
+ * the sections of sprints 1–2. The texts of the sections of sprints 3–9 (ru.content / ai / memory / game / social /
+ * money / words.ts) are loaded with the screens that use them (sections.ts, Shell.tsx); MessageKey covers them all.
  */
 import type { ruContent } from "./ru.content";
 import type { ruAi } from "./ru.ai";
@@ -13,6 +13,7 @@ import type { ruMemory } from "./ru.memory";
 import type { ruGame } from "./ru.game";
 import type { ruSocial } from "./ru.social";
 import type { ruMoney } from "./ru.money";
+import type { ruWords } from "./ru.words";
 
 export const ru = {
   /* account */
@@ -895,6 +896,7 @@ export const ru = {
   "roles.staff": "Сотрудники",
   "roles.updated": "матрица изменена {t}",
   /* route */
+  "route.all_lessons": "Все уроки",
   "route.badges": "Значки",
   "route.dictionary": "Словарь",
   "route.family": "Семья",
@@ -913,6 +915,7 @@ export const ru = {
   "route.shop": "Магазин",
   "route.subscription": "Подписка",
   "route.til_shop": "Купить тилы",
+  "route.word_sets": "Наборы слов",
   "route.support": "Поддержка",
   /* rv */
   "rv.auditNote": "Нужен свежий код из приложения-аутентификатора; раскрытие записывается в аудит (sensitive.view).",
@@ -1261,4 +1264,5 @@ export type MessageKey =
   | keyof typeof ruMemory
   | keyof typeof ruGame
   | keyof typeof ruSocial
-  | keyof typeof ruMoney;
+  | keyof typeof ruMoney
+  | keyof typeof ruWords;

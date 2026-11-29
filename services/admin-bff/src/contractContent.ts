@@ -3,7 +3,8 @@
  * значения домена (испорченное → 503 UPSTREAM_UNAVAILABLE) и схема ответа admin-bff (лишние поля отбрасываются).
  *
  * Тело версии (`payload`) — JSON-объект как есть: его схему вида проверяет catalog (content.ts — источник истины),
- * BFF проверяет только, что это объект разумного размера. Остальные поля — строго по типам admin.ts / content.ts:
+ * BFF проверяет только, что это объект разумного размера. Спринт 9: тело набора слов (`word_set`) — строго по
+ * WordSetPayload (CONTENT_VERSION_STRICT), как и вход черновика (schemas.ts WORD_SET_CREATE / WORD_SET_UPDATE). Остальные поля — строго по типам admin.ts / content.ts:
  * `kind` — из ContentKind, статусы, полосы, отметки локализаций — из перечислений.
  * Имена сотрудников (`author_name`, `reviewer_name`, `rights_approved_by_name`, `published_by_name`, `decided_by_name`,
  * `updated_by_name`) от домена не берутся — их заполняет `withNames` (admin-identity staff/lookup).
@@ -29,9 +30,27 @@ import type {
   PairCard,
   Period,
 } from "@tilhero/contracts/admin";
-import type { Band, ContentKind, LocaleCheck, MediaRequestStatus, PairStatus, ScenarioTestRun, SkillArea, VersionStatus } from "@tilhero/contracts/content";
-import { C, itemsOf, pageOf, type Codec } from "./codec.js";
+import type {
+  AudienceSegment,
+  Band,
+  ContentKind,
+  LocaleCheck,
+  MediaRequestStatus,
+  PairStatus,
+  PartOfSpeech,
+  ScenarioTestRun,
+  SkillArea,
+  TopicCode,
+  VersionStatus,
+  WordSetCategory,
+  WordSetIcon,
+  WordSetPayload,
+  WordSetWord,
+  WordTopicExtra,
+} from "@tilhero/contracts/content";
+import { C, bad, itemsOf, pageOf, type Codec } from "./codec.js";
 import {
+  AUDIENCE_SEGMENTS as AUDIENCES_IN,
   AUDIO_MAX_BYTES,
   AUDIO_TYPES,
   BANDS as BANDS_IN,
@@ -39,7 +58,13 @@ import {
   LOCALE_CHECKS as LOCALE_CHECKS_IN,
   MEDIA_REQUEST_STATUSES as REQUEST_STATUSES_IN,
   PAIR_STATUSES as PAIR_STATUSES_IN,
+  PART_OF_SPEECH_VALUES as POS_IN,
+  TOPIC_CODES as TOPIC_CODES_IN,
   VERSION_STATUSES as VERSION_STATUSES_IN,
+  WORD_SET_CATEGORIES as WS_CATEGORIES_IN,
+  WORD_SET_ICONS as WS_ICONS_IN,
+  WORD_SET_LIMITS,
+  WORD_TOPIC_EXTRAS as WS_TOPICS_IN,
 } from "./schemas.js";
 
 // ---------------------------------------------------------------- перечисления: вход (schemas.ts) = content.ts
@@ -52,6 +77,13 @@ export const BANDS = BANDS_IN satisfies readonly Band[];
 const LOCALE_CHECKS = LOCALE_CHECKS_IN satisfies readonly LocaleCheck[];
 const REQUEST_STATUSES = REQUEST_STATUSES_IN satisfies readonly MediaRequestStatus[];
 const PAIR_STATUSES = PAIR_STATUSES_IN satisfies readonly PairStatus[];
+// спринт 9: наборы слов
+const AUDIENCES = AUDIENCES_IN satisfies readonly AudienceSegment[];
+const PARTS_OF_SPEECH = POS_IN satisfies readonly PartOfSpeech[];
+const TOPIC_CODES = TOPIC_CODES_IN satisfies readonly TopicCode[];
+const WS_CATEGORIES = WS_CATEGORIES_IN satisfies readonly WordSetCategory[];
+const WS_TOPICS = WS_TOPICS_IN satisfies readonly WordTopicExtra[];
+const WS_ICONS = WS_ICONS_IN satisfies readonly WordSetIcon[];
 const _exact: [
   Exact<ContentKind, typeof CONTENT_KINDS>,
   Exact<VersionStatus, typeof VERSION_STATUSES>,
@@ -59,7 +91,13 @@ const _exact: [
   Exact<LocaleCheck, typeof LOCALE_CHECKS>,
   Exact<MediaRequestStatus, typeof REQUEST_STATUSES>,
   Exact<PairStatus, typeof PAIR_STATUSES>,
-] = [true, true, true, true, true, true];
+  Exact<AudienceSegment, typeof AUDIENCES>,
+  Exact<PartOfSpeech, typeof PARTS_OF_SPEECH>,
+  Exact<TopicCode, typeof TOPIC_CODES>,
+  Exact<WordSetCategory, typeof WS_CATEGORIES>,
+  Exact<WordTopicExtra, typeof WS_TOPICS>,
+  Exact<WordSetIcon, typeof WS_ICONS>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true];
 void _exact;
 
 // ---------------------------------------------------------------- общие
@@ -155,6 +193,50 @@ export const CONTENT_VERSION: Codec<ContentVersion> = C.obj<ContentVersion>({
   payload: PAYLOAD,
   payload_hash: HASH,
   test_run: C.nullable(SCENARIO_TEST_RUN),
+});
+
+// ---------------------------------------------------------------- спринт 9: тело версии набора слов
+
+/**
+ * Строгий кодек тела версии набора слов (content.ts WordSetPayload): ровно поля контракта — лишнее поле catalog
+ * (служебное, новее этого admin-bff) клиенту не уходит, не тот тип или значение не из перечисления → 503. Пределы —
+ * мягкие, как схема catalog (черновик бывает неполным: пустые переводы, 0 слов, 5 форм — их показывает проверка).
+ */
+const TEXT_DRAFT = (max: number) => C.str(max);
+const LOC_DRAFT = C.obj<WordSetWord["gloss"]>({ ru: TEXT_DRAFT(WORD_SET_LIMITS.text), uz: TEXT_DRAFT(WORD_SET_LIMITS.text) });
+const POS = C.oneOf(PARTS_OF_SPEECH);
+export const WORD_SET_WORD: Codec<WordSetWord> = C.obj<WordSetWord>({
+  word_id: KEY,
+  en: TEXT_DRAFT(WORD_SET_LIMITS.en),
+  part_of_speech: POS,
+  forms: C.arr(TEXT_DRAFT(WORD_SET_LIMITS.en), WORD_SET_LIMITS.forms),
+  gloss: LOC_DRAFT,
+  example_en: TEXT_DRAFT(WORD_SET_LIMITS.example),
+  example_gloss: LOC_DRAFT,
+});
+export const WORD_SET_PAYLOAD: Codec<WordSetPayload> = C.obj<WordSetPayload>({
+  set_id: KEY,
+  course_id: KEY,
+  title: LOC_DRAFT,
+  description: LOC_DRAFT,
+  category: C.oneOf(WS_CATEGORIES),
+  part_of_speech: C.nullable(POS),
+  topic: C.nullable(C.oneOf<TopicCode | WordTopicExtra>([...TOPIC_CODES, ...WS_TOPICS])),
+  level: BAND,
+  audience: C.arr(C.oneOf(AUDIENCES), WORD_SET_LIMITS.audience),
+  icon: C.oneOf(WS_ICONS),
+  order: C.int(0, WORD_SET_LIMITS.orderMax),
+  words: C.arr(WORD_SET_WORD, WORD_SET_LIMITS.words),
+});
+
+/**
+ * Версия контента: у набора слов тело — строго по WordSetPayload (и ключ версии = set_id тела), у остальных видов —
+ * JSON-объект как есть (их схему проверяет catalog). Схема ответа — общая (тело — объект).
+ */
+export const CONTENT_VERSION_STRICT: Codec<ContentVersion> = C.map(CONTENT_VERSION, CONTENT_VERSION.schema, (v, path) => {
+  if (v.kind !== "word_set") return v;
+  const payload = WORD_SET_PAYLOAD.parse(v.payload, `${path}.payload`);
+  return payload.set_id === v.key ? { ...v, payload: payload as unknown as Record<string, unknown> } : bad(`${path}.payload.set_id`);
 });
 
 export type ContentDetail = { row: ContentRow; versions: ContentVersionMeta[] };

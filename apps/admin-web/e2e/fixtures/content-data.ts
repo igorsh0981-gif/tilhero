@@ -18,6 +18,8 @@ import type {
   ScenarioNode,
   ScenarioPayload,
   SkillPayload,
+  WordSetPayload,
+  WordSetWord,
 } from "@tilhero/contracts/content";
 import { DAY, HOUR, ID, iso } from "./data";
 
@@ -462,5 +464,101 @@ export function readingMarket(): ReadingPayload {
     ],
     voice: "en-US",
     est_minutes: 5,
+  };
+}
+
+/* ---------------------------------------------------------------- sprint 9: word sets */
+
+const W = (en: string, ru: string, uz: string, example_en: string, exRu: string, exUz: string, part_of_speech: WordSetWord["part_of_speech"] = "verb", forms: string[] = []): WordSetWord => ({
+  word_id: en.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+  en,
+  part_of_speech,
+  forms,
+  gloss: L(ru, uz),
+  example_en,
+  example_gloss: L(exRu, exUz),
+});
+
+/** «Глаголы: первые слова» A0 — published, 10 words (pos: verb), for every audience. */
+export function wordSetVerbs(): WordSetPayload {
+  return {
+    set_id: "ws-verbs-a0",
+    course_id: "en-core",
+    title: L("Глаголы: первые слова", "Feʼllar: ilk soʻzlar"),
+    description: L("Самые нужные действия: идти, есть, пить, читать", "Eng kerakli harakatlar: bormoq, yemoq, ichmoq, oʻqimoq"),
+    category: "pos",
+    part_of_speech: "verb",
+    topic: null,
+    level: "A0",
+    audience: ["kids", "teens", "adults"],
+    icon: "verb",
+    order: 1,
+    words: [
+      W("go", "идти, ехать", "bormoq", "We go to the park.", "Мы идём в парк.", "Biz bogʻga boramiz.", "verb", ["went", "gone"]),
+      W("eat", "есть", "yemoq", "I eat an apple.", "Я ем яблоко.", "Men olma yeyman.", "verb", ["ate", "eaten"]),
+      W("drink", "пить", "ichmoq", "I drink water.", "Я пью воду.", "Men suv ichaman.", "verb", ["drank", "drunk"]),
+      W("sleep", "спать", "uxlamoq", "The cat sleeps a lot.", "Кошка много спит.", "Mushuk koʻp uxlaydi."),
+      W("read", "читать", "oʻqimoq", "I read a book.", "Я читаю книгу.", "Men kitob oʻqiyman."),
+      W("write", "писать", "yozmoq", "Write your name, please.", "Напиши своё имя, пожалуйста.", "Ismingizni yozing, iltimos."),
+      W("play", "играть", "oʻynamoq", "We play football.", "Мы играем в футбол.", "Biz futbol oʻynaymiz."),
+      W("run", "бегать", "yugurmoq", "Dogs run fast.", "Собаки быстро бегают.", "Itlar tez yuguradi."),
+      W("like", "нравиться", "yoqtirmoq", "I like tea.", "Мне нравится чай.", "Men choyni yoqtiraman."),
+      W("open", "открывать", "ochmoq", "Open the door, please.", "Открой дверь, пожалуйста.", "Eshikni oching, iltimos."),
+    ],
+  };
+}
+
+/** «Еда» A0 — published, 9 words (topic: food), children included. */
+export function wordSetFood(): WordSetPayload {
+  return {
+    set_id: "ws-topic-food-a0",
+    course_id: "en-core",
+    title: L("Еда и напитки", "Ovqat va ichimliklar"),
+    description: L("Хлеб, яблоко, вода, чай — то, что видим каждый день", "Non, olma, suv, choy — har kuni koʻradiganlarimiz"),
+    category: "topic",
+    part_of_speech: null,
+    topic: "food",
+    level: "A0",
+    audience: ["kids", "teens", "adults"],
+    icon: "food",
+    order: 6,
+    words: [
+      W("bread", "хлеб", "non", "I eat bread.", "Я ем хлеб.", "Men non yeyman.", "noun"),
+      W("apple", "яблоко", "olma", "The apple is red.", "Яблоко красное.", "Olma qizil.", "noun"),
+      W("water", "вода", "suv", "Water, please.", "Воды, пожалуйста.", "Suv, iltimos.", "noun"),
+      W("tea", "чай", "choy", "I like green tea.", "Я люблю зелёный чай.", "Men koʻk choyni yaxshi koʻraman.", "noun"),
+      W("milk", "молоко", "sut", "The milk is cold.", "Молоко холодное.", "Sut sovuq.", "noun"),
+      W("rice", "рис", "guruch", "We cook rice.", "Мы варим рис.", "Biz guruch pishiramiz.", "noun"),
+      W("egg", "яйцо", "tuxum", "I have an egg.", "У меня есть яйцо.", "Menda tuxum bor.", "noun"),
+      W("cheese", "сыр", "pishloq", "Cheese, please.", "Сыр, пожалуйста.", "Pishloq, iltimos.", "noun"),
+      W("soup", "суп", "shoʻrva", "The soup is hot.", "Суп горячий.", "Shoʻrva issiq.", "noun"),
+    ],
+  };
+}
+
+/** «Неправильные глаголы A1» — a draft with problems: 7 words (8..30), «take» without [V2, V3], an example without its
+ *  word, an empty UZ translation. */
+export function wordSetIrregularDraft(): WordSetPayload {
+  return {
+    set_id: "ws-irregular-a1",
+    course_id: "en-core",
+    title: L("Неправильные глаголы", "Notoʻgʻri feʼllar"),
+    description: L("Прошедшее время: went, saw, took", "Oʻtgan zamon: went, saw, took"),
+    category: "pos",
+    part_of_speech: "verb",
+    topic: null,
+    level: "A1",
+    audience: ["teens", "adults"],
+    icon: "irregular",
+    order: 3,
+    words: [
+      W("see", "видеть", "koʻrmoq", "I saw a big dog.", "Я видел большую собаку.", "Men katta itni koʻrdim.", "verb", ["saw", "seen"]),
+      W("take", "брать", "olmoq", "Take an umbrella.", "Возьми зонт.", "Soyabon ol.", "verb"),
+      W("make", "делать", "", "She bakes a cake.", "Она печёт торт.", "U tort pishiradi.", "verb", ["made", "made"]),
+      W("give", "давать", "bermoq", "Give me the pen.", "Дай мне ручку.", "Menga ruchkani ber.", "verb", ["gave", "given"]),
+      W("come", "приходить", "kelmoq", "He came home late.", "Он пришёл домой поздно.", "U uyga kech keldi.", "verb", ["came", "come"]),
+      W("know", "знать", "bilmoq", "I knew the answer.", "Я знал ответ.", "Men javobni bilardim.", "verb", ["knew", "known"]),
+      W("find", "находить", "topmoq", "We found the keys.", "Мы нашли ключи.", "Biz kalitlarni topdik.", "verb", ["found", "found"]),
+    ],
   };
 }

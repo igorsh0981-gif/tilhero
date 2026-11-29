@@ -25,6 +25,8 @@ import {
   AudioBytesSchema,
   AudioHeadersSchema,
   ContentIdParamsSchema,
+  CourseTreeSchema,
+  PlanLevelRequestSchema,
   DEFAULT_PAIR,
   IdempotencyHeadersSchema,
   MediaCardSchema,
@@ -229,6 +231,56 @@ export function contentRoutes(app: App, ctx: BffContext): void {
       const res = await learningPlan.get("/internal/v1/plan/trajectory", {
         subject: asLearner(auth),
         query: { pair_id: req.query.pair_id ?? DEFAULT_PAIR, audience },
+      });
+      return expectShape(log, "learning-plan", "trajectory", TrajectorySchema, res);
+    },
+  );
+
+  // ---------------------------------------------------------------- спринт 9: «Все уроки» и рабочий уровень (К8, К12)
+  app.get(
+    "/v1/plan/course",
+    {
+      config: user,
+      schema: {
+        tags: ["plan"],
+        summary: "«Все уроки»: уровни → модули → уроки своей аудитории со статусами, рабочий уровень, «Проверить уровень»",
+        description:
+          "Статусы — по текущей траектории (passed, next, repeat, in_plan, covered — «можно пропустить», new); любой урок своей аудитории " +
+          "стартует. Детям — только детские уроки. 409 PAIR_NOT_AVAILABLE; 410 USER_DELETED; 503 CATALOG_UNAVAILABLE.",
+        security: BEARER,
+        querystring: PairQuerySchema,
+        response: { 200: CourseTreeSchema, ...errorResponses(401, 409, 410, 423) },
+      },
+    },
+    async (req) => {
+      const auth = authOf(req);
+      const audience = await ctx.audience.of(ctx, auth);
+      const res = await learningPlan.get("/internal/v1/plan/course", { subject: asLearner(auth), query: { pair_id: req.query.pair_id ?? DEFAULT_PAIR, audience } });
+      return expectShape(log, "learning-plan", "course_tree", CourseTreeSchema, res);
+    },
+  );
+
+  app.put(
+    "/v1/plan/level",
+    {
+      config: user,
+      schema: {
+        tags: ["plan"],
+        summary: "«Мой уровень: … · Изменить» — рабочий уровень выбран учеником → новый план (уроки ниже — «можно пропустить»)",
+        description: "Тот же уровень — та же ревизия. 422 LEVEL_NOT_IN_COURSE {band, level_start, level_end}; 409 PAIR_NOT_AVAILABLE.",
+        security: BEARER,
+        querystring: PairQuerySchema,
+        body: PlanLevelRequestSchema,
+        response: { 200: TrajectorySchema, ...errorResponses(401, 409, 410, 423) },
+      },
+    },
+    async (req) => {
+      const auth = authOf(req);
+      const audience = await ctx.audience.of(ctx, auth);
+      const res = await learningPlan.put("/internal/v1/plan/level", {
+        subject: asLearner(auth),
+        query: { pair_id: req.query.pair_id ?? DEFAULT_PAIR, audience },
+        body: { band: req.body.band, source: "learner" },
       });
       return expectShape(log, "learning-plan", "trajectory", TrajectorySchema, res);
     },

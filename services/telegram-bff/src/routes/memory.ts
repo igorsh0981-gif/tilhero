@@ -18,6 +18,12 @@
  * Лимиты: `tg.memory.answer` (300 за 10 минут на ученика) — ответы на задания; `tg.memory.translate` (60 за 10 минут) —
  * перевод и «в словарь» (общий счётчик: добавление слова тоже может вызвать перевод ИИ). Таймауты: memory 10 с, перевод 12 с (MEMORY_TIMEOUT_MS, MEMORY_TRANSLATE_TIMEOUT_MS).
  *
+ * Спринт 9 — наборы слов (INTERNAL_API §4, §5): список с прогрессом, набор со словами и их статусом, «Учить 5 / 10»
+ * (сессия «Повторения» в режиме learn — дальше общие маршруты /v1/memory/review-sessions/{id}/…; лимит tg.memory.learn,
+ * 30 в час на ученика), «Знаю это» по слову. Детям memory отдаёт только детские наборы (аудитория из токена и query).
+ * Коды: 404 WORD_SET_NOT_FOUND | WORD_NOT_FOUND; 409 REVIEW_ACTIVE {session_id} | NOTHING_NEW {due} | CARD_STATE;
+ * 422 CARDS_LIMIT {limit}.
+ *
  * Логи: без текстов ученика (ввод в повторении, поиск по словарю, слово перевода, цитаты ошибок) — тела запросов не
  * пишутся, ключи вычищаются (logging.ts).
  * Коды memory передаются как есть: 404 CARD_NOT_FOUND | REVIEW_SESSION_NOT_FOUND | TASK_NOT_FOUND | CONTENT_NOT_FOUND;
@@ -29,7 +35,7 @@ import { Type } from "@fastify/type-provider-typebox";
 import type * as C from "@tilhero/contracts/bff";
 import type { Localized } from "@tilhero/contracts/content";
 import { AppError } from "@tilhero/ts-common";
-import { expectShape } from "../check.js";
+import { expectShape, matches } from "../check.js";
 import type { BffContext } from "../context.js";
 import { BEARER, authOf, errorResponses, idempotencyKey, type App } from "../http.js";
 import { MEMORY, memoryCall } from "../memoryApi.js";
@@ -56,6 +62,13 @@ import {
   ReviewTaskSchema,
   TranslateRequestSchema,
   WordGlossSchema,
+  WordSetDetailSchema,
+  WordSetLearnRequestSchema,
+  WordSetListSchema,
+  WordSetParamsSchema,
+  WordSetProgressSchema,
+  WordSetQuerySchema,
+  WordSetWordParamsSchema,
 } from "../schemas.js";
 import { upstreamUnavailable } from "../upstream.js";
 import { pageView } from "./content.js";
@@ -520,6 +533,100 @@ export function memoryRoutes(app: App, ctx: BffContext): void {
     async (req) => {
       const { ro } = await memoryCall(ctx, authOf(req), req);
       return expectShape(log, MEMORY, "review_session", ReviewSessionSchema, await memory.json("POST", `${rs(req.params.id)}/cancel`, ro));
+    },
+  );
+
+  // ---------------------------------------------------------------- спринт 9: наборы слов (К10, AT-112)
+  const ws = (id: string) => `/internal/v1/word-sets/${encodeURIComponent(id)}`;
+  app.get(
+    "/v1/memory/word-sets",
+    {
+      config: user,
+      schema: {
+        tags: ["memory"],
+        summary: "Наборы слов: части речи и темы по уровням, прогресс набора (новые, учу, повторить, знаю)",
+        description: "?category=pos|topic, ?level=A0…B2. Детям — только детские наборы. Набор не по контракту отбрасывается.",
+        security: BEARER,
+        querystring: WordSetQuerySchema,
+        response: { 200: WordSetListSchema, ...errorResponses(401, 410, 423) },
+      },
+    },
+    async (req) => {
+      const { ro } = await memoryCall(ctx, authOf(req), req);
+      const res = await memory.json<{ items?: unknown }>("GET", "/internal/v1/word-sets", { ...ro, query: { ...ro.query, category: req.query.category, level: req.query.level } });
+      if (!res || typeof res !== "object" || !Array.isArray(res.items)) return expectShape(log, MEMORY, "word_sets", WordSetListSchema, res);
+      const items = res.items.filter((x): x is C.WordSetProgress => matches(WordSetProgressSchema, x));
+      if (items.length < res.items.length) {
+        log.warn({ upstream: MEMORY, check: "word_sets", dropped: res.items.length - items.length, upstream_code: "UPSTREAM_BAD_RESPONSE" }, "list items dropped");
+      }
+      return { items };
+    },
+  );
+
+  app.get(
+    "/v1/memory/word-sets/:id",
+    {
+      config: user,
+      schema: {
+        tags: ["memory"],
+        summary: "Набор слов: слова с переводом, примером и статусом (новое, учу, повторить, знаю); озвучка — /v1/speech",
+        description: "404 WORD_SET_NOT_FOUND — нет, снят с публикации (выученные карточки остаются в словаре) или не для аудитории ученика.",
+        security: BEARER,
+        params: WordSetParamsSchema,
+        response: { 200: WordSetDetailSchema, ...errorResponses(401, 404, 410, 423) },
+      },
+    },
+    async (req) => {
+      const { ro } = await memoryCall(ctx, authOf(req), req);
+      return expectShape(log, MEMORY, "word_set", WordSetDetailSchema, await memory.json("GET", ws(req.params.id), ro));
+    },
+  );
+
+  app.post(
+    "/v1/memory/word-sets/:id/learn",
+    {
+      config: user,
+      schema: {
+        tags: ["memory"],
+        summary: "«Учить 5 / 10»: новые слова набора → карточки → знакомство (сессия «Повторения» в режиме learn)",
+        description:
+          "Idempotency-Key (UUID) обязателен: повтор — та же сессия (200). Задания и итоги — общие маршруты /v1/memory/review-sessions/{id}/…. " +
+          "409 NOTHING_NEW {due} — все слова набора уже в словаре (предложить повторение); 409 REVIEW_ACTIVE {session_id} — есть " +
+          "незавершённое повторение; 422 CARDS_LIMIT {limit}. 429 RATE_LIMITED (tg.memory.learn, 30 в час на ученика).",
+        security: BEARER,
+        params: WordSetParamsSchema,
+        headers: IdempotencyHeadersSchema,
+        body: WordSetLearnRequestSchema,
+        response: { 200: ReviewSessionSchema, 201: ReviewSessionSchema, ...errorResponses(401, 404, 409, 410, 423) },
+      },
+    },
+    async (req, reply) => {
+      const auth = authOf(req);
+      const key = idempotencyKey(req, true)!;
+      await ctx.limiter.enforce("tg.memory.learn", auth.learnerId);
+      const { ro } = await memoryCall(ctx, auth, req);
+      const res = await memory.jsonWithStatus("POST", `${ws(req.params.id)}/learn`, { ...ro, idempotencyKey: key, body: { batch: req.body.batch } });
+      return reply.code(res.status === 201 ? 201 : 200).send(expectShape(log, MEMORY, "review_session", ReviewSessionSchema, res.body));
+    },
+  );
+
+  app.post(
+    "/v1/memory/word-sets/:id/words/:word_id/known",
+    {
+      config: user,
+      schema: {
+        tags: ["memory"],
+        summary: "«Знаю это» по слову набора: карточка со статусом known (не было — создаётся сразу known)",
+        description: "404 WORD_SET_NOT_FOUND | WORD_NOT_FOUND; 409 CARD_STATE (заморожена); 422 CARDS_LIMIT {limit}.",
+        security: BEARER,
+        params: WordSetWordParamsSchema,
+        response: { 200: DictionaryCardSchema, ...errorResponses(401, 404, 409, 410, 423) },
+      },
+    },
+    async (req) => {
+      const { ro } = await memoryCall(ctx, authOf(req), req);
+      const { id, word_id: wordId } = req.params;
+      return expectShape(log, MEMORY, "card", DictionaryCardSchema, await memory.json("POST", `${ws(id)}/words/${encodeURIComponent(wordId)}/known`, ro));
     },
   );
 

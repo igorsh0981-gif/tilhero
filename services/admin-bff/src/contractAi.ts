@@ -22,7 +22,10 @@ import type {
   AgentVersionRow,
   AgentVersionView,
   EvaluationCard,
+  LessonDifficultyStats,
+  LessonSessionFormat,
   LessonStats,
+  LevelCheckStats,
   Period,
   SessionCard,
   SessionFlag,
@@ -575,7 +578,77 @@ export function mergeSummary(row: SessionRowDomain, s: SessionSummary | undefine
 }
 
 type CardSession = NonNullable<SessionCard["session"]>;
-type CardExtra = Pick<CardSession, "content_versions" | "status_history" | "steps" | "turns_meta">;
+type CardExtra = Pick<CardSession, "content_versions" | "status_history" | "steps" | "turns_meta" | "lesson_format">;
+
+// ---------------------------------------------------------------- спринт 9: короткие уроки, сложность, проверка уровня
+
+const LESSON_PARTS = ["words", "phrases", "dialogue"] as const satisfies readonly NonNullable<LessonSessionFormat["part"]>[];
+const TOO_HARD_REASONS = ["words", "grammar", "speed", "other"] as const satisfies readonly NonNullable<NonNullable<LessonSessionFormat["too_hard"]>["reason"]>[];
+const RATINGS = ["hard", "ok", "easy"] as const satisfies readonly NonNullable<LessonSessionFormat["difficulty"]>[];
+const _s9: [
+  Exact<NonNullable<LessonSessionFormat["part"]>, typeof LESSON_PARTS>,
+  Exact<NonNullable<NonNullable<LessonSessionFormat["too_hard"]>["reason"]>, typeof TOO_HARD_REASONS>,
+  Exact<NonNullable<LessonSessionFormat["difficulty"]>, typeof RATINGS>,
+] = [true, true, true];
+void _s9;
+/** Ключевое слово урока в подстройке (kw-N) — как идентификатор контента. */
+const WORD_REF = C.id(/^[a-z0-9][a-z0-9._-]{0,63}$/, 64);
+/** admin.ts LessonSessionFormat: формат и часть короткого урока, лёгкий режим (с какого шага, «Слишком сложно» — до
+ *  конца), пропущенные шаги и повторённые слова, отзывы «Слишком сложно» и «Как вам урок?». */
+export const LESSON_FORMAT: Codec<LessonSessionFormat> = C.obj<LessonSessionFormat>({
+  format: C.oneOf(["micro", "classic"] as const),
+  part: C.nullable(C.oneOf(LESSON_PARTS)),
+  easy_mode: C.bool,
+  easy_since: C.nullable(REF),
+  forced: C.bool,
+  skipped: C.arr(REF, 500),
+  repeated: C.arr(WORD_REF, 200),
+  too_hard: C.nullable(C.obj<NonNullable<LessonSessionFormat["too_hard"]>>({ reason: C.nullable(C.oneOf(TOO_HARD_REASONS)), at: C.time })),
+  difficulty: C.nullable(C.oneOf(RATINGS)),
+});
+/** Сессия, начатая до выкладки спринта 9 (и ответ lessons прошлой версии): классический формат без подстройки. */
+export const CLASSIC_FORMAT: LessonSessionFormat = {
+  format: "classic",
+  part: null,
+  easy_mode: false,
+  easy_since: null,
+  forced: false,
+  skipped: [],
+  repeated: [],
+  too_hard: null,
+  difficulty: null,
+};
+
+/** admin.ts LessonDifficultyStats (lessons `GET /admin/v1/lessons/{lesson_id}/difficulty`): «Слишком сложно» с
+ *  причинами и «Как вам урок?» за период. */
+export const LESSON_DIFFICULTY: Codec<LessonDifficultyStats> = C.obj<LessonDifficultyStats>({
+  lesson_id: KEY,
+  from: C.time,
+  to: C.time,
+  too_hard: COUNT,
+  hard: COUNT,
+  ok: COUNT,
+  easy: COUNT,
+  by_reason: C.obj<LessonDifficultyStats["by_reason"]>({ words: COUNT, grammar: COUNT, speed: COUNT, other: COUNT, none: COUNT }),
+});
+
+/** admin.ts LevelCheckStats (lessons `GET /admin/v1/level-checks/stats`): по уровням — начато, завершено, засчитано,
+ *  средняя доля верных (0–100). Завершённых и засчитанных не больше начатых — иначе ответ испорчен. */
+const LEVEL_ROW_SHAPE = C.obj<LevelCheckStats["levels"][number]>({
+  band: C.oneOf<Band>(BANDS),
+  attempts: COUNT,
+  finished: COUNT,
+  passed: COUNT,
+  avg_score_pct: C.nullable(C.num(0, 100)),
+});
+const LEVEL_ROW = C.map(LEVEL_ROW_SHAPE, LEVEL_ROW_SHAPE.schema, (r, path) => (r.finished > r.attempts || r.passed > r.finished ? bad(path) : r));
+export const LEVEL_CHECK_STATS: Codec<LevelCheckStats> = C.obj<LevelCheckStats>({
+  from: C.time,
+  to: C.time,
+  levels: C.map(C.arr(LEVEL_ROW, BANDS.length), { type: "array", items: LEVEL_ROW.schema }, (xs, path) =>
+    new Set(xs.map((x) => x.band)).size === xs.length ? xs : bad(path),
+  ),
+});
 const CARD_EXTRA_PROPS = {
   // lesson | scenario | rubric | media_asset, а также `media_exercise:<id>`, `retrieval:<lesson_id>` и (спринт 5)
   // `reading:<reading_id>` (id каталога)
@@ -597,6 +670,12 @@ const CARD_EXTRA_PROPS = {
       result: C.nullable(C.oneOf(["correct", "incorrect", "skipped"] as const)),
       hinted: C.bool,
       answered_at: N_TIME,
+      // спринт 9: учебное задание короткого урока, лёгкий режим, повтор слова с ошибкой, пропуск «освоено»; lessons
+      // прошлой версии полей не отдаёт — значения «нет»
+      practice: C.fallback(C.bool, false),
+      easy: C.fallback(C.bool, false),
+      repeat: C.fallback(C.bool, false),
+      skip_reason: C.fallback(C.nullable(C.oneOf(["mastered"] as const)), null),
     }),
     500,
   ),
@@ -611,6 +690,8 @@ const CARD_EXTRA_PROPS = {
     }),
     500,
   ),
+  // спринт 9: формат урока и подстройка (lessons прошлой версии — classic без подстройки)
+  lesson_format: C.fallback(LESSON_FORMAT, CLASSIC_FORMAT),
 };
 /**
  * Карточка сессии от lessons: строка без затрат ИИ + история, шаги, метаданные реплик и `user_ref` (HMAC lessons).

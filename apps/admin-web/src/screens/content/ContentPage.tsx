@@ -3,6 +3,7 @@
  * «Медиа» (materials and their exercises), «Заявки учеников», «Проверка» (content.review), «Диагностика». Routes:
  * #/content/<tab>[/<key>] · #/content/review/<kind>/<key> · #/content/requests/<id> · #/content/diagnostics/<test>/<v>.
  * Sprint 5: «Чтение» (#/content/readings[/<key>]) and «Словарь курса» (#/content/glossary[/queue][/<entry_id>]).
+ * Sprint 9: «Наборы слов» (#/content/wordsets[/<key>]) — word sets with the category filter (WordSetsTab.tsx).
  * Each list opens the entity in the shared Workspace (versions and the life cycle); every command is re-checked by
  * admin-bff and the catalog.
  */
@@ -23,11 +24,12 @@ import { GlossaryTab } from "./GlossaryTab";
 import { BANDS, prereqCycle, STATUSES } from "./model";
 import { RefsProvider, useRefs } from "./refs";
 import { RequestsTab } from "./RequestsTab";
+import { WordSetsTab } from "./WordSetsTab";
 import { ReviewTab } from "./ReviewTab";
 import { SPECS } from "./specs";
 import { STATUS_TONE, Workspace } from "./Workspace";
 
-export type ContentTab = "course" | "lessons" | "scenarios" | "rubrics" | "media" | "readings" | "glossary" | "requests" | "review" | "diagnostics";
+export type ContentTab = "course" | "lessons" | "scenarios" | "rubrics" | "media" | "readings" | "wordsets" | "glossary" | "requests" | "review" | "diagnostics";
 /** The tab needs its permission (UX; admin-bff and the catalog re-check): the learners' requests register is
  *  media.rights only (decision of the sprint 3 review) — it holds learners' titles, links and comments. */
 export const CONTENT_TABS: ReadonlyArray<{ v: ContentTab; icon: IconName; perm: "content.read" | "content.review" | "media.rights" }> = [
@@ -38,6 +40,8 @@ export const CONTENT_TABS: ReadonlyArray<{ v: ContentTab; icon: IconName; perm: 
   { v: "media", icon: "play", perm: "content.read" },
   // sprint 5: reading texts (ContentKind reading, the shared content API) and the course dictionary
   { v: "readings", icon: "note", perm: "content.read" },
+  // sprint 9: word sets (ContentKind word_set, the shared content API) — «Слова» of the Mini App dictionary
+  { v: "wordsets", icon: "template", perm: "content.read" },
   { v: "glossary", icon: "layers", perm: "content.read" },
   { v: "requests", icon: "inbox", perm: "media.rights" },
   { v: "review", icon: "userCheck", perm: "content.review" },
@@ -81,6 +85,7 @@ export function ContentPage({ routeId }: { routeId: string | null }) {
         <TabPanel id="ct" value={tab}>
           {tab === "course" && <CourseTab />}
           {(tab === "lessons" || tab === "scenarios" || tab === "rubrics" || tab === "readings") && <KindTab key={tab} tab={tab} kind={TAB_KIND[tab]!} routeKey={r.rest} />}
+          {tab === "wordsets" && <WordSetsTab routeKey={r.rest} />}
           {tab === "glossary" && <GlossaryTab route={r.rest} />}
           {tab === "media" && <MediaTab sub={r.sub} routeKey={r.rest} />}
           {tab === "requests" && <RequestsTab openId={r.rest} />}

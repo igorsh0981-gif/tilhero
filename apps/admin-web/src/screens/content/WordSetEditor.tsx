@@ -1,0 +1,387 @@
+/**
+ * Word set editor (sprint 9, content.ts WordSetPayload, INTERNAL_API §1.1, AT-113/114): the fields of the set (course,
+ * RU/UZ title and description, category «Части речи» / «Темы» with its part of speech or topic, level, audience, icon,
+ * order) and the table of words — add, remove, reorder; each word: English, part of speech, forms (irregular verbs —
+ * V2, V3), RU/UZ translation, example with its translation and a stable id (the key of the learner's memory card:
+ * never changes once saved). Every cell carries `data-path` of the catalog, so the issues of the check (client rules of
+ * wordSets.ts, the catalog's 422 CONTENT_INVALID) show at the very field, «→ к полю» focuses it. The preview draws the
+ * set and the word card as the Mini App does (word, listen, translation, example) in RU or UZ.
+ */
+import { useMemo, useState } from "react";
+import type { PartOfSpeech, TopicCode, WordSetCategory, WordSetIcon, WordSetPayload, WordSetWord, WordTopicExtra } from "@tilhero/contracts/content";
+import type { UiLang } from "@tilhero/contracts/admin";
+import { useI18n, type MessageKey } from "../../i18n";
+import { lt, ltn } from "../../i18n/learner";
+import { Icon } from "../../ui/Icon";
+import { Btn, cx, Pill } from "../../ui/kit";
+import { Maybe, Phone, PreviewControls } from "../news/parts";
+import { CheckGroup, fieldId, LocField, moveIn, NumField, PathIssues, removeAt, Sec, SelectField, setAt, useEd } from "./fields";
+import { PARTS_OF_SPEECH } from "./glossary";
+import { AddBtn, CountPill } from "./LessonEditor";
+import { AUDIENCES, BANDS, issuesUnder, TOPICS } from "./model";
+import { useRefs, withCurrent } from "./refs";
+import { emptyWord, exampleHasWord, idFollows, IRREGULAR_ICON, KIDS_STOP_TOPICS, splitForms, WORD_SET, WORD_SET_ICONS, WORD_TOPIC_EXTRAS, wordIdFor } from "./wordSets";
+import type { EditorProps } from "./Workspace";
+
+type P = WordSetPayload;
+type Topic = TopicCode | WordTopicExtra;
+
+/** Label of a set topic: the onboarding topics (`topic.*`) and the topics of word sets (`wtop.*`). */
+export function useTopicLabel() {
+  const { t } = useI18n();
+  return (x: Topic) => ((TOPICS as readonly string[]).includes(x) ? t(`topic.${x}` as MessageKey) : t(`wtop.${x}` as MessageKey));
+}
+
+export function WordSetEditor({ payload: p, set, ver }: EditorProps<P>) {
+  const { t } = useI18n();
+  const refs = useRefs();
+  const topicLabel = useTopicLabel();
+  const up = <K extends keyof P>(k: K, v: P[K]) => set((x) => ({ ...x, [k]: v }));
+  /** ids of the saved version: a learner's card may already point at them — they never change */
+  const saved = useMemo(() => new Set(((ver?.payload as P | undefined)?.words ?? []).map((w) => w.word_id)), [ver]);
+  const setCategory = (category: WordSetCategory) =>
+    set((x) => ({ ...x, category, part_of_speech: category === "pos" ? x.part_of_speech : null, topic: category === "topic" ? x.topic : null }));
+  const addWord = () =>
+    set((x) => {
+      const taken = new Set(x.words.map((w) => w.word_id));
+      const pos: PartOfSpeech = x.category === "pos" && x.part_of_speech ? x.part_of_speech : "noun";
+      return { ...x, words: [...x.words, emptyWord(wordIdFor("", taken), pos)] };
+    });
+  const setWord = (i: number, fn: (w: WordSetWord, others: Set<string>) => WordSetWord) =>
+    set((x) => {
+      const others = new Set(x.words.filter((_, j) => j !== i).map((w) => w.word_id));
+      return { ...x, words: setAt(x.words, i, fn(x.words[i]!, others)) };
+    });
+  const irregular = p.icon === IRREGULAR_ICON;
+  const showPos = p.category === "pos" || p.part_of_speech != null;
+  const showTopic = p.category === "topic" || p.topic != null;
+  const topicOptions = [...WORD_TOPIC_EXTRAS, ...TOPICS].map((x) => ({ v: x as string, label: topicLabel(x), disabled: p.audience.includes("kids") && KIDS_STOP_TOPICS.includes(x) && p.topic !== x }));
+  return (
+    <div className="ed" data-testid="wse-editor">
+      <Sec path="payload" title={t("ws.basics")}>
+        <div className="form-grid">
+          <SelectField path="payload.course_id" label={t("le.course")} value={p.course_id} options={withCurrent(refs.options("course"), p.course_id, t("ct.choose"))} onChange={(v) => up("course_id", v)} required />
+          <SelectField path="payload.level" label={t("le.level")} value={p.level} options={BANDS.map((b) => ({ v: b, label: b }))} onChange={(v) => up("level", v)} testId="wse-level" />
+          <LocField path="payload.title" label={t("ws.title")} value={p.title} max={WORD_SET.titleMax} onChange={(v) => up("title", v)} hint={t("ws.titleHint")} testId="wse-title" />
+          <LocField path="payload.description" label={t("ws.description")} value={p.description} max={WORD_SET.descriptionMax} multiline onChange={(v) => up("description", v)} testId="wse-desc" />
+          <SelectField<WordSetCategory>
+            path="payload.category"
+            label={t("ws.category")}
+            value={p.category}
+            options={(["pos", "topic"] as const).map((c) => ({ v: c, label: t(`wcat.${c}`) }))}
+            onChange={setCategory}
+            hint={t("ws.categoryHint")}
+            testId="wse-category"
+          />
+          {showPos && (
+            <SelectField
+              path="payload.part_of_speech"
+              label={t("ws.pos")}
+              value={p.part_of_speech ?? ""}
+              options={[{ v: "", label: t("ct.choose") }, ...PARTS_OF_SPEECH.map((x) => ({ v: x, label: t(`pos.${x}` as MessageKey) }))]}
+              onChange={(v) => up("part_of_speech", (v || null) as PartOfSpeech | null)}
+              required={p.category === "pos"}
+              testId="wse-pos"
+            />
+          )}
+          {showTopic && (
+            <SelectField path="payload.topic" label={t("ws.topic")} value={p.topic ?? ""} options={[{ v: "", label: t("ct.choose") }, ...topicOptions]} onChange={(v) => up("topic", (v || null) as Topic | null)} required={p.category === "topic"} testId="wse-topic" />
+          )}
+          <CheckGroup path="payload.audience" label={t("ct.audience")} values={p.audience} options={AUDIENCES.map((a) => ({ v: a, label: t(`ageseg.${a}`) }))} onChange={(v) => up("audience", v)} required testId="wse-aud" />
+          <SelectField<WordSetIcon>
+            path="payload.icon"
+            label={t("ws.icon")}
+            value={p.icon}
+            options={WORD_SET_ICONS.map((x) => ({ v: x, label: t(`wicon.${x}` as MessageKey) }))}
+            onChange={(v) => up("icon", v)}
+            hint={irregular ? t("ws.irregularHint") : t("ws.iconHint")}
+            testId="wse-icon"
+          />
+          <NumField path="payload.order" label={t("ws.order")} value={p.order} min={0} max={WORD_SET.orderMax} onChange={(v) => up("order", v)} testId="wse-order" />
+        </div>
+        {p.audience.includes("kids") && <p className="xs muted">{t("ws.kidsHint")}</p>}
+      </Sec>
+
+      <Sec path="payload.words" title={t("ws.words")} aside={<CountPill n={p.words.length} lo={WORD_SET.wordsMin} hi={WORD_SET.wordsMax} />} sub={t("ws.wordsHint")} testId="wse-words">
+        {p.words.length ? (
+          <ol className="ws-words" aria-label={t("ws.words")}>
+            {p.words.map((w, i) => (
+              <WordRow
+                key={i}
+                i={i}
+                w={w}
+                n={p.words.length}
+                locked={saved.has(w.word_id)}
+                irregular={irregular}
+                setWord={(fn) => setWord(i, fn)}
+                onMove={(d) => up("words", moveIn(p.words, i, d))}
+                onRemove={() => up("words", removeAt(p.words, i))}
+              />
+            ))}
+          </ol>
+        ) : (
+          <p className="small muted" data-testid="wse-no-words">
+            {t("ws.noWords")}
+          </p>
+        )}
+        <AddBtn label={t("ws.addWord")} disabled={p.words.length >= WORD_SET.wordsMax} onClick={addWord} testId="wse-add-word" />
+      </Sec>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- one word of the table */
+
+function WordRow({ i, w, n, locked, irregular, setWord, onMove, onRemove }: { i: number; w: WordSetWord; n: number; locked: boolean; irregular: boolean; setWord: (fn: (w: WordSetWord, others: Set<string>) => WordSetWord) => void; onMove: (d: number) => void; onRemove: () => void }) {
+  const { t } = useI18n();
+  const { editable, issues, lang } = useEd();
+  const path = `payload.words[${i}]`;
+  const bad = issuesUnder(issues, path).length > 0;
+  const num = i + 1;
+  const setEn = (en: string) =>
+    setWord((x, others) => {
+      // a new word follows its English until saved; a saved id is the key of learners' cards — it stays
+      const follows = !locked && idFollows(x.word_id, x.en);
+      return { ...x, en, word_id: follows ? wordIdFor(en, others) : x.word_id };
+    });
+  const other: UiLang = lang === "ru" ? "uz" : "ru";
+  return (
+    <li className={cx("ws-word", bad && "is-bad")} data-path={path} data-testid={`wse-word-${i}`}>
+      <div className="ws-word-h">
+        <span className="idx">{num}</span>
+        <b className="grow" lang="en">
+          {w.en || t("ws.word")}
+        </b>
+        {w.example_en.trim() && w.en.trim() && !exampleHasWord(w) && (
+          <Pill tone="warn" testId={`wse-noword-${i}`}>
+            {t("ws.exampleNoWord")}
+          </Pill>
+        )}
+        {editable && (
+          <>
+            <Btn size="xs" kind="ghost" icon="up" aria={t("ct.itemUp", { n: num })} disabled={i === 0} onClick={() => onMove(-1)} testId={`wse-up-${i}`} />
+            <Btn size="xs" kind="ghost" icon="down" aria={t("ct.itemDown", { n: num })} disabled={i === n - 1} onClick={() => onMove(1)} testId={`wse-down-${i}`} />
+            <Btn size="xs" kind="ghost" icon="x" aria={t("ws.removeWord", { n: num, w: w.en || "—" })} onClick={onRemove} testId={`wse-rm-${i}`} />
+          </>
+        )}
+      </div>
+      <div className="ws-cells">
+        <Cell path={`${path}.en`} label={t("ws.col.en")} num={num} value={w.en} max={WORD_SET.enMax} lang="en" onChange={setEn} testId={`wse-en-${i}`} />
+        <PosCell path={`${path}.part_of_speech`} num={num} value={w.part_of_speech} onChange={(v) => setWord((x) => ({ ...x, part_of_speech: v }))} testId={`wse-pos-${i}`} />
+        <FormsCell path={`${path}.forms`} num={num} values={w.forms} required={irregular} onChange={(v) => setWord((x) => ({ ...x, forms: v }))} testId={`wse-forms-${i}`} />
+        <Cell path={`${path}.gloss.${lang}`} label={t("ws.col.gloss")} num={num} value={w.gloss[lang]} max={WORD_SET.glossMax} lang={lang === "uz" ? "uz-Latn" : "ru"} tag={lang} reference={w.gloss[other]} onChange={(v) => setWord((x) => ({ ...x, gloss: { ...x.gloss, [lang]: v } }))} testId={`wse-gloss-${i}`} />
+        <Cell path={`${path}.word_id`} label={t("ws.col.id")} num={num} value={w.word_id} max={64} mono lang="en" readOnly={locked} title={locked ? t("ws.idLocked") : t("ws.idHint")} onChange={(v) => setWord((x) => ({ ...x, word_id: v.toLowerCase() }))} testId={`wse-id-${i}`} />
+        <Cell className="wide" path={`${path}.example_en`} label={t("ws.col.example")} num={num} value={w.example_en} max={WORD_SET.exampleMax} lang="en" onChange={(v) => setWord((x) => ({ ...x, example_en: v }))} testId={`wse-ex-${i}`} />
+        <Cell className="wide" path={`${path}.example_gloss.${lang}`} label={t("ws.col.exampleGloss")} num={num} value={w.example_gloss[lang]} max={WORD_SET.exampleGlossMax} lang={lang === "uz" ? "uz-Latn" : "ru"} tag={lang} reference={w.example_gloss[other]} onChange={(v) => setWord((x) => ({ ...x, example_gloss: { ...x.example_gloss, [lang]: v } }))} testId={`wse-exgl-${i}`} />
+      </div>
+    </li>
+  );
+}
+
+/** A labelled input of the word table: `data-path` of the catalog, its issues under it, a counter of the limit. */
+function Cell({ path, label, num, value, onChange, max, lang, mono, tag, reference, readOnly, title, className, testId }: { path: string; label: string; num: number; value: string; onChange: (v: string) => void; max: number; lang: string; mono?: boolean; tag?: UiLang; reference?: string; readOnly?: boolean; title?: string; className?: string; testId?: string }) {
+  const { t } = useI18n();
+  const { editable, issues, tried } = useEd();
+  const id = fieldId(path);
+  const has = (issues[path]?.length ?? 0) > 0;
+  const missing = !!tag && !value.trim() && (tried || !!reference?.trim());
+  const over = value.length > max;
+  return (
+    <div className={cx("ws-cell", className, missing && "is-missing")} data-path={path}>
+      <label htmlFor={id} className="ws-cell-l">
+        {label}
+        {tag && <span className="lang-tag">{tag.toUpperCase()}</span>}
+        {over && <span className="counter is-over">{value.length}/{max}</span>}
+      </label>
+      <input
+        id={id}
+        className={cx("input", mono && "mono", (has || over || missing) && "is-invalid")}
+        value={value}
+        lang={lang}
+        disabled={!editable}
+        readOnly={readOnly}
+        title={title}
+        maxLength={max + 200}
+        spellCheck={mono ? false : undefined}
+        aria-label={t("ws.cellAria", { x: label, n: num })}
+        aria-invalid={has || over || missing || undefined}
+        aria-describedby={has ? `${id}-err` : undefined}
+        data-path={path}
+        data-missing={missing ? "true" : undefined}
+        data-testid={testId}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {reference?.trim() ? (
+        <span className="loc-ref" lang={tag === "ru" ? "uz-Latn" : "ru"}>
+          <b>{tag === "ru" ? "UZ" : "RU"}</b> {reference}
+        </span>
+      ) : null}
+      <PathIssues path={path} />
+    </div>
+  );
+}
+
+function PosCell({ path, num, value, onChange, testId }: { path: string; num: number; value: PartOfSpeech; onChange: (v: PartOfSpeech) => void; testId?: string }) {
+  const { t } = useI18n();
+  const { editable, issues } = useEd();
+  const id = fieldId(path);
+  const has = (issues[path]?.length ?? 0) > 0;
+  const label = t("ws.col.pos");
+  return (
+    <div className="ws-cell" data-path={path}>
+      <label htmlFor={id} className="ws-cell-l">
+        {label}
+      </label>
+      <select id={id} className={cx("select", "wide", has && "is-invalid")} value={value} disabled={!editable} aria-label={t("ws.cellAria", { x: label, n: num })} aria-invalid={has || undefined} aria-describedby={has ? `${id}-err` : undefined} data-path={path} data-testid={testId} onChange={(e) => onChange(e.target.value as PartOfSpeech)}>
+        {PARTS_OF_SPEECH.map((x) => (
+          <option key={x} value={x}>
+            {t(`pos.${x}` as MessageKey)}
+          </option>
+        ))}
+      </select>
+      <PathIssues path={path} />
+    </div>
+  );
+}
+
+/** Forms of a word: «went, gone» while typing (commas kept), the list on every change. */
+function FormsCell({ path, num, values, onChange, required, testId }: { path: string; num: number; values: readonly string[]; onChange: (v: string[]) => void; required: boolean; testId?: string }) {
+  const { t } = useI18n();
+  const { editable, issues } = useEd();
+  const [text, setText] = useState<string | null>(null);
+  const id = fieldId(path);
+  const mine = Object.entries(issues).filter(([k]) => k === path || k.startsWith(`${path}[`));
+  const has = mine.length > 0;
+  const label = t("ws.col.forms");
+  return (
+    <div className="ws-cell" data-path={path}>
+      <label htmlFor={id} className={cx("ws-cell-l", required && "req")}>
+        {label}
+      </label>
+      <input
+        id={id}
+        className={cx("input", has && "is-invalid")}
+        value={text ?? values.join(", ")}
+        lang="en"
+        placeholder={t("ws.formsPh")}
+        disabled={!editable}
+        aria-label={t("ws.cellAria", { x: label, n: num })}
+        aria-invalid={has || undefined}
+        aria-describedby={has ? `${id}-err` : undefined}
+        data-path={path}
+        data-testid={testId}
+        onFocus={() => setText(values.join(", "))}
+        onBlur={() => setText(null)}
+        onChange={(e) => {
+          setText(e.target.value);
+          onChange(splitForms(e.target.value));
+        }}
+      />
+      <PathIssues path={path} />
+      {values.map((_, j) => (
+        <PathIssues key={j} path={`${path}[${j}]`} />
+      ))}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- learner preview (as the Mini App draws it) */
+
+export function WordSetPreview({ payload: p }: { payload: P }) {
+  const { t } = useI18n();
+  const topicLabel = useTopicLabel();
+  const [lang, setLang] = useState<UiLang>("ru");
+  const [dark, setDark] = useState(false);
+  const [at, setAt] = useState(0);
+  const n = p.words.length;
+  const idx = Math.min(at, Math.max(0, n - 1));
+  const w = p.words[idx];
+  const kind = p.category === "pos" ? (p.part_of_speech ? t(`pos.${p.part_of_speech}` as MessageKey) : "—") : p.topic ? topicLabel(p.topic) : "—";
+  return (
+    <div className="stack sm ws-pv" data-testid="wse-preview">
+      <div className="row between">
+        <span className="field-label">{t("ws.pvT")}</span>
+        <PreviewControls lang={lang} setLang={setLang} dark={dark} setDark={setDark} />
+      </div>
+      <div className="ws-pv-row">
+        <div className="stack sm">
+          <span className="xs muted">
+            {t("ws.pvSet")} · {t(`wcat.${p.category}`)} · {kind}
+          </span>
+          <Phone dark={dark} label={t("ws.pvSetLabel", { l: lang.toUpperCase() })} testId="wse-phone-set">
+            <div className="mx-lesson" lang={lang === "uz" ? "uz-Latn" : "ru"}>
+              <div className="mx-cap">{lt(lang, p.category === "pos" ? "wsl.cat.pos" : "wsl.cat.topic")}</div>
+              <div className="mx-card ws-pv-card" data-testid="wse-pv-set">
+                <div className="mx-row start">
+                  <span className="mx-ic ws-pv-ic" title={t(`wicon.${p.icon}` as MessageKey)} aria-hidden="true">
+                    {(p.icon[0] ?? "?").toUpperCase()}
+                  </span>
+                  <span className="grow">
+                    <Maybe text={p.title[lang]} lang={lang} className="mx-t block" />
+                    <span className="mx-sub">
+                      {lt(lang, "ls.level", { l: p.level })} · {ltn(lang, "wsl.words", n)}
+                    </span>
+                  </span>
+                </div>
+                <Maybe text={p.description[lang]} lang={lang} className="mx-text" />
+                <div className="mx-duo">
+                  <span className="mx-btn">{lt(lang, "wsl.learn5")}</span>
+                  <span className="mx-btn sec">{lt(lang, "wsl.learn10")}</span>
+                </div>
+              </div>
+              <ul className="ws-pv-list">
+                {p.words.slice(0, 8).map((x, j) => (
+                  <li key={j}>
+                    <b lang="en">{x.en || "—"}</b> <Maybe text={x.gloss[lang]} lang={lang} className="mx-text" />
+                  </li>
+                ))}
+              </ul>
+              {n > 8 && <div className="mx-sub">+{n - 8}</div>}
+            </div>
+          </Phone>
+        </div>
+        <div className="stack sm">
+          <div className="row nowrap-row ws-pv-nav">
+            <Btn size="xs" icon="chevL" aria={t("ws.pvPrev")} disabled={idx <= 0} onClick={() => setAt(idx - 1)} testId="wse-pv-prev" />
+            <span className="small" data-testid="wse-pv-pos">
+              {n ? t("ws.pvWord", { n: idx + 1, m: n }) : t("ws.noWords")}
+            </span>
+            <Btn size="xs" icon="chevR" aria={t("ws.pvNext")} disabled={idx >= n - 1} onClick={() => setAt(idx + 1)} testId="wse-pv-next" />
+          </div>
+          <Phone dark={dark} label={t("ws.pvWordLabel", { l: lang.toUpperCase() })} testId="wse-phone-word">
+            {w ? (
+              <div className="mx-lesson ws-pv-word" lang={lang === "uz" ? "uz-Latn" : "ru"} data-testid="wse-pv-card">
+                <div className="mx-cap">{lt(lang, "wsl.cap")}</div>
+                <div className="ws-pv-en" lang="en" data-testid="wse-pv-en">
+                  {w.en || "—"}
+                </div>
+                <span className="mx-pill ws-pv-listen">
+                  <Icon name="play" /> {lt(lang, "wsl.listen")}
+                </span>
+                <Maybe text={w.gloss[lang]} lang={lang} className="ws-pv-gloss" />
+                {w.forms.length > 0 && (
+                  <div className="mx-sub" data-testid="wse-pv-forms">
+                    {lt(lang, "wsl.forms")}: <span lang="en">{w.forms.join(" · ")}</span>
+                  </div>
+                )}
+                <div className="mx-ex">
+                  <b lang="en">{w.example_en || "—"}</b>
+                  <Maybe text={w.example_gloss[lang]} lang={lang} className="mx-text block" />
+                </div>
+                <div className="mx-duo">
+                  <span className="mx-btn">{lt(lang, "wsl.got")}</span>
+                  <span className="mx-btn sec">{lt(lang, "wsl.known")}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="mx-lesson">
+                <span className="pv-empty">{lt(lang, "empty")}</span>
+              </div>
+            )}
+          </Phone>
+        </div>
+      </div>
+      <p className="xs muted">{t("ws.pvNote")}</p>
+    </div>
+  );
+}

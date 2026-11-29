@@ -9,6 +9,7 @@ import { Btn, Chip, Pill, Seg } from "../../ui/kit";
 import { ListState, usePaged } from "../practice/Practice";
 import { KindPill, Strength } from "./parts";
 import { ReviewCard } from "./ReviewCard";
+import { WordSetsSection } from "./WordSets";
 
 export type DictView = "all" | "word" | "phrase" | "error";
 const STATUSES: readonly CardStatus[] = ["new", "learning", "review", "known"];
@@ -20,10 +21,10 @@ const memory: { learner: string | null; view: DictView; status: CardStatus | nul
  * «Словарь» (APP-MEM-01/02, APP-PROG-04 partly): «Повторение дня» on top, my words and phrases (filters by kind and
  * status, search by English and the translation, pages), the strength of each card in bars and a word, and the error
  * journal (corrections of the evaluator with the explanation). A child has no error journal: children never write free
- * text.
+ * text. Sprint 9: «Наборы слов» on top (parts of speech and topics by level, «Учить 5 / 10»).
  */
 export function Dictionary() {
-  const { bff, session } = useApp();
+  const { bff, session, nav } = useApp();
   const { t } = useI18n();
   const kid = session.learner.kind === "child";
   const me = session.learner.learner_id;
@@ -53,6 +54,7 @@ export function Dictionary() {
     <main className="scroll" data-testid="dictionary">
       <div className="stack loose">
         <ReviewCard overview={overview.data} loading={overview.loading} testId="dict-review" />
+        <WordSetsSection focus={nav.section === "word_sets"} />
         <div className="pad stack tight">
           <Seg label={t("mem.view")} value={view} onChange={setView} options={views} testId="dict-view" />
           {view !== "error" ? (

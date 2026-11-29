@@ -35,6 +35,8 @@ export const ROUTES: readonly AppRoute[] = [
   "friends", "leagues", "duels", "referrals",
   // sprint 8: the subscription (Telegram Stars) and buying tils for Stars
   "subscription", "til_shop",
+  // sprint 9: «Все уроки» and «Наборы слов» (the note s9)
+  "all_lessons", "word_sets",
 ];
 const ROUTE_SET: ReadonlySet<string> = new Set(ROUTES);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -2,12 +2,12 @@ import type { CardKind, CardStatus, CardStrength } from "@tilhero/contracts/bff"
 import type { GlossarySource } from "@tilhero/contracts/content";
 import { useEffect, useRef, useState } from "react";
 import { errorText } from "../../api/errors";
-import { STRENGTH_BARS } from "../../domain/memory";
+import { isLetterTiles, STRENGTH_BARS, tilesFree, tilesPick, tilesStart, tilesText, tilesUndo, tilesUnpick, type Tiles } from "../../domain/memory";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useDelayedFlag } from "../../state/hooks";
 import { haptic, playSpeech, prefetchSpeech, SpeechUnavailableError, stopSpeech, type EnVariant, type SpeechSpeed } from "../../tg";
 import { Icon } from "../../ui/Icon";
-import { cx, Pill } from "../../ui/kit";
+import { Btn, cx, Pill } from "../../ui/kit";
 import { showToast } from "../../ui/overlays";
 
 /** Strength of a card: bars AND a word (never colour alone); the full phrase for screen readers. */
@@ -111,5 +111,61 @@ export function SpeakButton(props: { text: string; voice?: EnVariant; label?: st
       <Icon name="volume" size={18} />
       {loading ? t("sp.loading") : label}
     </button>
+  );
+}
+
+/** «Собери»: tap a tile to add it, tap it in the answer to give it back, «Отменить» — the last one, «Сначала» — all.
+ *  Shared by «Повторение дня» and (sprint 9) the assembly of a phrase in a short lesson. */
+export function TileBoard({ tiles, state, onChange, locked, label, idPrefix = "rv" }: { tiles: string[]; state: Tiles; onChange: (s: Tiles) => void; locked: boolean; label?: string; idPrefix?: string }) {
+  const { t } = useI18n();
+  const letters = isLetterTiles(tiles);
+  const free = tilesFree(state, tiles.length);
+  return (
+    <div className="stack tight">
+      <p className="lb" id={`${idPrefix}-line-l`}>{label ?? t("rv.assemble.line")}</p>
+      <div className={cx("ow-line rv-line", letters && "letters")} role="group" aria-labelledby={`${idPrefix}-line-l`} lang="en" data-testid={`${idPrefix}-line`} aria-live="polite">
+        {state.picked.length === 0 ? <span className="ph" lang="ru">{t("dx.order.empty")}</span> : null}
+        {state.picked.map((i, k) => (
+          <button
+            key={i}
+            type="button"
+            className="ow-word"
+            disabled={locked}
+            onClick={() => onChange(tilesUnpick(state, i))}
+            aria-label={t("dx.order.remove", { w: tiles[i] ?? "" })}
+            data-testid={`${idPrefix}-line-${k}`}
+          >
+            {tiles[i]}
+          </button>
+        ))}
+      </div>
+      <p className="sr" aria-live="polite" data-testid={`${idPrefix}-assembled`}>{tilesText(state, tiles)}</p>
+      <div className="hrow between">
+        <p className="lb" id={`${idPrefix}-bank-l`}>{t("dx.order.bank")}</p>
+        <span className="hrow">
+          <Btn variant="link" disabled={locked || !state.picked.length} onClick={() => onChange(tilesUndo(state))} data-testid={`${idPrefix}-undo`}>
+            {t("rv.assemble.undo")}
+          </Btn>
+          <Btn variant="link" disabled={locked || !state.picked.length} onClick={() => onChange(tilesStart())} data-testid={`${idPrefix}-clear`}>
+            {t("dx.order.reset")}
+          </Btn>
+        </span>
+      </div>
+      <div className={cx("ow-bank", letters && "letters")} role="group" aria-labelledby={`${idPrefix}-bank-l`} lang="en" data-testid={`${idPrefix}-bank`}>
+        {free.map((i) => (
+          <button
+            key={i}
+            type="button"
+            className="ow-word"
+            disabled={locked}
+            onClick={() => onChange(tilesPick(state, i, tiles.length))}
+            aria-label={t("dx.order.add", { w: tiles[i] ?? "" })}
+            data-testid={`${idPrefix}-tile-${i}`}
+          >
+            {tiles[i]}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

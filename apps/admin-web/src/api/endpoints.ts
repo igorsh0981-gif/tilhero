@@ -69,6 +69,8 @@ import type {
   GoldenCaseInput,
   Reevaluation,
   SessionCard,
+  LessonDifficultyStats,
+  LevelCheckStats,
   SessionFlag,
   SessionRow,
   TestRun,
@@ -515,6 +517,15 @@ export const Qa = {
   appeals: (status: AdminAppeal["status"] | "", cursor?: string | null, background = false) => api.get<Page<AdminAppeal>>("/qa/appeals", { query: { status, cursor, limit: 50 }, background }),
   take: (id: string) => api.post<AdminAppeal>(`/qa/appeals/${enc(id)}/take`),
   decide: (id: string, body: AppealDecision) => api.post<AdminAppeal>(`/qa/appeals/${enc(id)}/decide`, body),
+};
+
+/* ---------------------------------------------------------------- sprint 9: lesson difficulty and «Проверить уровень» (lessons) */
+
+export const LessonQuality = {
+  /** «Слишком сложно» (with reasons) and «Как вам урок?» of a lesson for a period (content.read | qa.read) */
+  difficulty: (lessonId: string, from?: string, to?: string) => api.get<LessonDifficultyStats>(`/lessons/${enc(lessonId)}/difficulty`, { query: { from, to } }),
+  /** attempts, finished, passed and the mean score of «Проверить уровень» per level (qa.read) */
+  levelChecks: (from?: string, to?: string) => api.get<LevelCheckStats>("/level-checks/stats", { query: { from, to } }),
 };
 
 /* ---------------------------------------------------------------- course dictionary (catalog via admin-bff, sprint 5) */

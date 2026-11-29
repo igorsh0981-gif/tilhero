@@ -744,7 +744,9 @@ export type ReleaseNoteRoute =
   // спринт 7: друзья (заявки, блокировки, санкции), лиги недели, дуэли, рефералы (как bff.ts и release-notes.json)
   | "friends" | "leagues" | "duels" | "referrals"
   // спринт 8: «Подписка» и «Купить тилы» (за Stars)
-  | "subscription" | "til_shop";
+  | "subscription" | "til_shop"
+  // спринт 9 (К14): «Все уроки» во вкладке «Уроки» и «Наборы слов» во вкладке «Словарь» (release-notes.json)
+  | "all_lessons" | "word_sets";
 export type ReleaseNoteIcon =
   | "spark" | "hero" | "calendar" | "clock" | "bell" | "book" | "chat" | "mic" | "star" | "flame" | "users" | "gift"
   | "shield" | "globe" | "trophy" | "news";

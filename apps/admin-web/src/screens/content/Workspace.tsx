@@ -59,6 +59,20 @@ export interface KindSpec {
   Preview?: (p: { payload: AnyPayload }) => JSX.Element;
   /** why submit / publish of this version is closed beyond the status (scenario: test run; media: rights) */
   gate?: (ver: ContentVersion, dirty: boolean) => { submit?: MessageKey | null; publish?: MessageKey | null };
+  /** sprint 9: a block of the saved entity above its tabs (lesson: «Сложность» — how learners found it) */
+  Panel?: (p: { entityKey: string }) => JSX.Element;
+}
+
+/**
+ * 422 VALIDATION_ERROR of admin-bff on the body of a draft (sprint 9: the strict form of a word set) → issues at the
+ * catalog paths: «payload.words.3.en» → «payload.words[3].en». Other fields of the request — no issue (null).
+ */
+export function bodyIssues(details: Record<string, unknown>): Issue[] | null {
+  if (details.in !== "body") return null;
+  const raw = (Array.isArray(details.errors) ? details.errors : []) as Array<{ field?: unknown }>;
+  const fields = [...new Set([details.field, ...raw.map((e) => e?.field)].filter((f): f is string => typeof f === "string" && f.startsWith("payload.")))];
+  if (!fields.length) return null;
+  return fields.map((f) => ({ path: f.replace(/\.(\d+)(?=\.|$)/g, "[$1]"), code: "SCHEMA_INVALID" }));
 }
 
 type Cmd = { kind: "publish"; key: string } | { kind: "archive" } | { kind: "rollback"; to: number };
@@ -221,6 +235,15 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
         if (l) setLang(l);
         return t("ct.invalidN", { n: errs.length, a: t(`ct.act.${action}` as MessageKey) });
       }
+      if (e.code === "VALIDATION_ERROR") {
+        const xs = bodyIssues(e.details);
+        if (xs) {
+          setIssues(xs);
+          setIssuesFrom("server");
+          setTried(true);
+          return t("ct.invalidN", { n: xs.length, a: t(`ct.act.${action}` as MessageKey) });
+        }
+      }
       if (e.code === "VERSION_CONFLICT") setConflict(true);
       if (e.code === "DRAFT_EXISTS") {
         const v = e.num("version");
@@ -345,6 +368,7 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
   const stepIdx = STEPS.indexOf(status);
   const Editor = spec.Editor;
   const Preview = spec.Preview;
+  const Panel = spec.Panel;
   const canRollback = (m: ContentVersionMeta) => m.status === "archived" && !!m.published_at && can("content.publish");
   const issueList = issues.length ? issues : [];
 
@@ -434,6 +458,8 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
       {(issuesFrom || validated) && (
         <IssuesPanel issues={issueList} from={issuesFrom} ok={validated === "ok"} onGo={goTo} onClose={() => (setIssues([]), setIssuesFrom(null), setValidated(null))} />
       )}
+
+      {Panel && !isNew && ver && <Panel entityKey={ver.key} />}
 
       <Tabs
         id={`ws-${kind}`}

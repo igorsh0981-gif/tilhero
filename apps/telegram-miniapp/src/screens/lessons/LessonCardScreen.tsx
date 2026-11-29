@@ -1,5 +1,6 @@
 import type { Localized } from "@tilhero/contracts/content";
 import { stageRanges } from "../../domain/lessons";
+import { partsMinutes } from "../../domain/micro";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
@@ -11,7 +12,8 @@ import { useStartSession } from "./startSession";
 /**
  * The lesson card (APP-LESS-01, AT-39): topic, goal, level, duration, skill, the five stages with their minutes and
  * what happens in each, the format of the roleplay for this learner (own answer or ready replies; a child — always
- * replies). No rewards (sprint 6). «Начать урок»; an unfinished session of this lesson — «Продолжить урок».
+ * replies). No rewards (sprint 6). «Начать урок»; an unfinished session of this lesson — «Продолжить урок». Sprint 9: a
+ * short lesson — three parts with their minutes («Слова», «Фразы», «Диалог и проверка») instead of the five stages.
  */
 export function LessonCardScreen({ id }: { id: string }) {
   const { bff, nav, session } = useApp();
@@ -21,6 +23,8 @@ export function LessonCardScreen({ id }: { id: string }) {
   const { start, sheet, open } = useStartSession();
   const c = card.data;
   const format = c?.roleplay_mode ? t(`lc.format.${kid ? "choices" : c.roleplay_mode}` as MessageKey) : t("lc.format.none");
+  const micro = !!c && c.format === "micro" && c.parts.length > 0;
+  const minutes = c ? (micro ? partsMinutes(c.parts, c.duration_min) : c.duration_min) : 0;
 
   return (
     <>
@@ -37,7 +41,7 @@ export function LessonCardScreen({ id }: { id: string }) {
         ) : c ? (
           <div className="stack loose">
             <div className="pad stack tight">
-              <div className="cap">{t("lc.cap", { level: c.level, n: c.duration_min })}</div>
+              <div className="cap">{t("lc.cap", { level: c.level, n: minutes })}</div>
               <h1 className="h1"><NoBreakHyphens text={l(c.title)} /></h1>
             </div>
             <div className="pad">
@@ -45,7 +49,7 @@ export function LessonCardScreen({ id }: { id: string }) {
                 <div className="kv"><span>{t("lc.goal")}</span><span>{l(c.goal)}</span></div>
                 <div className="kv"><span>{t("lc.skill")}</span><span>{l(c.primary_skill.title)}</span></div>
                 <div className="kv"><span>{t("lc.level")}</span><span>{c.level} — {t(`band.${c.level}` as MessageKey)}</span></div>
-                <div className="kv"><span>{t("lc.duration")}</span><span>{t("c.minutesN", { n: c.duration_min })}</span></div>
+                <div className="kv"><span>{t("lc.duration")}</span><span>{t("c.minutesN", { n: minutes })}</span></div>
                 <div className="kv" data-testid="lc-format"><span>{t("lc.format")}</span><span>{format}</span></div>
                 {c.key_words_count ? <div className="kv"><span>{t("lc.words")}</span><span>{t("lc.wordsN", { n: c.key_words_count })}</span></div> : null}
               </div>
@@ -54,7 +58,16 @@ export function LessonCardScreen({ id }: { id: string }) {
               <div className="pad">
                 <h2 className="sec" id="lc-how">{t("lc.how")}</h2>
               </div>
-              {stageRanges<{ type: (typeof c.stages)[number]["type"]; minutes: number; instructions: Localized | null }>(c.stages_detail.length ? c.stages_detail : c.stages.map((s) => ({ ...s, instructions: null }))).map((s) => {
+              {micro
+                ? stageRanges(c.parts).map((p, i) => (
+                    <Margin key={p.part} note={`${p.from}–${p.to}`} tone="b">
+                      <div className="card lc-stage" data-testid={`lc-part-${p.part}`}>
+                        <b className="h3">{t("mc.partOf", { n: i + 1, m: c.parts.length })} · {t(`mc.part.${p.part}` as MessageKey)}</b>
+                        <p className="sub">{t(`lc.partHint.${p.part}` as MessageKey)}</p>
+                      </div>
+                    </Margin>
+                  ))
+                : stageRanges<{ type: (typeof c.stages)[number]["type"]; minutes: number; instructions: Localized | null }>(c.stages_detail.length ? c.stages_detail : c.stages.map((s) => ({ ...s, instructions: null }))).map((s) => {
                 const text = s.instructions ? l(s.instructions) : "";
                 return (
                   <Margin key={s.type} note={`${s.from}–${s.to}`} tone="b">
@@ -67,6 +80,7 @@ export function LessonCardScreen({ id }: { id: string }) {
               })}
             </section>
             <div className="pad stack tight">
+              {micro ? <p className="sub small">{t("lc.partsNote")}</p> : null}
               <p className="sub small">{kid ? t("lc.kidNote") : t("lc.pauseNote")}</p>
             </div>
           </div>

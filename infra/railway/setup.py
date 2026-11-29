@@ -59,7 +59,7 @@ class Service:
 SERVICES: tuple[Service, ...] = (
     Service("identity-consent", 8101, "services/identity-consent/Dockerfile", "identity_consent",
             calls=("notifications", "audit")),
-    Service("learning-plan", 8102, "services/learning-plan/Dockerfile", "learning_plan", calls=("catalog",)),
+    Service("learning-plan", 8102, "services/learning-plan/Dockerfile", "learning_plan", calls=("catalog", "lessons")),
     Service("support", 8103, "services/support/Dockerfile", "support"),
     Service("notifications", 8104, "services/notifications/Dockerfile", "notifications",
             calls=("identity-consent", "telegram-bot-gateway")),

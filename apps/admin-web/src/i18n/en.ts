@@ -882,6 +882,7 @@ export const en: Record<CoreKey, string> = {
   "roles.staff": "Staff",
   "roles.updated": "matrix changed {t}",
   /* route */
+  "route.all_lessons": "All lessons",
   "route.badges": "Badges",
   "route.dictionary": "Dictionary",
   "route.family": "Family",
@@ -900,6 +901,7 @@ export const en: Record<CoreKey, string> = {
   "route.shop": "Shop",
   "route.subscription": "Subscription",
   "route.til_shop": "Buy tils",
+  "route.word_sets": "Word sets",
   "route.support": "Support",
   /* rv */
   "rv.auditNote": "A fresh authenticator code is required; the reveal is written to the audit log (sensitive.view).",

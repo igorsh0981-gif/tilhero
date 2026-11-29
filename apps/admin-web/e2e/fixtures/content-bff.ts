@@ -6,7 +6,7 @@
  * (step-up for rights and decisions; also the only right that reads the requests register), lang.manage (step-up).
  */
 import type { AdminCourseTree, AdminMediaRequest, ContentRow, ContentSummary, ContentVersion, ContentVersionMeta, DiagnosticTestRow, PairCard, Permission, Staff } from "@tilhero/contracts/admin";
-import type { ContentKind, Language, LocaleCheck, ReadingPayload, ScenarioPayload, ScenarioTestRun, VersionStatus } from "@tilhero/contracts/content";
+import type { ContentKind, Language, LocaleCheck, ReadingPayload, ScenarioPayload, ScenarioTestRun, VersionStatus, WordSetPayload } from "@tilhero/contracts/content";
 import { DAY, HOUR, ID, iso } from "./data";
 import * as C from "./content-data";
 
@@ -16,7 +16,7 @@ interface Ver extends ContentVersion<P> {
   run: (ScenarioTestRun & { hash: string }) | null;
 }
 
-const KEY_FIELD: Record<ContentKind, string> = { course: "course_id", skill: "skill_id", module: "module_id", lesson: "lesson_id", rubric: "rubric_id", scenario: "scenario_id", media_asset: "asset_id", media_exercise: "exercise_id", reading: "reading_id" };
+const KEY_FIELD: Record<ContentKind, string> = { course: "course_id", skill: "skill_id", module: "module_id", lesson: "lesson_id", rubric: "rubric_id", scenario: "scenario_id", media_asset: "asset_id", media_exercise: "exercise_id", reading: "reading_id", word_set: "set_id" };
 const KINDS = Object.keys(KEY_FIELD) as ContentKind[];
 const ID_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/;
 
@@ -158,6 +158,43 @@ export function readingIssues(p: ReadingPayload): Iss[] {
   return out;
 }
 
+/* ---------------------------------------------------------------- word sets (catalog validation.py, sprint 9) */
+
+const WORD_SET_KEYS = ["set_id", "course_id", "title", "description", "category", "part_of_speech", "topic", "level", "audience", "icon", "order", "words"];
+const WORD_KEYS = ["word_id", "en", "part_of_speech", "forms", "gloss", "example_en", "example_gloss"];
+
+/** admin-bff strict form of a word set body (schemas.ts WORD_SET_PAYLOAD): a missing or unknown field → the field path. */
+export function wordSetShape(p: P): string | null {
+  for (const k of Object.keys(p)) if (!WORD_SET_KEYS.includes(k)) return `payload.${k}`;
+  for (const k of WORD_SET_KEYS) if (!(k in p)) return `payload.${k}`;
+  const words = Array.isArray(p.words) ? (p.words as P[]) : [];
+  for (let i = 0; i < words.length; i++) {
+    for (const k of Object.keys(words[i]!)) if (!WORD_KEYS.includes(k)) return `payload.words.${i}.${k}`;
+    if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(String(words[i]!.word_id))) return `payload.words.${i}.word_id`;
+  }
+  return null;
+}
+
+export function wordSetIssues(p: WordSetPayload): Iss[] {
+  const out: Iss[] = [];
+  const add = (path: string, code: string, message: string) => out.push({ path, code, message });
+  if (p.category === "pos" && !p.part_of_speech) add("payload.part_of_speech", "CATEGORY_MISMATCH", "Набор «Части речи» — укажите часть речи");
+  if (p.category === "topic" && !p.topic) add("payload.topic", "CATEGORY_MISMATCH", "Набор «Темы» — укажите тему");
+  for (const l of ["ru", "uz"] as const) if (p.title[l].length > 40) add(`payload.title.${l}`, "TEXT_TOO_LONG", "Название набора — до 40 знаков");
+  if (p.words.length < 8 || p.words.length > 30) add("payload.words", "WORDS_COUNT", `Слов в наборе: ${p.words.length}, нужно 8..30`);
+  const ens = new Set<string>();
+  p.words.forEach((w, i) => {
+    const path = `payload.words[${i}]`;
+    const key = toks(w.en).join(" ");
+    if (key && ens.has(key)) add(`${path}.en`, "WORD_DUPLICATE", `Слово «${w.en}» повторяется в наборе`);
+    ens.add(key);
+    if (p.icon === "irregular" && w.forms.length !== 2) add(`${path}.forms`, "FORMS_INVALID", "Неправильный глагол — две формы: [V2, V3]");
+    if (p.category === "pos" && p.part_of_speech && w.part_of_speech !== p.part_of_speech) add(`${path}.part_of_speech`, "POS_MISMATCH", "Часть речи слова ≠ части речи набора");
+    if (w.example_en.trim() && key && ![w.en, ...w.forms].some((v) => inText(w.example_en, v))) add(`${path}.example_en`, "EXAMPLE_NO_WORD", `В примере нет слова «${w.en}» или его формы`);
+  });
+  return out;
+}
+
 /* ---------------------------------------------------------------- store */
 
 export class ContentStore {
@@ -197,6 +234,10 @@ export class ContentStore {
     // sprint 5: reading texts — one published, one draft with problems (words, a long sentence, a glossary word)
     pub("reading", C.readingCoffee());
     this.put("reading", C.readingMarket() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-2 * HOUR), locale_checks: { ru: "draft", uz: "draft" } });
+    // sprint 9: word sets — two published (verbs A0, food A0) and a draft with problems (irregular verbs A1)
+    pub("word_set", C.wordSetVerbs());
+    pub("word_set", C.wordSetFood());
+    this.put("word_set", C.wordSetIrregularDraft() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-HOUR), locale_checks: { ru: "draft", uz: "missing" } });
   }
 
   private put(kind: ContentKind, payload: P, extra: Partial<Ver>): Ver {
@@ -345,6 +386,7 @@ export class ContentStore {
     }
     if (kind === "media_asset") out.push(...this.rights(v, mode));
     if (kind === "reading") out.push(...readingIssues(p as unknown as ReadingPayload));
+    if (kind === "word_set") out.push(...wordSetIssues(p as unknown as WordSetPayload));
     if (mode === "publish") for (const l of ["ru", "uz"] as const) if (v.locale_checks[l] !== "checked") add(`locale_checks.${l}`, "LOCALE_NOT_CHECKED", `Локализация ${l.toUpperCase()} не проверена`);
     return out;
   }
@@ -562,6 +604,8 @@ export class ContentStore {
     if (!k2 && method === "POST") {
       if (!(await need("content.edit"))) return true;
       const payload = (body.payload ?? {}) as P;
+      const shape = kind === "word_set" ? wordSetShape(payload) : null;
+      if (shape) return x.err(422, "VALIDATION_ERROR", { in: "body", field: shape, errors: [{ field: shape, rule: "additionalProperties", message: "", params: {} }] }).then(() => true);
       const kk = String(payload[KEY_FIELD[kind]] ?? "");
       if (!ID_RE.test(kk)) return x.err(422, "CONTENT_INVALID", { errors: [{ path: `payload.${KEY_FIELD[kind]}`, code: "SCHEMA_INVALID", message: "id" }] }).then(() => true);
       if (this.vers[kind][kk]) return x.err(409, "CONTENT_KEY_EXISTS").then(() => true);
@@ -615,6 +659,8 @@ export class ContentStore {
       if (v.status !== "draft") return x.err(409, "VERSION_NOT_DRAFT", { status: v.status }).then(() => true);
       if (body.expected_hash !== v.payload_hash) return x.err(409, "VERSION_CONFLICT", { payload_hash: v.payload_hash }).then(() => true);
       const payload = body.payload as P;
+      const shape = kind === "word_set" ? wordSetShape(payload) : null;
+      if (shape) return x.err(422, "VALIDATION_ERROR", { in: "body", field: shape, errors: [{ field: shape, rule: "pattern", message: "", params: {} }] }).then(() => true);
       if (payload[KEY_FIELD[kind]] !== k2) return x.err(422, "CONTENT_INVALID", { errors: [{ path: `payload.${KEY_FIELD[kind]}`, code: "KEY_CHANGED", message: "Идентификатор менять нельзя" }] }).then(() => true);
       const before = v.payload_hash;
       v.payload = payload;

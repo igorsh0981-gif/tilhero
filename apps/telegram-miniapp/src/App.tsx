@@ -50,6 +50,7 @@ import {
   LeaguesScreen,
   LessonCardScreen,
   LessonPlayer,
+  LevelResultScreen,
   LessonSummaryScreen,
   LessonsTab,
   LockScreen,
@@ -85,6 +86,7 @@ import {
   TicketScreen,
   TilShopScreen,
   VoiceConsent,
+  WordSetScreen,
 } from "./screens/lazy";
 
 type Phase =
@@ -608,7 +610,7 @@ function PushedScreen({ p }: { p: Pushed }) {
     case "appeal":
       return <AppealScreen evaluationId={p.evaluationId} title={p.title} />;
     case "review":
-      return <ReviewPlayer autostart={p.autostart} />;
+      return <ReviewPlayer key={p.sessionId ?? "daily"} autostart={p.autostart} sessionId={p.sessionId} />;
     case "reviewSummary":
       return <ReviewSummaryScreen key={p.sessionId} summary={p.summary} fresh={!!p.fresh} />;
     case "card":
@@ -664,5 +666,10 @@ function PushedScreen({ p }: { p: Pushed }) {
       return <MinutesScreen />;
     case "tilShop":
       return <TilShopScreen />;
+    // sprint 9: a word set, the result of «Проверить уровень»
+    case "wordSet":
+      return <WordSetScreen key={p.id} id={p.id} />;
+    case "levelResult":
+      return <LevelResultScreen key={p.result.session_id} result={p.result} />;
   }
 }

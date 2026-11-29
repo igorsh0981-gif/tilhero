@@ -349,3 +349,34 @@ Payme/Click/Uzum откладываются (§14). Цены (О1 закрыт):
 - флаги провайдеров (`PAYME_ENABLED`, `CLICK_ENABLED`, затем `UZUM_ENABLED`), затем `WEB_PAY_ENABLED=true` у telegram-bff;
   контрольная оплата и возврат каждым провайдером; e2e-сценарий сайта — `infra/e2e/run_local.sh money` (шаги
   Payme/Click/Uzum).
+
+## 15. Выкладка спринта 9 «Уровень и слова»
+
+Новых сервисов нет. Новый вызов: **learning-plan → lessons** (статус «Проверить уровень»); открытый ключ learning-plan у
+lessons уже есть (полный набор ключей с 29.11, §12) — ключи JWT не меняются.
+
+**Миграции** (preDeploy, по порядку выкладки): catalog 0006 (модуль «Первые шаги», 24 набора слов, курс v2 с `m0-start`
+первым, CHECK вида `word_set`), lessons 0005 (`kind level_check`, отзывы о сложности, попытки проверки уровня),
+learning-plan 0007 (кеш пар catalog) и 0008 (рабочий уровень), memory 0002 (наборы слов, режим learn),
+experience-config 0012 (публикует «Что нового» `s9-words` и `s9-words-kids`).
+
+**Переменные:**
+- learning-plan: `LESSONS_URL=http://${{lessons.RAILWAY_PRIVATE_DOMAIN}}:8112` (без неё статус проверки уровня
+  берётся по умолчанию «доступна»), `LESSONS_TIMEOUT_SECONDS` — по умолчанию;
+- memory: `WORD_SETS_MAX_AGE_SECONDS` (по умолчанию 300), `PAIR_COURSES` — по умолчанию;
+- telegram-bff: `LESSONS_READ_TIMEOUT_MS` (по умолчанию 8000) — технический долг спринта 9.
+
+**Порядок:**
+1. До мержа: закрепить experience-config на текущем коммите main (`connect-service-source … commitSha`), выставить
+   `LESSONS_URL` у learning-plan без перезапуска.
+2. Мерж → автоматическая выкладка. Важно: **assessment раньше или одновременно с lessons** — новый lessons шлёт в
+   оценку поле `practice`; старый assessment ответит 422, и оценка урока придёт только при повторной отправке по
+   расписанию. catalog — раньше memory и learning-plan (наборы и курс v2).
+3. Проверить: логи без 401 и 5xx у catalog, lessons, learning-plan, memory; в Mini App — «Все уроки», «Наборы слов»,
+   короткий урок.
+4. Снять закрепление experience-config (последним, после Mini App) → заметки s9 публикуются.
+
+**Откат:** откатить experience-config (заметки удаляются миграцией вниз), затем сервисы на предыдущий коммит;
+миграции вниз — только при необходимости (catalog 0006 вниз возвращает курс v1). Сессии коротких уроков, начатые до
+отката, старый lessons не доиграет — их стоит закрыть (`lessons` → отмена сессии) до отката.
+

@@ -1,5 +1,5 @@
 import type { LessonSession } from "@tilhero/contracts/bff";
-import type { Localized } from "@tilhero/contracts/content";
+import type { Band, Localized } from "@tilhero/contracts/content";
 import { useRef, useState } from "react";
 import { newIdempotencyKey } from "../../api/client";
 import { ApiError } from "../../api/errors";
@@ -17,9 +17,11 @@ export type StartWhat =
   | { kind: "media"; id: string }
   | { kind: "review"; sessionId: string }
   // sprint 5: questions to a reading text (session kind "reading")
-  | { kind: "reading"; id: string };
+  | { kind: "reading"; id: string }
+  // sprint 9: «Проверить уровень» (session kind "level_check")
+  | { kind: "levelCheck"; band: Band };
 
-const whatKey = (w: StartWhat) => (w.kind === "review" ? `review:${w.sessionId}` : `${w.kind}:${w.id}`);
+const whatKey = (w: StartWhat) => (w.kind === "review" ? `review:${w.sessionId}` : w.kind === "levelCheck" ? `levelCheck:${w.band}` : `${w.kind}:${w.id}`);
 
 /**
  * Start a session (lesson, scenario «Разыграть», media «Упражнения», review of mistakes, questions to a text) → the player. One
@@ -43,6 +45,8 @@ export function useStartSession() {
         return bff.startReview(w.sessionId, k);
       case "reading":
         return bff.startReading(w.id, k);
+      case "levelCheck":
+        return bff.startLevelCheck(w.band, k);
     }
   };
 

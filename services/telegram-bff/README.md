@@ -308,6 +308,29 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
   Итог кешируется в памяти инстанса на ученика (`PURCHASE_CACHE_SECONDS`, 60 с; сбой — 15 с; одновременные запросы —
   один вызов billing; `GET /v1/billing/catalog` обновляет запись) — сводка игры не ходит в billing каждый раз (ревью F8-9).
 
+### Спринт 9 — короткие уроки, подстройка, «Все уроки», «Проверить уровень», наборы слов
+
+Формы — `bff.ts` «Спринт 9 · поток C / D»; зеркала — `src/schemas.ts` (сверка `assertSame`), файлы:
+`src/routes/lessons.ts`, `src/routes/content.ts`, `src/routes/memory.ts`. Новые шаги и поля шагов (`word_intro`, `tip`,
+`part_done`, `choices_first`, `speech_text`, `pairs`, `easy`, `auto_hint`, `practice`, ответ `pairs`) проходят через общие
+маршруты сессий с явной сборкой полей.
+
+| Метод | Путь | Домен | Ответ, коды, лимит (на ученика) |
+|---|---|---|---|
+| GET | `/v1/lessons/parts?ids=a,b` | lessons `/internal/v1/lessons/parts` | `{items: LessonPartsInfo[]}` (≤ 50 id); элемент не по контракту отбрасывается; ошибки lessons — как есть (Mini App тогда показывает `duration_min`) |
+| POST | `/v1/sessions/{id}/too-hard` | lessons `/too-hard` → learning-plan `/plan/level/lower` → `/plan/trajectory` | тело `{reason}` (`{}` — без причины) → `TooHardResult`; `suggested` — следующий урок траектории, только если уровень изменился (сбой траектории — `null`, понижение остаётся); завершённый урок — оценка «Сложно» через lessons `/difficulty`, `easy_mode: false`; 409 `SESSION_STATE` / `DIFFICULTY_ALREADY_SET`; 429 `tg.lessons.too_hard` (10 / ч) |
+| POST | `/v1/sessions/{id}/difficulty` | lessons `/difficulty` | `{rating}` → 204; 409 `SESSION_STATE` / `DIFFICULTY_ALREADY_SET {rating}` |
+| POST | `/v1/level-checks` | lessons `/internal/v1/level-checks` | `Idempotency-Key` обязателен, `{band}` → 201 / 200 `LessonSession` (kind `level_check`); итог — `POST /v1/sessions/{id}/finish` → `LevelCheckResult`; 409 `LEVEL_CHECK_TOO_SOON {band, next_attempt_at}` / `LEVEL_CHECK_NOT_AVAILABLE` / `SESSION_ACTIVE`; 429 `tg.lessons.level_check` (5 / ч) |
+| GET | `/v1/plan/course?pair_id=` | learning-plan `/internal/v1/plan/course` (`audience`) | `CourseTree` — уровни → модули → уроки со статусами, рабочий уровень, доступность проверки |
+| PUT | `/v1/plan/level` | learning-plan `/internal/v1/plan/level` | `{band}` → `Trajectory` (BFF ставит `source: learner`); 422 `LEVEL_NOT_IN_COURSE` |
+| GET | `/v1/memory/word-sets?category=&level=` | memory `/internal/v1/word-sets` | `{items: WordSetProgress[]}` (элемент не по контракту отбрасывается); ребёнку — детские наборы (memory по `age_band`) |
+| GET | `/v1/memory/word-sets/{id}` | memory `/word-sets/{id}` | `WordSetDetail`; 404 `WORD_SET_NOT_FOUND` |
+| POST | `/v1/memory/word-sets/{id}/learn` | memory `/word-sets/{id}/learn` | `Idempotency-Key` обязателен, `{batch: 5 \| 10}` → 201 / 200 `ReviewSession` (`mode: learn`); 409 `NOTHING_NEW {due}` / `REVIEW_ACTIVE`; 429 `tg.memory.learn` (30 / ч) |
+| POST | `/v1/memory/word-sets/{id}/words/{word_id}/known` | memory `/word-sets/{id}/words/{word_id}/known` | «Знаю это» → `DictionaryCard`; 429 `tg.memory.translate` |
+
+«Что нового»: маршруты `all_lessons` (вкладка «Уроки», режим «Все уроки») и `word_sets` («Словарь», раздел «Наборы
+слов») — в каталоге маршрутов BFF и в `campaigns.ROUTES` notifications.
+
 ## Переменные окружения
 
 | Переменная | По умолчанию (вне production) | Описание |
@@ -463,6 +486,14 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
   - **`GET /v1/friends/requests`:** `direction` обязателен (в контракте всегда указан). **`GET /v1/sessions?kind=duel`**
     → 422: сессий дуэли в истории нет (контракт).
   - **`vitest.config.ts`:** `hookTimeout` 30 с — сборка приложения (≈ 250 маршрутов) на нагруженном стенде дольше 10 с.
+- **Спринт 9:**
+  - **`GET /v1/lessons/parts`** — маршрут потока E (минуты частей для карточек списков: `LessonCard` в `Trajectory` /
+    `CourseTree` их не содержит); описан в `bff.ts` у `LessonPartsInfo`.
+  - **`POST /v1/sessions/{id}/too-hard` для завершённого урока** («Как вам урок?» → «Сложно» → «Снизить уровень»):
+    lessons отвечает 409 `SESSION_STATE {status: completed}` — BFF сохраняет оценку `hard` через `/difficulty`
+    (идемпотентно) и понижает уровень по её `lesson_level`; описано в `bff.ts` у `TooHardRequest`.
+  - **Тело too-hard обязательно** (`{}` или `{reason}`): Fastify отклоняет пустое тело при `application/json`, Mini App
+    всегда шлёт объект.
 
 ## Локальная разработка
 

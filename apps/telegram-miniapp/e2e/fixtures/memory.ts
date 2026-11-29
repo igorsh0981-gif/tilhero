@@ -18,8 +18,11 @@ import type {
   ReviewTask,
   ReviewTaskResult,
   WordGloss,
+  WordSetDetail,
+  WordSetProgress,
+  WordSetWordStatus,
 } from "@tilhero/contracts/bff";
-import type { GlossarySource, Localized } from "@tilhero/contracts/content";
+import type { GlossarySource, Localized, WordSetPayload, WordSetWord } from "@tilhero/contracts/content";
 import type { MockLessons, ReadingQuestionDef, Res } from "./lessons";
 
 /**
@@ -30,7 +33,94 @@ import type { MockLessons, ReadingQuestionDef, Res } from "./lessons";
  * dictionary, AI marked unreviewed, no translation), «В словарь», reading texts by audience, «Произнести» (the WAV header
  * is checked like the BFF does; consent self / guardian; unavailable), the parent's switch for a child profile. Children:
  * their own cards and texts, no error journal, assemble instead of typing. Pure TS (Playwright).
+ *
+ * Sprint 9: word sets (bff.ts «Спринт 9 · поток D») — the list with the progress by the learner's cards, a set with the
+ * status of each word, «Учить 5 / 10» → a session of «Повторения» in the mode learn (intro → the meaning → «послушай» per
+ * word; the words become cards of the dictionary), «Знаю это», 409 NOTHING_NEW {due} / REVIEW_ACTIVE; children — the
+ * children's sets only.
  */
+
+type SetDef = Omit<WordSetPayload, "course_id"> & { version: number };
+const W = (word_id: string, en: string, ru: string, uz: string, ex: string, pos: WordSetWord["part_of_speech"] = "verb"): WordSetWord => ({
+  word_id,
+  en,
+  part_of_speech: pos,
+  forms: [],
+  gloss: L(ru, uz),
+  example_en: ex,
+  example_gloss: L(`Пример: ${ru}`, `Misol: ${uz}`),
+});
+export const WORD_SETS: SetDef[] = [
+  {
+    set_id: "ws-verbs-a0",
+    version: 1,
+    title: L("Глаголы A0", "Feʼllar A0"),
+    description: L("Самые нужные действия: идти, есть, пить, видеть.", "Eng kerakli harakatlar: bormoq, yemoq, ichmoq, koʻrmoq."),
+    category: "pos",
+    part_of_speech: "verb",
+    topic: null,
+    level: "A0",
+    audience: ["kids", "teens", "adults"],
+    icon: "verb",
+    order: 1,
+    words: [
+      W("go", "go", "идти", "bormoq", "I go to school."),
+      W("eat", "eat", "есть", "yemoq", "I eat an apple."),
+      W("drink", "drink", "пить", "ichmoq", "I drink water."),
+      W("see", "see", "видеть", "koʻrmoq", "I see a cat."),
+      W("read", "read", "читать", "oʻqimoq", "I read a book."),
+      W("write", "write", "писать", "yozmoq", "I write a letter."),
+      W("sleep", "sleep", "спать", "uxlamoq", "I sleep at night."),
+      W("run", "run", "бегать", "yugurmoq", "I run fast."),
+    ],
+  },
+  {
+    set_id: "ws-adj-a1",
+    version: 1,
+    title: L("Прилагательные A1", "Sifatlar A1"),
+    description: L("Какой? Большой, маленький, новый, старый.", "Qanday? Katta, kichik, yangi, eski."),
+    category: "pos",
+    part_of_speech: "adjective",
+    topic: null,
+    level: "A1",
+    audience: ["teens", "adults"],
+    icon: "adjective",
+    order: 1,
+    words: [
+      W("big", "big", "большой", "katta", "A big house.", "adjective"),
+      W("small", "small", "маленький", "kichik", "A small cat.", "adjective"),
+      W("new", "new", "новый", "yangi", "A new phone.", "adjective"),
+      W("old", "old", "старый", "eski", "An old car.", "adjective"),
+      W("hot", "hot", "горячий", "issiq", "Hot tea.", "adjective"),
+      W("cold", "cold", "холодный", "sovuq", "Cold water.", "adjective"),
+      W("happy", "happy", "счастливый", "baxtli", "I am happy.", "adjective"),
+      W("tired", "tired", "уставший", "charchagan", "I am tired.", "adjective"),
+    ],
+  },
+  {
+    set_id: "ws-topic-food-a0",
+    version: 1,
+    title: L("Еда и напитки", "Ovqat va ichimliklar"),
+    description: L("Что мы едим и пьём каждый день.", "Har kuni nima yeymiz va ichamiz."),
+    category: "topic",
+    part_of_speech: null,
+    topic: "food",
+    level: "A0",
+    audience: ["kids", "teens", "adults"],
+    icon: "food",
+    order: 1,
+    words: [
+      W("apple", "apple", "яблоко", "olma", "A red apple.", "noun"),
+      W("bread", "bread", "хлеб", "non", "Fresh bread.", "noun"),
+      W("milk", "milk", "молоко", "sut", "A glass of milk.", "noun"),
+      W("water", "water", "вода", "suv", "Cold water.", "noun"),
+      W("egg", "egg", "яйцо", "tuxum", "One egg, please.", "noun"),
+      W("rice", "rice", "рис", "guruch", "Rice with meat.", "noun"),
+      W("tea", "tea", "чай", "choy", "Green tea.", "noun"),
+      W("cake", "cake", "торт", "tort", "A birthday cake.", "noun"),
+    ],
+  },
+];
 export interface MemoryScenario {
   /** speech (Azure) connected: available (default) — the consent decides; unavailable — no «Произнести» */
   speech?: "available" | "unavailable";
@@ -54,7 +144,9 @@ export interface MemoryCtx {
   raw: Buffer | null;
 }
 
-const L = (ru: string, uz: string): Localized => ({ ru, uz });
+function L(ru: string, uz: string): Localized {
+  return { ru, uz };
+}
 const DAY = 24 * 3600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
 const ok = (body: unknown, status = 200): Res => ({ status, body });
@@ -273,6 +365,10 @@ export class MockMemory {
   private seq = 1;
   private doneFor = new Set<string>();
   private readonly lessons: MockLessons;
+  /** sprint 9: the cards of the words of a set: `${owner}:${set_id}:${word_id}` → card_id */
+  setCards = new Map<string, string>();
+  /** sprint 9: a set taken off publication (404 WORD_SET_NOT_FOUND; its cards stay in the dictionary) */
+  hiddenSets = new Set<string>();
 
   constructor(sc: MemoryScenario, lessons: MockLessons, owners: { self: string; kid?: string }) {
     this.sc = sc;
@@ -398,7 +494,7 @@ export class MockMemory {
     const days = c.due_at && (c.status === "learning" || c.status === "review") ? Math.max(0, Math.ceil((Date.parse(c.due_at) - Date.now()) / DAY)) : null;
     return { ...this.card(c), example_en: c.example_en, error: c.error, sources: c.sources, history: c.history.slice(0, 10), next_review_in_days: days, last_pronunciation: c.last_pronunciation };
   }
-  private own(owner: string): CardRec[] {
+  own(owner: string): CardRec[] {
     return [...this.cards.values()].filter((c) => c.owner === owner && !c.archived);
   }
   private active(owner: string): SessionRun | null {
@@ -589,12 +685,113 @@ export class MockMemory {
     };
   }
 
+  /* ---------------------------------------------------------------- sprint 9: word sets */
+
+  private setsFor(kid: boolean): SetDef[] {
+    return WORD_SETS.filter((x) => !this.hiddenSets.has(x.set_id) && (kid ? x.audience.includes("kids") : x.audience.includes("adults")));
+  }
+
+  private wordStatus(owner: string, set: SetDef, w: WordSetWord): { status: WordSetWordStatus; card_id: string | null } {
+    const id = this.setCards.get(`${owner}:${set.set_id}:${w.word_id}`) ?? this.own(owner).find((c) => c.text_en.toLowerCase() === w.en.toLowerCase())?.card_id ?? null;
+    const c = id ? this.cards.get(id) : undefined;
+    if (!c || c.archived) return { status: "new", card_id: null };
+    if (c.status === "known") return { status: "known", card_id: c.card_id };
+    if ((c.status === "review" || c.status === "learning") && c.due_at && Date.parse(c.due_at) <= Date.now() + 3600_000 && c.history.length) return { status: "due", card_id: c.card_id };
+    return { status: "learning", card_id: c.card_id };
+  }
+
+  private progress(owner: string, set: SetDef): WordSetProgress {
+    const st = set.words.map((w) => this.wordStatus(owner, set, w).status);
+    const n = (x: WordSetWordStatus) => st.filter((y) => y === x).length;
+    const { words, ...rest } = set;
+    return { ...rest, words_count: words.length, total: words.length, new: n("new"), learning: n("learning"), due: n("due"), known: n("known") };
+  }
+
+  private handleSets(method: string, path: string, q: URLSearchParams, b: Record<string, unknown>, headers: Record<string, string>, ctx: MemoryCtx): Res | null {
+    if (!path.startsWith("/v1/memory/word-sets")) return null;
+    const owner = ctx.owner;
+    if (method === "GET" && path === "/v1/memory/word-sets") {
+      const cat = q.get("category");
+      const level = q.get("level");
+      return ok({ items: this.setsFor(ctx.kid).filter((x) => (!cat || x.category === cat) && (!level || x.level === level)).map((x) => this.progress(owner, x)) });
+    }
+    const m = /^\/v1\/memory\/word-sets\/([a-z0-9._-]+)(?:\/(learn|words\/([a-z0-9._-]+)\/known))?$/.exec(path);
+    if (!m) return fail(404, "NOT_FOUND");
+    const set = this.setsFor(ctx.kid).find((x) => x.set_id === m[1]);
+    if (!set) return fail(404, "WORD_SET_NOT_FOUND");
+    if (method === "GET" && !m[2]) {
+      const detail: WordSetDetail = { ...this.progress(owner, set), words: set.words.map((w) => ({ ...w, ...this.wordStatus(owner, set, w) })) };
+      return ok(detail);
+    }
+    if (method === "POST" && m[2] === "learn") {
+      const idem = headers["idempotency-key"];
+      if (!idem) return fail(422, "IDEMPOTENCY_KEY_REQUIRED");
+      const ik = `${owner}:learn:${idem}`;
+      if (this.idem.has(ik)) return ok(this.sessions.get(this.idem.get(ik) as string)!.view, 200);
+      const act = this.active(owner);
+      if (act) return fail(409, "REVIEW_ACTIVE", { session_id: act.view.session_id });
+      const batch = b.batch === 10 ? 10 : 5;
+      const fresh = set.words.filter((w) => this.wordStatus(owner, set, w).status === "new").slice(0, batch);
+      if (!fresh.length) return fail(409, "NOTHING_NEW", { due: set.words.filter((w) => this.wordStatus(owner, set, w).status === "due").length });
+      const tasks: TaskRun[] = [];
+      const others = set.words.map((w) => w.gloss);
+      for (const w of fresh) {
+        const c = this.add(owner, {
+          kind: w.en.includes(" ") ? "phrase" : "word",
+          text_en: w.en,
+          gloss: w.gloss,
+          status: "new",
+          strength: "new",
+          due_at: iso(Date.now()),
+          last_reviewed_at: null,
+          created_at: iso(Date.now()),
+          example_en: w.example_en,
+          history: [],
+          sources: [{ kind: "word_set", title: set.title, at: iso(Date.now()) }],
+        });
+        this.setCards.set(`${owner}:${set.set_id}:${w.word_id}`, c.card_id);
+        const opts = [w.gloss, ...others.filter((g) => g.ru !== w.gloss.ru).slice(0, ctx.kid ? 2 : 3)];
+        const enOpts = [w.en, ...set.words.filter((x) => x.en !== w.en).slice(0, 3).map((x) => x.en)];
+        tasks.push(this.run({ type: "intro", card_id: c.card_id, prompt: { text_en: w.en, gloss: w.gloss, example_en: w.example_en }, options: [], tiles: [], answer_kind: "none", hints: [], key: "", right: "" }));
+        tasks.push(this.run({ type: "meaning_choice", card_id: c.card_id, prompt: { text_en: w.en }, options: (lang) => opts.map((g) => g[lang]), tiles: [], answer_kind: "choice", hints: ["reveal"], key: 0, right: w.gloss.ru }));
+        tasks.push(this.run({ type: "listen_choice", card_id: c.card_id, prompt: { speech_text: w.en }, options: enOpts, tiles: [], answer_kind: "choice", hints: ["reveal"], key: 0, right: w.en }));
+      }
+      const s: SessionRun = {
+        owner,
+        kid: ctx.kid,
+        tasks,
+        summary: null,
+        view: { session_id: this.id("5e5510e0"), status: "active", total_tasks: tasks.length, done_tasks: 0, cards: fresh.length, new_cards: fresh.length, checks: 0, started_at: iso(Date.now()), finished_at: null, minutes: 0, mode: "learn", word_set_id: set.set_id },
+      };
+      this.sessions.set(s.view.session_id, s);
+      this.idem.set(ik, s.view.session_id);
+      return ok(s.view, 201);
+    }
+    if (method === "POST" && m[3]) {
+      const w = set.words.find((x) => x.word_id === m[3]);
+      if (!w) return fail(404, "WORD_NOT_FOUND");
+      const k = `${owner}:${set.set_id}:${w.word_id}`;
+      const known = this.wordStatus(owner, set, w).card_id;
+      const c = known
+        ? this.cards.get(known)!
+        : this.add(owner, { kind: "word", text_en: w.en, gloss: w.gloss, example_en: w.example_en, history: [], last_reviewed_at: null, created_at: iso(Date.now()), sources: [{ kind: "word_set", title: set.title, at: iso(Date.now()) }] });
+      this.setCards.set(k, c.card_id);
+      c.status = "known";
+      c.strength = "strong";
+      c.due_at = null;
+      return ok(this.card(c));
+    }
+    return fail(404, "NOT_FOUND");
+  }
+
   /* ---------------------------------------------------------------- the router */
 
   handle(method: string, path: string, q: URLSearchParams, b: Record<string, unknown>, headers: Record<string, string>, ctx: MemoryCtx): Res | null {
     const key = `${method} ${path}`;
     const owner = ctx.owner;
     if (key === "GET /v1/memory/overview") return ok(this.overview(ctx));
+    const s9 = this.handleSets(method, path, q, b, headers, ctx);
+    if (s9) return s9;
 
     // ---- dictionary ----
     if (key === "GET /v1/memory/cards") {
@@ -689,7 +886,7 @@ export class MockMemory {
         kid: ctx.kid,
         tasks,
         summary: null,
-        view: { session_id: this.id("5e5510e0"), status: "active", total_tasks: tasks.length, done_tasks: 0, cards: ov.due_count + ov.new_available, new_cards: ov.new_available, checks: ov.retention_due, started_at: iso(Date.now()), finished_at: null, minutes: 0 },
+        view: { session_id: this.id("5e5510e0"), status: "active", total_tasks: tasks.length, done_tasks: 0, cards: ov.due_count + ov.new_available, new_cards: ov.new_available, checks: ov.retention_due, started_at: iso(Date.now()), finished_at: null, minutes: 0, mode: "review", word_set_id: null },
       };
       this.sessions.set(s.view.session_id, s);
       return ok(s.view, 201);

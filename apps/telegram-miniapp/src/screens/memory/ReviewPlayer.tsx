@@ -9,12 +9,7 @@ import {
   reviewProgress,
   splitBlank,
   tilesAnswer,
-  tilesFree,
-  tilesPick,
   tilesStart,
-  tilesText,
-  tilesUndo,
-  tilesUnpick,
   typedAnswer,
   TYPED_MAX,
   type Tiles,
@@ -28,7 +23,7 @@ import { Btn, cx, ErrorLine, HERO, Hero, Opt, Pill, Skeleton } from "../../ui/ki
 import { Sheet, showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { StepFrame } from "../lessons/steps";
-import { SpeakButton } from "./parts";
+import { SpeakButton, TileBoard } from "./parts";
 import { useReview, type ReviewApi } from "./useReview";
 
 /**
@@ -39,9 +34,9 @@ import { useReview, type ReviewApi } from "./useReview";
  * back; a card answered wrong comes back at the end of the session. Pause — leave and continue later from the same task.
  * No key is ever on the client. Children: bigger, softer words, no «ошибок» and no comparisons.
  */
-export function ReviewPlayer({ autostart }: { autostart?: boolean }) {
-  const [playing, setPlaying] = useState(!!autostart);
-  return playing ? <ReviewSession /> : <StartPanel onStart={() => setPlaying(true)} />;
+export function ReviewPlayer({ autostart, sessionId }: { autostart?: boolean; sessionId?: string }) {
+  const [playing, setPlaying] = useState(!!autostart || !!sessionId);
+  return playing ? <ReviewSession sessionId={sessionId} /> : <StartPanel onStart={() => setPlaying(true)} />;
 }
 
 /** From the notification «Пора повторить слова»: what is due today and «Начать» / «Продолжить». */
@@ -107,7 +102,9 @@ function StartPanel({ onStart }: { onStart: () => void }) {
   );
 }
 
-function ReviewSession() {
+/** Sprint 9: `sessionId` — the session of «Учить 5 / 10» of a word set (mode learn, created by the set screen) — the same
+ *  player: introduction of each word, the choice of the meaning, «послушай и выбери», the recall; a mistake comes back. */
+function ReviewSession({ sessionId }: { sessionId?: string }) {
   const { bff, nav, session } = useApp();
   const { t, fmt } = useI18n();
   const kid = session.learner.kind === "child";
@@ -119,7 +116,7 @@ function ReviewSession() {
   useEffect(() => {
     if (begun.current) return;
     begun.current = true;
-    void api.begin();
+    void (sessionId ? api.open(sessionId) : api.begin());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useBackButton(() => setMenu(true));
@@ -214,7 +211,7 @@ function ReviewSession() {
           <Icon name="close" size={24} stroke={2} />
         </button>
         <div className="lp-head">
-          <h1 className="h3">{t("rv.title")}</h1>
+          <h1 className="h3" data-testid="rv-title">{st.session?.mode === "learn" || sessionId ? t("ws.learnTitle") : t("rv.title")}</h1>
           {progress.total ? (
             <p className="sub" data-testid="rv-progress-text">{t("rv.taskOf", { n: Math.min(progress.done + 1, progress.total), m: progress.total })}</p>
           ) : null}
@@ -506,61 +503,6 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
         </div>
       );
   }
-}
-
-/** «Собери»: tap a tile to add it, tap it in the answer to give it back, «Отменить» — the last one, «Сначала» — all. */
-function TileBoard({ tiles, state, onChange, locked }: { tiles: string[]; state: Tiles; onChange: (s: Tiles) => void; locked: boolean }) {
-  const { t } = useI18n();
-  const letters = isLetterTiles(tiles);
-  const free = tilesFree(state, tiles.length);
-  return (
-    <div className="stack tight">
-      <p className="lb" id="rv-line-l">{t("rv.assemble.line")}</p>
-      <div className={cx("ow-line rv-line", letters && "letters")} role="group" aria-labelledby="rv-line-l" lang="en" data-testid="rv-line" aria-live="polite">
-        {state.picked.length === 0 ? <span className="ph" lang="ru">{t("dx.order.empty")}</span> : null}
-        {state.picked.map((i, k) => (
-          <button
-            key={i}
-            type="button"
-            className="ow-word"
-            disabled={locked}
-            onClick={() => onChange(tilesUnpick(state, i))}
-            aria-label={t("dx.order.remove", { w: tiles[i] ?? "" })}
-            data-testid={`rv-line-${k}`}
-          >
-            {tiles[i]}
-          </button>
-        ))}
-      </div>
-      <p className="sr" aria-live="polite" data-testid="rv-assembled">{tilesText(state, tiles)}</p>
-      <div className="hrow between">
-        <p className="lb" id="rv-bank-l">{t("dx.order.bank")}</p>
-        <span className="hrow">
-          <Btn variant="link" disabled={locked || !state.picked.length} onClick={() => onChange(tilesUndo(state))} data-testid="rv-undo">
-            {t("rv.assemble.undo")}
-          </Btn>
-          <Btn variant="link" disabled={locked || !state.picked.length} onClick={() => onChange(tilesStart())} data-testid="rv-clear">
-            {t("dx.order.reset")}
-          </Btn>
-        </span>
-      </div>
-      <div className={cx("ow-bank", letters && "letters")} role="group" aria-labelledby="rv-bank-l" lang="en" data-testid="rv-bank">
-        {free.map((i) => (
-          <button
-            key={i}
-            type="button"
-            className="ow-word"
-            disabled={locked}
-            onClick={() => onChange(tilesPick(state, i, tiles.length))}
-            aria-label={t("dx.order.add", { w: tiles[i] ?? "" })}
-            data-testid={`rv-tile-${i}`}
-          >
-            {tiles[i]}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 /** Right / almost (a typo) / not yet — an icon and words, the right answer, when the card comes back. */

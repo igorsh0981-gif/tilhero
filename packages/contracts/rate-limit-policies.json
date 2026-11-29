@@ -245,6 +245,39 @@
       "description": "Команды оплаты Mini App: заказ, отмена, пробный период, автопродление (POST /v1/billing/*) — на аккаунт за 10 минут (спринт 8)"
     },
     {
+      "policy": "tg.lessons.too_hard",
+      "service": "telegram-bff",
+      "subject": "user",
+      "limit": 10,
+      "window_s": 3600,
+      "burst": null,
+      "fail": "open",
+      "env": null,
+      "description": "«Слишком сложно» в уроке и в итогах (POST /v1/sessions/*/too-hard) — на ученика в час (спринт 9)"
+    },
+    {
+      "policy": "tg.lessons.level_check",
+      "service": "telegram-bff",
+      "subject": "user",
+      "limit": 5,
+      "window_s": 3600,
+      "burst": null,
+      "fail": "open",
+      "env": null,
+      "description": "«Проверить уровень» (POST /v1/level-checks) — на ученика в час (спринт 9)"
+    },
+    {
+      "policy": "tg.memory.learn",
+      "service": "telegram-bff",
+      "subject": "user",
+      "limit": 30,
+      "window_s": 3600,
+      "burst": null,
+      "fail": "open",
+      "env": null,
+      "description": "«Учить 5 / 10» из набора слов (POST /v1/memory/word-sets/*/learn) — на ученика в час (спринт 9)"
+    },
+    {
       "policy": "web.auth_ip",
       "service": "telegram-bff",
       "subject": "ip",

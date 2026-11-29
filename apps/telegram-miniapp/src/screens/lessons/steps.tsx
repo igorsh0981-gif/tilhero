@@ -26,9 +26,13 @@ import {
   type EnVariant,
   type PreloadedFile,
 } from "../../tg";
+import { tilesAnswer, tilesStart, type Tiles } from "../../domain/memory";
+import { pairsAnswer, pairsStart, practiceKind, type PairsState } from "../../domain/micro";
 import { Icon } from "../../ui/Icon";
 import { Btn, Chip, cx, HERO, Hero, Opt, Pill } from "../../ui/kit";
 import { OrderWords } from "../diagnostics/ItemView";
+import { SpeakButton, TileBoard } from "../memory/parts";
+import { ListenPrompt, PairsBoard } from "./microSteps";
 import type { PlayerApi } from "./usePlayer";
 
 export interface StepProps<S extends LessonStep> {
@@ -164,14 +168,26 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
 }
 
 /* ---------------------------------------------------------------- item */
-export function ItemView({ api, step, top, error }: StepProps<ItemStep>) {
+export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
   const { t, l } = useI18n();
   const [draft, setDraft] = useState<Draft>(null);
+  const [pairs, setPairs] = useState<PairsState>(pairsStart);
+  const [tiles, setTiles] = useState<Tiles>(tilesStart);
   const [asking, setAsking] = useState(false);
   const it = step.item;
+  // sprint 9: the practice items of a short lesson (choice of the meaning / the English word, «послушай», pairs, assembly)
+  const practice = practiceKind(it);
   const kind = itemKind(it.item_type, it.options);
   const checked = api.st.checked?.stepId === step.step_id ? api.st.checked : null;
-  const body = itemAnswer(draft);
+  const assembled = tilesAnswer(tiles, it.options.length);
+  const body =
+    practice === "pairs"
+      ? pairsAnswer(pairs, it.pairs?.left.length ?? 0)
+      : practice === "assemble"
+        ? assembled?.order
+          ? { answer: assembled.order.map((i) => it.options[i] ?? "") }
+          : null
+        : itemAnswer(draft);
   const locked = !!checked || busy(api);
   const gap = splitGap(it.prompt_en);
   const qId = `pl-q-${step.step_id}`;
@@ -208,20 +224,44 @@ export function ItemView({ api, step, top, error }: StepProps<ItemStep>) {
           <p className="sub ink">{t("pl.item.graded")}</p>
         </div>
       ) : null}
+      {it.easy ? (
+        <span className="pills">
+          <Pill tone="mute"><Icon name="spark" size={14} />{t("mc.easyPill")}</Pill>
+        </span>
+      ) : null}
       <p className="lp-instr">{l(it.instruction)}</p>
-      <h2 className="lp-q" id={qId} lang="en" data-testid="pl-prompt">
-        {gap ? (
-          <>
-            {gap[0]}
-            <span className="gap" role="img" aria-label={t("dx.gap")}>…</span>
-            {gap[1]}
-          </>
-        ) : (
-          it.prompt_en
-        )}
-      </h2>
-      {kind === "choice" || kind === "gapChoice" ? (
-        <div className="opts" role="group" aria-labelledby={qId}>
+      {practice === "listen" && it.speech_text ? <ListenPrompt text={it.speech_text} kid={kid} /> : null}
+      {it.prompt_en ? (
+        <div className="hrow lp-qrow">
+          <h2 className="lp-q" id={qId} lang="en" data-testid="pl-prompt">
+            {gap ? (
+              <>
+                {gap[0]}
+                <span className="gap" role="img" aria-label={t("dx.gap")}>…</span>
+                {gap[1]}
+              </>
+            ) : (
+              it.prompt_en
+            )}
+          </h2>
+          {it.item_type === "meaning_choice" && !gap ? <SpeakButton text={it.prompt_en} kid={kid} label={t("mc.listen")} testId="pl-speak-prompt" /> : null}
+        </div>
+      ) : (
+        <span className="sr" id={qId}>{l(it.instruction)}</span>
+      )}
+      {/* sprint 9: the easy mode shows its hint (the translation) at once — it is not counted as a hint */}
+      {it.auto_hint && !checked ? (
+        <div className="card pen notice" role="note" data-testid="pl-auto-hint">
+          <Icon name="spark" size={20} />
+          <p className="sub ink">{l(it.auto_hint)}</p>
+        </div>
+      ) : null}
+      {practice === "pairs" && it.pairs ? (
+        <PairsBoard pairs={it.pairs} state={pairs} onChange={setPairs} locked={locked} checked={checked ? checked.feedback : null} />
+      ) : practice === "assemble" ? (
+        <TileBoard tiles={it.options} state={tiles} onChange={setTiles} locked={locked} label={t("mc.assemble.line")} idPrefix="pl" />
+      ) : kind === "choice" || kind === "gapChoice" ? (
+        <div className="opts" role="group" aria-labelledby={qId} lang={it.item_type === "en_choice" || it.item_type === "listen_choice" || it.item_type === "gap_fill" ? "en" : undefined}>
           {it.options.map((o, i) => {
             const value = kind === "choice" ? i : o;
             return <Opt key={i} on={draft === value} title={o} onClick={() => setDraft(value)} disabled={locked} testId={`pl-opt-${i}`} />;
@@ -266,7 +306,8 @@ export function ItemView({ api, step, top, error }: StepProps<ItemStep>) {
           <Icon name={checked.feedback.correct ? "check" : "info"} size={20} />
           <div className="stack tight">
             <b>{checked.feedback.correct ? t("pl.item.correct") : t("pl.item.wrong")}</b>
-            {!checked.feedback.correct && checked.feedback.correct_answer ? (
+            {/* pairs: the right pairs are shown next to the board */}
+            {!checked.feedback.correct && checked.feedback.correct_answer && practice !== "pairs" ? (
               <span className="sub ink" data-testid="pl-right-answer">{t("pl.item.rightIs", { a: checked.feedback.correct_answer })}</span>
             ) : null}
           </div>

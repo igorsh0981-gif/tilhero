@@ -1,0 +1,73 @@
+/* =====================================================================
+   words.css — sprint 9 «Уровень и слова»: the word table of «Наборы слов» (two lines per word: the word, part of
+   speech, forms, translation, id; then the example and its translation), the learner preview of a set and of a word
+   card, «Сложность» of the lesson card, the format of a lesson session in «Контроль диалогов». Every colour is a
+   token (both themes keep AA contrast); a state is never shown by colour alone — a text or an icon goes with it.
+   ===================================================================== */
+
+/* list filters */
+.ws-filters{flex-wrap:wrap;gap:6px}
+.ws-filters>*{flex:1 1 calc(50% - 3px);min-width:0}
+.ws-filters>:first-child{flex-basis:100%}
+.ws-filters .select{width:100%}
+.ws-meta-wait{margin:0;padding:6px 12px;border-bottom:1px solid var(--line)}
+
+/* word table */
+.ws-words{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ws-word{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface-sunk);display:flex;flex-direction:column;gap:6px;min-width:0}
+.ws-word.is-bad{border-color:var(--bad-line);box-shadow:inset 3px 0 0 var(--err)}
+.ws-word-h{display:flex;align-items:center;gap:6px;min-height:26px}
+.ws-word-h .grow{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13.5px}
+.ws-cells{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(120px,1fr) minmax(110px,1fr) minmax(140px,1.4fr) minmax(100px,.9fr);gap:6px 10px;align-items:start}
+.ws-cell{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ws-cell.wide{grid-column:span 2}
+.ws-cell.wide+.ws-cell.wide{grid-column:span 3}
+.ws-cell-l{font-size:11.5px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.ws-cell-l.req::after{content:" *";color:var(--err)}
+.ws-cell .input,.ws-cell .select{min-height:34px;font-size:13px;width:100%}
+.ws-cell .input[readonly]{background:var(--surface-2);color:var(--ink2)}
+.ws-cell.is-missing .input{border-color:var(--err)}
+.ws-cell .err{font-size:11.5px}
+@media (max-width:1100px){
+  .ws-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ws-cell.wide,.ws-cell.wide+.ws-cell.wide{grid-column:1 / -1}
+}
+
+/* learner preview */
+.ws-pv-row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.ws-pv-row>.stack{flex:1 1 280px;align-items:center}
+.ws-pv-card{min-height:0}
+.ws-pv-ic{font:700 14px/1 var(--font-ui)}
+.ws-pv-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ws-pv-list li{font-size:12px;color:var(--mx-ink);display:flex;gap:6px;align-items:baseline;padding:5px 8px;border-radius:10px;background:var(--mx-card);border:1px solid var(--mx-line);overflow-wrap:anywhere}
+.ws-pv-word{gap:10px;align-items:center;text-align:center}
+.ws-pv-en{font:700 28px/1.2 var(--font-ui);color:var(--mx-ink);overflow-wrap:anywhere;margin-top:8px}
+.ws-pv-listen{gap:4px;align-self:center}
+.ws-pv-listen svg{width:12px;height:12px}
+.ws-pv-gloss{font-size:15px;font-weight:600;color:var(--mx-pen);overflow-wrap:anywhere}
+.ws-pv-word .mx-ex{text-align:left;align-self:stretch}
+.ws-pv-word .mx-duo{align-self:stretch}
+.ws-pv-nav{justify-content:center;gap:8px}
+
+/* «Сложность» of the lesson card */
+.dif-block{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface-sunk);display:flex;flex-direction:column;gap:8px}
+.dif-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dif-h .h3{display:flex;align-items:center;gap:6px;margin:0}
+.dif-h .h3 svg{width:16px;height:16px}
+.dif-grid{display:grid;grid-template-columns:minmax(200px,1fr) minmax(240px,1.4fr);gap:10px 18px}
+.dif-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dif-l{font-size:12px;font-weight:600;color:var(--ink2)}
+.dif-n{font:700 24px/1 var(--font-ui);color:var(--ink)}
+.dif-reasons,.dif-ratings{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px}
+.dif-reasons li.muted{color:var(--faint)}
+.dif-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface-3)}
+.dif-seg{display:block;min-width:4px}
+.dif-seg.easy,.dif-dot.easy{background:var(--ok)}
+.dif-seg.ok,.dif-dot.ok{background:var(--pen)}
+.dif-seg.hard,.dif-dot.hard{background:var(--err)}
+.dif-dot{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:2px;vertical-align:0}
+@media (max-width:720px){.dif-grid{grid-template-columns:1fr}}
+
+/* format of a lesson session (QA card) */
+.lfm{border:1px dashed var(--line-strong);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+.lfm .blk-sub{margin-top:0}

@@ -100,6 +100,8 @@ export const NOTE_ROUTES = [
   "friends", "leagues", "duels", "referrals",
   // спринт 8: «Подписка» и «Купить тилы» (за Stars; как admin.ts и release-notes.json)
   "subscription", "til_shop",
+  // спринт 9 (К14): «Все уроки» и «Наборы слов» — переходы заметки s9 (и кнопки рассылки: notifications campaigns.ROUTES)
+  "all_lessons", "word_sets",
 ] as const;
 /**
  * Ключ иллюстрации заметки (релиз 6.1) — limits.illustration_pattern каталога release-notes.json. Список ключей
@@ -180,9 +182,10 @@ export const CAMPAIGN_SCHEDULE = obj(
 
 // ---------------------------------------------------------------- контент и диагностика (спринт 3, admin.ts)
 
-/** ContentKind (content.ts); спринт 5 — + reading (тексты для чтения, общий API контента). */
+/** ContentKind (content.ts); спринт 5 — + reading (тексты для чтения, общий API контента); спринт 9 — + word_set
+ *  (наборы слов, тот же жизненный цикл, права content.*). */
 export const CONTENT_KINDS = [
-  "course", "skill", "module", "lesson", "rubric", "scenario", "media_asset", "media_exercise", "reading",
+  "course", "skill", "module", "lesson", "rubric", "scenario", "media_asset", "media_exercise", "reading", "word_set",
 ] as const;
 export const VERSION_STATUSES = ["draft", "in_review", "approved", "published", "suspended", "archived"] as const;
 export const BANDS = ["A0", "A1", "A2", "B1", "B2"] as const;
@@ -449,7 +452,8 @@ export const PART_OF_SPEECH_VALUES = [
 ] as const;
 export const GLOSSARY_SOURCES = ["course", "methodist", "ai"] as const;
 export const GLOSSARY_REVIEW_STATUSES = ["not_required", "pending", "approved", "rejected"] as const;
-export const GLOSSARY_REF_KINDS = ["lesson", "media_asset", "reading", "scenario"] as const;
+/** GlossaryRef.kind (content.ts); спринт 9 — + word_set (опубликованный набор слов — источник статей словаря курса). */
+export const GLOSSARY_REF_KINDS = ["lesson", "media_asset", "reading", "scenario", "word_set"] as const;
 export const GLOSSARY_ACTIONS = ["created", "updated", "reviewed", "archived", "overridden"] as const;
 export const CARD_STATUSES = ["new", "learning", "review", "known", "frozen", "archived"] as const;
 export const CARD_KINDS = ["word", "phrase", "error"] as const;
@@ -846,3 +850,72 @@ export const DEGRADATION_UPDATE = obj(
   },
   ["mode", "manual_level", "economy_at_percent", "paid_only_at_percent", "reason"],
 );
+
+// ---------------------------------------------------------------- спринт 9: наборы слов (content.ts WordSetPayload)
+
+/** Перечисления content.ts «Спринт 9» — сверка с типами при компиляции (contractContent.ts). */
+export const WORD_SET_CATEGORIES = ["pos", "topic"] as const;
+/** TopicCode онбординга (content.ts) — тема набора, как темы уроков. */
+export const TOPIC_CODES = [
+  "small_talk", "travel", "food", "shopping", "work", "interview", "study", "health", "home", "hobbies", "movies", "tech",
+] as const;
+export const WORD_TOPIC_EXTRAS = [
+  "numbers", "colors", "family", "body", "clothes", "house", "city", "weather", "time", "feelings", "sport", "school",
+] as const;
+export const WORD_SET_ICONS = [
+  "verb", "irregular", "adjective", "preposition", "adverb", "pronoun", "numbers", "colors", "family", "body", "clothes",
+  "food", "house", "weather", "time", "feelings", "city", "work", "sport", "travel", "health", "shopping", "school",
+] as const;
+/**
+ * Мягкие пределы схемы catalog (content.py WordSetPayload): точные диапазоны — бизнес-правила catalog с путями полей
+ * (WORDS_COUNT 8..30, FORMS_INVALID ≤ 4, TEXT_TOO_LONG — название ≤ 40, перевод ≤ 80 …) для подсветки в редакторе.
+ */
+export const WORD_SET_LIMITS = { words: 60, forms: 8, en: 60, example: 160, text: 1000, audience: 3, orderMax: 999 } as const;
+const CONTENT_ID = str(2, 64, { pattern: "^[a-z0-9][a-z0-9._-]{1,63}$" });
+/** Тексты ученику RU/UZ: пустая строка допустима в черновике (LOCALE_MISSING — при отправке на проверку). */
+const LOCALIZED_DRAFT = obj({ ru: str(0, WORD_SET_LIMITS.text), uz: str(0, WORD_SET_LIMITS.text) }, ["ru", "uz"]);
+const WORD_SET_WORD = obj(
+  {
+    word_id: CONTENT_ID,
+    en: str(0, WORD_SET_LIMITS.en),
+    part_of_speech: enumOf(PART_OF_SPEECH_VALUES),
+    forms: arrayOf(str(0, WORD_SET_LIMITS.en), 0, WORD_SET_LIMITS.forms),
+    gloss: LOCALIZED_DRAFT,
+    example_en: str(0, WORD_SET_LIMITS.example),
+    example_gloss: LOCALIZED_DRAFT,
+  },
+  ["word_id", "en", "part_of_speech", "forms", "gloss", "example_en", "example_gloss"],
+);
+/**
+ * Строгая форма тела версии набора слов: ровно поля WordSetPayload (лишнее или пропущенное поле, не тот тип, значение
+ * не из перечисления → 422 VALIDATION_ERROR {field: "payload.words.3.en"} до catalog). Смысл (8–30 слов, дубли,
+ * пример со словом, часть речи и тема по категории, формы неправильных глаголов) проверяет catalog.
+ */
+export const WORD_SET_PAYLOAD = obj(
+  {
+    set_id: CONTENT_ID,
+    course_id: CONTENT_ID,
+    title: LOCALIZED_DRAFT,
+    description: LOCALIZED_DRAFT,
+    category: enumOf(WORD_SET_CATEGORIES),
+    part_of_speech: nullable(enumOf(PART_OF_SPEECH_VALUES)),
+    topic: nullable(enumOf([...TOPIC_CODES, ...WORD_TOPIC_EXTRAS])),
+    level: BAND,
+    audience: arrayOf(enumOf(AUDIENCE_SEGMENTS), 0, WORD_SET_LIMITS.audience),
+    icon: enumOf(WORD_SET_ICONS),
+    order: integer(0, WORD_SET_LIMITS.orderMax),
+    words: arrayOf(WORD_SET_WORD, 0, WORD_SET_LIMITS.words),
+  },
+  ["set_id", "course_id", "title", "description", "category", "part_of_speech", "topic", "level", "audience", "icon", "order", "words"],
+);
+/** Тело черновика / правки набора: как CONTENT_CREATE / CONTENT_UPDATE, но с формой WordSetPayload. */
+export const WORD_SET_CREATE = obj({ payload: WORD_SET_PAYLOAD }, ["payload"]);
+export const WORD_SET_UPDATE = obj(
+  { payload: WORD_SET_PAYLOAD, expected_hash: str(64, 64, { pattern: "^[0-9a-f]{64}$" }) },
+  ["payload", "expected_hash"],
+);
+
+// ---------------------------------------------------------------- спринт 9: сложность уроков и «Проверить уровень»
+
+/** Период счётчиков lessons (`from`, `to`): время ISO-8601 с зоной; без них — 30 дней до сейчас (lessons). */
+export const PERIOD_QUERY = query({ from: DATETIME, to: DATETIME });

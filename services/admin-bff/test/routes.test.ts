@@ -1066,6 +1066,13 @@ const CASES: Record<string, Case> = {
     domain: ["aiGateway", "PUT", "/admin/v1/ai/degradation"],
   },
   "GET /admin/v1/ai/unit-costs": { url: "/admin/v1/ai/unit-costs?period=week", status: 200, domain: ["aiGateway", "GET", "/admin/v1/ai/unit-costs"] },
+  // спринт 9 — сложность урока и статистика «Проверить уровень» (lessons)
+  "GET /admin/v1/lessons/:lessonId/difficulty": {
+    url: "/admin/v1/lessons/l-a1-01-greetings/difficulty?from=2026-11-01T00:00:00%2B05:00&to=2026-11-19T23:59:59Z",
+    status: 200,
+    domain: ["lessons", "GET", "/admin/v1/lessons/l-a1-01-greetings/difficulty"],
+  },
+  "GET /admin/v1/level-checks/stats": { url: "/admin/v1/level-checks/stats", status: 200, domain: ["lessons", "GET", "/admin/v1/level-checks/stats"] },
 };
 
 let h: Harness;

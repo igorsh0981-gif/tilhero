@@ -110,6 +110,11 @@ const SCREENS: Array<[string, string]> = [
   ["#/adjustments", "adjustments"],
   ["#/reconciliation", "reconciliation"],
   ["#/finance", "finance"],
+  // sprint 9: word sets (editor and list), «Проверки уровня», the format of a short lesson session
+  ["#/content/wordsets/ws-irregular-a1", "ws-word_set"],
+  ["#/content/wordsets", "list-word_set"],
+  ["#/qa/level-checks", "qa-levels"],
+  [`#/qa/sessions/${SID.s3}`, "qa-format"],
 ];
 
 for (const [hash, id] of SCREENS) {

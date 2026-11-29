@@ -6,8 +6,9 @@
  */
 import { registerSection } from "./index";
 
-export type Section = "content" | "ai" | "memory" | "game" | "social" | "money";
-export const SECTIONS: readonly Section[] = ["content", "ai", "memory", "game", "social", "money"];
+export type Section = "content" | "ai" | "memory" | "game" | "social" | "money" | "words";
+/** sprint 9: + words («Наборы слов», «Сложность» of a lesson, «Проверки уровня», the format of a lesson session) */
+export const SECTIONS: readonly Section[] = ["content", "ai", "memory", "game", "social", "money", "words"];
 
 type Pair = [Record<string, string>, Record<string, string>];
 
@@ -18,6 +19,7 @@ const LOADERS: Record<Section, () => Promise<Pair>> = {
   game: () => Promise.all([import("./ru.game").then((m) => m.ruGame), import("./en.game").then((m) => m.enGame)]),
   social: () => Promise.all([import("./ru.social").then((m) => m.ruSocial), import("./en.social").then((m) => m.enSocial)]),
   money: () => Promise.all([import("./ru.money").then((m) => m.ruMoney), import("./en.money").then((m) => m.enMoney)]),
+  words: () => Promise.all([import("./ru.words").then((m) => m.ruWords), import("./en.words").then((m) => m.enWords)]),
 };
 
 const loading = new Map<Section, Promise<void>>();

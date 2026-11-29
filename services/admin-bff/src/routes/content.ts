@@ -9,12 +9,18 @@
  * dashboard.read | content.read — сводка; content.read — структура курса одним ответом (спринт 9, `course/:key/tree`).
  * Права проверяются здесь до вызова домена; catalog проверяет их повторно.
  *
+ * Спринт 9 — наборы слов (`word_set`): тот же жизненный цикл и права; тело черновика и правки — строго по форме
+ * WordSetPayload (schemas.ts WORD_SET_CREATE / WORD_SET_UPDATE: лишнее поле, не тот тип, значение не из перечисления →
+ * 422 VALIDATION_ERROR {field: "payload.words.3.en"} без вызова catalog), тело версии в ответе — строгим кодеком
+ * (contractContent.ts CONTENT_VERSION_STRICT). Смысловые правила (8–30 слов, дубли, пример со словом, категория) —
+ * catalog, 422 CONTENT_INVALID {errors: [{path, code, message}]}.
+ *
  * Ошибки домена — как есть (код, статус, details): 422 CONTENT_INVALID {errors: [{path, code, message}]},
  * 409 SELF_REVIEW, DRAFT_EXISTS {version}, VERSION_CONFLICT {payload_hash}, VERSION_NOT_DRAFT, VERSION_NOT_APPROVED,
  * CONTENT_IN_USE {refs}, CONTENT_KEY_EXISTS, 422 AUDIO_INVALID {reason}, 404 CONTENT_NOT_FOUND …
  * Лимит тела: загрузка аудио — 4,5 МБ (JSON base64 ≤ 3 МБ), черновик и правка версии — 256 КБ, остальное — 64 КБ.
  */
-import type { FastifyReply } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import type { ContentRow, Page } from "@tilhero/contracts/admin";
 import {
   ADMIN_COURSE_TREE,
@@ -26,7 +32,7 @@ import {
   CONTENT_ROW_PAGE,
   CONTENT_ROW_PAGE_DOMAIN,
   CONTENT_SUMMARY,
-  CONTENT_VERSION,
+  CONTENT_VERSION_STRICT,
   MEDIA_REQUEST,
   MEDIA_REQUEST_PAGE,
   SCENARIO_TEST_RUN,
@@ -34,7 +40,7 @@ import {
   publicRow,
 } from "../contractContent.js";
 import type { BffContext } from "../context.js";
-import { idempotencyKeyOf, passReplayed, staffOf, type App, type StaffAuth } from "../http.js";
+import { idempotencyKeyOf, passReplayed, schemaErrors, staffOf, type App, type StaffAuth } from "../http.js";
 import { requirePermission, requireStepUp } from "../rbac.js";
 import {
   AUDIO_MAX_BYTES,
@@ -59,7 +65,10 @@ import {
   UUID,
   VERSION_NO,
   VERSION_STATUS,
+  WORD_SET_CREATE,
+  WORD_SET_UPDATE,
   obj,
+  type Schema,
   pageQuery,
   params,
   query,
@@ -86,6 +95,16 @@ type KeyP = KindP & { key: string };
 type VersionP = KeyP & { v: string };
 type PageQ = { cursor?: string; limit?: string };
 
+/**
+ * Спринт 9: тело черновика / правки набора слов — строго по WordSetPayload (общая схема маршрута — «payload: объект»;
+ * вид известен только из пути, поэтому форма вида проверяется здесь тем же Ajv маршрута, до вызова catalog).
+ */
+function checkKindBody(req: FastifyRequest, kind: string, schema: Schema): void {
+  if (kind !== "word_set") return;
+  const validate = req.compileValidationSchema(schema, "body");
+  if (!validate(req.body)) throw schemaErrors()(validate.errors ?? [], "body");
+}
+
 /** Строки домена (с `updated_by`) → имена через staff/lookup → ContentRow без `updated_by`. */
 async function rowPage(ctx: BffContext, auth: StaffAuth, body: unknown): Promise<Page<ContentRow>> {
   const page = await shaped(ctx, auth, SERVICE, CONTENT_ROW_PAGE_DOMAIN, body, { names: true });
@@ -98,7 +117,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
   const verPath = (p: KeyP & { v: string }) => `${keyPath(p)}/versions/${Number(p.v)}`;
   /** Команда над версией → ContentVersion с именами, статус домена и Idempotent-Replayed. */
   const versionReply = (auth: StaffAuth, reply: FastifyReply, res: DomainResponse<unknown>) =>
-    relay(ctx, auth, reply, SERVICE, CONTENT_VERSION, res, { names: true });
+    relay(ctx, auth, reply, SERVICE, CONTENT_VERSION_STRICT, res, { names: true });
 
   // ---------------------------------------------------------------- сводка, очередь проверки (до /:kind)
 
@@ -248,7 +267,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     `${BASE}/media_asset/:key/versions/:v/rights-approve`,
     {
       config: { ...requirePermission("media.rights"), ...requireStepUp() },
-      schema: { response: out(CONTENT_VERSION), params: FIXED_KIND_VERSION_PARAMS, body: RIGHTS_APPROVE },
+      schema: { response: out(CONTENT_VERSION_STRICT), params: FIXED_KIND_VERSION_PARAMS, body: RIGHTS_APPROVE },
     },
     async (req, reply) => {
       const auth = staffOf(req);
@@ -286,10 +305,11 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     {
       bodyLimit: CONTENT_BODY_LIMIT,
       config: requirePermission("content.edit"),
-      schema: { response: out(CONTENT_VERSION), params: KIND_PARAMS, body: CONTENT_CREATE },
+      schema: { response: out(CONTENT_VERSION_STRICT), params: KIND_PARAMS, body: CONTENT_CREATE },
     },
     async (req, reply) => {
       const auth = staffOf(req);
+      checkKindBody(req, req.params.kind, WORD_SET_CREATE);
       const res = await catalog.call("POST", `${BASE}/${req.params.kind}`, {
         actor: auth.actor,
         body: req.body,
@@ -313,7 +333,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
 
   app.post<{ Params: KeyP; Body: { from_version: number } }>(
     `${BASE}/:kind/:key/versions`,
-    { config: requirePermission("content.edit"), schema: { response: out(CONTENT_VERSION), params: KEY_PARAMS, body: CONTENT_NEW_VERSION } },
+    { config: requirePermission("content.edit"), schema: { response: out(CONTENT_VERSION_STRICT), params: KEY_PARAMS, body: CONTENT_NEW_VERSION } },
     async (req, reply) => {
       const auth = staffOf(req);
       const res = await catalog.call("POST", `${keyPath(req.params)}/versions`, {
@@ -327,10 +347,10 @@ export function contentRoutes(app: App, ctx: BffContext): void {
 
   app.get<{ Params: VersionP }>(
     `${BASE}/:kind/:key/versions/:v`,
-    { config: requirePermission("content.read"), schema: { response: out(CONTENT_VERSION), params: VERSION_PARAMS } },
+    { config: requirePermission("content.read"), schema: { response: out(CONTENT_VERSION_STRICT), params: VERSION_PARAMS } },
     async (req) => {
       const auth = staffOf(req);
-      return shaped(ctx, auth, SERVICE, CONTENT_VERSION, await catalog.get<unknown>(verPath(req.params), { actor: auth.actor }), { names: true });
+      return shaped(ctx, auth, SERVICE, CONTENT_VERSION_STRICT, await catalog.get<unknown>(verPath(req.params), { actor: auth.actor }), { names: true });
     },
   );
 
@@ -339,10 +359,11 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     {
       bodyLimit: CONTENT_BODY_LIMIT,
       config: requirePermission("content.edit"),
-      schema: { response: out(CONTENT_VERSION), params: VERSION_PARAMS, body: CONTENT_UPDATE },
+      schema: { response: out(CONTENT_VERSION_STRICT), params: VERSION_PARAMS, body: CONTENT_UPDATE },
     },
     async (req, reply) => {
       const auth = staffOf(req);
+      checkKindBody(req, req.params.kind, WORD_SET_UPDATE);
       return versionReply(auth, reply, await catalog.call("PUT", verPath(req.params), { actor: auth.actor, body: req.body }));
     },
   );
@@ -360,7 +381,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
 
   app.post<{ Params: VersionP }>(
     `${BASE}/:kind/:key/versions/:v/submit`,
-    { config: requirePermission("content.edit"), schema: { response: out(CONTENT_VERSION), params: VERSION_PARAMS, body: EMPTY } },
+    { config: requirePermission("content.edit"), schema: { response: out(CONTENT_VERSION_STRICT), params: VERSION_PARAMS, body: EMPTY } },
     async (req, reply) => {
       const auth = staffOf(req);
       return versionReply(auth, reply, await catalog.call("POST", `${verPath(req.params)}/submit`, { actor: auth.actor, body: {} }));
@@ -369,7 +390,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
 
   app.post<{ Params: VersionP; Body: Record<string, unknown> }>(
     `${BASE}/:kind/:key/versions/:v/review`,
-    { config: requirePermission("content.review"), schema: { response: out(CONTENT_VERSION), params: VERSION_PARAMS, body: CONTENT_REVIEW } },
+    { config: requirePermission("content.review"), schema: { response: out(CONTENT_VERSION_STRICT), params: VERSION_PARAMS, body: CONTENT_REVIEW } },
     async (req, reply) => {
       const auth = staffOf(req);
       return versionReply(auth, reply, await catalog.call("POST", `${verPath(req.params)}/review`, { actor: auth.actor, body: req.body }));
@@ -380,7 +401,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     `${BASE}/:kind/:key/versions/:v/publish`,
     {
       config: { ...requirePermission("content.publish"), ...requireStepUp() },
-      schema: { response: out(CONTENT_VERSION), params: VERSION_PARAMS, body: REASON_BODY },
+      schema: { response: out(CONTENT_VERSION_STRICT), params: VERSION_PARAMS, body: REASON_BODY },
     },
     async (req, reply) => {
       const auth = staffOf(req);
@@ -417,7 +438,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     `${BASE}/:kind/:key/rollback`,
     {
       config: { ...requirePermission("content.publish"), ...requireStepUp() },
-      schema: { response: out(CONTENT_VERSION), params: KEY_PARAMS, body: CONTENT_ROLLBACK },
+      schema: { response: out(CONTENT_VERSION_STRICT), params: KEY_PARAMS, body: CONTENT_ROLLBACK },
     },
     async (req, reply) => {
       const auth = staffOf(req);

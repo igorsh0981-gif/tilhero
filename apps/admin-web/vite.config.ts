@@ -13,7 +13,7 @@ const bff = process.env.ADMIN_BFF_DEV_URL ?? "http://127.0.0.1:8002";
  */
 function chunkOf(id: string): string | undefined {
   if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return "vendor-react";
-  const section = /[\\/]src[\\/]i18n[\\/](?:ru|en)\.(content|ai|memory|game|social|money)\.ts$/.exec(id);
+  const section = /[\\/]src[\\/]i18n[\\/](?:ru|en)\.(content|ai|memory|game|social|money|words)\.ts$/.exec(id);
   if (section) return `i18n-${section[1]}`;
   return undefined;
 }

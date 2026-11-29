@@ -38,7 +38,8 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByTestId("ls-next-open").click();
     await expect(page.getByTestId("lc-facts")).toBeVisible();
     await snap(page, "03_lesson_card", scheme);
-    await snap(page, "04_lesson_card_stages", scheme, "lc-stage-summary");
+    // sprint 9: the card of a lesson shows the three parts of a short lesson instead of the five stages
+    await snap(page, "04_lesson_card_stages", scheme, "lc-part-dialogue");
     await page.getByTestId("lc-start").click();
     await choose(page, "single_choice", 1);
     await expect(page.getByTestId("pl-feedback")).toBeVisible();

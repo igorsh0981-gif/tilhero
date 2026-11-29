@@ -5,6 +5,7 @@ import "./styles/memory.css";
 import "./styles/game.css";
 import "./styles/social.css";
 import "./styles/billing.css";
+import "./styles/words.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";

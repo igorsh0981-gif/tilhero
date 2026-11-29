@@ -1,4 +1,4 @@
-import type { DiagnosticResult, LessonSummary, MemberId, ReviewSummary, TicketCategory } from "@tilhero/contracts/bff";
+import type { DiagnosticResult, LessonSummary, LevelCheckResult, MemberId, ReviewSummary, TicketCategory } from "@tilhero/contracts/bff";
 import type { Localized } from "@tilhero/contracts/content";
 import { useCallback, useMemo, useState } from "react";
 import type { AppRoute } from "../tg/deeplink";
@@ -43,7 +43,8 @@ export type Pushed =
   // sprint 5: «Повторение дня» (autostart — from the card of Home / the dictionary: the session starts at once; without
   // it — a start panel, e.g. from the notification reviews_due), its summary, a card of the dictionary, a reading text,
   // the voice recording consent
-  | { name: "review"; autostart?: boolean }
+  /** sprint 9: sessionId — a session of «Учить 5 / 10» of a word set (mode learn), opened at once */
+  | { name: "review"; autostart?: boolean; sessionId?: string }
   | { name: "reviewSummary"; sessionId: string; summary: ReviewSummary; fresh?: boolean }
   | { name: "card"; id: string }
   | { name: "reading"; id: string }
@@ -72,13 +73,21 @@ export type Pushed =
   | { name: "subscription" }
   | { name: "payments" }
   | { name: "minutes" }
-  | { name: "tilShop" };
+  | { name: "tilShop" }
+  // sprint 9: a word set of «Словарь» (words, «Учить 5 / 10», «Знаю это»), the result of «Проверить уровень»
+  | { name: "wordSet"; id: string }
+  | { name: "levelResult"; result: LevelCheckResult };
 
 export type PracticeTab = "scenarios" | "media" | "reading";
+
+/** Sprint 9: a section of a tab root opened by a route — «Уроки» → «Все уроки», «Словарь» → «Наборы слов». */
+export type TabSection = "all_lessons" | "word_sets";
 
 export interface NavState {
   tab: Tab;
   stack: Pushed[];
+  /** the section the tab opens with (set by a route, gone with the next tab switch) */
+  section?: TabSection;
 }
 
 export interface Nav extends NavState {
@@ -138,6 +147,9 @@ const samePushed = (a: Pushed | undefined, b: Pushed): boolean => !!a && JSON.st
  * where the link was opened — the notification center, «Что нового», Home).
  */
 export function routeTarget(r: AppRoute, cur: NavState): NavState {
+  // sprint 9: «Все уроки» — the «Уроки» tab in its mode; «Наборы слов» — the «Словарь» tab at the sets
+  if (r === "all_lessons") return { tab: "lessons", stack: [], section: "all_lessons" };
+  if (r === "word_sets") return { tab: "review", stack: [], section: "word_sets" };
   if (r === "review") {
     const top = cur.stack[cur.stack.length - 1];
     if (cur.tab === "review" && top?.name === "review") return cur;

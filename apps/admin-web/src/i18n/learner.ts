@@ -45,6 +45,17 @@ export const LEARNER = {
     "rd.listen": "Слушать",
     "rd.questions": "Вопросов после текста: {n}",
     "rd.start": "К вопросам",
+    // sprint 9: «Наборы слов» in «Словарь» and the card of a new word (Mini App ru.memory.ts rv.intro.*, cd.*)
+    "wsl.cat.pos": "Части речи",
+    "wsl.cat.topic": "Темы",
+    "wsl.words": "{n} слово|{n} слова|{n} слов",
+    "wsl.learn5": "Учить 5",
+    "wsl.learn10": "Учить 10",
+    "wsl.cap": "Новое слово",
+    "wsl.listen": "Послушать",
+    "wsl.forms": "Формы",
+    "wsl.got": "Понятно",
+    "wsl.known": "Знаю это",
   },
   uz: {
     "wn.welcome.cap": "Xush kelibsiz",
@@ -85,6 +96,16 @@ export const LEARNER = {
     "rd.listen": "Tinglash",
     "rd.questions": "Matndan keyingi savollar: {n}",
     "rd.start": "Savollarga",
+    "wsl.cat.pos": "Soʻz turkumlari",
+    "wsl.cat.topic": "Mavzular",
+    "wsl.words": "{n} ta soʻz",
+    "wsl.learn5": "5 tasini oʻrganish",
+    "wsl.learn10": "10 tasini oʻrganish",
+    "wsl.cap": "Yangi soʻz",
+    "wsl.listen": "Tinglash",
+    "wsl.forms": "Shakllari",
+    "wsl.got": "Tushunarli",
+    "wsl.known": "Buni bilaman",
   },
 } as const satisfies Record<UiLang, Record<string, string>>;
 
@@ -93,6 +114,15 @@ export type LearnerKey = keyof (typeof LEARNER)["ru"];
 export function lt(lang: UiLang, key: LearnerKey, vars?: Record<string, string | number>): string {
   const s: string = LEARNER[lang][key] ?? LEARNER.ru[key];
   return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (vars[k] == null ? m : String(vars[k]))) : s;
+}
+
+/** A counted learner text: RU «one|few|many», UZ — one form (soʻz is not inflected after a numeral). */
+export function ltn(lang: UiLang, key: LearnerKey, n: number): string {
+  const forms = (LEARNER[lang][key] ?? LEARNER.ru[key]).split("|");
+  const a = Math.abs(n) % 10;
+  const b = Math.abs(n) % 100;
+  const i = forms.length < 3 ? 0 : a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? 1 : 2;
+  return (forms[i] ?? forms[0]!).replace(/\{n\}/g, String(n));
 }
 
 /**

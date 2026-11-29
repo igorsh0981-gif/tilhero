@@ -1,4 +1,4 @@
-import type { LessonSummary, StepAnswer, UiLang } from "@tilhero/contracts/bff";
+import type { LessonSummary, LevelCheckResult, StepAnswer, UiLang } from "@tilhero/contracts/bff";
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import type { Bff } from "../../api/bff";
 import { ApiError } from "../../api/errors";
@@ -19,7 +19,10 @@ export interface PlayerApi {
   pause(): Promise<boolean>;
   resume(): Promise<void>;
   retryRoleplay(): Promise<void>;
-  finish(): Promise<LessonSummary | null>;
+  /** sprint 9: a level check ends with LevelCheckResult */
+  finish(): Promise<LessonSummary | LevelCheckResult | null>;
+  /** sprint 9: re-read the session (the easy mode after «Слишком сложно») — the step on screen stays */
+  refresh(): Promise<void>;
 }
 
 /**
@@ -187,7 +190,7 @@ export function usePlayer(bff: Bff, sessionId: string, locale: UiLang = "ru"): P
     [action, bff, sessionId, load],
   );
 
-  const finish = useCallback(async (): Promise<LessonSummary | null> => {
+  const finish = useCallback(async (): Promise<LessonSummary | LevelCheckResult | null> => {
     safe({ type: "finishing" });
     try {
       return await bff.finishSession(sessionId);
@@ -202,7 +205,7 @@ export function usePlayer(bff: Bff, sessionId: string, locale: UiLang = "ru"): P
   const advance = useCallback(() => safe({ type: "advance" }), [safe]);
 
   return useMemo(
-    () => ({ st, load, answer, resend, advance, hint, simpler, pause, resume, retryRoleplay, finish }),
-    [st, load, answer, resend, advance, hint, simpler, pause, resume, retryRoleplay, finish],
+    () => ({ st, load, answer, resend, advance, hint, simpler, pause, resume, retryRoleplay, finish, refresh: recheckSession }),
+    [st, load, answer, resend, advance, hint, simpler, pause, resume, retryRoleplay, finish, recheckSession],
   );
 }

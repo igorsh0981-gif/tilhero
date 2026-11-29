@@ -307,6 +307,9 @@ const CONTRACT_ROUTES = [
   "GET /admin/v1/ai/degradation",
   "PUT /admin/v1/ai/degradation",
   "GET /admin/v1/ai/unit-costs",
+  // спринт 9 — сложность урока и статистика «Проверить уровень» (lessons)
+  "GET /admin/v1/lessons/:lessonId/difficulty",
+  "GET /admin/v1/level-checks/stats",
 ];
 
 describe("реестр маршрутов", () => {

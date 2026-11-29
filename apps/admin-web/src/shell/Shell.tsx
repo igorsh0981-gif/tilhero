@@ -30,19 +30,21 @@ import { SECTIONS as ALL_SECTIONS } from "../i18n/sections";
 // sections of a page — test/i18nSections.test.ts (every key a page can show is in the core or in these sections).
 // sprint 1–2: overview, learners, support, news, interface configuration, roles, audit
 const Overview = lazyPage(() => import("../screens/overview/Overview").then((m) => m.Overview), ALL_SECTIONS);
-const LearnersPage = lazyPage(() => import("../screens/learners/Learners").then((m) => m.LearnersPage), ALL_SECTIONS);
+const LearnersPage = lazyPage(() => import("../screens/learners/Learners").then((m) => m.LearnersPage), ["content", "ai", "memory", "game", "social", "money"]);
 const SupportPage = lazyPage(() => import("../screens/support/Support").then((m) => m.SupportPage), []);
 const NewsPage = lazyPage(() => import("../screens/news/News").then((m) => m.NewsPage), ["content", "social"]);
 const ConfigPage = lazyPage(() => import("../screens/config/Config").then((m) => m.ConfigPage), []);
-const Roles = lazyPage(() => import("../screens/roles/Roles").then((m) => m.Roles), ALL_SECTIONS);
+const Roles = lazyPage(() => import("../screens/roles/Roles").then((m) => m.Roles), ["content", "ai", "memory", "game", "social", "money"]);
 const AuditPage = lazyPage(() => import("../screens/audit/Audit").then((m) => m.AuditPage), []);
 // sprint 3: content, languages
-const ContentPage = lazyPage(() => import("../screens/content/ContentPage").then((m) => m.ContentPage), ["content", "ai", "memory"]);
+// sprint 9: + words (word sets, «Сложность» of the lesson card)
+const ContentPage = lazyPage(() => import("../screens/content/ContentPage").then((m) => m.ContentPage), ["content", "ai", "memory", "words"]);
 const LangsPage = lazyPage(() => import("../screens/langs/Langs").then((m) => m.LangsPage), ["content"]);
 // sprint 4 sections — one chunk each (their shared model/parts form a common chunk)
 const AgentsPage = lazyPage(() => import("../screens/ai/Agents").then((m) => m.AgentsPage), ["content", "ai", "memory", "game", "social"]);
-const QaPage = lazyPage(() => import("../screens/ai/Qa").then((m) => m.QaPage), ["content", "ai", "memory", "game", "social"]);
-const CostsPage = lazyPage(() => import("../screens/ai/Costs").then((m) => m.CostsPage), ALL_SECTIONS);
+// sprint 9: + words («Проверки уровня», the format of a lesson session)
+const QaPage = lazyPage(() => import("../screens/ai/Qa").then((m) => m.QaPage), ["content", "ai", "memory", "game", "social", "words"]);
+const CostsPage = lazyPage(() => import("../screens/ai/Costs").then((m) => m.CostsPage), ["content", "ai", "memory", "game", "social", "money"]);
 // sprint 5: «Память и повторения»
 const MemoryPage = lazyPage(() => import("../screens/memory/MemoryPage").then((m) => m.MemoryPage), ["content", "ai", "memory", "game", "social"]);
 // sprint 6: «Герои», «Геймификация», «События и сезоны»
@@ -60,7 +62,7 @@ const TariffsPage = lazyPage(() => import("../screens/money/TariffsPage").then((
 const PaymentsPage = lazyPage(() => import("../screens/money/PaymentsPage").then((m) => m.PaymentsPage), ["content", "ai", "memory", "social", "money"]);
 const AdjustmentsPage = lazyPage(() => import("../screens/money/AdjustmentsPage").then((m) => m.AdjustmentsPage), ["content", "memory", "social", "money"]);
 const ReconciliationPage = lazyPage(() => import("../screens/money/ReconciliationPage").then((m) => m.ReconciliationPage), ["content", "memory", "social", "money"]);
-const FinancePage = lazyPage(() => import("../screens/money/FinancePage").then((m) => m.FinancePage), ALL_SECTIONS);
+const FinancePage = lazyPage(() => import("../screens/money/FinancePage").then((m) => m.FinancePage), ["content", "ai", "memory", "game", "social", "money"]);
 
 export const APP_VERSION = "admin-web 0.3.0";
 

@@ -32,12 +32,14 @@ import type {
   TopicCode,
   TranscriptLine,
   VersionStatus,
+  WordSetPayload,
 } from "@tilhero/contracts/content";
 import { analyzeScenario } from "./graph";
 import { formKey, readingWords, wordCount, contains } from "./text";
+import { emptyWordSet, wordSetIssues } from "./wordSets";
 
 export type Kind = ContentKind;
-export const KINDS: readonly ContentKind[] = ["course", "skill", "module", "lesson", "rubric", "scenario", "media_asset", "media_exercise", "reading"];
+export const KINDS: readonly ContentKind[] = ["course", "skill", "module", "lesson", "rubric", "scenario", "media_asset", "media_exercise", "reading", "word_set"];
 export const KEY_FIELD: Readonly<Record<ContentKind, string>> = {
   course: "course_id",
   skill: "skill_id",
@@ -48,6 +50,8 @@ export const KEY_FIELD: Readonly<Record<ContentKind, string>> = {
   media_asset: "asset_id",
   media_exercise: "exercise_id",
   reading: "reading_id",
+  // sprint 9: word sets
+  word_set: "set_id",
 };
 export const BANDS: readonly Band[] = ["A0", "A1", "A2", "B1", "B2"];
 export const AUDIENCES: readonly AudienceSegment[] = ["kids", "teens", "adults"];
@@ -542,6 +546,8 @@ export function validatePayload(kind: ContentKind, p: unknown, ctx: ValidateCtx 
       return validateCourse(p as CoursePayload);
     case "reading":
       return validateReading(p as ReadingPayload);
+    case "word_set":
+      return [...localeIssues(p), ...wordSetIssues(p as WordSetPayload)];
   }
 }
 
@@ -655,6 +661,8 @@ export function emptyPayload(kind: ContentKind, key: string, x: NewCtx = {}): Re
         voice: "en-GB",
         est_minutes: 5,
       } satisfies ReadingPayload;
+    case "word_set":
+      return { ...emptyWordSet(key, course) } satisfies WordSetPayload;
   }
 }
 

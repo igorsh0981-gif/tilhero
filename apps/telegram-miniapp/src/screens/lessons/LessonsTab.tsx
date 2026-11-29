@@ -1,35 +1,71 @@
-import type { LessonHistoryItem } from "@tilhero/contracts/bff";
-import { useCallback, useEffect, useRef, useState } from "react";
+import type { LessonHistoryItem, LessonPartsInfo } from "@tilhero/contracts/bff";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorText } from "../../api/errors";
 import { completedMark, isOpen, planLists } from "../../domain/lessons";
+import { cardIds, partsMinutes } from "../../domain/micro";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { Icon } from "../../ui/Icon";
-import { Btn, ErrorLine, Margin, NavRow, NoBreakHyphens, Pill, Skeleton } from "../../ui/kit";
+import { Btn, ErrorLine, Margin, NavRow, NoBreakHyphens, Pill, Seg, Skeleton } from "../../ui/kit";
 import { ReasonPills, Stages } from "../plan/PlanScreen";
 import { ActiveCard } from "./ActiveCard";
+import { AllLessons, useParts } from "./AllLessons";
+
+type LessonsView = "plan" | "all";
+/** The view survives opening a lesson and coming back (the tab root unmounts under a pushed screen) — per learner. */
+const memory: { learner: string | null; view: LessonsView } = { learner: null, view: "plan" };
+
+/** «Слова 5 · Фразы 4 · Диалог 6 мин» — the parts of a short lesson on a card (sprint 9). */
+function PartsLine({ info }: { info: LessonPartsInfo }) {
+  const { t } = useI18n();
+  const m = (p: string) => info.parts.find((x) => x.part === p)?.minutes ?? 0;
+  return <p className="sub small" data-testid={`ls-parts-${info.lesson_id}`}>{t("mc.partsLine", { a: m("words"), b: m("phrases"), c: m("dialogue") })}</p>;
+}
 
 /**
  * The «Уроки» tab (APP-LESS, APP-PROG-03 partly): an unfinished session («Продолжить урок»), the next lesson of the plan,
  * mandatory and optional lessons, the lessons passed («зачтено / повторить»), the history of sessions (lessons, scenarios,
- * media, reviews) with their summaries; links to «Мой план» and «Практика».
+ * media, reviews) with their summaries; links to «Мой план» and «Практика». Sprint 9: «Мой план» / «Все уроки» (the course
+ * tree with statuses, the working level, «Проверить уровень»); the cards show the minutes of the parts of a short lesson.
  */
 export function LessonsTab() {
   const { bff, nav, session, plan } = useApp();
   const { t, l, fmt } = useI18n();
   const me = session.learner.learner_id;
+  if (memory.learner !== me) Object.assign(memory, { learner: me, view: "plan" });
+  // a route «Все уроки» («Что нового», a notification) opens the tab in that mode
+  if (nav.section === "all_lessons") memory.view = "all";
+  const [view, setViewState] = useState<LessonsView>(memory.view);
+  const setView = (v: LessonsView) => setViewState((memory.view = v));
+  const [planVersion, setPlanVersion] = useState(0);
   const active = useLoad(() => bff.activeSession(true), [me]);
-  const tr = useLoad(() => bff.trajectory(true), [me, plan?.version]);
+  const tr = useLoad(() => bff.trajectory(true), [me, plan?.version, planVersion]);
   const d = tr.data;
   const lists = d ? planLists(d) : null;
+  const ids = useMemo(() => (d && lists ? cardIds([d.next, ...lists.mandatory, ...lists.optional, ...d.completed]) : []), [d, lists]);
+  const parts = useParts(view === "plan" ? ids : []);
+  const minutes = (c: { lesson_id: string; duration_min: number }) => partsMinutes(parts.get(c.lesson_id)?.parts, c.duration_min);
 
   return (
     <main className="scroll" data-testid="lessons-tab">
       <div className="stack loose">
         <ActiveCard session={active.data?.session ?? null} />
 
-        {tr.loading && !d ? (
+        <div className="pad">
+          <Seg
+            label={t("al.view")}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "plan", label: t("al.plan") },
+              { value: "all", label: t("al.all") },
+            ]}
+            testId="ls-view"
+          />
+        </div>
+
+        {view === "all" ? <AllLessons onLevelChanged={() => setPlanVersion((v) => v + 1)} /> : tr.loading && !d ? (
           <div className="pad"><Skeleton lines={3} /></div>
         ) : tr.error && !d ? (
           <div className="pad">
@@ -46,11 +82,11 @@ export function LessonsTab() {
             {d.next ? (
               <Margin note={t("home.next.note")} tilt>
                 <section className="card lift stack tight" aria-labelledby="ls-next" data-testid="ls-next">
-                  <div className="cap" id="ls-next">{t("ls.next.cap", { level: d.next.level, n: d.next.duration_min })}</div>
+                  <div className="cap" id="ls-next">{t("ls.next.cap", { level: d.next.level, n: minutes(d.next) })}</div>
                   <h2 className="h2"><NoBreakHyphens text={l(d.next.title)} /></h2>
                   <p className="sub">{l(d.next.explanation)}</p>
                   <ReasonPills codes={d.next.reason_codes} />
-                  <Stages card={d.next} />
+                  {parts.get(d.next.lesson_id) ? <PartsLine info={parts.get(d.next.lesson_id)!} /> : <Stages card={d.next} />}
                   <Btn disabled={!d.lessons_available} onClick={() => nav.push({ name: "lessonCard", id: d.next!.lesson_id })} data-testid="ls-next-open">
                     <Icon name="lessons" size={18} />
                     {t("ls.next.open")}
@@ -69,7 +105,7 @@ export function LessonsTab() {
                     <NavRow
                       key={c.lesson_id}
                       title={l(c.title)}
-                      note={`${t("plan.meta", { level: c.level, n: c.duration_min })}${c.reason_codes.includes("repeat") ? ` · ${t("plan.reason.repeat")}` : ""}`}
+                      note={`${t("plan.meta", { level: c.level, n: minutes(c) })}${c.reason_codes.includes("repeat") ? ` · ${t("plan.reason.repeat")}` : ""}`}
                       onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })}
                       testId={`ls-lesson-${c.lesson_id}`}
                     />
@@ -82,7 +118,7 @@ export function LessonsTab() {
                 <h2 className="sec" id="ls-opt">{t("ls.optional")}</h2>
                 <div className="list">
                   {lists!.optional.map((c) => (
-                    <NavRow key={c.lesson_id} title={l(c.title)} note={t("plan.meta", { level: c.level, n: c.duration_min })} onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })} testId={`ls-lesson-${c.lesson_id}`} />
+                    <NavRow key={c.lesson_id} title={l(c.title)} note={t("plan.meta", { level: c.level, n: minutes(c) })} onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })} testId={`ls-lesson-${c.lesson_id}`} />
                   ))}
                 </div>
               </section>
@@ -97,7 +133,7 @@ export function LessonsTab() {
                       <button type="button" key={c.lesson_id} className="row ls-row" onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })} data-testid={`ls-done-${c.lesson_id}`}>
                         <span className="t">
                           <b>{l(c.title)}</b>
-                          <span>{fmt.date(c.completed_at)} · {t("plan.meta", { level: c.level, n: c.duration_min })}</span>
+                          <span>{fmt.date(c.completed_at)} · {t("plan.meta", { level: c.level, n: minutes(c) })}</span>
                         </span>
                         <span className={mark === "passed" ? "v ok" : mark === "again" ? "v again" : "v"}>
                           {mark === "passed" ? <Icon name="check" size={14} stroke={3} /> : mark === "again" ? <span aria-hidden="true">↺</span> : null}
@@ -113,7 +149,7 @@ export function LessonsTab() {
           </>
         ) : null}
 
-        <History />
+        {view === "plan" ? <History /> : null}
 
         <div className="pad">
           <div className="list">

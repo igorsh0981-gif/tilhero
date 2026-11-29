@@ -26,6 +26,14 @@
  * Спринт 5: сессии kind reading (старт — routes/reading.ts) идут через эти же маршруты: шаг `reading` (ReadingView) —
  * строго по схеме и явной сборкой, `in_dictionary` глоссария — из словаря ученика (memory cards/lookup, сбой — null);
  * вопросы к тексту — шаги `item` с graded_later.
+ *
+ * Спринт 9 (INTERNAL_API §2, §5): короткий урок — шаги word_intro, tip, part_done и учебные задания (practice: правильность
+ * сразу); озвучка задания (`speech_text`) — только у listen_choice, пары — только у match_pairs, подсказка лёгкого режима
+ * (`auto_hint`) — только у учебного задания (на проверке без подсказок — никогда). Ребёнку ролевая игра — всегда «варианты
+ * сначала». «Слишком сложно» (лимит tg.lessons.too_hard): lessons too-hard → learning-plan level/lower → траектория
+ * (`suggested` — следующий урок, если уровень изменился); завершённый урок — через «Сложно» в «Как вам урок?» (lessons
+ * difficulty hard). «Как вам урок?» → 204. «Проверить уровень» (лимит tg.lessons.level_check) — сессия kind level_check
+ * по общим маршрутам шагов; finish / summary такой сессии — LevelCheckResult.
  */
 import { randomUUID } from "node:crypto";
 import { Type } from "@fastify/type-provider-typebox";
@@ -41,6 +49,19 @@ import { BEARER, authOf, errorResponses, idempotencyKey, localeOf, type App, typ
 import {
   ActiveSessionSchema,
   AppealListSchema,
+  DEFAULT_PAIR,
+  DifficultyRequestSchema,
+  LessonDifficultySchema,
+  LessonPartsListSchema,
+  LessonPartsQuerySchema,
+  LessonTooHardSchema,
+  LevelCheckRequestSchema,
+  LevelCheckResultSchema,
+  PlanLevelLowerResultSchema,
+  SessionSummarySchema,
+  TooHardRequestSchema,
+  TooHardResultSchema,
+  TrajectorySchema,
   AppealRequestSchema,
   AppealSchema,
   ContentIdParamsSchema,
@@ -108,6 +129,7 @@ export function checkStep(log: FastifyBaseLogger, raw: unknown, what = "lesson_s
  */
 export function stepView(s: C.LessonStep, kids: boolean): C.LessonStep {
   const base = { step_id: s.step_id, stage: s.stage, position: s.position, stage_total: s.stage_total };
+  const examples = (xs: Array<{ en: string; gloss: Localized }>) => xs.map((e) => ({ en: e.en, gloss: loc(e.gloss) }));
   switch (s.type) {
     case "notice":
       return { ...base, type: "notice", text: loc(s.text) };
@@ -121,14 +143,7 @@ export function stepView(s: C.LessonStep, kids: boolean): C.LessonStep {
         can_simplify: s.can_simplify,
       };
     case "item":
-      return {
-        ...base,
-        type: "item",
-        item: { item_id: s.item.item_id, item_type: s.item.item_type, instruction: loc(s.item.instruction), prompt_en: s.item.prompt_en, options: [...s.item.options] },
-        hint_available: s.graded_later ? false : s.hint_available,
-        hints_used: s.hints_used,
-        graded_later: s.graded_later,
-      };
+      return { ...base, type: "item", item: itemView(s.item, s.graded_later), hint_available: s.graded_later ? false : s.hint_available, hints_used: s.hints_used, graded_later: s.graded_later };
     case "roleplay":
       return {
         ...base,
@@ -143,6 +158,8 @@ export function stepView(s: C.LessonStep, kids: boolean): C.LessonStep {
         hints_used: s.hints_used,
         history: s.history.map((h) => ({ turn_id: h.turn_id, speaker: h.speaker, text_en: h.text_en, character_id: h.character_id })),
         unclear_attempts: s.unclear_attempts,
+        // спринт 9 (К5): ребёнку — всегда варианты (свободного ответа нет)
+        choices_first: kids ? true : s.choices_first,
       };
     case "roleplay_end":
       return { ...base, type: "roleplay_end", outcome: s.outcome, summary: loc(s.summary), can_retry: s.can_retry };
@@ -161,9 +178,42 @@ export function stepView(s: C.LessonStep, kids: boolean): C.LessonStep {
       return { ...base, type: "open_answer", prompt: loc(s.prompt), max_length: s.max_length };
     case "reading":
       return { ...base, type: "reading", reading: readingView(s.reading) };
+    case "word_intro":
+      return {
+        ...base,
+        type: "word_intro",
+        group: s.group,
+        groups: s.groups,
+        words: s.words.map((w) => ({ word_id: w.word_id, en: w.en, gloss: loc(w.gloss), example_en: w.example_en, example_gloss: w.example_gloss ? loc(w.example_gloss) : null, speech_text: w.speech_text })),
+      };
+    case "tip":
+      return { ...base, type: "tip", text: loc(s.text), examples: examples(s.examples), can_simplify: s.can_simplify };
+    case "part_done":
+      return { ...base, type: "part_done", part: s.part, part_index: s.part_index, parts_total: s.parts_total, next_part: s.next_part, correct: s.correct, total: s.total };
     case "done":
       return { ...base, type: "done" };
   }
+}
+
+/**
+ * Задание шага — только поля контракта. Спринт 9: озвучка — только у «послушай и выбери» (у остальных она подсказала бы
+ * ответ), пары — только у «соедините пары», подсказка лёгкого режима — только у учебного задания; на проверке без
+ * подсказок (graded_later) её нет никогда, даже если домен прислал.
+ */
+export function itemView(i: C.StepItem, graded: boolean): C.StepItem {
+  const practice = !graded && i.practice;
+  return {
+    item_id: i.item_id,
+    item_type: i.item_type,
+    instruction: loc(i.instruction),
+    prompt_en: i.prompt_en,
+    options: [...i.options],
+    speech_text: i.item_type === "listen_choice" ? i.speech_text : null,
+    pairs: i.item_type === "match_pairs" && i.pairs ? { left: [...i.pairs.left], right: [...i.pairs.right] } : null,
+    easy: practice && i.easy,
+    auto_hint: practice && i.auto_hint ? loc(i.auto_hint) : null,
+    practice,
+  };
 }
 
 /** Текст для чтения (спринт 5) — только поля контракта: вопросов и ответов в нём нет по построению. */
@@ -223,6 +273,40 @@ export function sessionView(s: DomainLessonSession, kids: boolean): C.LessonSess
     minutes: s.minutes,
     ai_locked: s.ai_locked ? { reason: s.ai_locked.reason } : null,
     ai_minutes_left: s.ai_minutes_left ?? null,
+    // спринт 9
+    format: s.format,
+    part: s.part ? { code: s.part.code, index: s.part.index, total: s.part.total } : null,
+    easy_mode: s.easy_mode,
+    level_band: s.level_band,
+  };
+}
+
+/** «Проверка уровня» — итог: ошибки с верным ответом (только после завершения — их и отдаёт lessons). */
+export function levelCheckView(r: C.LevelCheckResult): C.LevelCheckResult {
+  return {
+    session_id: r.session_id,
+    band: r.band,
+    correct: r.correct,
+    total: r.total,
+    passed: r.passed,
+    mistakes: r.mistakes.map((m) => ({ item_id: m.item_id, prompt_en: m.prompt_en, your_answer: m.your_answer, correct_answer: m.correct_answer })),
+    next_attempt_at: r.next_attempt_at,
+  };
+}
+
+/** Карточка урока (LessonCard) — только её поля (из next траектории: без причин и объяснения). */
+export function lessonCardView(c: C.LessonCard): C.LessonCard {
+  return {
+    lesson_id: c.lesson_id,
+    module_id: c.module_id,
+    title: loc(c.title),
+    goal: loc(c.goal),
+    level: c.level,
+    kind: c.kind,
+    duration_min: c.duration_min,
+    primary_skill_id: c.primary_skill_id,
+    scenario_id: c.scenario_id,
+    stages: c.stages.map((x) => ({ type: x.type, minutes: x.minutes })),
   };
 }
 
@@ -286,7 +370,7 @@ export function summaryView(s: C.LessonSummary): C.LessonSummary {
     evaluation: s.evaluation ? evaluationView(s.evaluation) : null,
     skills: s.skills.map((x) => ({ skill_id: x.skill_id, title: loc(x.title), from: x.from, to: x.to })),
     key_words: s.key_words.map((k) => ({ en: k.en, gloss: loc(k.gloss) })),
-    next_lesson: s.next_lesson,
+    next_lesson: s.next_lesson ? lessonCardView(s.next_lesson) : null,
     can_review: s.can_review,
   };
 }
@@ -317,6 +401,11 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
     (await ctx.store(() => ctx.redis.exists(gradedKey(sessionId, stepId)))) === 1;
 
   const sessionOf = (raw: unknown, kids: boolean, what = "lesson_session") => sessionView(expectShape(log, LESSONS, what, LessonSessionDomainSchema, raw), kids);
+  /** Итоги сессии (спринт 9): у «Проверки уровня» — LevelCheckResult (в нём нет kind), у остальных — LessonSummary. */
+  const summaryOf = (raw: unknown): C.LessonSummary | C.LevelCheckResult =>
+    raw && typeof raw === "object" && !("kind" in raw) && "band" in raw
+      ? levelCheckView(expectShape(log, LESSONS, "level_check_result", LevelCheckResultSchema, raw))
+      : summaryView(expectShape(log, LESSONS, "lesson_summary", LessonSummarySchema, raw));
 
   /**
    * Спринт 9 (бэклог QA спринта 4): ключ идемпотентности «Объясни проще» для lessons. Нажатие получает новый ключ; если
@@ -534,7 +623,8 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
         summary: "Ответ на шаг → результат и следующий шаг (повтор того же ответа — тот же результат)",
         description:
           "roleplay: choice_id или text (≤ 500, только при free_text_allowed; детский профиль — 403 KIDS_NOT_ALLOWED до вызова lessons); " +
-          "item: answer (индекс | слова/реплики по порядку | строка пропуска) или dont_know; остальные шаги — {} («Дальше»). " +
+          "item: answer (индекс | слова/реплики по порядку | строка пропуска) или dont_know; спринт 9: match_pairs — pairs (все пары, " +
+          "[индекс left, индекс right]); остальные шаги — {} («Дальше»; word_intro, tip, part_done — тоже). " +
           "Один ответ на запрос (иначе 422 ANSWER_INVALID). На проверке без подсказок feedback = null. 409 STEP_NOT_CURRENT {current_step_id}.",
         security: BEARER,
         params: StepParamsSchema,
@@ -547,8 +637,8 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       const b = req.body ?? {};
       const { kids, ro } = await asLearnerOf(auth, req);
       if (b.text !== undefined && kids) throw kidsFreeText();
-      const given = [b.answer !== undefined && b.answer !== null, b.choice_id !== undefined, b.text !== undefined].filter(Boolean).length;
-      if (given > 1) throw answerInvalid("answer");
+      const given = [b.answer !== undefined && b.answer !== null, b.choice_id !== undefined, b.text !== undefined, b.pairs !== undefined].filter(Boolean).length;
+      if (given > 1) throw answerInvalid(b.pairs !== undefined ? "pairs" : "answer");
       if (b.dont_know && given > 0) throw answerInvalid("dont_know");
       const { id, step_id: stepId } = req.params;
       const body: C.StepAnswer = {
@@ -556,6 +646,8 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
         ...(b.dont_know !== undefined ? { dont_know: b.dont_know } : {}),
         ...(b.choice_id !== undefined ? { choice_id: b.choice_id } : {}),
         ...(b.text !== undefined ? { text: b.text.trim() } : {}),
+        // спринт 9: «Соедините пары» — все пары сразу (индексы left → right)
+        ...(b.pairs !== undefined ? { pairs: b.pairs.map(([l, r]): [number, number] => [l, r]) } : {}),
       };
       const res = expectShape(log, LESSONS, "step_result", StepResultDomainSchema, await lessons.json("POST", `${sess(id)}/steps/${stepId}`, { ...ro, body }));
       const next = await enrich(auth, stepView(checkStep(log, res.next, "step_result.next"), kids));
@@ -668,16 +760,16 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
         summary: "Завершить урок → итоги с независимой оценкой (повтор — тот же итог, без новых событий)",
         description:
           "Только с шага done (иначе 409 STEP_NOT_CURRENT). Оценка синхронная (lessons ждёт assessment до 32 с, таймаут BFF LESSONS_FINISH_TIMEOUT_MS); " +
-          "evaluation = null — «оценка появится позже» (перезапрос GET …/summary). 409 SESSION_STATE.",
+          "evaluation = null — «оценка появится позже» (перезапрос GET …/summary). 409 SESSION_STATE. Спринт 9: «Проверка уровня» " +
+          "(kind level_check) → LevelCheckResult (верно / всего, засчитан ли уровень, разбор ошибок, время следующей попытки).",
         security: BEARER,
         params: IdParamsSchema,
-        response: { 200: LessonSummarySchema, ...errorResponses(401, 404, 409, 410, 423) },
+        response: { 200: SessionSummarySchema, ...errorResponses(401, 404, 409, 410, 423) },
       },
     },
     async (req) => {
       const { ro } = await asLearnerOf(authOf(req));
-      const res = await lessons.json("POST", `${sess(req.params.id)}/finish`, { ...ro, timeoutMs: ctx.config.lessonsFinishTimeoutMs });
-      return summaryView(expectShape(log, LESSONS, "lesson_summary", LessonSummarySchema, res));
+      return summaryOf(await lessons.json("POST", `${sess(req.params.id)}/finish`, { ...ro, timeoutMs: ctx.config.lessonsFinishTimeoutMs }));
     },
   );
 
@@ -688,15 +780,15 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       schema: {
         tags: ["lessons"],
         summary: "Итоги завершённой сессии (из истории): результат, баллы, ошибки, навыки, слова, следующий урок",
-        description: "409 SESSION_STATE — сессия не завершена.",
+        description: "409 SESSION_STATE — сессия не завершена. Спринт 9: «Проверка уровня» — LevelCheckResult.",
         security: BEARER,
         params: IdParamsSchema,
-        response: { 200: LessonSummarySchema, ...errorResponses(401, 404, 409, 410, 423) },
+        response: { 200: SessionSummarySchema, ...errorResponses(401, 404, 409, 410, 423) },
       },
     },
     async (req) => {
       const { ro } = await asLearnerOf(authOf(req));
-      return summaryView(expectShape(log, LESSONS, "lesson_summary", LessonSummarySchema, await lessons.json("GET", `${sess(req.params.id)}/summary`, ro)));
+      return summaryOf(await lessons.json("GET", `${sess(req.params.id)}/summary`, ro));
     },
   );
 
@@ -718,6 +810,147 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       const key = idempotencyKey(req, true)!;
       const { kids, ro } = await asLearnerOf(authOf(req));
       return reply.code(201).send(sessionOf(await lessons.json("POST", `${sess(req.params.id)}/review`, { ...ro, idempotencyKey: key }), kids));
+    },
+  );
+
+  // ---------------------------------------------------------------- спринт 9: части урока для карточек списков
+  app.get(
+    "/v1/lessons/parts",
+    {
+      config: user,
+      schema: {
+        tags: ["lessons"],
+        summary: "Части короткого урока с минутами — для карточек «Мой план» и «Все уроки» (до 50 уроков за раз)",
+        description:
+          "?ids=a,b — id уроков через запятую (≤ 50). Неопубликованных уроков в ответе нет. Части — украшение карточки: при ошибке " +
+          "Mini App показывает длительность урока из карточки.",
+        security: BEARER,
+        querystring: LessonPartsQuerySchema,
+        response: { 200: LessonPartsListSchema, ...errorResponses(401, 410, 423) },
+      },
+    },
+    async (req) => {
+      const { ro } = await asLearnerOf(authOf(req));
+      const ids = [...new Set(req.query.ids.split(","))].join(",");
+      const res = await lessons.json<{ items?: unknown }>("GET", "/internal/v1/lessons/parts", { ...ro, query: { ids, pair_id: DEFAULT_PAIR } });
+      if (!res || typeof res !== "object" || !Array.isArray(res.items)) return expectShape(log, LESSONS, "lesson_parts", LessonPartsListSchema, res);
+      const items = res.items.filter((x): x is C.LessonPartsInfo => matches(LessonPartsListSchema.properties.items.items, x));
+      if (items.length < res.items.length) {
+        log.warn({ upstream: LESSONS, check: "lesson_parts", dropped: res.items.length - items.length, upstream_code: "UPSTREAM_BAD_RESPONSE" }, "list items dropped");
+      }
+      return { items: items.map((x) => ({ lesson_id: x.lesson_id, version: x.version, format: x.format, parts: x.parts.map((p) => ({ part: p.part, minutes: p.minutes })) })) };
+    },
+  );
+
+  // ---------------------------------------------------------------- спринт 9: «Слишком сложно» (К7, AT-107, AT-108)
+  app.post(
+    "/v1/sessions/:id/too-hard",
+    {
+      config: user,
+      schema: {
+        tags: ["lessons"],
+        summary: "«Слишком сложно»: лёгкий режим до конца урока, рабочий уровень — ступенью ниже, предложен урок попроще",
+        description:
+          "Тело {} или {reason: words | grammar | speed | other | null}. lessons too-hard → learning-plan level/lower (идемпотентно по сессии) → " +
+          "траектория: suggested — её следующий урок, если уровень изменился (урок A0 уровень не меняет — остаётся лёгкий режим). " +
+          "Завершённый урок — «Сложно» в «Как вам урок?» (оценка сохраняется, easy_mode false); другая оценка уже сохранена — " +
+          "409 DIFFICULTY_ALREADY_SET. Не урок — 409 SESSION_STATE. 429 RATE_LIMITED (tg.lessons.too_hard, 10 в час на ученика).",
+        security: BEARER,
+        params: IdParamsSchema,
+        body: TooHardRequestSchema,
+        response: { 200: TooHardResultSchema, ...errorResponses(401, 404, 409, 410, 423) },
+      },
+    },
+    async (req) => {
+      const auth = authOf(req);
+      await ctx.limiter.enforce("tg.lessons.too_hard", auth.learnerId);
+      const { ro } = await asLearnerOf(auth, req);
+      const id = req.params.id;
+      let lessonLevel: C.LessonTooHard["lesson_level"];
+      let easy: boolean;
+      try {
+        const r = expectShape(log, LESSONS, "too_hard", LessonTooHardSchema, await lessons.json("POST", `${sess(id)}/too-hard`, { ...ro, body: { reason: req.body.reason ?? null } }));
+        lessonLevel = r.lesson_level;
+        easy = r.easy_mode;
+      } catch (err) {
+        // урок уже завершён: «Сложно» из «Как вам урок?» — сохраняем эту оценку (тот же rating — тот же ответ)
+        const completed = err instanceof AppError && err.code === "SESSION_STATE" && err.details.status === "completed" && (err.details.kind ?? "lesson") === "lesson";
+        if (!completed) throw err;
+        const d = expectShape(log, LESSONS, "difficulty", LessonDifficultySchema, await lessons.json("POST", `${sess(id)}/difficulty`, { ...ro, body: { rating: "hard" } }));
+        lessonLevel = d.lesson_level;
+        easy = false;
+      }
+      const lp = ctx.domains.learningPlan;
+      const lowered = expectShape(
+        log,
+        "learning-plan",
+        "plan_level_lower",
+        PlanLevelLowerResultSchema,
+        await lp.post("/internal/v1/plan/level/lower", { subject: asLearner(auth), query: { pair_id: DEFAULT_PAIR }, body: { session_id: id.toLowerCase(), lesson_level: lessonLevel } }),
+      );
+      let suggested: C.LessonCard | null = null;
+      if (lowered.changed) {
+        // предложенный урок — украшение: сбой траектории не отменяет понижения (оно уже сделано и идемпотентно)
+        try {
+          const audience = await ctx.audience.of(ctx, auth);
+          const t = expectShape(log, "learning-plan", "trajectory", TrajectorySchema, await lp.get("/internal/v1/plan/trajectory", { subject: asLearner(auth), query: { pair_id: DEFAULT_PAIR, audience } }));
+          suggested = t.next ? lessonCardView(t.next) : null;
+        } catch (err) {
+          log.warn({ upstream: "learning-plan", check: "too_hard.suggested", err_code: (err as AppError)?.code }, "suggested lesson unavailable");
+        }
+      }
+      return { easy_mode: easy, lesson_level: lessonLevel, band: lowered.band, previous_band: lowered.previous_band, changed: lowered.changed, suggested };
+    },
+  );
+
+  app.post(
+    "/v1/sessions/:id/difficulty",
+    {
+      config: user,
+      schema: {
+        tags: ["lessons"],
+        summary: "«Как вам урок?» в итогах: легко / нормально / сложно — один раз",
+        description:
+          "Только завершённый урок (иначе 409 SESSION_STATE). Повтор с той же оценкой — 204, с другой — 409 DIFFICULTY_ALREADY_SET {rating}. " +
+          "«Сложно» — Mini App предлагает снизить уровень (POST …/too-hard).",
+        security: BEARER,
+        params: IdParamsSchema,
+        body: DifficultyRequestSchema,
+        response: { 204: Type.Null({ description: "Сохранено" }), ...errorResponses(401, 404, 409, 410, 423) },
+      },
+    },
+    async (req, reply) => {
+      const { ro } = await asLearnerOf(authOf(req));
+      expectShape(log, LESSONS, "difficulty", LessonDifficultySchema, await lessons.json("POST", `${sess(req.params.id)}/difficulty`, { ...ro, body: { rating: req.body.rating } }));
+      return reply.code(204).send(null);
+    },
+  );
+
+  // ---------------------------------------------------------------- спринт 9: «Проверить уровень» (К9, AT-111)
+  app.post(
+    "/v1/level-checks",
+    {
+      config: user,
+      schema: {
+        tags: ["lessons"],
+        summary: "«Проверить уровень»: 10 заданий уровня без подсказок и ИИ → сессия kind level_check",
+        description:
+          "Idempotency-Key (UUID) обязателен: повтор — та же сессия (200). Шаги — общие /v1/sessions/{id}/…; итог — POST …/finish " +
+          "(LevelCheckResult). 409 LEVEL_CHECK_TOO_SOON {band, next_attempt_at} — попытка уровня раз в сутки; 409 LEVEL_CHECK_NOT_AVAILABLE " +
+          "{band, items}; 409 SESSION_ACTIVE. 429 RATE_LIMITED (tg.lessons.level_check, 5 в час на ученика).",
+        security: BEARER,
+        headers: IdempotencyHeadersSchema,
+        body: LevelCheckRequestSchema,
+        response: { 200: LessonSessionSchema, 201: LessonSessionSchema, ...errorResponses(401, 404, 409, 410, 423) },
+      },
+    },
+    async (req, reply) => {
+      const auth = authOf(req);
+      const key = idempotencyKey(req, true)!;
+      await ctx.limiter.enforce("tg.lessons.level_check", auth.learnerId);
+      const { kids, ro } = await asLearnerOf(auth, req);
+      const res = await lessons.jsonWithStatus("POST", "/internal/v1/level-checks", { ...ro, idempotencyKey: key, body: { band: req.body.band } });
+      return reply.code(res.status === 201 ? 201 : 200).send(sessionOf(res.body, kids, "level_check_session"));
     },
   );
 

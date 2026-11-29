@@ -83,3 +83,7 @@ export const SubscriptionScreen = lazyScreen(() => import("./billing/Subscriptio
 export const PaymentsScreen = lazyScreen(() => import("./billing/Payments").then((m) => m.PaymentsScreen));
 export const MinutesScreen = lazyScreen(() => import("./billing/Payments").then((m) => m.MinutesScreen));
 export const TilShopScreen = lazyScreen(() => import("./billing/TilShop").then((m) => m.TilShopScreen));
+
+// sprint 9: a word set of «Словарь», the result of «Проверить уровень»
+export const WordSetScreen = lazyScreen(() => import("./memory/WordSets").then((m) => m.WordSetScreen));
+export const LevelResultScreen = lazyScreen(() => import("./lessons/LevelResult").then((m) => m.LevelResultScreen));

@@ -163,6 +163,70 @@ export function SessionCardView({ id, onBack, appealId }: { id: string; onBack: 
   );
 }
 
+/* ---------------------------------------------------------------- sprint 9: format of a lesson session */
+
+type Card = NonNullable<SessionCard["session"]>;
+const PARTS = ["words", "phrases", "dialogue"] as const;
+
+/** Short lesson (3 parts) or classic; the part; the easy mode since a step («Слишком сложно» — to the end); the steps
+ *  skipped after 5 correct in a row; the words repeated at the end of a part; «Слишком сложно» and «Как вам урок?». */
+export function LessonFormatView({ f }: { f: Card["lesson_format"] }) {
+  const { t, fmt } = useI18n();
+  const micro = f.format === "micro";
+  const chips = (xs: readonly string[], testId: string) =>
+    xs.length ? (
+      <span className="row" data-testid={testId}>
+        {xs.map((x) => (
+          <span key={x} className="code-chip">
+            {x}
+          </span>
+        ))}
+      </span>
+    ) : (
+      <span className="muted">—</span>
+    );
+  return (
+    <div className="lfm" data-testid="qa-format" data-format={f.format}>
+      <div className="blk-sub">{t("lfm.title")}</div>
+      <div className="grid2 tight">
+        <div>
+          <Kv k={t("lfm.format")} v={<Pill tone={micro ? "info" : "neutral"} dot={false} testId="lfm-format">{t(micro ? "lfm.f.micro" : "lfm.f.classic")}</Pill>} />
+          <Kv k={t("lfm.part")} v={f.part ? t("lfm.partN", { p: t(`lfm.p.${f.part}`), n: PARTS.indexOf(f.part) + 1, m: PARTS.length }) : "—"} testId="lfm-part" />
+          <Kv
+            k={t("lfm.easy")}
+            testId="lfm-easy"
+            v={
+              f.easy_mode ? (
+                <Pill tone="warn">{f.forced ? t("lfm.easyForced") : f.easy_since ? t("lfm.easySince", { s: f.easy_since }) : t("lfm.easyOn")}</Pill>
+              ) : (
+                <span className="muted">{t("lfm.easyOff")}</span>
+              )
+            }
+          />
+        </div>
+        <div>
+          <Kv k={t("lfm.skipped", { n: f.skipped.length })} v={chips(f.skipped, "lfm-skipped")} />
+          <Kv k={t("lfm.repeated", { n: f.repeated.length })} v={chips(f.repeated, "lfm-repeated")} />
+          <Kv k={t("lfm.tooHard")} testId="lfm-too-hard" v={f.too_hard ? `${t(`dif.r.${f.too_hard.reason ?? "none"}`)} · ${fmt.dateTime(f.too_hard.at)}` : "—"} />
+          <Kv k={t("lfm.rating")} testId="lfm-rating" v={f.difficulty ? t(`dif.${f.difficulty}`) : "—"} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Mode of a step of a short lesson: practice (correctness at once), easy mode, repeat of a word, skipped as mastered. */
+function StepMode({ st }: { st: Card["steps"][number] }) {
+  const { t } = useI18n();
+  const tags = [
+    st.practice && <Pill key="p" dot={false}>{t("lfm.m.practice")}</Pill>,
+    st.easy && <Pill key="e" tone="warn" dot={false}>{t("lfm.m.easy")}</Pill>,
+    st.repeat && <Pill key="r" tone="info" dot={false}>{t("lfm.m.repeat")}</Pill>,
+    st.skip_reason === "mastered" && <Pill key="s" tone="good" dot={false}>{t("lfm.m.mastered")}</Pill>,
+  ].filter(Boolean);
+  return tags.length ? <span className="row">{tags}</span> : <span className="muted">—</span>;
+}
+
 /* ---------------------------------------------------------------- blocks */
 
 function SessionBlock({ card }: { card: SessionCard }) {
@@ -202,6 +266,7 @@ function SessionBlock({ card }: { card: SessionCard }) {
               </div>
             </div>
           </div>
+          {s.kind === "lesson" && <LessonFormatView f={s.lesson_format} />}
           <div className="blk-sub">{t("qa.history")}</div>
           <div className="table-wrap">
             <table className="tbl dense" data-testid="qa-history">
@@ -240,17 +305,21 @@ function SessionBlock({ card }: { card: SessionCard }) {
                     <th scope="col">{t("qa.col.type")}</th>
                     <th scope="col">{t("qa.col.result")}</th>
                     <th scope="col">{t("qa.col.hint")}</th>
+                    <th scope="col">{t("lfm.col.mode")}</th>
                     <th scope="col">{t("qa.col.answered")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {s.steps.map((st) => (
-                    <tr key={st.step_id}>
+                    <tr key={st.step_id} data-testid={`qa-step-${st.step_id}`}>
                       <td className="mono small">{st.step_id}</td>
                       <td>{k("stage", st.stage)}</td>
                       <td className="mono small">{st.type}</td>
                       <td>{st.result ? <Pill tone={st.result === "correct" ? "good" : st.result === "incorrect" ? "bad" : "neutral"}>{k("stres", st.result)}</Pill> : <span className="muted">—</span>}</td>
                       <td>{st.hinted ? <Pill tone="warn">{t("qa.hinted")}</Pill> : <span className="muted">—</span>}</td>
+                      <td>
+                        <StepMode st={st} />
+                      </td>
                       <td className="small">{fmt.time(st.answered_at) || "—"}</td>
                     </tr>
                   ))}
