@@ -1469,8 +1469,13 @@ export interface SessionCard {
     user_ref: string; // псевдоним: 8 hex HMAC-SHA256(user_id, секрет lessons) — не user_id и не обратим без секрета
     content_versions: Record<string, number>; // lesson, scenario, rubric, media_asset; media_exercise:<id>, retrieval:<lesson_id>
     status_history: Array<{ from: string | null; to: string; reason: string; at: string }>;
-    steps: Array<{ step_id: string; stage: string; type: string; result: "correct" | "incorrect" | "skipped" | null; hinted: boolean; answered_at: string | null }>;
+    /** спринт 9: + practice (учебное задание), easy (лёгкий режим), repeat (повтор слова с ошибкой в конце части),
+     *  skip_reason (mastered — пропущено после 5 верных подряд; result skipped) */
+    steps: Array<{ step_id: string; stage: string; type: string; result: "correct" | "incorrect" | "skipped" | null; hinted: boolean; answered_at: string | null;
+                   practice: boolean; easy: boolean; repeat: boolean; skip_reason: "mastered" | null }>;
     turns_meta: Array<{ turn_id: string; speaker: "learner" | "character"; mode: "choice" | "text"; intent: string | null; ai_call_id: string | null; redacted: boolean }>;
+    /** спринт 9 (раздел «Спринт 9 · lessons»): формат урока и подстройка */
+    lesson_format: LessonSessionFormat;
   } | null;
   evaluations: EvaluationCard[] | null; // цепочка: исходная и переоценки (новая — последней)
   ai_calls: AiCall[] | null;
@@ -1541,6 +1546,50 @@ export interface LessonStats {
   ai_degraded_pct: number | null; // доля сессий в упрощённом режиме, 0–100
   appeals_open: number;
   human_review_open: number;
+}
+
+// ---------- Спринт 9 · lessons: короткие уроки, сложность, «Проверить уровень» (docs/sprint9/INTERNAL_API.md §2, §6) --
+/** SessionCard.session.lesson_format (lessons GET /admin/v1/lesson-sessions/{id}): формат и подстройка урока.
+ *  Сессии «Проверить уровень» (kind level_check) в журнал «Контроля диалогов» не входят — статистика ниже. */
+export interface LessonSessionFormat {
+  /** micro — короткий урок; classic — начат до выкладки (и другие виды занятий) */
+  format: "micro" | "classic";
+  /** текущая (у завершённой — последняя) часть короткого урока; null — classic */
+  part: "words" | "phrases" | "dialogue" | null;
+  /** лёгкий режим сейчас; easy_since — шаг, с которого включён (последний раз); forced — «Слишком сложно» (до конца) */
+  easy_mode: boolean;
+  easy_since: string | null;
+  forced: boolean;
+  /** шаги, пропущенные после 5 верных подряд (step_id) */
+  skipped: string[];
+  /** слова, повторённые в конце части после ошибки (word_id ключевого слова урока: kw-N) */
+  repeated: string[];
+  /** «Слишком сложно» в этой сессии (reason — причина ученика или null) и оценка «Как вам урок?» */
+  too_hard: { reason: "words" | "grammar" | "speed" | "other" | null; at: string } | null;
+  difficulty: "hard" | "ok" | "easy" | null;
+}
+
+/** GET /admin/v1/lessons/{lesson_id}/difficulty?from=&to= (content.read | qa.read) → LessonDifficultyStats (lessons:
+ *  GET /admin/v1/lessons/{lesson_id}/difficulty). too_hard — нажатий «Слишком сложно» в сессиях урока; hard / ok /
+ *  easy — ответы «Как вам урок?»; by_reason — причины «Слишком сложно» (none — без причины). Период по created_at
+ *  отзыва, по умолчанию 30 дней до to. */
+export interface LessonDifficultyStats {
+  lesson_id: string;
+  from: string;
+  to: string;
+  too_hard: number;
+  hard: number;
+  ok: number;
+  easy: number;
+  by_reason: Record<"words" | "grammar" | "speed" | "other" | "none", number>;
+}
+
+/** GET /admin/v1/level-checks/stats?from=&to= (qa.read) → LevelCheckStats (lessons: тот же путь): по уровням —
+ *  начато попыток, завершено, засчитано (≥ 80 %), средняя доля верных завершённых (0–100; null — нет завершённых). */
+export interface LevelCheckStats {
+  from: string;
+  to: string;
+  levels: Array<{ band: Band; attempts: number; finished: number; passed: number; avg_score_pct: number | null }>;
 }
 
 // ---------- Контроль ИИ (спринт 8, ADM-AGENT-05 — деградация; INTERNAL_API §7) ----------

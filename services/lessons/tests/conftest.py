@@ -346,14 +346,17 @@ class Env:
 
 
 @asynccontextmanager
-async def make_env(**settings_kw: Any) -> AsyncIterator[Env]:
+async def make_env(*, lesson_format: str = "classic", with_a0: bool = False,
+                   **settings_kw: Any) -> AsyncIterator[Env]:
+    """lesson_format — формат новых сессий урока (app.state.lesson_format): тесты спринтов 4–8 проверяют классический
+    урок (сессии, начатые до выкладки спринта 9, доигрываются по-старому — R4); micro — короткий урок спринта 9."""
     schema = unique_schema("ls")
     await create_schema(schema)
     settings = make_settings(database_url=TEST_ADMIN_URL, db_schema=schema, **settings_kw)
     await migrate(SERVICE_DIR, settings)
     bus = InMemoryBus()
     runtime = Runtime(settings, bus=bus)
-    catalog = FakeCatalog()
+    catalog = FakeCatalog(with_a0=with_a0)
     ai = FakeAI()
     assessment = FakeAssessment(catalog)
     plan = FakePlan(catalog)
@@ -370,6 +373,7 @@ async def make_env(**settings_kw: Any) -> AsyncIterator[Env]:
     try:
         async with app.router.lifespan_context(app):
             client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://lessons")
+            app.state.lesson_format = lesson_format
             e = Env(settings, client, runtime, bus, app, catalog, ai, assessment, plan, diagnostics, social,
                     identity, billing)
             await e.flush()
@@ -392,6 +396,20 @@ async def env():
 async def paid():
     """Спринт 8: пэйвол включён (BILLING_ENFORCED=true), срок billing в тестах — доли секунды."""
     async with make_env(billing_enforced=True, billing_timeout_seconds=0.3) as e:
+        yield e
+
+
+@pytest.fixture
+async def micro_env():
+    """Спринт 9: короткий урок (формат новых сессий по умолчанию) и модуль A0 в курсе."""
+    async with make_env(lesson_format="micro", with_a0=True) as e:
+        yield e
+
+
+@pytest.fixture
+async def paid_micro():
+    """Спринт 9: короткий урок при включённом пэйволе."""
+    async with make_env(lesson_format="micro", with_a0=True, billing_enforced=True, billing_timeout_seconds=0.3) as e:
         yield e
 
 

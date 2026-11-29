@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 from typing import Literal
 
@@ -143,7 +144,7 @@ class AdminPlanPage(BaseModel):
 Band = Literal["A0", "A1", "A2", "B1", "B2"]
 ReasonCode = Literal[
     "start_after_diagnostic", "no_diagnostic", "prerequisite_missing", "weak_area", "goal_match", "topic_match",
-    "next_in_course", "repeat",
+    "next_in_course", "repeat", "working_level_learner", "working_level_lowered", "level_checked",
 ]
 LessonStageType = Literal["retrieval", "explanation", "roleplay", "assessment", "summary"]
 AudienceSegment = Literal["kids", "teens", "adults"]
@@ -204,3 +205,63 @@ class TrajectoryOut(BaseModel):
     optional: list[PlannedLessonOut]
     completed: list[CompletedLessonOut]
     lessons_available: bool
+
+
+# ---------------------------------------------------------------- спринт 9: рабочий уровень и «Все уроки» (bff.ts)
+
+WorkingLevelSource = Literal["diagnostic", "learner", "too_hard", "level_check", "onboarding"]
+LessonStatus = Literal["passed", "repeat", "next", "in_plan", "covered", "new"]
+
+
+class PlanLevelIn(BaseModel):
+    """PUT /internal/v1/plan/level (bff.ts PlanLevelRequest + source от BFF): выбрать может только ученик."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    band: Band
+    source: Literal["learner"] = "learner"
+
+
+class PlanLevelLowerIn(BaseModel):
+    """POST /internal/v1/plan/level/lower (bff.ts PlanLevelLowerRequest) — telegram-bff после lessons too-hard."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: uuid.UUID
+    lesson_level: Band
+
+
+class PlanLevelLowerOut(BaseModel):
+    previous_band: Band | None
+    band: Band | None
+    changed: bool
+
+
+class LevelCheckOut(BaseModel):
+    available: bool
+    next_attempt_at: datetime | None
+
+
+class TreeLessonOut(LessonCardOut):
+    status: LessonStatus
+
+
+class TreeModuleOut(BaseModel):
+    module_id: str
+    title: LocalizedOut
+    lessons: list[TreeLessonOut]
+
+
+class TreeLevelOut(BaseModel):
+    band: Band
+    covered: bool
+    level_check: LevelCheckOut
+    modules: list[TreeModuleOut]
+
+
+class CourseTreeOut(BaseModel):
+    pair_id: str
+    course_id: str
+    working_band: Band | None
+    working_source: WorkingLevelSource | None
+    levels: list[TreeLevelOut]

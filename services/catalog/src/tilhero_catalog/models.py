@@ -35,8 +35,9 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 TS = DateTime(timezone=True)
 
+# word_set (спринт 9) — ограничение в БД расширяет миграция 0006 (поток A), до публикации сида наборов
 KINDS_SQL = ("'course', 'skill', 'module', 'lesson', 'rubric', 'scenario', 'media_asset', 'media_exercise', "
-             "'reading'")
+             "'reading', 'word_set'")
 KEY_SQL = "'^[a-z0-9][a-z0-9._-]{1,63}$'"
 
 

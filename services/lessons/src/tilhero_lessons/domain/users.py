@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,7 +24,9 @@ from tilhero_lessons.domain.common import DOMAIN_DELETED, PRODUCER, lock_user, u
 from tilhero_lessons.models import (
     CommunityMember,
     DeletedUser,
+    DifficultyReport,
     LearnerProfile,
+    LevelCheckAttempt,
     ReviewItem,
     Session,
     SocialBlock,
@@ -113,7 +115,8 @@ async def delete_user_data(session: AsyncSession, user_id: uuid.UUID, request_id
                            causation_id: str | None, *, now: datetime | None = None,
                            settings: Settings | None = None) -> None:
     """Физическое удаление сессий ученика (и сессий, начатых из его аккаунта; спринт 7 — и сессий дуэли) с шагами,
-    репликами и историей (каскад), очереди повторения и проекций (профиль, сообщество, блокировки, санкции);
+    репликами и историей (каскад), очереди повторения и проекций; спринт 9 — отзывы о сложности и попытки проверки
+    уровня обезличиваются (user_id → NULL) (профиль, сообщество, блокировки, санкции);
     наборы дуэлей и начатые парные комнаты обезличиваются (отчёт и реплики партнёра не трогаются), неначатые
     комнаты удаляются + ACK `user.domain.deleted.v1 {domain: lessons, mode: deleted}`. Повтор саги снова
     подтверждается. Блокировка ученика держится до фиксации: параллельные команды ждут и видят удаление."""
@@ -121,6 +124,9 @@ async def delete_user_data(session: AsyncSession, user_id: uuid.UUID, request_id
     await lock_user(session, user_id)
     await session.execute(delete(Session).where(or_(Session.user_id == user_id, Session.account_id == user_id)))
     await session.execute(delete(ReviewItem).where(ReviewItem.user_id == user_id))
+    # спринт 9: отзывы о сложности и попытки проверки уровня обезличиваются — счётчики и статистика админки остаются
+    await session.execute(update(DifficultyReport).where(DifficultyReport.user_id == user_id).values(user_id=None))
+    await session.execute(update(LevelCheckAttempt).where(LevelCheckAttempt.user_id == user_id).values(user_id=None))
     await session.execute(delete(LearnerProfile).where(LearnerProfile.user_id == user_id))
     await duels.forget_user(session, user_id)
     await pair.forget_user(session, user_id, when, settings or Settings())

@@ -104,8 +104,9 @@ CATALOG = {
                                ["user_id", "request_id", "domain", "mode"]),
     # ------------------------------------------------------------ learning-plan
     # ------------------------------------------------------------ catalog (спринт 3)
+    # kind word_set — спринт 9 (наборы слов; course_id — курс набора)
     "catalog.version.published.v1": ({"kind": enum("course", "skill", "module", "lesson", "rubric", "scenario",
-                                                   "media_asset", "media_exercise", "reading"),
+                                                   "media_asset", "media_exercise", "reading", "word_set"),
                                       "key": STR, "version": INT, "previous_version": INT,
                                       "action": enum("published", "rolled_back", "archived"), "course_id": STR,
                                       "published_by": UUID, "published_at": TS},
@@ -171,6 +172,25 @@ CATALOG = {
                                      "billing_hold_id": UUID},
                                     ["session_id", "user_id", "kind", "pair_id", "status", "minutes", "practice_only",
                                      "finished_at"]),
+    # ------------------------------------------------------------ lessons: сложность и проверка уровня (спринт 9)
+    # «Слишком сложно» в уроке (source too_hard, rating hard; один раз на сессию) или «Как вам урок?» в итогах
+    # (source summary; один раз). Счётчики урока для админки — у lessons; уровень понижает telegram-bff через
+    # learning-plan (level/lower), не по событию
+    "lesson.difficulty_reported.v1": ({"user_id": UUID, "pair_id": STR, "session_id": UUID, "lesson_id": STR,
+                                       "lesson_level": enum("A0", "A1", "A2", "B1", "B2"),
+                                       "source": enum("too_hard", "summary"), "rating": enum("hard", "ok", "easy"),
+                                       "at": TS},
+                                      ["user_id", "pair_id", "session_id", "lesson_id", "lesson_level", "source",
+                                       "rating", "at"]),
+    # «Проверить уровень» завершён (10 закрытых заданий без ИИ; passed — верно ≥ 80 %) → learning-plan: засчитанный
+    # уровень (covered) и рабочий уровень на ступень выше. Минут и удержаний нет (lesson.session.* не публикуется)
+    "lesson.level_check.completed.v1": ({"user_id": UUID, "pair_id": STR, "session_id": UUID,
+                                         "band": enum("A0", "A1", "A2", "B1", "B2"),
+                                         "correct": {"type": "integer", "minimum": 0, "maximum": 50},
+                                         "total": {"type": "integer", "minimum": 1, "maximum": 50},
+                                         "passed": BOOL, "finished_at": TS},
+                                        ["user_id", "pair_id", "session_id", "band", "correct", "total", "passed",
+                                         "finished_at"]),
     # ------------------------------------------------------------ lessons: парный урок (спринт 7)
     # приглашение в парный урок → notifications pair_invited (ник пригласившего — для текста; null — не задан)
     "lesson.pair.invited.v1": ({"room_id": UUID, "inviter_user_id": UUID, "invitee_user_id": UUID,

@@ -226,6 +226,73 @@ class CatalogGateway:
         return data
 
 
+# ---------------------------------------------------------------- catalog: наборы слов (спринт 9)
+
+
+@dataclass
+class WordSetList:
+    not_modified: bool
+    etag: str | None = None
+    items: list[dict[str, Any]] | None = None
+
+
+def _summary_ok(item: Any) -> bool:
+    return (isinstance(item, dict) and isinstance(item.get("set_id"), str)
+            and isinstance(item.get("version"), int) and not isinstance(item.get("version"), bool)
+            and isinstance(item.get("title"), dict) and isinstance(item.get("level"), str)
+            and isinstance(item.get("category"), str))
+
+
+def _words_ok(payload: Any) -> bool:
+    words = payload.get("words") if isinstance(payload, dict) else None
+    return isinstance(words, list) and bool(words) and all(
+        isinstance(w, dict) and isinstance(w.get("word_id"), str) and isinstance(w.get("en"), str)
+        and isinstance(w.get("gloss"), dict) for w in words)
+
+
+async def word_set_list(rt: Runtime, course_id: str, audience: str, etag: str | None) -> WordSetList:
+    """GET /internal/v1/word-sets?course_id=&audience= (If-None-Match) → список опубликованных наборов без слов.
+    Сбой или ответ не по контракту → 503 CATALOG_UNAVAILABLE (вызывающий берёт кеш)."""
+    try:
+        resp = await rt.client(CATALOG).get("/internal/v1/word-sets", params={"course_id": course_id,
+                                                                              "audience": audience},
+                                            headers={"If-None-Match": etag} if etag else None, raw=True)
+    except UpstreamError as exc:
+        log.warning("catalog word sets unavailable", extra={"error_type": type(exc).__name__, "status": exc.status})
+        raise catalog_unavailable() from None
+    if resp.status_code == 304 and etag:
+        return WordSetList(not_modified=True, etag=etag)
+    try:
+        data = resp.json()
+    except ValueError:
+        raise catalog_unavailable() from None
+    items = data.get("items") if isinstance(data, dict) else None
+    if resp.status_code != 200 or not isinstance(items, list) or not all(_summary_ok(i) for i in items):
+        log.warning("catalog word sets malformed", extra={"status": resp.status_code})
+        raise catalog_unavailable()
+    new_etag = resp.headers.get("etag")
+    return WordSetList(not_modified=False, etag=new_etag[:200] if new_etag else None, items=items)
+
+
+async def word_set(rt: Runtime, set_id: str, audience: str) -> tuple[int, dict[str, Any]] | None:
+    """GET /internal/v1/word-sets/{set_id}?audience= → (version, WordSetPayload); 404 — снят с публикации или не для
+    аудитории → None; сбой → 503 CATALOG_UNAVAILABLE."""
+    try:
+        data = await rt.client(CATALOG).get(f"/internal/v1/word-sets/{set_id}", params={"audience": audience})
+    except UpstreamError as exc:
+        if exc.status == 404:
+            return None
+        log.warning("catalog word set unavailable", extra={"error_type": type(exc).__name__, "status": exc.status})
+        raise catalog_unavailable() from None
+    payload = data.get("payload") if isinstance(data, dict) else None
+    version = data.get("version") if isinstance(data, dict) else None
+    if not isinstance(version, int) or isinstance(version, bool) or version < 1 or not _words_ok(payload):
+        log.warning("catalog word set malformed")
+        raise catalog_unavailable()
+    assert isinstance(payload, dict)
+    return version, payload
+
+
 # ---------------------------------------------------------------- assessment
 
 

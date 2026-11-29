@@ -28,16 +28,18 @@ log = logging.getLogger("tilhero.catalog.api")
 # telegram-bff (заявки на песни и фильмы — только он); снимок курса и пары — ещё learning-plan, diagnostics и lessons;
 # каталог сценариев и медиа (карточки, детали) — telegram-bff и lessons; аудио — только telegram-bff (прокси для
 # Mini App); заявка по id — notifications; версии контента с ключами — lessons и assessment, а также memory (спринт 5:
-# только lesson, media_asset, reading, scenario); упражнения к медиа (без ключей) — lessons; тексты для чтения —
-# telegram-bff и lessons; словарь курса (поиск, переводы ИИ, формы) и задания проверок удержания — только memory.
+# только lesson, media_asset, reading, scenario, word_set); упражнения к медиа (без ключей) — lessons; тексты для
+# чтения — telegram-bff и lessons; словарь курса (поиск, переводы ИИ, формы) и задания проверок удержания — только
+# memory; наборы слов (спринт 9) — memory (кеш наборов, прогресс, «Учить 5/10») и telegram-bff.
 staff_auth = InternalAuth({"admin-bff"})
 learner_auth = InternalAuth({"telegram-bff"})
 content_readers = InternalAuth({"telegram-bff", "lessons"})
 course_readers = InternalAuth({"telegram-bff", "learning-plan", "diagnostics", "lessons"})
 request_readers = InternalAuth({"telegram-bff", "notifications"})
 version_readers = InternalAuth({"lessons", "assessment", "memory"})
-MEMORY_VERSION_KINDS = frozenset({"lesson", "media_asset", "reading", "scenario"})
+MEMORY_VERSION_KINDS = frozenset({"lesson", "media_asset", "reading", "scenario", "word_set"})
 memory_auth = InternalAuth({"memory"})
+word_set_readers = InternalAuth({"memory", "telegram-bff"})
 exercise_readers = InternalAuth({"lessons"})
 no_service = InternalAuth(set())
 

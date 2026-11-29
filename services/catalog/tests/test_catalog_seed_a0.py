@@ -352,6 +352,8 @@ async def test_migration_0006_publishes_a0_first_in_course(seeded) -> None:
     outbox = await _fetch(roles.runtime_url, roles.schema,
                           "SELECT envelope FROM outbox WHERE event_type = 'catalog.glossary.changed.v1'")
     a0_forms = {normalize_form(f) for les in of_kind("lesson") for kw in les["key_words"] for f in forms_of(kw["en"])}
+    if WORD_SET_KIND:  # наборы слов — тоже источник статей словаря курса (слово и его формы V2/V3)
+        a0_forms |= {normalize_form(f) for s in word_sets() for w in s["words"] for f in [w["en"], *w["forms"]]}
     assert outbox
     for row in outbox:
         env = Envelope.model_validate(json.loads(row["envelope"]))
@@ -386,9 +388,10 @@ async def test_migration_0006_downgrade_restores_course_and_upgrade_again(seeded
                  "(SELECT count(*) FROM glossary_entries) AS entries, "
                  "(SELECT count(*) FROM glossary_forms) AS forms, "
                  "(SELECT count(*) FROM scenario_test_runs) AS runs, "
+                 # статьи только из сида 0006: уроки A0 и наборы слов (вид word_set — поток B)
                  "(SELECT count(*) FROM glossary_entries e WHERE NOT EXISTS (SELECT 1 FROM "
-                 "jsonb_array_elements(e.refs) r WHERE NOT (r->>'kind' = 'lesson' AND r->>'key' LIKE 'l-a0-%'))) "
-                 "AS only_a0")
+                 "jsonb_array_elements(e.refs) r WHERE NOT ((r->>'kind' = 'lesson' AND r->>'key' LIKE 'l-a0-%') "
+                 "OR r->>'kind' = 'word_set'))) AS only_a0")
     head = (await _fetch(roles.owner_url, roles.schema, count_sql))[0]
     assert head["only_a0"] > 0
     await asyncio.to_thread(command.downgrade, cfg, "0005")

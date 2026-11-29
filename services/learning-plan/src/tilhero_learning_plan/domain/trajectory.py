@@ -23,7 +23,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import uuid
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -37,7 +37,7 @@ from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError, conflict, unavailable
 from tilhero_common.http_client import ServiceClient, UpstreamError
 from tilhero_common.messaging import emit
-from tilhero_learning_plan.domain import pairs
+from tilhero_learning_plan.domain import levels, pairs
 from tilhero_learning_plan.domain.curriculum import (
     ALGORITHM,
     AreaResult,
@@ -45,6 +45,7 @@ from tilhero_learning_plan.domain.curriculum import (
     Learner,
     Planned,
     TrajectoryPlan,
+    clamp_band,
     explain,
     plan_trajectory,
 )
@@ -242,8 +243,15 @@ def _diagnostic(row: LearnerDiagnostic | None) -> Diagnostic | None:
 
 async def load_learner(session: AsyncSession, user_id: uuid.UUID, pair_id: str, audience_hint: str | None,
                        results: list[LessonResult] | None = None) -> Learner:
+    return (await load_inputs(session, user_id, pair_id, audience_hint, results))[0]
+
+
+async def load_inputs(session: AsyncSession, user_id: uuid.UUID, pair_id: str, audience_hint: str | None,
+                      results: list[LessonResult] | None = None) -> tuple[Learner, levels.Effective]:
+    """Входы планировщика и действующий рабочий уровень (спринт 9)."""
     plan = await session.get(Plan, user_id)
     diag = await session.get(LearnerDiagnostic, (user_id, pair_id))
+    eff = await levels.effective(session, user_id, pair_id, diag=diag, plan=plan)
     skills = (
         await session.execute(
             select(SkillStateProjection.skill_id, SkillStateProjection.state).where(
@@ -251,14 +259,16 @@ async def load_learner(session: AsyncSession, user_id: uuid.UUID, pair_id: str, 
         )
     ).all()
     aud = await session.get(LearnerAudience, user_id)
-    return Learner(
+    learner = Learner(
         audience=effective_audience(audience_hint, aud.audience if aud is not None else None),
         goal=plan.goal if plan is not None else None,
         topics=tuple(plan.topics) if plan is not None else (),
         diagnostic=_diagnostic(diag),
         skills={skill_id: state for skill_id, state in skills},
         lessons={r.lesson_id: r.passed for r in results or []},
+        working=eff.override,
     )
+    return learner, eff
 
 
 def mastered_hash(learner: Learner) -> str:
@@ -280,6 +290,9 @@ def make_basis(learner: Learner, snapshot_version: str, results: list[LessonResu
         "skills_hash": mastered_hash(learner),
         # спринт 4: пройденные уроки (новая сессия урока, переоценка) — новая ревизия
         "completed_hash": results_hash(results or []),
+        # спринт 9: рабочий уровень (выбор, «Слишком сложно», проверка уровня, «С нуля») — новая ревизия
+        "working": ({"band": learner.working.band, "source": learner.working.source,
+                     "covered": sorted(learner.working.covered_bands)} if learner.working is not None else None),
     }
 
 
@@ -306,13 +319,19 @@ def completed_of(snapshot: CourseSnapshot, results: list[LessonResult]) -> list[
     return out
 
 
+def working_band(snapshot: CourseSnapshot, learner: Learner) -> str | None:
+    """Рабочий уровень в диапазоне курса (как его видит планировщик) — для объяснения и дерева курса."""
+    w = learner.working
+    return clamp_band(w.band, snapshot.level_start, snapshot.level_end) if w is not None else None
+
+
 def items_of(plan: TrajectoryPlan, learner: Learner,
-             completed: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+             completed: list[dict[str, Any]] | None = None, band: str | None = None) -> dict[str, Any]:
     nxt = plan.next
     return {
         "next": (
             {**_entry(nxt), "explanation": explain(nxt.reason_codes, goal=learner.goal,
-                                                    kids=learner.audience == "kids", repeat=nxt.repeat)}
+                                                    kids=learner.audience == "kids", repeat=nxt.repeat, band=band)}
             if nxt is not None else None
         ),
         "mandatory": [_entry(p) for p in plan.mandatory],
@@ -353,8 +372,29 @@ async def latest_revision(session: AsyncSession, user_id: uuid.UUID, pair_id: st
     ).scalar_one_or_none()
 
 
+Before = Callable[[AsyncSession, CourseSnapshot], Awaitable[None]]
+
+
+@dataclass(frozen=True)
+class Computed:
+    """Траектория (bff.ts) и входы, по которым она посчитана (для дерева курса, спринт 9)."""
+
+    body: dict[str, Any]
+    snapshot: CourseSnapshot
+    learner: Learner
+    level: levels.Effective
+    results: list[LessonResult]
+
+
 async def get_trajectory(rt: Runtime, *, user_id: uuid.UUID, pair_id: str, audience_hint: str | None,
-                         now: datetime) -> dict[str, Any]:
+                         now: datetime, before: Before | None = None) -> dict[str, Any]:
+    """before (спринт 9) — команда в той же транзакции до расчёта (смена рабочего уровня), под блокировкой ученика."""
+    return (await compute(rt, user_id=user_id, pair_id=pair_id, audience_hint=audience_hint, now=now,
+                          before=before)).body
+
+
+async def compute(rt: Runtime, *, user_id: uuid.UUID, pair_id: str, audience_hint: str | None,
+                  now: datetime, before: Before | None = None) -> Computed:
     settings = cast(Settings, rt.settings)
     # спринт 9: курс пары — из справочника catalog (кеш как у снимка), PAIR_COURSES — запасной вариант
     course_id = await pairs.course_for(rt, pair_id)
@@ -398,12 +438,15 @@ async def get_trajectory(rt: Runtime, *, user_id: uuid.UUID, pair_id: str, audie
         await lock_user(session, user_id)
         if await session.get(DeletedUser, user_id) is not None:
             raise user_deleted()
+        if before is not None:
+            await before(session, snapshot)
         results = await latest_results(session, user_id, pair_id)
-        learner = await load_learner(session, user_id, pair_id, audience_hint, results)
+        learner, level = await load_inputs(session, user_id, pair_id, audience_hint, results)
         latest = await latest_revision(session, user_id, pair_id)
         basis = make_basis(learner, snapshot.snapshot_version, results)
         if latest is not None and latest.basis == basis and latest.course_id == course_id:
-            return render(latest, lessons_available=settings.lessons_available)
+            return Computed(render(latest, lessons_available=settings.lessons_available), snapshot, learner, level,
+                            results)
 
         plan = plan_trajectory(snapshot, learner, optional_max=settings.optional_lessons_max)
         nxt = plan.next
@@ -414,7 +457,7 @@ async def get_trajectory(rt: Runtime, *, user_id: uuid.UUID, pair_id: str, audie
             course_id=course_id,
             basis=basis,
             next_lesson_id=nxt.lesson.lesson_id if nxt is not None else None,
-            items=items_of(plan, learner, completed_of(snapshot, results)),
+            items=items_of(plan, learner, completed_of(snapshot, results), working_band(snapshot, learner)),
             computed_at=now,
         )
         session.add(revision)
@@ -430,7 +473,8 @@ async def get_trajectory(rt: Runtime, *, user_id: uuid.UUID, pair_id: str, audie
         log.info("trajectory revision computed",
                  extra={"pair_id": pair_id, "revision": revision.revision,
                         "mandatory": len(plan.mandatory), "optional": len(plan.optional)})
-        return render(revision, lessons_available=settings.lessons_available)
+        return Computed(render(revision, lessons_available=settings.lessons_available), snapshot, learner, level,
+                        results)
 
 
 # ---------------------------------------------------------------- проекции (потребители событий)

@@ -43,6 +43,11 @@ class Settings(ServiceSettings):
     optional_lessons_max: int = Field(default=8, ge=0, le=50)
     # Спринт 4: Trajectory.lessons_available — уроки проходятся в Mini App; false — уроки отключены флагом
     lessons_available: bool = True
+    # Спринт 9 («Все уроки», CourseTree.levels[].level_check): lessons GET /internal/v1/level-checks/status?band= —
+    # когда можно снова «Проверить уровень». Пусто — не спрашивать (available: true, next_attempt_at: null); lessons
+    # недоступен — то же. Таймаут — на один уровень (запросы по уровням идут параллельно).
+    lessons_url: str = "http://127.0.0.1:8112"
+    lessons_timeout_seconds: float = Field(default=1.5, gt=0, le=10)
 
     @field_validator("pair_courses", mode="before")
     @classmethod
@@ -72,6 +77,8 @@ class Settings(ServiceSettings):
             raise ValueError("CATALOG_URL is required in stage/prod")
         if not self.catalog_url.startswith(("http://", "https://")):
             raise ValueError("CATALOG_URL must be an http(s) URL")
+        if self.lessons_url.strip() and not self.lessons_url.startswith(("http://", "https://")):
+            raise ValueError("LESSONS_URL must be empty or an http(s) URL")
         return self
 
     @model_validator(mode="after")

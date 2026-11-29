@@ -59,6 +59,7 @@ def build_request(s: Session, steps: list[Step], turns: list[Turn]) -> dict[str,
         if step.type == "roleplay":
             roleplay_hints += step.hints
     has_roleplay = any(stage["type"] == "roleplay" and stage["units"] for stage in flow.stages(s))
+    practice = practice_of(steps) if flow.is_micro(s) else []
     cv = s.content_versions
     refs: dict[str, Any] = {"lesson": cv.get("lesson"), "scenario": cv.get("scenario"), "rubric": cv.get("rubric"),
                             "media_asset": cv.get("media_asset"),
@@ -75,7 +76,25 @@ def build_request(s: Session, steps: list[Step], turns: list[Turn]) -> dict[str,
         "roleplay": {"outcome": s.outcome, "hints": roleplay_hints} if has_roleplay else None,
         "open_answer": open_answer,
         "practice_only": s.practice_only,
+        # спринт 9: учебные задания частей 1–2 короткого урока — на зачёт не влияют (assessment принимает и не
+        # оценивает); у классического урока поля нет (совместимость со старым assessment)
+        **({"practice": practice} if practice else {}),
     }
+
+
+def practice_of(steps: list[Step]) -> list[dict[str, Any]]:
+    """EvaluationRequest.practice: учебные задания короткого урока (проверены lessons сразу; пропущенные «освоено» —
+    result skipped)."""
+    out = []
+    for step in steps:
+        ref = step.ref or {}
+        if step.type != "item" or ref.get("src") != "practice" or step.answered_at is None:
+            continue
+        out.append({"item_id": str(step.payload["item"]["item_id"]), "type": str(ref.get("kind")),
+                    "part": str(ref.get("part") or "words"), "result": step.result or "skipped",
+                    "hinted": step.hints > 0, "easy": bool(ref.get("easy")), "repeat": bool(ref.get("repeat")),
+                    "skip_reason": ref.get("skip_reason")})
+    return out
 
 
 def sanitize_view(view: dict[str, Any], s: Session, now: datetime) -> dict[str, Any]:

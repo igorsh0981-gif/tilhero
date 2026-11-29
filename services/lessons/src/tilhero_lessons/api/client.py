@@ -20,11 +20,13 @@ from tilhero_lessons.api.common import (
     learner_ctx,
     locale_param,
     pair_param,
+    reader_ctx,
 )
+from tilhero_lessons.domain import checks, difficulty
 from tilhero_lessons.domain import sessions as svc
 from tilhero_lessons.domain.common import IdempotencyReused
 from tilhero_lessons.domain.sessions import Ctx
-from tilhero_lessons.schemas import StepAnswerIn
+from tilhero_lessons.schemas import DifficultyIn, LevelCheckIn, StepAnswerIn, TooHardIn
 
 router = APIRouter(prefix="/internal/v1", tags=["client"])
 
@@ -221,3 +223,55 @@ async def post_finish(session_id: uuid.UUID, ctx: Ctx = Depends(learner_ctx)) ->
 @router.get("/sessions/{session_id}/summary", responses=_COMMON)
 async def get_summary(session_id: uuid.UUID, ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
     return await svc.summary(ctx, session_id)
+
+
+# ---------------------------------------------------------------- спринт 9 (INTERNAL_API §2.1, §2.3, §2.4)
+
+
+@router.get("/lessons/parts", responses={410: {"description": "USER_DELETED"},
+                                         422: {"description": "VALIDATION_ERROR"},
+                                         503: {"description": "CATALOG_UNAVAILABLE"}})
+async def lesson_parts(ids: str = Query(min_length=2, max_length=3300,
+                                        pattern=r"^[a-z0-9][a-z0-9._-]{1,63}(,[a-z0-9][a-z0-9._-]{1,63}){0,49}$",
+                                        description="id уроков через запятую, ≤ 50"),
+                       pair_id: str = Depends(pair_param), ctx: Ctx = Depends(reader_ctx)) -> dict[str, Any]:
+    """{items: LessonPartsInfo[]} — части короткого урока с минутами (для карточек списков); неопубликованных нет."""
+    return await svc.lesson_parts(ctx, ids.split(","), pair_id)
+
+
+@router.post("/sessions/{session_id}/too-hard",
+             responses={**_COMMON, 409: {"description": "SESSION_STATE {status, kind} — не урок или урок завершён"}})
+async def post_too_hard(session_id: uuid.UUID, body: TooHardIn | None = None,
+                        ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
+    """LessonTooHard: лёгкий режим до конца сессии, ролевая игра — только варианты; повтор — тот же ответ."""
+    return await difficulty.too_hard(ctx, session_id, body.reason if body is not None else None)
+
+
+@router.post("/sessions/{session_id}/difficulty",
+             responses={**_COMMON, 409: {"description": "SESSION_STATE (урок не завершён) | DIFFICULTY_ALREADY_SET "
+                                                       "{rating}"}})
+async def post_difficulty(body: DifficultyIn, session_id: uuid.UUID,
+                          ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
+    """LessonDifficulty — «Как вам урок?» один раз (повтор с тем же rating — тот же ответ)."""
+    return await difficulty.rate(ctx, session_id, body.rating)
+
+
+@router.post("/level-checks", status_code=201,
+             responses={**_START, 409: {"description": "SESSION_ACTIVE | LEVEL_CHECK_TOO_SOON {band, next_attempt_at} "
+                                                       "| LEVEL_CHECK_NOT_AVAILABLE {band, items} | "
+                                                       "PAIR_NOT_AVAILABLE"}})
+async def start_level_check(body: LevelCheckIn, pair_id: str = Depends(pair_param),
+                            audience: str | None = Depends(audience_param), locale: str = Depends(locale_param),
+                            key: str | None = Header(default=None, alias="Idempotency-Key"),
+                            ctx: Ctx = Depends(learner_ctx)) -> JSONResponse:
+    """→ LessonSession kind level_check (ready): 10 заданий уровня без подсказок и ИИ; итог — POST …/finish."""
+    return await _started(ctx, checks.start(ctx, body.band, pair_id, audience, locale, idempotency_key(key)))
+
+
+@router.get("/level-checks/status", responses={410: {"description": "USER_DELETED"},
+                                               503: {"description": "CATALOG_UNAVAILABLE"}})
+async def level_check_status(band: Literal["A0", "A1", "A2", "B1", "B2"] = Query(),
+                             pair_id: str = Depends(pair_param), audience: str | None = Depends(audience_param),
+                             ctx: Ctx = Depends(reader_ctx)) -> dict[str, Any]:
+    """LevelCheckStatus: можно ли начать, время следующей попытки (24 ч от старта прошлой), последний итог."""
+    return await checks.status(ctx, band, pair_id, audience)

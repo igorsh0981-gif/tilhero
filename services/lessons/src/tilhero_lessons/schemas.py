@@ -21,6 +21,10 @@ from pydantic import (
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 OrderAnswer = Annotated[list[Annotated[StrictStr, Field(max_length=300)]], Field(max_length=30)]
+# спринт 9: match_pairs — пары индексов [left, right]
+Pairs = Annotated[list[tuple[Annotated[StrictInt, Field(ge=0, le=20)], Annotated[StrictInt, Field(ge=0, le=20)]]],
+                  Field(min_length=1, max_length=10)]
+Band = Literal["A0", "A1", "A2", "B1", "B2"]
 
 
 class StepAnswerIn(BaseModel):
@@ -33,12 +37,40 @@ class StepAnswerIn(BaseModel):
     dont_know: StrictBool = False
     choice_id: str | None = Field(default=None, min_length=2, max_length=8, pattern=r"^c[0-9]{1,3}$")
     text: str | None = Field(default=None, max_length=500)
+    pairs: Pairs | None = None
 
     @field_validator("text")
     @classmethod
     def _clean_text(cls, v: str | None) -> str | None:
         # управляющие символы в реплике ученика не храним и не передаём ИИ
         return _CONTROL.sub(" ", v) if v is not None else None
+
+
+# ---------------------------------------------------------------- спринт 9: сложность, проверка уровня
+
+
+class TooHardIn(BaseModel):
+    """TooHardRequest (bff.ts): причина — по желанию ученика."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Literal["words", "grammar", "speed", "other"] | None = None
+
+
+class DifficultyIn(BaseModel):
+    """DifficultyRequest (bff.ts): «Как вам урок?»."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rating: Literal["hard", "ok", "easy"]
+
+
+class LevelCheckIn(BaseModel):
+    """LevelCheckRequest (bff.ts)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    band: Band
 
 
 class TranscriptIn(BaseModel):

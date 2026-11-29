@@ -1,4 +1,4 @@
-"""Модели learning-plan — зеркало миграций 0001–0006 (UNIQUE, индексы и CHECK объявлены и здесь: тест schema_drift).
+"""Модели learning-plan — зеркало миграций 0001–0008 (UNIQUE, индексы и CHECK объявлены и здесь: тест schema_drift).
 
 user_id везде — ученик (learner) из `sub` внутреннего токена; PII сервис не хранит.
 """
@@ -301,6 +301,83 @@ class FrozenDay(Base):
     local_date: Mapped[date] = mapped_column(Date(), primary_key=True)
     op_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=func.now())
+
+
+# ---------------------------------------------------------------- спринт 9: рабочий уровень (INTERNAL_API §3.1)
+
+_BANDS_SQL = "('A0','A1','A2','B1','B2')"
+_LEVEL_SOURCES_SQL = "('learner','too_hard','level_check','onboarding')"
+
+
+class WorkingLevel(Base):
+    """Рабочий уровень ученика по паре — поверх диагностики (К8): выбран учеником (learner), понижен «Слишком сложно»
+    (too_hard, ref — сессия урока), повышен «Проверкой уровня» (level_check, ref — сессия проверки). covered_bands —
+    уровни, засчитанные проверкой. Действует, пока нет более поздней диагностики (domain/levels.py); «С нуля» в
+    онбординге (onboarding) не хранится — выводится из самооценки плана при чтении."""
+
+    __tablename__ = "working_levels"
+    __table_args__ = (
+        CheckConstraint(f"band IN {_BANDS_SQL}", name="ck_working_levels_band"),
+        CheckConstraint(f"source IN {_LEVEL_SOURCES_SQL}", name="ck_working_levels_source"),
+        CheckConstraint("covered_bands <@ ARRAY['A0','A1','A2','B1','B2']::text[]", name="ck_working_levels_covered"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    pair_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    band: Mapped[str] = mapped_column(String(2), nullable=False)
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    set_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    ref: Mapped[str | None] = mapped_column(String(64))
+    covered_bands: Mapped[list[str]] = mapped_column(ARRAY(Text()), nullable=False,
+                                                     server_default=text("'{}'::text[]"))
+    updated_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=func.now())
+
+
+class WorkingLevelHistory(Base):
+    """История смен рабочего уровня (неизменяема: UPDATE запрещён триггером; удаление — только сага). Уникальность
+    (ученик, источник, ref) — повтор события проверки уровня или «Слишком сложно» не меняет уровень второй раз."""
+
+    __tablename__ = "working_level_history"
+    __table_args__ = (
+        CheckConstraint(f"band IN {_BANDS_SQL}", name="ck_working_level_history_band"),
+        CheckConstraint(f"previous_band IS NULL OR previous_band IN {_BANDS_SQL}",
+                        name="ck_working_level_history_previous"),
+        CheckConstraint(f"source IN {_LEVEL_SOURCES_SQL}", name="ck_working_level_history_source"),
+        Index("ix_working_level_history_user", "user_id", "pair_id", "set_at"),
+        Index("uq_working_level_history_ref", "user_id", "source", "ref", unique=True,
+              postgresql_where=text("ref IS NOT NULL")),
+    )
+
+    history_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    pair_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    band: Mapped[str] = mapped_column(String(2), nullable=False)
+    previous_band: Mapped[str | None] = mapped_column(String(2))
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    ref: Mapped[str | None] = mapped_column(String(64))
+    covered_bands: Mapped[list[str]] = mapped_column(ARRAY(Text()), nullable=False,
+                                                     server_default=text("'{}'::text[]"))
+    set_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=func.now())
+
+
+class LevelLowerRequest(Base):
+    """«Слишком сложно» → POST /internal/v1/plan/level/lower: ответ по сессии урока (идемпотентность — повтор отдаёт
+    тот же {previous_band, band, changed}, даже если уровень с тех пор менялся или понижения не было)."""
+
+    __tablename__ = "level_lower_requests"
+    __table_args__ = (
+        CheckConstraint(f"lesson_level IN {_BANDS_SQL}", name="ck_level_lower_requests_lesson_level"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    pair_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    lesson_level: Mapped[str] = mapped_column(String(2), nullable=False)
+    previous_band: Mapped[str | None] = mapped_column(String(2))
+    band: Mapped[str | None] = mapped_column(String(2))
+    changed: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(TS, nullable=False)
 
 
 class DeletedUser(Base):

@@ -74,9 +74,21 @@ def test_every_interface_and_payload_kind_is_covered() -> None:
     "Band", "AudienceSegment", "GoalCode", "TopicCode", "ContentKind", "VersionStatus", "LocaleCheck", "PairStatus",
     "SkillArea", "LessonStageType", "ControlItemType", "MediaType", "MediaOrigin", "MediaUse", "MediaExerciseType",
     "MediaRequestStatus", "ReadingQuestionType", "GlossarySource", "GlossaryReviewStatus", "PartOfSpeech",
+    "WordSetCategory", "WordTopicExtra", "WordSetIcon",  # спринт 9
 ])
 def test_enums_match_content_ts(alias: str) -> None:
     assert set(get_args(getattr(content, alias))) == ts.type_aliases("content.ts")[alias]
+
+
+def test_word_set_topic_union_and_glossary_ref_kinds() -> None:
+    """Спринт 9: тема набора — TopicCode | WordTopicExtra (объединение псевдонимов общий разбор не сверяет); словарь
+    курса и поиск слова знают вид word_set."""
+    aliases = ts.type_aliases("content.ts")
+    expected = aliases["TopicCode"] | aliases["WordTopicExtra"]
+    for model in (content.WordSetPayload, content.WordSetSummary):
+        assert _literal_values(model.model_fields["topic"].annotation) == expected
+    assert "word_set" in set(get_args(content.GlossaryRefKind)) == ts.literals(
+        ts.fields("content.ts", "GlossaryRef")["kind"])
 
 
 def test_stage_order_and_bands_constants() -> None:

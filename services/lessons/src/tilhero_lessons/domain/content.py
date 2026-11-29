@@ -1,7 +1,8 @@
 """Контент сессии: версии, зафиксированные при старте (content_versions), и работа с заданиями и графом сценария.
 
 content_versions: {"lesson"|"scenario"|"rubric"|"media_asset"|"reading": {"key", "version"}, "media_exercises":
-[{"key", "version"}], "retrieval": [{"key", "version"}]} — уроки, из которых взяты задания повторения.
+[{"key", "version"}], "retrieval": [{"key", "version"}]} — уроки, из которых взяты задания повторения; спринт 9 —
+"level_check": [{"key", "version"}] — уроки заданий «Проверить уровень».
 Ключи ответов (control_items[].answer, упражнения) используются только здесь — для проверки повторения и проверки
 понимания; в ответах ученику их нет (render_* строят StepItem без answer).
 """
@@ -55,7 +56,8 @@ async def load_bundle(catalog: CatalogGateway, cv: dict[str, Any]) -> Bundle:
             setattr(b, attr, await catalog.version(kind, r["key"], int(r["version"])))
     for r in cv.get("media_exercises") or []:
         b.exercises[r["key"]] = await catalog.version("media_exercise", r["key"], int(r["version"]))
-    for r in cv.get("retrieval") or []:
+    # уроки заданий повторения и (спринт 9) «Проверить уровень» — по ключам версий
+    for r in [*(cv.get("retrieval") or []), *(cv.get("level_check") or [])]:
         b.retrieval[(r["key"], int(r["version"]))] = await catalog.version("lesson", r["key"], int(r["version"]))
     return b
 

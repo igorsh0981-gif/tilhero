@@ -167,7 +167,7 @@ class GlossIn(BaseModel):
 
 class ContentRefIn(BaseModel):
     """ContentRef (bff.ts): locator — s_id (reading), индекс реплики (media_asset), ex:<i> / kw:<i> (lesson),
-    node_id (scenario)."""
+    node_id (scenario), word_id (word_set, спринт 9)."""
 
     model_config = _IN
 

@@ -28,8 +28,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_catalog.content import payload_title
 from tilhero_catalog.domain.common import audit_payload, decode_cursor, emit_audit, encode_cursor, iso_z
-from tilhero_catalog.domain.glossary_build import GLOSSARY_LOCK_CLASS, Change, content_items, emit_changes, with_ref
-from tilhero_catalog.domain.text import contains, form_key, forms_of, normalize_form, split_alternatives
+from tilhero_catalog.domain.glossary_build import (
+    GLOSSARY_LOCK_CLASS,
+    Change,
+    content_items,
+    emit_changes,
+    item_forms,
+    with_ref,
+)
+from tilhero_catalog.domain.text import contains, form_key, normalize_form, split_alternatives
 from tilhero_catalog.domain.versions import published_rows
 from tilhero_catalog.models import (
     ContentVersion,
@@ -147,7 +154,7 @@ async def detail_view(session: AsyncSession, e: GlossaryEntryRow) -> dict[str, A
         if payload is None:
             continue
         for item in content_items(str(r["kind"]), payload):
-            item_keys = {form_key(f) for f in forms_of(item.text)}
+            item_keys = {form_key(f) for f in item_forms(item)}
             gloss = {"ru": item.gloss.get("ru", ""), "uz": item.gloss.get("uz", "")}
             if item_keys & keys and gloss != current:
                 conflicts.append({"ref": r, "gloss": gloss})
@@ -266,7 +273,8 @@ def segments(kind: str, p: dict[str, Any]) -> list[tuple[str, str]]:
     """(locator, текст) — английский текст версии, видимый ученику: reading — предложения (s_id), вопросы;
     media_asset — реплики транскрипта (индекс строкой), фразы (ph:<i>); lesson — примеры (ex:<i>), ключевые слова и
     их примеры (kw:<i>, сначала пример — контекст для перевода), задания (ci:<i>); scenario — реплики узлов (node_id)
-    и образцы реплик ученика. Ключи ответов сюда не входят."""
+    и образцы реплик ученика; word_set — по слову (word_id): пример, слово, его формы (V2/V3). Ключи ответов сюда не
+    входят."""
     out: list[tuple[str, str]] = []
     if kind == "reading":
         out.extend((str(s["s_id"]), str(s["text_en"])) for para in p["paragraphs"] for s in para["sentences"])
@@ -290,6 +298,13 @@ def segments(kind: str, p: dict[str, Any]) -> list[tuple[str, str]]:
             out.append((str(node_id), str(node["line_en"])))
             for t in node.get("transitions") or []:
                 out.extend((str(node_id), str(ex)) for ex in t.get("examples_en") or [])
+    elif kind == "word_set":
+        for w in p.get("words") or []:
+            word_id = str(w["word_id"])
+            if w.get("example_en"):
+                out.append((word_id, str(w["example_en"])))
+            out.append((word_id, str(w["en"])))
+            out.extend((word_id, str(f)) for f in w.get("forms") or [])
     return out
 
 

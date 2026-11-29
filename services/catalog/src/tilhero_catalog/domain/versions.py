@@ -10,8 +10,9 @@ rollback {to_version} — опубликовать прежде опублико
 версия на проверке. Конкурентные команды по одному ключу сериализуются advisory-блокировкой (kind, key).
 
 Каждая команда — запись аудита admin.audit.recorded.v1 (outbox, та же транзакция); публикация, откат и снятие —
-событие catalog.version.published.v1. Публикация и откат урока, медиа и текста для чтения строят статьи словаря курса
-(domain/glossary_build.py, та же транзакция) — изменения статей → catalog.glossary.changed.v1.
+событие catalog.version.published.v1. Публикация и откат урока, медиа, текста для чтения и набора слов (спринт 9)
+строят статьи словаря курса (domain/glossary_build.py, та же транзакция) — изменения статей →
+catalog.glossary.changed.v1. Снятие с публикации словарь не меняет (статьи и выученные карточки остаются).
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from sqlalchemy import and_, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tilhero_catalog.content import KEY_FIELDS, Band, payload_level, payload_title
+from tilhero_catalog.content import COURSE_KINDS, KEY_FIELDS, Band, payload_level, payload_title
 from tilhero_catalog.domain.common import (
     VERSION_PUBLISHED,
     as_uuid_or_none,
@@ -466,8 +467,8 @@ async def review(session: AsyncSession, kind: str, key: str, version: int, *, de
 
 
 def _course_of(kind: str, payload: dict[str, Any]) -> str | None:
-    """course_id события: у курса — свой ключ, у навыка/модуля/урока — их курс, у остальных — null."""
-    value = payload.get("course_id") if kind in ("course", "skill", "module", "lesson") else None
+    """course_id события: у курса — свой ключ, у навыка/модуля/урока/набора слов — их курс, у остальных — null."""
+    value = payload.get("course_id") if kind in COURSE_KINDS else None
     return value if isinstance(value, str) else None
 
 
@@ -481,7 +482,8 @@ async def _emit_published(session: AsyncSession, row: ContentVersion, action: st
 
 
 async def _build_glossary(session: AsyncSession, row: ContentVersion, actor: Actor, at: datetime) -> None:
-    """Статьи course словаря курса из опубликованной версии (урок, медиа, текст) — в транзакции публикации."""
+    """Статьи course словаря курса из опубликованной версии (урок, медиа, текст, набор слов) — в транзакции
+    публикации."""
     kind, key, version, payload = row.kind, row.key, row.version, dict(row.payload)
     changes = await session.run_sync(lambda s: build_for_version(s.connection(), kind, key, version, payload,
                                                                  by=actor.id[:64], now=at))

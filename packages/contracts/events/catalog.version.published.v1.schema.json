@@ -22,7 +22,8 @@
         "scenario",
         "media_asset",
         "media_exercise",
-        "reading"
+        "reading",
+        "word_set"
       ]
     },
     "key": {

@@ -23,6 +23,8 @@ log = logging.getLogger("tilhero.lessons.api")
 
 # Ученик (INTERNAL_API §2.4): только telegram-bff; sub = аккаунт, claim lrn = активный ученик, age_band
 client_auth = InternalAuth({"telegram-bff"})
+# спринт 9: статус «Проверить уровень» и части уроков — telegram-bff и learning-plan (ученик — sub/lrn токена)
+reader_auth = InternalAuth({"telegram-bff", "learning-plan"})
 # Admin API: только admin-bff с actor (права — в домене)
 staff_auth = InternalAuth({"admin-bff"})
 # Вход планировщика: внутренний JWT любого сервиса → 403 CALLER_NOT_ALLOWED
@@ -65,12 +67,20 @@ def current_learner(principal: Principal = Depends(client_auth)) -> Learner:
 
 def make_ctx(request: Request, learner: Learner) -> Ctx:
     seed = cast(SeedFactory, getattr(request.app.state, "seed_factory", None) or default_seed)
+    # спринт 9: формат новых сессий урока — micro; тесты подменяют app.state.lesson_format = "classic" (сессии,
+    # начатые до выкладки, R4)
+    fmt = str(getattr(request.app.state, "lesson_format", None) or "micro")
     return Ctx(rt=request.app.state.runtime, catalog=catalog_of(request), settings=settings_of(request),
-               now=clock_of(request)(), learner=learner, seed_factory=seed)
+               now=clock_of(request)(), learner=learner, seed_factory=seed, lesson_format=fmt)
 
 
 def learner_ctx(request: Request, learner: Learner = Depends(current_learner)) -> Ctx:
     return make_ctx(request, learner)
+
+
+def reader_ctx(request: Request, principal: Principal = Depends(reader_auth)) -> Ctx:
+    """Ученик из токена telegram-bff или learning-plan (sub — ученик, lrn — если передан)."""
+    return make_ctx(request, current_learner(principal))
 
 
 def pair_param(request: Request, pair_id: str | None = Query(default=None, max_length=17,

@@ -27,10 +27,13 @@ from tilhero_learning_plan.models import (
     LearnerAudience,
     LearnerDiagnostic,
     LessonEvaluation,
+    LevelLowerRequest,
     Plan,
     SkillStateProjection,
     SlotMark,
     Trajectory,
+    WorkingLevel,
+    WorkingLevelHistory,
 )
 from tilhero_learning_plan.schemas import ActivityIn, LearningPlanOut, PlanPatchIn
 
@@ -415,7 +418,7 @@ async def record_frozen_day(session: AsyncSession, user_id: uuid.UUID, local_dat
 async def delete_user_data(session: AsyncSession, user_id: uuid.UUID, request_id: uuid.UUID,
                            causation_id: str | None, producer: str) -> None:
     """Физическое удаление плана, занятий, отметок, траекторий, проекций, пройденных уроков и их оценок, дней с
-    заморозкой (TG-FR-006) + ACK саге. Повтор снова подтверждает удаление.
+    заморозкой, рабочего уровня (TG-FR-006) + ACK саге. Повтор снова подтверждает удаление.
 
     План удаляется первым: DELETE ждёт tick, который держит план FOR KEY SHARE, — после этого удаление отметок
     видит и отметку, которую tick успел записать (READ COMMITTED), сирот не остаётся."""
@@ -433,6 +436,10 @@ async def delete_user_data(session: AsyncSession, user_id: uuid.UUID, request_id
     await session.execute(delete(LessonEvaluation).where(LessonEvaluation.user_id == user_id))
     # спринт 6: дни, закрытые заморозкой серии
     await session.execute(delete(FrozenDay).where(FrozenDay.user_id == user_id))
+    # спринт 9: рабочий уровень, его история и ответы «Слишком сложно»
+    await session.execute(delete(WorkingLevel).where(WorkingLevel.user_id == user_id))
+    await session.execute(delete(WorkingLevelHistory).where(WorkingLevelHistory.user_id == user_id))
+    await session.execute(delete(LevelLowerRequest).where(LevelLowerRequest.user_id == user_id))
     await session.execute(
         insert(DeletedUser).values(user_id=user_id, request_id=request_id).on_conflict_do_nothing(
             index_elements=["user_id"])

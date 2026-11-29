@@ -55,9 +55,14 @@ EvaluationRequest {
   turns: [{turn_id: "T{n}", speaker: learner|character, text ≤ 500, mode?: choice|text, hinted?: bool, node_id?}],
   roleplay: {outcome: success|alt_success|fail|null, hints: int} | null,
   open_answer: {text ≤ 500, prompt?: string} | null,
-  practice_only?: bool
+  practice_only?: bool,
+  practice?: [{item_id, type: meaning_choice|en_choice|listen_choice|match_pairs|assemble|gap_fill,
+               part: words|phrases, result: correct|incorrect|skipped, hinted, easy, repeat, skip_reason: mastered|null}]
 }
 ```
+Спринт 9: `practice` — учебные задания частей «Слова» и «Фразы» короткого урока (проверены lessons сразу); принимается
+и не оценивается — на зачёт, баллы и навыки не влияет, не хранится (видно в карточке сессии lessons). Без поля — как
+раньше.
 Формы ссылок: lesson — lesson + rubric (= lesson.rubric_id) [+ scenario (= lesson.scenario_id)]; scenario — scenario +
 rubric (= scenario.rubric_id); media — media_exercise ≥ 1 (одного медиа) [+ media_asset] + rubric (одна из рубрик
 упражнений); review — как у исходной сессии (урок или медиа), всегда practice_only; reading — только `reading`

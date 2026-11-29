@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -38,6 +39,10 @@ class Settings(ServiceSettings):
     identity_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
 
     default_pair_id: str = "ru-en"
+    # спринт 9 (наборы слов): курс пары для GET /internal/v1/word-sets?course_id= (memory не читает справочник пар)
+    pair_courses: dict[str, str] = Field(default_factory=lambda: {"ru-en": "en-core"})
+    # кеш списка наборов без перепроверки (If-None-Match); событие публикации набора помечает его устаревшим сразу
+    word_sets_max_age_seconds: int = Field(default=300, ge=0, le=86_400)
     default_timezone: str = "Asia/Tashkent"
     review_voice: str = Field(default="en-US", pattern="^(en-GB|en-US)$")
 
@@ -72,6 +77,13 @@ class Settings(ServiceSettings):
     tick_batch_size: int = Field(default=500, ge=1, le=10_000)
     # граница «сегодня» статистики админки
     stats_timezone: str = "Asia/Tashkent"
+
+    @field_validator("pair_courses", mode="before")
+    @classmethod
+    def _parse_pairs(cls, v: object) -> object:
+        if isinstance(v, str):
+            return json.loads(v) if v.strip() else {}
+        return v
 
     @field_validator("scheduler_token", mode="before")
     @classmethod

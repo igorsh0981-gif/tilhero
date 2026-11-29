@@ -8,6 +8,12 @@ due_at ≤ конец местного дня) по возрастанию из�
 возвращается в конец сессии один раз (повтор в тот же день — краткосрочная формула FSRS). Ключ ответа ученику до
 ответа не отдаётся; у check_item верный ответ — только в конце блока проверки. Повтор ответа — тот же результат.
 Бездействие > 10 мин не идёт в active_seconds; > 2 ч или конец местного дня → expired (tick или первый запрос).
+
+Спринт 9 (К10, INTERNAL_API спринта 9 §4): режим `learn` — знакомство с новыми словами набора (`domain/word_sets.py`
+создаёт карточки и вызывает `create_learn_session`). Очередь: intro → meaning_choice по каждому слову, затем
+listen_choice по каждому, затем воспроизведение (typed; фразы и дети — assemble, детям без typed). Ошибка — слово ещё
+раз в конце (один раз, как в «Повторении»). Первая оценка FSRS у нового слова — одна, по итогам всех его заданий в
+сессии (была ошибка → again; воспроизведение без подсказки → good; иначе hard), а не после каждого задания.
 """
 
 from __future__ import annotations
@@ -96,7 +102,8 @@ def session_view(s: ReviewSession, rows: list[ReviewTask]) -> dict[str, Any]:
             "done_tasks": sum(1 for t in visible if t.answered_at is not None),
             "cards": int(stats.get("cards", 0)), "new_cards": int(stats.get("new_cards", 0)),
             "checks": int(stats.get("checks", 0)), "started_at": iso(s.started_at), "finished_at": iso(s.finished_at),
-            "minutes": s.minutes if s.status != "active" else ceil_minutes(s.active_seconds)}
+            "minutes": s.minutes if s.status != "active" else ceil_minutes(s.active_seconds),
+            "mode": s.mode or "review", "word_set_id": s.word_set_id}
 
 
 def task_view(t: ReviewTask, rows: list[ReviewTask], settings: Settings) -> dict[str, Any]:
@@ -383,6 +390,84 @@ async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
     return 201, session_view(sess, rows)
 
 
+# ---------------------------------------------------------------- знакомство со словами набора (спринт 9)
+
+
+def learn_production(card: Card, *, kids: bool) -> str:
+    """Воспроизведение в режиме learn: слово — ввод (детям — сборка из букв, если ≤ 12 букв), фраза — сборка из слов;
+    детям ввода нет: длинное слово — выбор перевода."""
+    phrase = card.kind != "word" or len(card.text_en.split()) > 1
+    if phrase:
+        return "assemble"
+    if not kids:
+        return "typed"
+    return "assemble" if 0 < len(tasks.letters_of(card.text_en)) <= tasks.MAX_LETTER_TILES else "meaning_choice"
+
+
+async def create_learn_session(db: AsyncSession, ctx: Ctx, prof: Profile, cards: list[Card], set_id: str,
+                               idem_key: str) -> dict[str, Any]:
+    """Сессия learn по новым карточкам набора (вызывающий держит блокировку ученика и проверил, что активной нет)."""
+    now = ctx.now
+    session_id = uuid.uuid4()
+    pool = await _pool(db, ctx.user_id, prof.pair_id)
+    built: list[tuple[tasks.Built, uuid.UUID]] = []
+    seeds = {c.card_id: tasks.task_seed(str(session_id), str(c.card_id), 0) for c in cards}
+    for card in cards:  # знакомство и сразу узнавание перевода
+        built.append((tasks.build_card_task(card, "intro", seed=seeds[card.card_id], locale=prof.locale, pool=pool),
+                      card.card_id))
+        built.append((tasks.build_card_task(card, "meaning_choice", seed=seeds[card.card_id] + ":1",
+                                            locale=prof.locale, pool=pool), card.card_id))
+    for card in cards:  # на слух
+        built.append((tasks.build_card_task(card, "listen_choice", seed=seeds[card.card_id] + ":2",
+                                            locale=prof.locale, pool=pool), card.card_id))
+    for card in cards:  # воспроизведение
+        typ = learn_production(card, kids=prof.kids)
+        built.append((tasks.build_card_task(card, typ, seed=seeds[card.card_id] + ":3", locale=prof.locale,
+                                            pool=pool), card.card_id))
+    sess = ReviewSession(
+        session_id=session_id, user_id=ctx.user_id, pair_id=prof.pair_id, status="active",
+        local_date=local_date(now, prof.tz), timezone=prof.tz_name, audience=prof.audience, age_band=prof.band,
+        locale=prof.locale, started_at=now, last_activity_at=now, finished_at=None, active_seconds=0, minutes=0,
+        plan=[], summary=None, idempotency_key=idem_key, mode="learn", word_set_id=set_id,
+        stats={"cards": len(cards), "new_cards": len(cards), "checks": 0,
+               "new_ids": [str(c.card_id) for c in cards], "requeued": [], "first": {}, "check_results": []})
+    db.add(sess)
+    await db.flush()
+    rows = [ReviewTask(task_id=uuid.uuid4(), session_id=session_id, seq=seq, card_id=card_id, check_id=None,
+                       type=b.type, payload=b.payload, key=b.key, requeued_from=None, hints=[], skipped=False,
+                       created_at=now)
+            for seq, (b, card_id) in enumerate(built, 1)]
+    db.add_all(rows)
+    sess.plan = [str(t.task_id) for t in rows]
+    await db.flush()
+    return session_view(sess, rows)
+
+
+def learn_grade(grades: list[str]) -> str:
+    """Первая оценка FSRS нового слова в режиме learn — по итогам всех его заданий (easy — никогда)."""
+    if "again" in grades:
+        return "again"
+    return "good" if "good" in grades else "hard"
+
+
+async def replay_or_active(db: AsyncSession, ctx: Ctx, idem_key: str) -> tuple[ReviewSession | None,
+                                                                              ReviewSession | None]:
+    """(повтор Idempotency-Key, незавершённая сессия) под блокировкой ученика; устаревшая активная истекает."""
+    replay = (await db.execute(select(ReviewSession).where(
+        ReviewSession.user_id == ctx.user_id, ReviewSession.idempotency_key == idem_key))).scalar_one_or_none()
+    active = (await db.execute(select(ReviewSession).where(
+        ReviewSession.user_id == ctx.user_id, ReviewSession.status == "active").with_for_update())
+              ).scalar_one_or_none()
+    if active is not None and is_stale(active, ctx.now, ctx.settings):
+        await expire(db, active, ctx.now, ctx.settings)
+        active = None
+    return replay, active
+
+
+async def view_of(db: AsyncSession, s: ReviewSession) -> dict[str, Any]:
+    return session_view(s, await _tasks(db, s.session_id))
+
+
 # ---------------------------------------------------------------- чтение
 
 
@@ -513,7 +598,10 @@ async def _apply_answer(db: AsyncSession, ctx: Ctx, s: ReviewSession, t: ReviewT
             t.grade = grade
             response.update({"result": checked.result, "correct_answer": t.key.get("display")})
             card = await db.get(Card, t.card_id, with_for_update=True) if t.card_id is not None else None
-            if card is not None and card.status in ("new", "learning", "review"):
+            if s.mode == "learn" and card is not None and card.fsrs_state == "new" \
+                    and card.status in ("new", "learning", "review"):
+                await _learn_answer(db, ctx, s, t, rows, card, grade, stats, response)
+            elif card is not None and card.status in ("new", "learning", "review"):
                 before = snapshot(card)
                 outcome = fsrs.review(memory_of(card), grade, now)
                 apply_memory(card, outcome.memory)
@@ -538,6 +626,37 @@ async def _apply_answer(db: AsyncSession, ctx: Ctx, s: ReviewSession, t: ReviewT
     t.answered_at = now
     s.stats = stats
     return response
+
+
+async def _learn_answer(db: AsyncSession, ctx: Ctx, s: ReviewSession, t: ReviewTask, rows: list[ReviewTask],
+                        card: Card, grade: str, stats: dict[str, Any], response: dict[str, Any]) -> None:
+    """Режим learn: ошибка — слово ещё раз в конце (один раз); FSRS — одной первой оценкой после последнего задания
+    слова в сессии (по итогам всех его заданий)."""
+    requeued = list(stats.get("requeued") or [])
+    if grade == "again" and str(card.card_id) not in requeued:
+        requeued.append(str(card.card_id))
+        stats["requeued"] = requeued
+        await _requeue(db, ctx, s, card, t, rows)
+        response["requeued"] = True
+    mine = [x for x in await _tasks(db, s.session_id) if x.card_id == card.card_id and not x.skipped]
+    if any(x.answered_at is None and x.task_id != t.task_id for x in mine):
+        return
+    grades = [str(x.grade) for x in mine if x.grade is not None and x.task_id != t.task_id] + [grade]
+    final = learn_grade(grades)
+    now = ctx.now
+    before = snapshot(card)
+    outcome = fsrs.review(memory_of(card), final, now)
+    apply_memory(card, outcome.memory)
+    card.status = card.fsrs_state
+    card.updated_at = now
+    db.add(log_row(card, before, now, task_type=t.type, answer_mode=tasks.ANSWER_MODE[t.type], grade=final,
+                   hinted=any("first_letter" in (x.hints or []) for x in mine),
+                   revealed=any("reveal" in (x.hints or []) for x in mine), elapsed_days=outcome.elapsed_days,
+                   session_id=s.session_id, task_id=t.task_id))
+    response["next_review_in_days"] = outcome.interval_days
+    first = dict(stats.get("first") or {})
+    first.setdefault(str(card.card_id), final)
+    stats["first"] = first
 
 
 async def _requeue(db: AsyncSession, ctx: Ctx, s: ReviewSession, card: Card, t: ReviewTask,

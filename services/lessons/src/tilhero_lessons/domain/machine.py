@@ -12,6 +12,11 @@ PAUSE_EXPIRY_HOURS и ready дольше READY_EXPIRY_HOURS → cancelled (ле�
 пока ИИ работает — ai_mode full, нет деградации (ai_degraded) и отказа ИИ до конца занятия (ai_off all); деградация и
 отказ ИИ не списывают. При завершении `billable_minutes = ⌈ai_active_seconds / 60⌉ ≤ minutes` (≤ 240) уходит в событие
 вместе с `billing_hold_id` — по ним billing списывает минуты удержания (повтор события — без второго списания).
+
+Спринт 9: короткий урок (plan.format = micro) — ИИ-секунды только за ответы своими словами (свободная реплика с ответом
+ИИ, открытое задание, «Объясни проще» с ИИ): промежуток до такого действия идёт в ai_active_seconds, выбор вариантов и
+учебные задания — нет (К13: короткий формат ИИ-минуты не тратит). «Проверить уровень» (level_check): минут нет
+(minutes = 0), события lesson.session.* не публикуются — итог уходит событием lesson.level_check.completed.v1.
 """
 
 from __future__ import annotations
@@ -25,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_common.messaging import emit
 from tilhero_lessons.domain.common import COMPLETED, PRODUCER, STARTED, ceil_minutes, iso, session_state
-from tilhero_lessons.models import Session, StatusHistory
+from tilhero_lessons.models import LevelCheckAttempt, Session, StatusHistory
 from tilhero_lessons.settings import Settings
 
 TERMINAL = frozenset({"completed", "failed", "cancelled"})
@@ -56,9 +61,18 @@ async def record_created(db: AsyncSession, s: Session, at: datetime) -> None:
                          at=at))
 
 
+NO_MINUTES_KINDS = frozenset({"level_check"})  # спринт 9: проверка уровня минут не считает
+
+
 def minutes_of(s: Session) -> int:
-    """ceil(active_seconds / 60), не больше 2× длительности занятия."""
+    """ceil(active_seconds / 60), не больше 2× длительности занятия; проверка уровня — 0."""
+    if s.kind in NO_MINUTES_KINDS:
+        return 0
     return min(ceil_minutes(s.active_seconds), 2 * s.duration_min, 600)
+
+
+def is_micro(s: Session) -> bool:
+    return (s.plan or {}).get("format") == "micro"
 
 
 def ai_running(s: Session) -> bool:
@@ -72,9 +86,10 @@ def billable_of(s: Session) -> int:
     return min(ceil_minutes(s.ai_active_seconds or 0), s.minutes, BILLABLE_MAX)
 
 
-def accrue(s: Session, now: datetime, settings: Settings) -> None:
+def accrue(s: Session, now: datetime, settings: Settings, *, ai: bool | None = None) -> None:
     """Активное время между действиями ученика (in_progress): промежуток ≤ INACTIVITY_MINUTES. Спринт 8: те же
-    секунды — в ИИ-секунды, пока ИИ работает (деградация посреди урока — дальше без списания)."""
+    секунды — в ИИ-секунды, пока ИИ работает (деградация посреди урока — дальше без списания). Спринт 9: у короткого
+    урока — только если это действие — ответ своими словами с ИИ (ai=True у вызывающего)."""
     if s.status != "in_progress":
         return
     if s.last_activity_at is not None:
@@ -84,7 +99,7 @@ def accrue(s: Session, now: datetime, settings: Settings) -> None:
             # иначе терялись бы целиком — e2e спринта 4: minutes = 0)
             whole = int(gap)
             s.active_seconds += whole
-            if ai_running(s):
+            if ai_running(s) and (ai if ai is not None else not is_micro(s)):
                 s.ai_active_seconds = (s.ai_active_seconds or 0) + whole
             s.last_activity_at += timedelta(seconds=whole)
             return
@@ -95,6 +110,8 @@ async def start(db: AsyncSession, s: Session, now: datetime) -> None:
     await _record(db, s, "in_progress", "started", now)
     s.started_at = now
     s.last_activity_at = now
+    if s.kind in NO_MINUTES_KINDS:  # проверка уровня — не занятие для активности и наград
+        return
     payload = {
         "session_id": str(s.session_id), "user_id": str(s.user_id), "kind": s.kind, "pair_id": s.pair_id,
         "lesson_id": s.lesson_id, "scenario_id": s.scenario_id, "asset_id": s.asset_id, "ai_mode": s.ai_mode,
@@ -149,10 +166,16 @@ async def terminate(db: AsyncSession, s: Session, to: str, reason: str, now: dat
     s.minutes = minutes_of(s)
     s.billable_minutes = billable_of(s)
     s.fail_reason = fail_reason
+    if s.kind in NO_MINUTES_KINDS:  # попытка проверки уровня закрыта (24 ч считаются от старта)
+        attempt = await db.get(LevelCheckAttempt, s.session_id)
+        if attempt is not None and attempt.status == "active":
+            attempt.status, attempt.finished_at = to, now
     await emit_completed(db, s)
 
 
 async def emit_completed(db: AsyncSession, s: Session) -> None:
+    if s.kind in NO_MINUTES_KINDS:  # проверка уровня: итог — lesson.level_check.completed.v1 (domain/levels.py)
+        return
     passed = s.evaluation.get("passed") if isinstance(s.evaluation, dict) else None
     payload: dict[str, Any] = {
         "session_id": str(s.session_id), "user_id": str(s.user_id), "kind": s.kind, "pair_id": s.pair_id,

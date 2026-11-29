@@ -48,6 +48,26 @@ def load_seed() -> dict[str, dict[str, dict[str, Any]]]:
 
 
 SEED_DATA = load_seed()
+A0_FILES = {"skill": "skills.json", "module": "modules.json", "scenario": "scenarios.json", "lesson": "lessons.json"}
+A0_MODULE = "m0-start"
+
+
+def load_a0() -> dict[str, dict[str, dict[str, Any]]]:
+    """Сид модуля A0 «Первые шаги» (спринт 9, поток A: `seed/a0/*.json`); нет каталога — пусто."""
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for kind, name in A0_FILES.items():
+        path = SEED / "a0" / name
+        if path.exists():
+            out[kind] = {str(x[KEY_FIELD[kind]]): x for x in json.loads(path.read_text(encoding="utf-8"))}
+    return out
+
+
+A0_DATA = load_a0()
+
+
+def all_lessons() -> dict[str, dict[str, Any]]:
+    """Все уроки сида: 24 en-core + 8 A0."""
+    return {**SEED_DATA["lesson"], **A0_DATA.get("lesson", {})}
 
 
 def load_seed_readings() -> dict[str, dict[str, Any]]:
@@ -139,8 +159,13 @@ def slow(response: httpx.Response, seconds: float) -> Any:
 
 
 class FakeCatalog:
-    def __init__(self) -> None:
+    def __init__(self, *, with_a0: bool = False) -> None:
         self.data = copy.deepcopy(SEED_DATA)
+        if with_a0 and A0_DATA:  # спринт 9: модуль A0 первым в курсе (как миграция catalog 0006)
+            for kind, items in A0_DATA.items():
+                self.data[kind].update(copy.deepcopy(items))
+            course = self.data["course"]["en-core"]
+            course["module_ids"] = [A0_MODULE, *[m for m in course["module_ids"] if m != A0_MODULE]]
         # (kind, key) → {version: payload}; опубликована версия 1
         self.versions: dict[tuple[str, str], dict[int, dict[str, Any]]] = {
             (kind, key): {1: payload} for kind, items in self.data.items() for key, payload in items.items()}

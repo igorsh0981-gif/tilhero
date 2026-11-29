@@ -235,3 +235,75 @@ type LessonStatus = "passed" | "repeat" | "next" | "in_plan" | "covered" | "new"
 - Порядок выкладки: catalog → memory, lessons, learning-plan → telegram-bff, admin-bff → Mini App, admin-web →
   experience-config последним. Новых сервисов и переменных нет; новые вызовы: telegram-bff → learning-plan
   (уже есть), memory → catalog (уже есть) — ключи JWT не меняются.
+
+## Уточнения исполнителя — поток C (lessons)
+- **events.ts в репозитории нет** — формы событий `lesson.difficulty_reported.v1` и `lesson.level_check.completed.v1`
+  — в каталоге `infra/scripts/gen_event_schemas.py` и JSON Schema `packages/contracts/events/` (как у всех событий).
+  В `lesson.difficulty_reported.v1` причины «Слишком сложно» нет (как в §2.3) — она в счётчиках админки.
+- **`LessonCard` (bff.ts) не менялся**: на его поля сверяется снимок курса catalog («без изменений формы», §1.2).
+  `format`/`parts` — в `LessonCardDetail` (`GET …/lessons/{id}/card`); для карточек списков (Trajectory, CourseTree)
+  — `GET /internal/v1/lessons/parts?ids=a,b` (≤ 50; telegram-bff, learning-plan) → `{items: LessonPartsInfo[]}`.
+- **Вид занятия `level_check`** — в `bff.ts LearnerSessionKind = SessionKind | "level_check"` (`LessonSession.kind`);
+  `ai.ts SessionKind` не менялся (ИИ проверку не вызывает; контрактный тест ai-gateway). Проверки уровня не входят в
+  историю занятий и журнал «Контроля диалогов» (`SessionRow.kind`, `LessonStats.by_kind` — без изменений), своя
+  статистика — `GET /admin/v1/level-checks/stats` (lessons, тот же путь; `attempts, finished, passed, avg_score_pct`).
+- **«Как вам урок?» у lessons** отвечает 200 `LessonDifficulty {session_id, rating, lesson_level, suggested_band}`
+  (BFF → 204): `lesson_level` нужен BFF для «Сложно → снизить уровень» (learning-plan level/lower).
+- **`LevelCheckStatus`** (`GET /internal/v1/level-checks/status?band=&pair_id=`): `{band, available, reason:
+  too_soon | not_available | null, next_attempt_at, active_session_id, last}`; `LevelCheckResult` + `session_id`,
+  `mistakes[].item_id`. `LEVEL_CHECK_TOO_SOON` — `details {band, next_attempt_at}`, `LEVEL_CHECK_NOT_AVAILABLE` —
+  `{band, items}`. Задания — только закрытые, проверяемые кодом (выбор, перевод, пропуск, порядок слов).
+- **ИИ-минуты короткого урока (AT-106)**: удержание при старте — как в спринте 8 (резерв на занятие, сразу видно
+  «свой ответ» доступен ли); к списанию (`billable_minutes`) — только время ответов своими словами (свободная реплика,
+  понятая ИИ; открытое задание с текстом; «Объясни проще» с ИИ). Урок на вариантах — удержание закрывается с 0.
+- **Ролевая игра (К5)**: шаг `roleplay` + `choices_first` (короткий урок A0–A1, ребёнок, «Слишком сложно») — Mini App
+  показывает варианты, свободный ответ — кнопкой; после «Слишком сложно» `free_text_allowed = false` (и в classic).
+- **Части**: пример длиннее 12 слов собирается по первому предложению (с первым предложением перевода, если их число
+  совпадает); пример без ключевого слова — сборка вместо пропуска; «Фразы» без примеров — `tip` и `meaning_choice`
+  по 3 ключевым словам. `match_pairs` в лёгком режиме — 4 пары (вместо 5). Повтор слова с ошибкой — другим типом
+  задания (`meaning_choice` ↔ `en_choice`), ошибка в повторе нового повтора не даёт. «Не знаю» — ошибка.
+- **Пропуск «освоено»** — серия из 5 верных без подсказок не сбрасывается пропуском: пока ответы верны, в следующих
+  группах после первого задания остаток тоже пропускается. Пропущенные шаги записываются (`result: skipped`,
+  причина `mastered`) — в `practice` запроса оценки и в карточке админки; в `part_done.total` не входят.
+- **«Позже» на `part_done`** закрывает шаг и создаёт первый шаг следующей части до паузы (продолжение — с него).
+- **assessment** принимает `EvaluationRequest.practice` (список, не оценивается и не хранится) — выкладывать вместе
+  с lessons или раньше (старый assessment ответит 422 на поле `practice` → оценка «появится позже», повтор — tick).
+
+## Уточнения исполнителя — поток D (learning-plan, memory, «С нуля»)
+- **«С нуля» (§3.1)** — не хранится: самооценка плана `zero` (её уже хранит learning-plan, PATCH `/me/plan`) без
+  диагностики даёт рабочий уровень A0 с источником `onboarding` при чтении. Самооценку поменяли — уровня «С нуля»
+  нет; диагностика пройдена — уровень по ней. diagnostics и онбординг BFF не менялись; проверка уровня доступна.
+  Причина первого урока — `no_diagnostic` (отдельного кода в контракте нет).
+- **Диагностика — основа (§3.1)**: запись рабочего уровня действует, пока нет более поздней диагностики
+  (`completed_at` > `set_at`); пройденная заново диагностика снова задаёт план по своим полосам.
+- **«Повторить» ниже рабочего уровня** не прячется: в «Все уроки» — статус `repeat`, в плане — первым в
+  `optional` (с причиной `repeat`), чтобы план всё равно начинался с рабочего уровня. Не ниже — на своём месте.
+- **Засчитанные уровни** (`covered_bands`): выбор ученика и «Слишком сложно» снимают засчитанные уровни не ниже
+  нового рабочего (ученик хочет учить их снова). «Проверка уровня» только повышает: рабочий = max(текущий, следующая
+  ступень), верхняя ступень — по кешу снимка курса (без кеша — B2, при чтении зажимается в диапазон курса).
+- **`POST /internal/v1/plan/level/lower`** — ответ `{previous_band, band, changed}`, где `band`/`previous_band` —
+  рабочий уровень после/до, `null` — уровня нет (урок A0 у ученика без уровня → `{null, null, false}`). Форма —
+  `PlanLevelLowerResult` в bff.ts (раздел «Спринт 9 · поток D»). Пара — `?pair_id=` (по умолчанию ru-en).
+- **`PUT /internal/v1/plan/level`** — уровень вне `[level_start, level_end]` курса → 422 `LEVEL_NOT_IN_COURSE {band,
+  level_start, level_end}`; `source` необязателен (только `learner`).
+- **Статусы `CourseTree`** — приоритет `passed > next > repeat > in_plan > covered > new`; `covered` урока — ниже
+  рабочего уровня, уровень засчитан или основной навык освоен. `LessonCard` в дереве — как в `Trajectory` (из снимка
+  курса); если поток C добавит в `LessonCard` поля короткого формата, их дополняет BFF.
+- **Новая переменная learning-plan `LESSONS_URL`** (`http://127.0.0.1:8112`; пусто — без срока проверки уровня) и
+  `LESSONS_TIMEOUT_SECONDS` (1,5): новый вызов learning-plan → lessons `GET /internal/v1/level-checks/status?band=`
+  (subject — ученик; lessons должен принимать `learning-plan`). Ответ читается терпимо: `{available: bool,
+  next_attempt_at: string | null}`; иначе / недоступен — `{available: true, next_attempt_at: null}`.
+- **memory: курс пары** для `GET /internal/v1/word-sets?course_id=` — настройка `PAIR_COURSES` (`{"ru-en":
+  "en-core"}`; справочник пар catalog memory не читает). Кеш списка — `WORD_SETS_MAX_AGE_SECONDS` (300).
+- **memory: слово ↔ карточка** — по нормализованному `en` (а не только по источнику `word_set`): слово из урока — та
+  же карточка, дубля нет; источник набора дописывается при «Учить» и «Знаю это». Статус `learning` включает карточку
+  `new` (в словаре, ещё не повторялась) и замороженную.
+- **memory: «Учить»** — очередь: intro + meaning_choice по каждому слову → listen_choice по каждому →
+  воспроизведение (порядок этапов слова сохранён, слова чередуются). Воспроизведение: слово — typed, фраза —
+  assemble; детям (6–13) — assemble из букв (≤ 12), иначе meaning_choice. Первая оценка FSRS — одна на слово, после
+  его последнего задания (ошибка → again; воспроизведение без подсказки → good; иначе hard). Лимит карточек — берётся
+  сколько влезает (ни одной — 422 `CARDS_LIMIT`). `NOTHING_NEW.due` — слова набора к сроку до конца местного дня.
+  Новые слова набора учитываются в дневном лимите новых «Повторения дня» (intro сегодня).
+- **memory: ответ на слово набора** (замечание потока B) — только `en` слова (и варианты « / »); формы V2/V3 из
+  словаря курса не засчитываются, даже если попали в допустимые ответы карточки.
+- **`POST …/words/{word_id}/known`** → `DictionaryCard`; 404 `WORD_NOT_FOUND` — слова нет в наборе.

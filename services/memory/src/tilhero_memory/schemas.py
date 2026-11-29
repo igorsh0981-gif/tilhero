@@ -119,3 +119,9 @@ class CardActionIn(_In):
         elif self.due_at is not None:
             raise ValueError("due_at is allowed only for reschedule")
         return self
+
+
+class WordSetLearnIn(_In):
+    """WordSetLearnRequest (bff.ts, спринт 9): сколько новых слов набора учить."""
+
+    batch: Literal[5, 10]

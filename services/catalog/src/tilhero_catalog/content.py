@@ -28,6 +28,7 @@ TopicCode = Literal[
 ContentKind = Literal[
     "course", "skill", "module", "lesson", "rubric", "scenario", "media_asset", "media_exercise",
     "reading",  # спринт 5
+    "word_set",  # спринт 9
 ]
 CONTENT_KINDS: Final[tuple[str, ...]] = get_args(ContentKind)
 VersionStatus = Literal["draft", "in_review", "approved", "published", "suspended", "archived"]
@@ -57,7 +58,17 @@ PartOfSpeech = Literal[
     "noun", "verb", "adjective", "adverb", "pronoun", "preposition", "conjunction", "interjection", "determiner",
     "phrase", "other",
 ]
-GlossaryRefKind = Literal["lesson", "media_asset", "reading", "scenario"]
+GlossaryRefKind = Literal["lesson", "media_asset", "reading", "scenario", "word_set"]
+# спринт 9: наборы слов
+WordSetCategory = Literal["pos", "topic"]
+WordTopicExtra = Literal[
+    "numbers", "colors", "family", "body", "clothes", "house", "city", "weather", "time", "feelings", "sport", "school",
+]
+WordSetIcon = Literal[
+    "verb", "irregular", "adjective", "preposition", "adverb", "pronoun", "numbers", "colors", "family", "body",
+    "clothes", "food", "house", "weather", "time", "feelings", "city", "work", "sport",
+    "travel", "health", "shopping", "school",
+]
 
 ID_PATTERN: Final = r"^[a-z0-9][a-z0-9._-]{1,63}$"
 SENTENCE_ID_PATTERN: Final = r"^[a-z0-9]{1,8}$"
@@ -500,6 +511,64 @@ class GlossaryEntry(_Model):
     updated_at: str
 
 
+# ---------------------------------------------------------------------------------------- спринт 9: наборы слов
+
+WORD_EN_MAX: Final = 60
+WORD_EXAMPLE_MAX: Final = 160
+WORDS_CAP: Final = 60  # мягкий предел схемы; 8..30 — бизнес-правило WORDS_COUNT
+WORD_FORMS_CAP: Final = 8  # мягкий предел схемы; ≤ 4 — бизнес-правило FORMS_INVALID
+
+
+class WordSetWord(_Model):
+    word_id: Id
+    en: Annotated[Text, Field(max_length=WORD_EN_MAX)]
+    part_of_speech: PartOfSpeech
+    forms: list[Annotated[Text, Field(max_length=WORD_EN_MAX)]] = Field(max_length=WORD_FORMS_CAP)
+    gloss: Localized
+    example_en: Annotated[Text, Field(max_length=WORD_EXAMPLE_MAX)]
+    example_gloss: Localized
+
+
+class WordSetPayload(_Model):
+    set_id: Id
+    course_id: Id
+    title: Localized
+    description: Localized
+    category: WordSetCategory
+    part_of_speech: PartOfSpeech | None
+    topic: TopicCode | WordTopicExtra | None
+    level: Band
+    audience: list[AudienceSegment] = Field(max_length=3)
+    icon: WordSetIcon
+    order: Annotated[int, Field(ge=0, le=999)]
+    words: list[WordSetWord] = Field(max_length=WORDS_CAP)
+
+
+class WordSetSummary(_Model):
+    """Карточка опубликованного набора без слов — форма ответа GET /internal/v1/word-sets (не тело версии)."""
+
+    set_id: Id
+    version: Annotated[int, Field(ge=1)]
+    title: Localized
+    description: Localized
+    category: WordSetCategory
+    part_of_speech: PartOfSpeech | None
+    topic: TopicCode | WordTopicExtra | None
+    level: Band
+    audience: list[AudienceSegment] = Field(max_length=3)
+    icon: WordSetIcon
+    order: Annotated[int, Field(ge=0, le=999)]
+    words_count: NonNeg
+
+
+class PublishedWordSet(_Model):
+    """Опубликованная версия набора — форма ответа GET /internal/v1/word-sets/{set_id} (не тело версии)."""
+
+    set_id: Id
+    version: Annotated[int, Field(ge=1)]
+    payload: WordSetPayload
+
+
 # --------------------------------------------------------------------------------------------- вид → модель и ключ
 
 PAYLOAD_MODELS: Final[dict[str, type[BaseModel]]] = {
@@ -512,7 +581,11 @@ PAYLOAD_MODELS: Final[dict[str, type[BaseModel]]] = {
     "media_asset": MediaPayload,
     "media_exercise": MediaExercisePayload,
     "reading": ReadingPayload,
+    "word_set": WordSetPayload,
 }
+
+# виды с курсом (поле course_id тела): course_id в событии catalog.version.published.v1, пара словаря курса
+COURSE_KINDS: Final = ("course", "skill", "module", "lesson", "word_set")
 
 KEY_FIELDS: Final[dict[str, str]] = {
     "course": "course_id",
@@ -524,6 +597,7 @@ KEY_FIELDS: Final[dict[str, str]] = {
     "media_asset": "asset_id",
     "media_exercise": "exercise_id",
     "reading": "reading_id",
+    "word_set": "set_id",
 }
 
 

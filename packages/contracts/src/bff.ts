@@ -27,6 +27,7 @@
 import type {
   AudienceSegment, Band, ControlItemType, GlossarySource, GoalCode, LanguagePair, LessonStageType, Localized,
   MediaRequestStatus, MediaType, MediaUse, PartOfSpeech, ReadingQuestionType, SkillArea, TopicCode,
+  WordSetSummary, WordSetWord,
 } from "./content.js";
 import type { ConfirmedError, PronunciationErrorType, RubricCriterionCode, SessionKind } from "./ai.js";
 
@@ -703,7 +704,10 @@ export type ReasonCode =
   | "start_after_diagnostic" | "no_diagnostic" | "prerequisite_missing" | "weak_area" | "goal_match" | "topic_match"
   | "next_in_course"
   /** спринт 4: урок пройден без зачёта — мягкая пометка «повторить» (и детям — без давления) */
-  | "repeat";
+  | "repeat"
+  /** спринт 9 (рабочий уровень, раздел «Спринт 9 · поток D»): первый урок плана после выбора уровня учеником,
+   *  после «Слишком сложно» и после засчитанной «Проверки уровня» — вместо start_after_diagnostic / no_diagnostic */
+  | "working_level_learner" | "working_level_lowered" | "level_checked";
 
 export interface LessonCard {
   lesson_id: string;
@@ -833,8 +837,10 @@ export interface CourseSnapshot {
 
 export type SessionStatus = "ready" | "in_progress" | "paused" | "completed" | "failed" | "cancelled";
 /** media-сессия: listen → exercises → summary; scenario: roleplay → summary; review: assessment → summary;
- *  reading (спринт 5): reading → questions → summary */
-export type SessionStage = LessonStageType | "listen" | "exercises" | "reading" | "questions";
+ *  reading (спринт 5): reading → questions → summary; спринт 9 — короткий урок (format micro): retrieval → words →
+ *  phrases → roleplay → assessment → summary (части LessonPart — раздел «Спринт 9 · поток C»); level_check:
+ *  assessment → summary */
+export type SessionStage = LessonStageType | "listen" | "exercises" | "reading" | "questions" | "words" | "phrases";
 
 // ---------- Карточка урока (APP-LESS-01) ----------
 /** GET /v1/lessons/{lesson_id} → LessonCardDetail. Награды — спринт 6 (не показываются). */
@@ -849,6 +855,10 @@ export interface LessonCardDetail extends LessonCard {
   unavailable_reason: "audience" | "pair_not_available" | null;
   /** незавершённая сессия этого урока, если есть */
   active_session_id: string | null;
+  /** спринт 9 (К1, К2): новые сессии урока — короткий формат из трёх частей; минуты частей — оценка по числу шагов
+   *  (LessonPartsInfo). stages / stages_detail — прежние этапы контента (для совместимости). */
+  format: "micro";
+  parts: LessonPartMinutes[];
 }
 
 // ---------- Сессия ----------
@@ -858,7 +868,8 @@ export interface LessonCardDetail extends LessonCard {
  *  POST /v1/sessions/{id}/pause | resume | cancel → LessonSession. */
 export interface LessonSession {
   session_id: string;
-  kind: SessionKind;
+  /** спринт 9: + level_check — «Проверить уровень» (LearnerSessionKind) */
+  kind: LearnerSessionKind;
   title: Localized;
   lesson_id: string | null;
   scenario_id: string | null;
@@ -881,20 +892,43 @@ export interface LessonSession {
   /** спринт 8: ИИ-минут осталось у аккаунта после удержания на это занятие («ИИ: осталось N мин»); null — занятие без
    *  удержания (без ИИ, ребёнок 6–13, пэйвол выключен) */
   ai_minutes_left: number | null;
+  /** спринт 9 (R4): micro — короткий урок из частей; classic — урок, начатый до выкладки (доигрывается по-старому),
+   *  и остальные виды занятий */
+  format: LessonFormat;
+  /** спринт 9: текущая часть короткого урока (index 1-based из total); null — не micro */
+  part: { code: LessonPart; index: number; total: number } | null;
+  /** спринт 9 (К4): лёгкий режим — 3 варианта, перевод-подсказка, повтор слова в конце части */
+  easy_mode: boolean;
+  /** спринт 9: уровень «Проверки уровня» (kind level_check); иначе null */
+  level_band: Band | null;
 }
 
 // ---------- Шаги (GET /v1/sessions/{id}/current → LessonStep; авто-продолжение после паузы) ----------
 /** Вопросы к тексту для чтения (спринт 5): single_choice и true_false приходят как single_choice (true_false — варианты
  *  ["True", "False"]), gap_fill — как gap_fill. */
-export type StepItemType = ControlItemType | "comprehension" | "gap_fill_media" | "order_lines" | "phrase_meaning" | "meaning_check";
+export type StepItemType = ControlItemType | "comprehension" | "gap_fill_media" | "order_lines" | "phrase_meaning" | "meaning_check"
+  /** спринт 9 — учебные задания короткого урока (практика, правильность сразу): meaning_choice — англ. → перевод
+   *  (слово или фраза), en_choice — перевод → англ., listen_choice — озвучка → англ., match_pairs — пары англ. ↔
+   *  перевод, assemble — сборка фразы из слов (перевод — в instruction); gap_fill практики — с вариантами */
+  | "meaning_choice" | "en_choice" | "listen_choice" | "match_pairs" | "assemble";
 
 export interface StepItem {
   item_id: string;
   item_type: StepItemType;
   instruction: Localized;
   prompt_en: string;
-  /** варианты (choice) или слова/реплики для порядка; ключа ответа нет */
+  /** варианты (choice) или слова/реплики для порядка; ключа ответа нет. match_pairs — [] (столбцы — pairs) */
   options: string[];
+  /** спринт 9: listen_choice — что озвучить (POST /v1/speech), иначе null */
+  speech_text: string | null;
+  /** спринт 9: match_pairs — английский и переводы, каждый столбец перемешан; иначе null */
+  pairs: { left: string[]; right: string[] } | null;
+  /** спринт 9: лёгкий режим на этом задании (меньше вариантов, перевод-подсказка) */
+  easy: boolean;
+  /** спринт 9: подсказка лёгкого режима — показывать сразу; не считается подсказкой ученика */
+  auto_hint: Localized | null;
+  /** спринт 9: учебное задание (части «Слова» и «Фразы») — правильность в StepResult.feedback сразу */
+  practice: boolean;
 }
 
 interface StepBase {
@@ -919,7 +953,10 @@ export type LessonStep =
       /** последние реплики сцены для чата */
       history: Array<{ turn_id: string; speaker: "learner" | "character"; text_en: string; character_id: string | null }>;
       /** сколько непонятных ответов подряд на этом узле (после 2 — только варианты) */
-      unclear_attempts: number })
+      unclear_attempts: number;
+      /** спринт 9 (К5): показывать сначала варианты, свободный ответ — кнопкой «Ответить своими словами» (короткий
+       *  урок уровня A0–A1, детский профиль, лёгкий режим «Слишком сложно»); free_text_allowed — по прежним правилам */
+      choices_first: boolean })
   | (StepBase & { type: "roleplay_end"; outcome: "success" | "alt_success" | "fail"; summary: Localized; can_retry: boolean })
   | (StepBase & { type: "listen"; asset_id: string; title: Localized; has_audio: boolean;
       transcript: Array<{ speaker: string; text_en: string; gloss: Localized | null }> | null;
@@ -927,21 +964,32 @@ export type LessonStep =
   | (StepBase & { type: "open_answer"; prompt: Localized; max_length: number })
   /** спринт 5: текст для чтения (перевод по тапу — POST /v1/memory/translate, ContentRef kind reading) */
   | (StepBase & { type: "reading"; reading: ReadingView })
+  /** спринт 9 — короткий урок (раздел «Спринт 9 · поток C»): знакомство с группой слов, подсказка части «Фразы»,
+   *  пауза между частями */
+  | (StepBase & WordIntroStep)
+  | (StepBase & TipStep)
+  | (StepBase & PartDoneStep)
   | (StepBase & { type: "done" }); // все шаги пройдены — POST /finish
 
 /** POST /v1/sessions/{id}/steps/{step_id} StepAnswer → StepResult. Повтор того же ответа → тот же результат.
  *  roleplay: choice_id ИЛИ text (только при free_text_allowed). item: answer (индекс | слова/реплики по порядку |
  *  строка для пропуска) или dont_know. open_answer: text (≤ max_length). explanation/notice/listen/roleplay_end: {} —
- *  «Дальше». Детский профиль: text → 403 KIDS_NOT_ALLOWED (BFF, до домена). */
+ *  «Дальше». Детский профиль: text → 403 KIDS_NOT_ALLOWED (BFF, до домена).
+ *  Спринт 9: match_pairs — pairs (все пары, индексы left → right); gap_fill практики — answer индекс варианта (или
+ *  строка); assemble — answer слова по порядку; word_intro / tip / part_done — {} («Дальше»; «Позже» на part_done —
+ *  POST …/pause). */
 export interface StepAnswer {
   answer?: number | string[] | string | null;
   dont_know?: boolean;
   choice_id?: string;
   text?: string; // ≤ 500
+  /** спринт 9: match_pairs — [индекс left, индекс right] для каждой пары */
+  pairs?: Array<[number, number]>;
 }
 export interface StepResult {
   accepted: boolean;
-  /** только повторение и проверка понимания; на проверке без подсказок — null */
+  /** только повторение, проверка понимания и (спринт 9) учебные задания practice; на проверке без подсказок — null.
+   *  match_pairs: correct — все пары верны, correct_answer — верные пары «en — перевод; …» для ошибочных */
   feedback: { correct: boolean; correct_answer: string | null } | null;
   /** ролевая ситуация: ответ персонажа (ИИ или реплика следующего узла графа) */
   reply: { character_id: string; text_en: string; gloss: Localized | null; clarification: boolean } | null;
@@ -1028,6 +1076,155 @@ export interface LessonHistoryItem {
   started_at: string | null;
 }
 
+// =====================================================================================================================
+// Спринт 9 · поток C — короткие уроки, подстройка сложности, «Слишком сложно», «Как вам урок?», «Проверить уровень»
+// (lessons; docs/sprint9/INTERNAL_API.md §2, К1–К5, К7, К9, К13). Изменения форм спринта 4 (помечены «спринт 9»):
+// SessionStage + words | phrases; LessonCardDetail + format, parts; LessonSession + format, part, easy_mode,
+// level_band (kind — LearnerSessionKind); StepItemType + meaning_choice | en_choice | listen_choice | match_pairs |
+// assemble; StepItem + speech_text, pairs, easy, auto_hint, practice; LessonStep + word_intro | tip | part_done,
+// roleplay + choices_first; StepAnswer + pairs; StepResult.feedback — и для учебных заданий.
+// Короткий урок: часть «Слова» (повторение 0–2 → знакомство группами по 3–4 слова → по заданию на слово → пары →
+// слова с ошибкой ещё раз → part_done), «Фразы» (tip → сборка и пропуск по примерам → значение фразы → part_done),
+// «Диалог и проверка» (ролевая игра → проверка без подсказок → открытое задание при ИИ → done → finish). Новых вызовов
+// ИИ нет; ИИ-минуты к списанию — только время ответов своими словами (свободная реплика, открытое задание, «Объясни
+// проще» с ИИ), выбор вариантов и учебные задания — 0.
+// Коды: 409 SESSION_STATE {status, kind} — too-hard не для урока или занятие завершено, difficulty — урок не завершён;
+// 409 DIFFICULTY_ALREADY_SET {rating}; 409 LEVEL_CHECK_TOO_SOON {next_attempt_at}; 409 LEVEL_CHECK_NOT_AVAILABLE
+// {band, items} (меньше 6 заданий уровня для аудитории ученика); 409 SESSION_ACTIVE — как раньше; 422
+// ANSWER_INVALID {field: "pairs"} — пары не по форме.
+// =====================================================================================================================
+
+/** Части короткого урока: «Слова», «Фразы», «Диалог и проверка». */
+export type LessonPart = "words" | "phrases" | "dialogue";
+/** micro — короткий урок (все новые сессии урока); classic — начатые до выкладки и остальные виды занятий (R4). */
+export type LessonFormat = "micro" | "classic";
+/** Вид занятия ученика: SessionKind + level_check — «Проверить уровень» (без ИИ, без минут и без оценки assessment;
+ *  в историю занятий не попадает). */
+export type LearnerSessionKind = SessionKind | "level_check";
+
+/** Минуты части — оценка по числу шагов: 20 с — учебное задание, 30 с — знакомство и подсказка, 40 с — сборка фразы
+ *  и реплика ролевой игры, 30 с — контрольное задание; округление до минуты (не меньше 1). */
+export interface LessonPartMinutes {
+  part: LessonPart;
+  minutes: number;
+}
+
+/** Части урока для списков (LessonCard в Trajectory / CourseTree — снимок курса их не содержит):
+ *  GET /internal/v1/lessons/parts?ids=a,b (≤ 50; вызывающие — telegram-bff, learning-plan) → {items: LessonPartsInfo[]}
+ *  — опубликованные уроки (неопубликованных в ответе нет). */
+export interface LessonPartsInfo {
+  lesson_id: string;
+  version: number;
+  format: "micro";
+  parts: LessonPartMinutes[];
+}
+
+/** Шаг «Знакомство»: группа из 3–4 ключевых слов урока (озвучка — POST /v1/speech {text: speech_text}). */
+export interface WordIntroStep {
+  type: "word_intro";
+  /** номер группы 1-based из groups */
+  group: number;
+  groups: number;
+  words: Array<{ word_id: string; en: string; gloss: Localized; example_en: string; example_gloss: Localized | null;
+                 speech_text: string }>;
+}
+/** Шаг «Подсказка» части «Фразы»: ≤ 2 предложения объяснения и 1–2 примера; «Объясни проще» — POST …/simpler (как
+ *  explanation спринта 4: ИИ при ai_mode full и не ребёнку, иначе следующий пример урока). */
+export interface TipStep {
+  type: "tip";
+  text: Localized;
+  examples: Array<{ en: string; gloss: Localized }>;
+  can_simplify: boolean;
+}
+/** «Часть N из 3 готова»: {} — следующая часть; «Позже» — POST …/pause (продолжение — со следующей части, время
+ *  паузы не считается). correct / total — учебные задания и повторение этой части (пропущенные не считаются). */
+export interface PartDoneStep {
+  type: "part_done";
+  part: LessonPart;
+  part_index: number;
+  parts_total: number;
+  next_part: LessonPart | null;
+  correct: number;
+  total: number;
+}
+
+// ---------- «Слишком сложно» и «Как вам урок?» (К7, AT-107, AT-108) ----------
+export type TooHardReason = "words" | "grammar" | "speed" | "other";
+/** POST /v1/sessions/{id}/too-hard TooHardRequest → TooHardResult (лимит 10/ч). Идемпотентно по сессии: повтор — тот же
+ *  результат без повторного понижения. Только незавершённый урок (kind lesson), иначе 409 SESSION_STATE. */
+export interface TooHardRequest {
+  reason: TooHardReason | null;
+}
+/** Часть lessons: POST /internal/v1/sessions/{id}/too-hard → LessonTooHard — лёгкий режим до конца сессии, ролевая
+ *  игра — только варианты; suggested_band — ступень ниже уровня урока (A0 → A0). */
+export interface LessonTooHard {
+  lesson_level: Band;
+  easy_mode: true;
+  suggested_band: Band;
+}
+/** Ответ BFF: lessons too-hard → learning-plan level/lower (PlanLevelLowerResult) → траектория. suggested — следующий
+ *  урок плана, если уровень изменился; иначе null (урок A0 — уровень не меняется, остаётся лёгкий режим). */
+export interface TooHardResult {
+  easy_mode: boolean;
+  lesson_level: Band;
+  band: Band | null;
+  previous_band: Band | null;
+  changed: boolean;
+  suggested: LessonCard | null;
+}
+
+export type DifficultyRating = "hard" | "ok" | "easy";
+/** POST /v1/sessions/{id}/difficulty DifficultyRequest → 204: «Как вам урок?» в итогах завершённого урока; один раз —
+ *  повтор с тем же rating — 204, с другим — 409 DIFFICULTY_ALREADY_SET {rating}. «Сложно» — Mini App предлагает
+ *  снизить уровень (learning-plan level/lower с lesson_level из ответа lessons). */
+export interface DifficultyRequest {
+  rating: DifficultyRating;
+}
+/** Часть lessons: POST /internal/v1/sessions/{id}/difficulty → LessonDifficulty (200; повтор — тот же). */
+export interface LessonDifficulty {
+  session_id: string;
+  rating: DifficultyRating;
+  lesson_level: Band;
+  suggested_band: Band;
+}
+
+// ---------- «Проверить уровень» (К9, AT-111) ----------
+/** POST /v1/level-checks LevelCheckRequest (Idempotency-Key; лимит 5/ч) → LessonSession (201, kind level_check,
+ *  level_band): 10 закрытых заданий уровня без подсказок и ИИ (меньше, если уровень беднее; < 6 — 409
+ *  LEVEL_CHECK_NOT_AVAILABLE). Попытка уровня — раз в 24 ч от старта: 409 LEVEL_CHECK_TOO_SOON {next_attempt_at}.
+ *  Шаги — общие /v1/sessions/{id}/… (item: graded_later, hint_available false, feedback null); POST …/finish и
+ *  GET …/summary → LevelCheckResult. Минуты не считаются, в историю занятий не попадает. */
+export interface LevelCheckRequest {
+  band: Band;
+}
+/** passed — верно ≥ 80 % (8 из 10): уровень засчитан (learning-plan по событию lesson.level_check.completed.v1).
+ *  mistakes — задания с ошибкой или «не знаю» с верным ответом (только после завершения). */
+export interface LevelCheckResult {
+  session_id: string;
+  band: Band;
+  correct: number;
+  total: number;
+  passed: boolean;
+  mistakes: Array<{ item_id: string; prompt_en: string; your_answer: string | null; correct_answer: string }>;
+  next_attempt_at: string;
+}
+/** 409 LEVEL_CHECK_TOO_SOON — details */
+export interface LevelCheckTooSoonDetails {
+  band: Band;
+  next_attempt_at: string;
+}
+/** GET /internal/v1/level-checks/status?band=&pair_id= (вызывающие — learning-plan и telegram-bff, ученик — sub/lrn)
+ *  → LevelCheckStatus: available — можно начать сейчас; reason too_soon — попытка была < 24 ч назад (next_attempt_at),
+ *  not_available — мало заданий уровня; active_session_id — незавершённая проверка этого уровня. */
+export interface LevelCheckStatus {
+  band: Band;
+  available: boolean;
+  reason: "too_soon" | "not_available" | null;
+  next_attempt_at: string | null;
+  active_session_id: string | null;
+  last: { passed: boolean; correct: number; total: number; finished_at: string } | null;
+}
+
 
 // ---------- Озвучка (release 4.1: серверный синтез речи вместо синтеза устройства) ----------
 /** POST /v1/speech SpeechRequest → 200 `audio/mpeg` (MP3, моно; Cache-Control: private, max-age=86400).
@@ -1107,7 +1304,8 @@ export interface DictionaryCard {
  *  limit необязателен, как у остальных списков; так же /v1/memory/errors и /v1/practice/readings). */
 
 export interface CardSource {
-  kind: "lesson" | "media" | "reading" | "scenario" | "evaluation" | "manual";
+  /** word_set — спринт 9: слово набора («Учить 5/10», «Знаю это»); title — название набора */
+  kind: "lesson" | "media" | "reading" | "scenario" | "evaluation" | "manual" | "word_set";
   title: Localized | null; // название урока/текста/медиа; null — источник снят с публикации
   at: string;
 }
@@ -1169,7 +1367,12 @@ export interface ReviewSession {
   started_at: string;
   finished_at: string | null;
   minutes: number;
+  /** спринт 9: review — «Повторение дня»; learn — знакомство с новыми словами набора (POST …/word-sets/{id}/learn) */
+  mode: ReviewSessionMode;
+  /** спринт 9: набор слов сессии learn; у review — null */
+  word_set_id: string | null;
 }
+export type ReviewSessionMode = "review" | "learn";
 
 /** GET /v1/memory/review-sessions/{id}/current → ReviewTask. Ключа ответа нет. Все задания пройдены →
  *  409 TASK_NOT_CURRENT {current_task_id: null} — вызвать POST …/finish. */
@@ -2381,3 +2584,101 @@ export interface StarsOrder {
 export interface StarsSubscriptionRequest {
   auto_renew: boolean;
 }
+
+// =====================================================================================================================
+// Спринт 9 · поток D — рабочий уровень, «Все уроки», наборы слов (docs/sprint9/INTERNAL_API.md §3–§5; К8, К10, К12)
+// Рабочий уровень и дерево курса — learning-plan (/v1/plan/*), наборы слов — memory (/v1/memory/word-sets*).
+// Изменения форм прошлых спринтов: ReasonCode + working_level_learner | working_level_lowered | level_checked;
+// ReviewSession + mode, word_set_id; CardSource.kind + word_set.
+// Общие коды: 404 WORD_SET_NOT_FOUND (нет, снят с публикации или не для аудитории ученика); 409 REVIEW_ACTIVE
+// {session_id} (есть незавершённая сессия повторения); 409 NOTHING_NEW {due} (все слова набора уже в словаре; due —
+// сколько из них пора повторить сегодня); 422 CARDS_LIMIT {limit}; 422 LEVEL_NOT_IN_COURSE {band, level_start,
+// level_end}.
+// =====================================================================================================================
+
+/** Откуда рабочий уровень: diagnostic — по диагностике (своей записи нет); learner — выбран в «Все уроки»;
+ *  too_hard — понижен «Слишком сложно»; level_check — повышен «Проверкой уровня»; onboarding — «С нуля» в онбординге
+ *  без диагностики (A0). */
+export type WorkingLevelSource = "diagnostic" | "learner" | "too_hard" | "level_check" | "onboarding";
+
+/** Статус урока в «Все уроки»: passed — пройден с зачётом; next — следующий по плану; repeat — пройден без зачёта
+ *  («повторить», не прячется «можно пропустить»); in_plan — в плане; covered — «можно пропустить» (ниже рабочего
+ *  уровня, уровень засчитан проверкой или навык уже освоен); new — остальные. Любой урок своей аудитории стартует. */
+export type LessonStatus = "passed" | "repeat" | "next" | "in_plan" | "covered" | "new";
+
+/** GET /v1/plan/course → CourseTree: уровни (по возрастанию; только уровни, где есть уроки аудитории ученика) →
+ *  модули (порядок курса; только с уроками этого уровня) → уроки (порядок модуля) со статусами. Детям — только детские
+ *  уроки. Статусы считаются по текущей траектории (Trajectory), чтение может создать её новую ревизию. */
+export interface CourseTree {
+  pair_id: string;
+  course_id: string;
+  /** null — уровень неизвестен (нет диагностики, рабочего уровня и «С нуля») */
+  working_band: Band | null;
+  working_source: WorkingLevelSource | null;
+  levels: CourseTreeLevel[];
+}
+export interface CourseTreeLevel {
+  band: Band;
+  /** «можно пропустить»: ниже рабочего уровня или засчитан «Проверкой уровня» */
+  covered: boolean;
+  /** «Проверить уровень» (lessons): available false — попытка уже была за последние 24 ч, next_attempt_at — когда
+   *  можно снова; lessons недоступен — {available: true, next_attempt_at: null} (409 придёт при старте) */
+  level_check: { available: boolean; next_attempt_at: string | null };
+  modules: Array<{ module_id: string; title: Localized; lessons: Array<LessonCard & { status: LessonStatus }> }>;
+}
+
+/** PUT /v1/plan/level PlanLevelRequest → Trajectory (новая ревизия; объяснение — working_level_learner). Уровень вне
+ *  курса — 422 LEVEL_NOT_IN_COURSE; повтор того же уровня — та же ревизия. Уроки ниже — «можно пропустить». */
+export interface PlanLevelRequest {
+  band: Band;
+}
+
+/** Внутренний вызов telegram-bff → learning-plan после «Слишком сложно» (lessons too-hard):
+ *  POST /internal/v1/plan/level/lower PlanLevelLowerRequest → PlanLevelLowerResult. Идемпотентно по session_id
+ *  (повтор — тот же ответ). band — ступень ниже lesson_level, не ниже A0 и не выше текущего рабочего уровня; урок A0
+ *  уровень не меняет (changed false, лёгкий режим — у lessons). band/previous_band — рабочий уровень после/до;
+ *  null — уровня нет. Части TooHardResult (§5 INTERNAL_API). */
+export interface PlanLevelLowerRequest {
+  session_id: string;
+  lesson_level: Band;
+}
+export interface PlanLevelLowerResult {
+  previous_band: Band | null;
+  band: Band | null;
+  changed: boolean;
+}
+
+// ---------- Наборы слов (memory, К10) ----------
+/** Статус слова набора для ученика: new — слова нет в словаре; learning — в словаре, учится; due — пора повторить
+ *  сегодня; known — «Знаю это» или выучено (стабильность ≥ 21 дня). Слово ↔ карточка — по английскому тексту
+ *  (нормализация §1.6 спринта 5): слово, уже пришедшее из урока, — та же карточка, источник набора дописывается. */
+export type WordSetWordStatus = "new" | "learning" | "due" | "known";
+
+/** GET /v1/memory/word-sets?category=&level= → {items: WordSetProgress[]} (порядок catalog: pos → topic, уровень,
+ *  order). Детям — только детские наборы. total = new + learning + due + known. */
+export interface WordSetProgress extends WordSetSummary {
+  total: number;
+  new: number;
+  learning: number;
+  known: number;
+  due: number;
+}
+
+/** GET /v1/memory/word-sets/{set_id} → WordSetDetail: слова в порядке набора со статусом и карточкой (озвучка —
+ *  /v1/speech по en). 404 WORD_SET_NOT_FOUND — снят с публикации (выученные карточки остаются в словаре). */
+export interface WordSetDetail extends WordSetProgress {
+  words: Array<WordSetWord & { card_id: string | null; status: WordSetWordStatus }>;
+}
+
+/** POST /v1/memory/word-sets/{set_id}/learn WordSetLearnRequest (Idempotency-Key) → ReviewSession (201, mode learn;
+ *  повтор ключа — 200 та же сессия): первые batch слов набора без карточки (порядок набора; влезает меньше из-за
+ *  лимита — сколько влезает) → карточки → знакомство: по каждой intro → meaning_choice → listen_choice → typed
+ *  (фразы и дети — assemble); ошибка — слово ещё раз в конце; первая оценка FSRS — по итогам заданий слова, дальше —
+ *  «Повторение дня». 409 REVIEW_ACTIVE {session_id}; 409 NOTHING_NEW {due}; 422 CARDS_LIMIT {limit}.
+ *  Задания, ответы, итоги — общие маршруты /v1/memory/review-sessions/{id}/… */
+export interface WordSetLearnRequest {
+  batch: 5 | 10;
+}
+
+/** POST /v1/memory/word-sets/{set_id}/words/{word_id}/known → DictionaryCard (status known; карточки не было —
+ *  создаётся сразу known). 404 WORD_SET_NOT_FOUND | WORD_NOT_FOUND; 409 CARD_STATE (заморожена); 422 CARDS_LIMIT. */

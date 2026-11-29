@@ -160,3 +160,28 @@ class FakeCatalog:
             return httpx.Response(304, headers={"ETag": self.etag})
         return httpx.Response(200, content=json.dumps(self.snapshot).encode(),
                               headers={"ETag": self.etag, "content-type": "application/json"})
+
+
+LEVEL_CHECK_STATUS = "/internal/v1/level-checks/status"
+
+
+@dataclass
+class FakeLessons:
+    """lessons `GET /internal/v1/level-checks/status?band=` (спринт 9, поток C): `status[band]` — {available,
+    next_attempt_at} (по умолчанию можно сейчас); `down` — 503 на каждый запрос; вызовы — в `calls`."""
+
+    status: dict[str, dict[str, Any]] = field(default_factory=dict)
+    down: bool = False
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        claims = jwt.decode(request.headers["x-internal-token"], options={"verify_signature": False})
+        band = request.url.params.get("band")
+        self.calls.append({"path": request.url.path, "band": band, "iss": claims["iss"], "aud": claims["aud"],
+                           "sub": claims.get("sub")})
+        if self.down:
+            return httpx.Response(503, json={"code": "UNAVAILABLE", "message": "x", "trace_id": "t", "details": {}})
+        if request.url.path != LEVEL_CHECK_STATUS or band is None:
+            return httpx.Response(404, json={"code": "NOT_FOUND", "message": "x", "trace_id": "t", "details": {}})
+        return httpx.Response(200, json={"band": band,
+                                         **self.status.get(band, {"available": True, "next_attempt_at": None})})

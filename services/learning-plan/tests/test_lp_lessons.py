@@ -289,7 +289,7 @@ async def test_passed_lesson_leaves_plan_and_appears_in_completed(env, user) -> 
     # повтор чтения — та же ревизия
     assert (await env.trajectory(user))["revision"] == 2
     [(basis,)] = await env.sql("SELECT basis FROM trajectories WHERE user_id = :u AND revision = 2", u=user)
-    assert basis["algorithm"] == "cp-3" and len(basis["completed_hash"]) == 24
+    assert basis["algorithm"] == "cp-4" and len(basis["completed_hash"]) == 24
 
 
 async def test_failed_lesson_stays_with_repeat_and_latest_session_wins(env, user) -> None:

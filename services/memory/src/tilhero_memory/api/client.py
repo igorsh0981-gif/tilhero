@@ -9,15 +9,15 @@ from __future__ import annotations
 import uuid
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Path, Query, Request
 from fastapi.responses import JSONResponse, Response
 
 from tilhero_memory.api.common import idempotency_key, learner_ctx, pair_param
 from tilhero_memory.audio import audio_of
-from tilhero_memory.domain import cards, glossary, learners, pronunciation, review
+from tilhero_memory.domain import cards, glossary, learners, pronunciation, review, word_sets
 from tilhero_memory.domain.context import Ctx
 from tilhero_memory.domain.normalize import normalize
-from tilhero_memory.schemas import AddCardIn, HintIn, LookupIn, ReviewAnswerIn, TranslateIn
+from tilhero_memory.schemas import AddCardIn, HintIn, LookupIn, ReviewAnswerIn, TranslateIn, WordSetLearnIn
 
 router = APIRouter(prefix="/internal/v1", tags=["client"])
 
@@ -166,6 +166,54 @@ async def finish_session(session_id: uuid.UUID, ctx: Ctx = Depends(learner_ctx))
 async def cancel_session(session_id: uuid.UUID, ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
     """ReviewSession (cancelled; ответы остаются)."""
     return await review.cancel(ctx, session_id)
+
+
+# ---------------------------------------------------------------- наборы слов (спринт 9, INTERNAL_API §4)
+
+_SET_ID = r"^[a-z0-9][a-z0-9._-]{1,63}$"
+_WORD_SETS: dict[int | str, dict[str, Any]] = {
+    **_COMMON, 404: {"description": "WORD_SET_NOT_FOUND — нет, снят с публикации или не для аудитории ученика"},
+    503: {"description": "CATALOG_UNAVAILABLE — catalog недоступен и кеша наборов нет"},
+}
+
+
+@router.get("/word-sets", responses=_WORD_SETS)
+async def list_word_sets(category: Literal["pos", "topic"] | None = Query(default=None),
+                         level: Literal["A0", "A1", "A2", "B1", "B2"] | None = Query(default=None),
+                         pair_id: str | None = Depends(pair_param),
+                         ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
+    """{items: WordSetProgress[]} — опубликованные наборы своей аудитории с прогрессом по карточкам ученика."""
+    return await word_sets.list_sets(ctx, category=category, level=level, pair_hint=pair_id)
+
+
+@router.get("/word-sets/{set_id}", responses=_WORD_SETS)
+async def word_set_detail(set_id: str = Path(max_length=64, pattern=_SET_ID), pair_id: str | None = Depends(pair_param),
+                          ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
+    """WordSetDetail — слова набора со статусом и карточкой."""
+    return await word_sets.detail(ctx, set_id, pair_id)
+
+
+@router.post("/word-sets/{set_id}/learn", status_code=201, responses={
+    **_WORD_SETS, 200: {"description": "повтор Idempotency-Key — та же сессия"},
+    409: {"description": "REVIEW_ACTIVE {session_id} | NOTHING_NEW {due}"},
+    422: {"description": "CARDS_LIMIT {limit} | IDEMPOTENCY_KEY_* | VALIDATION_ERROR"}})
+async def learn_word_set(body: WordSetLearnIn, set_id: str = Path(max_length=64, pattern=_SET_ID),
+                         pair_id: str | None = Depends(pair_param),
+                         key: str | None = Header(default=None, alias="Idempotency-Key"),
+                         ctx: Ctx = Depends(learner_ctx)) -> JSONResponse:
+    """ReviewSession (mode learn): первые batch слов набора без карточки → карточки → знакомство."""
+    status, session = await word_sets.learn(ctx, set_id, body.batch, idempotency_key(key), pair_id)
+    return JSONResponse(session, status_code=status)
+
+
+@router.post("/word-sets/{set_id}/words/{word_id}/known", responses={
+    **_WORD_SETS, 404: {"description": "WORD_SET_NOT_FOUND | WORD_NOT_FOUND"},
+    409: {"description": "CARD_STATE {status}"}, 422: {"description": "CARDS_LIMIT {limit}"}})
+async def word_known(set_id: str = Path(max_length=64, pattern=_SET_ID),
+                     word_id: str = Path(max_length=64, pattern=_SET_ID),
+                     pair_id: str | None = Depends(pair_param), ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
+    """DictionaryCard со статусом known («Знаю это»; карточки не было — создаётся)."""
+    return await word_sets.mark_known(ctx, set_id, word_id, pair_id)
 
 
 # ---------------------------------------------------------------- перевод и произношение

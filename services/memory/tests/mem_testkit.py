@@ -74,6 +74,11 @@ def load_seed() -> dict[str, dict[str, dict[str, Any]]]:
 
 
 SEED_DATA = load_seed()
+# спринт 9: наборы слов (сид потока A); нет файла — пусто (тесты наборов пропускаются)
+WORD_SETS: list[dict[str, Any]] = (json.loads((SEED / "word_sets.json").read_text(encoding="utf-8"))
+                                   if (SEED / "word_sets.json").exists() else [])
+SUMMARY_FIELDS = ("set_id", "title", "description", "category", "part_of_speech", "topic", "level", "audience",
+                  "icon", "order")
 
 
 def error(status: int, code: str) -> httpx.Response:
@@ -120,6 +125,11 @@ class FakeCatalog:
         self.entries: dict[str, dict[str, Any]] = {}
         self.rejected_forms: set[str] = set()
         self.ai_entry_down = False
+        # спринт 9: наборы слов — set_id → {version: payload}; published — опубликованная версия или None (архив)
+        self.word_sets: dict[str, dict[int, dict[str, Any]]] = {ws["set_id"]: {1: copy.deepcopy(ws)}
+                                                                for ws in WORD_SETS}
+        self.word_sets_published: dict[str, int | None] = {sid: 1 for sid in self.word_sets}
+        self.word_sets_down = False
         for lid, lesson in self.data["lesson"].items():
             for kw in lesson["key_words"]:
                 form = normalize(kw["en"])
@@ -152,6 +162,43 @@ class FakeCatalog:
         self.published[(kind, key)] = v
         return v
 
+    def publish_word_set(self, payload: dict[str, Any]) -> int:
+        versions = self.word_sets.setdefault(payload["set_id"], {})
+        v = max(versions, default=0) + 1
+        versions[v] = copy.deepcopy(payload)
+        self.word_sets_published[payload["set_id"]] = v
+        return v
+
+    def archive_word_set(self, set_id: str) -> None:
+        self.word_sets_published[set_id] = None
+
+    def _word_set_list(self, request: httpx.Request) -> httpx.Response:
+        """GET /internal/v1/word-sets?course_id=&audience= — опубликованные, без слов, порядок pos → topic, уровень,
+        order; ETag по версиям, If-None-Match → 304."""
+        course_id, audience = request.url.params.get("course_id"), request.url.params.get("audience")
+        assert course_id and audience in ("kids", "teens", "adults"), request.url.params
+        items = []
+        for sid, v in self.word_sets_published.items():
+            if v is None:
+                continue
+            p = self.word_sets[sid][v]
+            if p["course_id"] != course_id or audience not in p["audience"]:
+                continue
+            items.append({**{k: p[k] for k in SUMMARY_FIELDS}, "version": v, "words_count": len(p["words"])})
+        order = {"pos": 0, "topic": 1}
+        items.sort(key=lambda i: (order[i["category"]], i["level"], i["order"], i["set_id"]))
+        etag = 'W/"' + ",".join(f"{i['set_id']}@{i['version']}" for i in items)[:150] + f'#{len(items)}"'
+        if request.headers.get("if-none-match") == etag:
+            return httpx.Response(304, headers={"ETag": etag})
+        return httpx.Response(200, json={"items": items}, headers={"ETag": etag})
+
+    def _word_set(self, set_id: str, request: httpx.Request) -> httpx.Response:
+        v = self.word_sets_published.get(set_id)
+        audience = request.url.params.get("audience")
+        if v is None or (audience and audience not in self.word_sets[set_id][v]["audience"]):
+            return error(404, "WORD_SET_NOT_FOUND")
+        return httpx.Response(200, json={"set_id": set_id, "version": v, "payload": self.word_sets[set_id][v]})
+
     def calls_to(self, prefix: str) -> int:
         return sum(1 for c in self.calls if c.startswith(prefix))
 
@@ -177,6 +224,11 @@ class FakeCatalog:
         assert request.headers.get("x-internal-token"), "internal JWT is required"
         if self.down:
             return error(503, "UNAVAILABLE")
+        if path == "/internal/v1/word-sets":
+            return error(503, "UNAVAILABLE") if self.word_sets_down else self._word_set_list(request)
+        m = re.fullmatch(r"/internal/v1/word-sets/([^/]+)", path)
+        if m:
+            return error(503, "UNAVAILABLE") if self.word_sets_down else self._word_set(m.group(1), request)
         m = re.fullmatch(r"/internal/v1/versions/([a-z_]+)/([^/]+)(?:/(\d+))?", path)
         if m:
             kind, key, version = m.group(1), m.group(2), m.group(3)

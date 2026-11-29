@@ -22,7 +22,17 @@
    (`passed = false`, а также `null` — оценка без вердикта) остаётся на своём месте с пометкой «повторить»
    (детям — только мягкое объяснение, без кода-заменителя).
 
-Причины (`ReasonCode`, bff.ts): основная — `start_after_diagnostic` | `no_diagnostic` (первый урок от старта),
+7. Рабочий уровень (спринт 9, К8; `WorkingLevel`, вход — domain/levels.py): задан — для сравнения уровня навыка
+   с уровнем ученика (`level_gap`) и выбора старта используется он вместо полос диагностики во всех областях
+   (рекомендация диагностики не берётся, «слабые области» — тоже); уровень зажимается в диапазон курса. Уроки ниже
+   рабочего уровня и уроки уровней, засчитанных «Проверкой уровня» (`covered_bands`), — «можно пропустить»
+   (`covered`): в обязательные и дополнительные не входят. Урок «повторить» (пройден без зачёта) не прячется: стоит
+   на своём месте, если он после старта, а урок ниже рабочего уровня — первым в дополнительных (план всё равно
+   начинается с рабочего уровня). «С нуля» (onboarding, A0) — то же правило от A0.
+
+Причины (`ReasonCode`, bff.ts): основная — `start_after_diagnostic` | `no_diagnostic` (первый урок от старта;
+спринт 9 — при рабочем уровне: `working_level_learner` | `working_level_lowered` | `level_checked` по источнику,
+«С нуля» — `no_diagnostic`),
 `prerequisite_missing` (вставленный), `next_in_course` (остальные); уточняющие — `weak_area` (область основного
 навыка ниже предварительного уровня по диагностике; спринт 4 — ещё и урок «повторить»: кода `repeat` в контракте
 нет, ближайший существующий — `weak_area`, запрос на код — в отчёте спринта), `goal_match`, `topic_match`.
@@ -41,21 +51,45 @@ from tilhero_learning_plan.domain.snapshot import BANDS, CourseSnapshot, SnapLes
 
 ReasonCode = Literal[
     "start_after_diagnostic", "no_diagnostic", "prerequisite_missing", "weak_area", "goal_match", "topic_match",
-    "next_in_course", "repeat",
+    "next_in_course", "repeat", "working_level_learner", "working_level_lowered", "level_checked",
 ]
 REASON_CODES: tuple[ReasonCode, ...] = (
     "start_after_diagnostic", "no_diagnostic", "prerequisite_missing", "weak_area", "goal_match", "topic_match",
-    "next_in_course", "repeat",
+    "next_in_course", "repeat", "working_level_learner", "working_level_lowered", "level_checked",
 )
 MASTERED = frozenset({"demonstrated", "retained"})
 DIAGNOSTIC_AREAS = frozenset({"vocabulary", "grammar", "reading", "listening", "speaking", "writing"})
 # Версия правил: смена алгоритма = другие входы (basis) → новая ревизия при следующем чтении
 # cp-2: предпосылка закрыта уровнем ≤ полосы (как в diagnostics, ревью спринта 3);
 # cp-3: пройденные уроки (спринт 4) — с зачётом не планируются, без зачёта — «повторить»
-ALGORITHM = "cp-3"
+# cp-4: рабочий уровень (спринт 9) — вместо полос диагностики; уроки ниже и засчитанные уровни — covered
+ALGORITHM = "cp-4"
 # Урок «повторить» (пройден без зачёта) — отдельный код; bff.ts ReasonCode дополнен "repeat" в спринте 4
 REPEAT_CODE: ReasonCode = "repeat"
 _RANK: dict[str, int] = {b: i for i, b in enumerate(BANDS)}
+# спринт 9: основная причина первого урока плана по источнику рабочего уровня («С нуля» — как без диагностики)
+WORKING_CODES: dict[str, ReasonCode] = {
+    "learner": "working_level_learner", "too_hard": "working_level_lowered", "level_check": "level_checked",
+    "onboarding": "no_diagnostic",
+}
+
+
+@dataclass(frozen=True)
+class WorkingLevel:
+    """Рабочий уровень, который действует для плана (спринт 9): band — полоса A0…B2, source — learner | too_hard |
+    level_check | onboarding; covered_bands — уровни, засчитанные «Проверкой уровня»."""
+
+    band: str
+    source: str
+    covered_bands: frozenset[str] = frozenset()
+
+
+def clamp_band(band: str, low: str, high: str) -> str:
+    """Полоса в диапазоне курса [level_start, level_end] (уровень выше курса — верхний, ниже — нижний)."""
+    if band not in _RANK:
+        return low
+    rank = min(max(_RANK[band], _RANK.get(low, 0)), _RANK.get(high, len(BANDS) - 1))
+    return BANDS[rank]
 
 
 @dataclass(frozen=True)
@@ -99,6 +133,8 @@ class Learner:
     skills: Mapping[str, str] = field(default_factory=dict)  # skill_id → состояние карты навыков
     # спринт 4: lesson_id → passed последней завершённой сессии урока (True | False | None — без вердикта)
     lessons: Mapping[str, bool | None] = field(default_factory=dict)
+    # спринт 9: рабочий уровень поверх диагностики (None — правила спринтов 3–8 по диагностике)
+    working: WorkingLevel | None = None
 
     def mastered(self, skill_id: str) -> bool:
         return self.skills.get(skill_id) in MASTERED
@@ -161,7 +197,13 @@ class _Planner:
         self.eligible = [lesson for lesson in course_order(snapshot) if learner.audience in lesson.audience]
         self.index = {lesson.lesson_id: i for i, lesson in enumerate(self.eligible)}
         self.core = [lesson for lesson in self.eligible if lesson.kind == "core"]
-        self.weak = learner.diagnostic.weak_areas() if learner.diagnostic is not None else frozenset()
+        # спринт 9: рабочий уровень — в диапазоне курса; задан — полосы и «слабые области» диагностики не берутся
+        w = learner.working
+        self.working: WorkingLevel | None = (
+            WorkingLevel(clamp_band(w.band, snapshot.level_start, snapshot.level_end), w.source, w.covered_bands)
+            if w is not None else None)
+        self.weak = (learner.diagnostic.weak_areas()
+                     if learner.diagnostic is not None and self.working is None else frozenset())
         self.mandatory: list[Planned] = []
         self.in_plan: set[str] = set()
         self.taught: set[str] = set()  # основные навыки уроков, уже стоящих в плане
@@ -177,9 +219,14 @@ class _Planner:
     def level_gap(self, skill_id: str) -> int | None:
         """Полоса ученика в области навыка минус уровень навыка (в ступенях) — как engine.recommend_start
         diagnostics: оценённая полоса своей области; функции, говорение, письмо и неоценённые области —
-        предварительный уровень; уровня нет — только оценённые области. None — сравнить не с чем."""
+        предварительный уровень; уровня нет — только оценённые области. None — сравнить не с чем.
+        Спринт 9: рабочий уровень задан — он во всех областях."""
         diag, skill = self.learner.diagnostic, self.skills.get(skill_id)
-        if diag is None or skill is None or skill.level not in _RANK:
+        if skill is None or skill.level not in _RANK:
+            return None
+        if self.working is not None:
+            return _RANK[self.working.band] - _RANK[skill.level]
+        if diag is None:
             return None
         band = diag.assessed_band(skill.area) if skill.area in DIAGNOSTIC_AREAS else None
         band = band or (diag.provisional_level if diag.provisional_level in _RANK else None)
@@ -199,14 +246,24 @@ class _Planner:
         return (self.learner.mastered(skill_id) or skill_id in self.taught or skill_id in self.passed_skills
                 or self.covered_by_level(skill_id))
 
+    def covered(self, lesson: SnapLesson) -> bool:
+        """Спринт 9: «можно пропустить» — урок ниже рабочего уровня или уровня, засчитанного проверкой. Урок
+        «повторить» (пройден без зачёта) не прячется; пройденный с зачётом — и так не в плане."""
+        w = self.working
+        if w is None or lesson.lesson_id in self.learner.lessons or lesson.level not in _RANK:
+            return False
+        return _RANK[lesson.level] < _RANK[w.band] or lesson.level in w.covered_bands
+
     def done(self, lesson: SnapLesson) -> bool:
-        """В план не ставится: основной навык освоен или урок пройден с зачётом."""
-        return self.learner.mastered(lesson.primary_skill_id) or self.learner.passed(lesson.lesson_id)
+        """В план не ставится: основной навык освоен, урок пройден с зачётом или (спринт 9) «можно пропустить»."""
+        return (self.learner.mastered(lesson.primary_skill_id) or self.learner.passed(lesson.lesson_id)
+                or self.covered(lesson))
 
     def teacher(self, skill_id: str) -> SnapLesson | None:
-        """Урок, дающий навык: core раньше optional, затем по порядку курса."""
+        """Урок, дающий навык: core раньше optional, затем по порядку курса (не пройденный и не «можно пропустить»)."""
         candidates = [lesson for lesson in self.eligible
-                      if lesson.primary_skill_id == skill_id and not self.learner.passed(lesson.lesson_id)]
+                      if lesson.primary_skill_id == skill_id and not self.learner.passed(lesson.lesson_id)
+                      and not self.covered(lesson)]
         candidates.sort(key=lambda lesson: (lesson.kind != "core", self.index[lesson.lesson_id]))
         return candidates[0] if candidates else None
 
@@ -242,11 +299,12 @@ class _Planner:
 
     def start_index(self) -> int:
         diag = self.learner.diagnostic
-        if diag is None:
+        if diag is None and self.working is None:
             return 0
-        recommended = diag.recommended_start_lesson_id
+        # спринт 9: при рабочем уровне рекомендация диагностики не берётся — старт по правилу ниже от рабочего уровня
+        recommended = diag.recommended_start_lesson_id if diag is not None and self.working is None else None
         for i, lesson in enumerate(self.core):
-            if lesson.lesson_id == recommended:
+            if recommended is not None and lesson.lesson_id == recommended:
                 return i
         # рекомендации нет (снимка не было у diagnostics, урок не core или не для этой аудитории, ученик выше
         # курса) — то же правило, что у diagnostics: уроки с освоенным или строго ниже уровня основным навыком
@@ -267,8 +325,13 @@ class _Planner:
                 return i
         return len(self.core)
 
+    def first_code(self) -> ReasonCode:
+        if self.working is not None:
+            return WORKING_CODES.get(self.working.source, "no_diagnostic")
+        return "start_after_diagnostic" if self.learner.diagnostic is not None else "no_diagnostic"
+
     def build_mandatory(self) -> None:
-        first: ReasonCode = "start_after_diagnostic" if self.learner.diagnostic is not None else "no_diagnostic"
+        first = self.first_code()
         started = False
         for lesson in self.core[self.start_index():]:
             if lesson.lesson_id in self.in_plan or self.done(lesson):
@@ -276,14 +339,24 @@ class _Planner:
             self.add(lesson, "next_in_course" if started else first, frozenset())
             started = True
 
+    def repeat_below(self, lesson: SnapLesson) -> bool:
+        """Спринт 9: «повторить» ниже рабочего уровня (или засчитанного уровня) — не прячется: в дополнительные."""
+        w = self.working
+        if w is None or not self.learner.repeat(lesson.lesson_id) or lesson.level not in _RANK:
+            return False
+        return _RANK[lesson.level] < _RANK[w.band] or lesson.level in w.covered_bands
+
     def build_optional(self, limit: int) -> list[Planned]:
         ranked: list[tuple[int, int, Planned]] = []
         for lesson in self.eligible:
-            if lesson.kind != "optional" or lesson.lesson_id in self.in_plan:
-                continue
-            if self.done(lesson):
+            if lesson.lesson_id in self.in_plan or self.done(lesson):
                 continue
             mods = self.modifiers(lesson)
+            if self.repeat_below(lesson):  # первыми, независимо от совпадения цели и тем
+                ranked.append((-100, self.index[lesson.lesson_id], Planned(lesson, tuple(mods), True)))
+                continue
+            if lesson.kind != "optional":
+                continue
             matches = [m for m in mods if m in ("goal_match", "topic_match")]
             if not matches:
                 continue
@@ -334,6 +407,19 @@ _TEXTS: dict[str, dict[str, str]] = {
         "ru": "Повторим этот урок — в прошлый раз зачёт не получен.",
         "uz": "Bu darsni takrorlaymiz — oʻtgan safar sinovdan oʻtilmadi.",
     },
+    # спринт 9: рабочий уровень ({band} — полоса A0…B2)
+    "working_level_learner": {
+        "ru": "Вы выбрали уровень {band} — план начинается с уроков этого уровня.",
+        "uz": "Siz {band} darajasini tanladingiz — reja shu daraja darslaridan boshlanadi.",
+    },
+    "working_level_lowered": {
+        "ru": "Уровень снижен до {band}, чтобы учиться было комфортнее, — начнём с уроков попроще.",
+        "uz": "Oʻrganish qulayroq boʻlishi uchun daraja {band} gacha tushirildi — osonroq darslardan boshlaymiz.",
+    },
+    "level_checked": {
+        "ru": "Проверка уровня пройдена — план продолжается с уроков уровня {band}.",
+        "uz": "Daraja tekshiruvidan oʻtdingiz — reja {band} darajasi darslaridan davom etadi.",
+    },
 }
 # Детям 6–13 — без давления и сравнения (CONVENTIONS §8)
 _KID_TEXTS: dict[str, dict[str, str]] = {
@@ -351,7 +437,14 @@ _KID_TEXTS: dict[str, dict[str, str]] = {
     "next_in_course": {"ru": "Следующий шаг по курсу.", "uz": "Kurs boʻyicha navbatdagi qadam."},
     "repeat": {"ru": "Пройдём этот урок ещё раз — так дальше будет легче.",
                "uz": "Bu darsni yana bir bor oʻtamiz — keyin osonroq boʻladi."},
+    "working_level_learner": {"ru": "Выбран уровень {band} — начнём с его уроков.",
+                              "uz": "{band} darajasi tanlandi — shu daraja darslaridan boshlaymiz."},
+    "working_level_lowered": {"ru": "Начнём с уроков попроще — так будет легче.",
+                              "uz": "Osonroq darslardan boshlaymiz — shunday yengilroq boʻladi."},
+    "level_checked": {"ru": "Проверка пройдена — переходим к урокам уровня {band}.",
+                      "uz": "Tekshiruvdan oʻtildi — {band} darajasi darslariga oʻtamiz."},
 }
+_BAND_CODES = frozenset({"working_level_learner", "working_level_lowered", "level_checked"})
 
 
 def _goal_sentence(goal: str | None, lang: str, kids: bool) -> str:
@@ -363,9 +456,11 @@ def _goal_sentence(goal: str | None, lang: str, kids: bool) -> str:
     return f"«{label['uz']}» maqsadiga mos keladi." if kids else f"«{label['uz']}» maqsadingizga mos keladi."
 
 
-def explain(codes: Sequence[str], *, goal: str | None, kids: bool, repeat: bool = False) -> dict[str, str]:
+def explain(codes: Sequence[str], *, goal: str | None, kids: bool, repeat: bool = False,
+            band: str | None = None) -> dict[str, str]:
     """Объяснение «почему этот урок» на RU/UZ из кодов причин (в порядке кодов, без повторов). Урок «повторить» —
-    своя фраза первой; сам код `repeat` второй раз фразу не добавляет."""
+    своя фраза первой; сам код `repeat` второй раз фразу не добавляет. band — рабочий уровень (спринт 9) для
+    фраз о нём; уровня нет — фраза о нём не добавляется."""
     texts = _KID_TEXTS if kids else _TEXTS
     out: dict[str, str] = {}
     for lang in ("ru", "uz"):
@@ -375,6 +470,9 @@ def explain(codes: Sequence[str], *, goal: str | None, kids: bool, repeat: bool 
                 continue
             if code == "goal_match":
                 sentences.append(_goal_sentence(goal, lang, kids))
+            elif code in _BAND_CODES:
+                if band is not None:
+                    sentences.append(texts[code][lang].format(band=band))
             elif code in texts:
                 sentences.append(texts[code][lang])
         out[lang] = " ".join(sentences) or texts["next_in_course"][lang]

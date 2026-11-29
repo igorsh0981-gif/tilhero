@@ -95,6 +95,21 @@ class OpenAnswerIn(_In):
     prompt: str | None = Field(default=None, max_length=300)
 
 
+class PracticeIn(_In):
+    """Спринт 9 (docs/sprint9/INTERNAL_API.md §2.1): учебное задание частей «Слова» и «Фразы» короткого урока —
+    проверено lessons сразу (ключи — из ключевых слов и примеров урока), на зачёт, оценку и навыки не влияет;
+    принимается для полноты запроса и не хранится."""
+
+    item_id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9._:-]{0,63}$")
+    type: Literal["meaning_choice", "en_choice", "listen_choice", "match_pairs", "assemble", "gap_fill"]
+    part: Literal["words", "phrases"]
+    result: Literal["correct", "incorrect", "skipped"]
+    hinted: StrictBool = False
+    easy: StrictBool = False
+    repeat: StrictBool = False
+    skip_reason: Literal["mastered"] | None = None
+
+
 class EvaluationRequestIn(_In):
     session_id: uuid.UUID
     user_id: uuid.UUID | None = None  # если передан — должен совпадать с sub токена
@@ -108,6 +123,8 @@ class EvaluationRequestIn(_In):
     roleplay: RoleplayIn | None = None
     open_answer: OpenAnswerIn | None = None
     practice_only: StrictBool = False
+    # спринт 9: учебные задания короткого урока — не оцениваются (PracticeIn)
+    practice: list[PracticeIn] = Field(default_factory=list, max_length=120)
 
     @field_validator("content_refs", mode="before")
     @classmethod

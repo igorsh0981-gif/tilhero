@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lesson.difficulty_reported.v1.schema.json",
+  "title": "lesson.difficulty_reported.v1",
+  "type": "object",
+  "required": [
+    "user_id",
+    "pair_id",
+    "session_id",
+    "lesson_id",
+    "lesson_level",
+    "source",
+    "rating",
+    "at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "pair_id": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "session_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "lesson_id": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "lesson_level": {
+      "type": "string",
+      "enum": [
+        "A0",
+        "A1",
+        "A2",
+        "B1",
+        "B2"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "too_hard",
+        "summary"
+      ]
+    },
+    "rating": {
+      "type": "string",
+      "enum": [
+        "hard",
+        "ok",
+        "easy"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
