@@ -178,6 +178,7 @@ import type {
   StarRate,
   StarRateRequest,
   TrialsGrantAllResult,
+  TrialsGrantState,
 } from "@tilhero/contracts/admin";
 import type { Band, ContentKind, GlossaryReviewStatus, GlossarySource, MediaRequestStatus, ScenarioTestRun, VersionStatus } from "@tilhero/contracts/content";
 import type { SessionKind } from "@tilhero/contracts/ai";
@@ -710,6 +711,8 @@ export const Billing = {
   activate: (comment: string, idempotencyKey: string) => api.post<CatalogVersion>("/billing/catalog/draft/activate", { comment }, { idempotencyKey }),
   rollback: (version: number, comment: string, idempotencyKey: string) => api.post<CatalogVersion>(`/billing/catalog/${version}/rollback`, { comment }, { idempotencyKey }),
   grantTrials: (reason: string, idempotencyKey: string) => api.post<TrialsGrantAllResult>("/billing/trials:grant-all", { reason }, { idempotencyKey }),
+  /** the progress of the trial for everyone — a read (billing.read, no step-up; review F8-13) */
+  trialsState: () => api.get<TrialsGrantState>("/billing/trials:grant-all"),
   orders: (q: OrderQuery) => api.get<Page<AdminOrderRow>>("/billing/orders", { query: { ...q, limit: 50 } }),
   order: (id: string) => api.get<AdminOrderCard>(`/billing/orders/${enc(id)}`),
   refund: (orderId: string, reason: string, force: boolean, idempotencyKey: string) =>

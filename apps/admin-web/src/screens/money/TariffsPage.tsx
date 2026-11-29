@@ -11,7 +11,7 @@
  * from an archived one. Routes: #/tariffs · #/tariffs/v/<version>.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { BillingAudience, CatalogValidation, CatalogVersion, CatalogVersionSummary, TrialsGrantAllResult } from "@tilhero/contracts/admin";
+import type { BillingAudience, CatalogValidation, CatalogVersion, CatalogVersionSummary, TrialsGrantAllResult, TrialsGrantState } from "@tilhero/contracts/admin";
 import type { BillingFeature } from "@tilhero/contracts/bff";
 import type { WebProvider } from "@tilhero/contracts/web";
 import { Billing } from "../../api/endpoints";
@@ -89,9 +89,11 @@ export function TariffsPage({ routeId }: { routeId: string | null }) {
   const [cmd, setCmd] = useState<Cmd | null>(null);
   const [key] = useState(() => new CommandKey(uuid));
   const deleting = useRef(false);
-  // the trial for everyone runs in the background (billing): its progress; the reason — for «Обновить статус»
-  const [trials, setTrials] = useState<{ run: TrialsGrantAllResult; reason: string } | null>(null);
-  const trialsRunning = trials?.run.status === "running";
+  // the trial for everyone runs in the background (billing): its last run, read on load and by «Обновить статус» (a GET,
+  // review F8-13 — the privileged command is never repeated to look at the progress); enabled — TRIAL_ON_ENFORCEMENT
+  const [trials, setTrials] = useState<TrialsGrantState | null>(null);
+  const trialsRunning = trials?.run?.status === "running";
+  const trialsOff = trials?.enabled === false;
 
   const applyDraft = useCallback((d: CatalogVersion | null) => {
     setDraft(d);
@@ -120,6 +122,22 @@ export function TariffsPage({ routeId }: { routeId: string | null }) {
     void load();
   }, [load]);
 
+  /** The state of the trial for everyone (a read): after a reload or in another window the progress is still there. */
+  const loadTrials = useCallback(async (manual = false) => {
+    if (manual) setBusy("trials");
+    try {
+      setTrials(await Billing.trialsState());
+    } catch (e) {
+      // the block is secondary: the page works without it; «Обновить статус» says why it failed
+      if (manual) toast(errText(i18n, e), "err");
+    } finally {
+      if (manual) setBusy(null);
+    }
+  }, [toast, i18n]);
+  useEffect(() => {
+    void loadTrials();
+  }, [loadTrials]);
+
   const shown = form ?? (active ? catalogForm(active.payload) : null);
   const checked = useMemo(() => (shown ? checkCatalog(shown) : null), [shown]);
   const dirty = !!form && JSON.stringify([form, comment]) !== base;
@@ -129,15 +147,15 @@ export function TariffsPage({ routeId }: { routeId: string | null }) {
   const gate = activationGate(draft, dirty, checked?.errors.length ?? 0);
   const editable = !!draft && manage;
 
-  /** The trial for everyone (billing runs it in the background): the answer is the progress. Again with the same
-   *  reason — «Обновить статус»: billing starts no second pass, it reports the progress (a failed run continues). */
+  /** The trial for everyone (billing runs it in the background): the answer is the progress; a failed run continues
+   *  from where it stopped. «Обновить статус» is a read (loadTrials), not this command. */
   const grantTrials = async (reason: string, fromDialog = false): Promise<void> => {
     const k = key.for(JSON.stringify(["trials", reason]));
     if (!fromDialog) setBusy("trials");
     try {
       const r = await Billing.grantTrials(reason, k);
       key.settle();
-      setTrials({ run: r, reason });
+      setTrials((s) => ({ enabled: s?.enabled ?? true, run: r }));
       const n = { g: fmt.num(r.granted), s: fmt.num(r.skipped) };
       if (r.status === "completed") toast(t("tf.trialsDone", n), "ok", "billing.trials_granted");
       else if (r.status === "running") toast(t("tf.trialsRunningT", n), "info");
@@ -292,15 +310,15 @@ export function TariffsPage({ routeId }: { routeId: string | null }) {
               icon="gift"
               kind="ghost"
               label={t("tf.trials")}
-              // the grant is running — no second start (billing would only report the progress)
-              disabled={trialsRunning}
-              title={trialsRunning ? t("tf.trialsRunningNo") : undefined}
+              // the grant is running — no second start (billing would only report the progress); off in billing — 409
+              disabled={trialsRunning || trialsOff}
+              title={trialsRunning ? t("tf.trialsRunningNo") : trialsOff ? t("tf.trialsOff") : undefined}
               onClick={() => setCmd({ kind: "trials" })}
               testId="tf-trials"
             />
           )}
         </div>
-        {trials && <TrialsRun run={trials.run} busy={busy === "trials"} onRefresh={() => void grantTrials(trials.reason)} />}
+        {trials?.run && <TrialsRun run={trials.run} busy={busy === "trials"} onRefresh={() => void loadTrials(true)} />}
         {!manage || !publish ? (
           <p className="xs muted row ws-notes" data-testid="tf-notes">
             <Icon name="lock" />

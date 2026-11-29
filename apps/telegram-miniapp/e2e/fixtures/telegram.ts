@@ -31,11 +31,13 @@ export interface TelegramOptions {
    *  Review F8-2 (the client is not always polite): throw_opened — Telegram throws WebAppInvoiceOpened (its SDK still holds
    *  the invoice); no_callback — the invoice is closed unpaid, but neither the callback nor invoiceClosed comes;
    *  no_callback_paid — paid in Telegram (the mock billing learns of it), but the close is never reported.
-   *  window.__tgInvoiceLate(status) delivers a late close of the last invoice (callback + invoiceClosed). */
+   *  window.__tgInvoiceLate(status) delivers a late close of the last invoice (callback + invoiceClosed). Review F8-14:
+   *  hold — like the SDK, the link is held until its invoiceClosed (which is lost: neither it nor the callback comes),
+   *  so the same link throws WebAppInvoiceOpened again (any mode); a late close frees it. */
   invoice?: TgInvoiceMode;
 }
 
-export type TgInvoiceMode = "paid" | "cancelled" | "failed" | "pending" | "none" | "throw_opened" | "no_callback" | "no_callback_paid";
+export type TgInvoiceMode = "paid" | "cancelled" | "failed" | "pending" | "none" | "throw_opened" | "no_callback" | "no_callback_paid" | "hold";
 
 /** iPhone 14-ish in Telegram full screen: status bar 47, Telegram's «Закрыть» / «⋯» row 46, home indicator 34. */
 export const IOS_FULLSCREEN = { safe: { top: 47, bottom: 34, left: 0, right: 0 }, content: { top: 46, bottom: 0, left: 0, right: 0 } };
@@ -49,6 +51,8 @@ export async function installTelegram(page: Page, opts: TelegramOptions = {}): P
   await page.addInitScript((o) => {
     const calls: unknown[][] = [];
     (window as unknown as { __tgCalls: unknown[][] }).__tgCalls = calls;
+    /** links the SDK still holds (mode hold: their invoiceClosed is lost) */
+    const heldInvoices = new Set<string>();
     const button = (name: string) => {
       const b = {
         text: "",
@@ -202,8 +206,9 @@ export async function installTelegram(page: Page, opts: TelegramOptions = {}): P
             openInvoice: (url: string, cb?: (status: string) => void) => {
               calls.push(["openInvoice", url]);
               const mode = (window as unknown as { __tgInvoiceStatus?: string }).__tgInvoiceStatus ?? o.invoice ?? "paid";
-              if (mode === "throw_opened") throw new Error("WebAppInvoiceOpened");
-              const silent = mode === "no_callback" || mode === "no_callback_paid";
+              if (mode === "throw_opened" || heldInvoices.has(url)) throw new Error("WebAppInvoiceOpened");
+              if (mode === "hold") heldInvoices.add(url);
+              const silent = mode === "no_callback" || mode === "no_callback_paid" || mode === "hold";
               const status = mode === "no_callback_paid" ? "paid" : mode === "no_callback" ? "cancelled" : mode;
               const tell = (st: string) =>
                 fetch("/__bff/__e2e/invoice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ link: url, status: st }) }).catch(
@@ -212,6 +217,7 @@ export async function installTelegram(page: Page, opts: TelegramOptions = {}): P
               // a late close of this invoice (the mock billing is told first, as with successful_payment)
               (window as unknown as { __tgInvoiceLate: (st: string) => Promise<void> }).__tgInvoiceLate = async (st: string) => {
                 await tell(st);
+                heldInvoices.delete(url);
                 cb?.(st);
                 emit("invoiceClosed", { url, status: st });
               };
@@ -221,8 +227,9 @@ export async function installTelegram(page: Page, opts: TelegramOptions = {}): P
                   cb?.(status);
                   emit("invoiceClosed", { url, status });
                 }, 40);
-              // the payment itself happens in Telegram: the mock billing learns of it as of successful_payment
-              void tell(status).then(close);
+              // the payment itself happens in Telegram: the mock billing learns of it as of successful_payment (a held
+              // invoice — the window was closed unpaid, only its close is lost)
+              void tell(mode === "hold" ? "cancelled" : status).then(close);
             },
           }),
       ...(o.cloudStorage === false ? {} : { CloudStorage: cloud }),

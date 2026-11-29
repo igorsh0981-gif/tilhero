@@ -278,6 +278,7 @@ const CONTRACT_ROUTES = [
   "POST /admin/v1/billing/catalog/draft/validate",
   "POST /admin/v1/billing/catalog/draft/activate",
   "POST /admin/v1/billing/catalog/:version/rollback",
+  "GET /admin/v1/billing/trials::grant-all",
   "POST /admin/v1/billing/trials::grant-all",
   "GET /admin/v1/billing/orders",
   "GET /admin/v1/billing/orders/:orderId",

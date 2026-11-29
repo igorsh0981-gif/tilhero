@@ -16,7 +16,7 @@ async def test_stars_order_amount_from_catalog_and_idempotency(env: Env) -> None
     a = await env.account()
     key = f"k-{uuid.uuid4()}"
     o = await env.order(a, "til_100", expect=201, key=key)
-    assert o["currency"] == "XTR" and o["amount_stars"] == 15 and o["provider"] == "telegram_stars"
+    assert o["currency"] == "XTR" and o["amount_stars"] == 25 and o["provider"] == "telegram_stars"
     assert o["invoice_link"] == f"https://t.me/$inv{o['order_no']}" and o["channel"] == "miniapp"
     assert "amount_tiyin" not in o and "checkout_url" not in o
     again = await env.order(a, "til_100", expect=200, key=key)
@@ -26,7 +26,7 @@ async def test_stars_order_amount_from_catalog_and_idempotency(env: Env) -> None
     assert same["order_no"] == o["order_no"]
     row = await env.one("SELECT amount_stars, amount_tiyin, currency, product_snapshot, expires_at - created_at "
                         "FROM orders WHERE order_no = :n", n=o["order_no"])
-    assert row[0] == 15 and row[1] is None and row[2] == "XTR" and row[3]["til"] == 100
+    assert row[0] == 25 and row[1] is None and row[2] == "XTR" and row[3]["til"] == 100
     assert row[4].total_seconds() == 3600  # stars_order_ttl_minutes
 
 

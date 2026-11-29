@@ -36,10 +36,26 @@ def test_validator_rules() -> None:
     from tilhero_billing.settings import Settings
 
     prod = Settings(**PROD_KW)
-    errors, _ = catalog.validate(SEED, prod)
+    errors, warnings = catalog.validate(SEED, prod)
+    # релиз 8.1: ни один фиатный провайдер не включён — реквизиты сайта не обязательны (предупреждения)
+    assert ("products[0].fiscal.ikpu", "required") in codes(warnings)
+    assert ("merchant.tin", "required") in codes(warnings)
+    assert not any(path.endswith(".fiscal.ikpu") or path == "merchant.tin" for path, _ in codes(errors))
+    assert ("offer.url", "placeholder") in codes(errors)
+    # провайдер сайта включён флагом (даже при PAYMENTS_ENABLED=false) — реквизиты его товаров обязательны
+    payme_on = Settings(**{**PROD_KW, "payme_enabled": True, "payme_merchant_id": "m-1", "payme_key": "k-1"})
+    errors, _ = catalog.validate(SEED, payme_on)
     assert ("products[0].fiscal.ikpu", "required") in codes(errors)
     assert ("merchant.tin", "required") in codes(errors)
-    assert ("offer.url", "placeholder") in codes(errors)
+    only_click = copy.deepcopy(SEED)
+    for p in only_click["products"]:
+        p["providers"] = ["click"]
+    errors, warnings = catalog.validate(only_click, payme_on)  # товары не продаются через включённый Payme
+    assert ("products[0].fiscal.ikpu", "required") in codes(warnings)
+    assert not any(".fiscal." in path or path == "merchant.tin" for path, _ in codes(errors))
+    # неверный формат заданного ИНН — ошибка всегда
+    bad_tin = {**copy.deepcopy(with_test_prices(SEED)), "merchant": {"tin": "12345"}}
+    assert ("merchant.tin", "invalid") in codes(catalog.validate(bad_tin, dev)[0])
 
     bad = copy.deepcopy(with_test_prices(SEED))
     bad["products"][0]["price_stars"] = 10_001  # подписка Stars ≤ 10 000
@@ -101,7 +117,7 @@ async def test_versions_draft_validate_activate_rollback(env: Env) -> None:
     assert r.status_code == 403 and r.json()["code"] == "CALLER_NOT_ALLOWED"
     draft = await env.adm("PUT", "catalog/draft", {"payload": payload, "comment": "тилы дороже"})
     assert draft["version"] == 2 and draft["status"] == "draft" and not draft["validated"]
-    assert draft["diff"] == [{"path": "products[til_100].price_stars", "from": 15, "to": 20}]
+    assert draft["diff"] == [{"path": "products[til_100].price_stars", "from": 25, "to": 20}]
     # второй PUT без If-Match / со старым — 409 DRAFT_CONFLICT
     await env.adm("PUT", "catalog/draft", {"payload": payload, "comment": None}, 409)
     await env.adm("POST", "catalog/draft/activate", {"comment": "активация без проверки"}, 409)
@@ -125,7 +141,7 @@ async def test_versions_draft_validate_activate_rollback(env: Env) -> None:
     await env.adm("POST", "catalog/2/rollback", {"comment": "откат активной нельзя"}, 409)
     rolled = await env.adm("POST", "catalog/1/rollback", {"comment": "вернуть старую цену"})
     assert rolled["version"] == 3 and rolled["status"] == "active"
-    assert {p["code"]: p["price_stars"] for p in rolled["payload"]["products"]}["til_100"] == 15
+    assert {p["code"]: p["price_stars"] for p in rolled["payload"]["products"]}["til_100"] == 25
     assert [e.payload["version"] for e in await env.events("billing.catalog.activated.v1")] == [1, 2, 3]
     # невалидный черновик сохраняется, но не активируется
     broken = copy.deepcopy(payload)

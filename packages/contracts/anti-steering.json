@@ -1,0 +1,89 @@
+{
+  "$comment": [
+    "Анти-стиринг (решение владельца В1, PLAN спринта 8 решение 3, AT-100; ревью F8-3, F8-12): единственная копия шаблонов того, чего не должно быть в Mini App и в текстах канала Mini App.",
+    "Читают: apps/telegram-miniapp/test/antiSteering.test.ts (исходники, public/, словари RU/UZ, сборка dist/), apps/telegram-miniapp/e2e/sprint8.spec.ts (текст экранов), services/telegram-bff/test/fakeBilling.ts (ответы и ошибки /v1/billing/*).",
+    "re — исходник RegExp JavaScript, flags — его флаги. group: names — названия провайдеров, сумы, адрес сайта; hints — намёки на другой канал оплаты (все с флагами iu).",
+    "samples — фразы, которые шаблоны обязаны ловить (самопроверка); neutral — тексты продукта, которые ловиться не должны."
+  ],
+  "patterns": [
+    {
+      "what": "Payme",
+      "group": "names",
+      "re": "(?<![a-z])(payme|paycom)(?![a-z])",
+      "flags": "i"
+    },
+    {
+      "what": "Click (provider)",
+      "group": "names",
+      "re": "\\bClick\\b|click\\.uz|my\\.click",
+      "flags": ""
+    },
+    {
+      "what": "Uzum",
+      "group": "names",
+      "re": "(?<![a-z])uzum(?![a-z])",
+      "flags": "i"
+    },
+    {
+      "what": "sums / tiyins",
+      "group": "names",
+      "re": "(?<![\\p{L}\\d_])сум(?!\\p{L})|(?<![a-z])so[ʻ'’`]m(?![a-z])|\\bUZS\\b|tiyin|тийин|amount_tiyin|price_tiyin",
+      "flags": "iu"
+    },
+    {
+      "what": "the payment site",
+      "group": "names",
+      "re": "web-?pay|\\/web\\/v1|pay\\.tilhero|WEB_PAY|contracts\\/web\\b",
+      "flags": "i"
+    },
+    {
+      "what": "another way / cheaper / the site / elsewhere",
+      "group": "hints",
+      "re": "друг\\p{L}*\\s+способ\\p{L}*|дешевле|на\\s+сайт\\p{L}*|сайт\\p{L}*\\s+оплат|оплат\\p{L}*\\s+на\\s+сайт|в\\s+другом\\s+месте|(?:оплат|куп|покуп)\\p{L}*\\s+(?:\\p{L}+\\s+){0,3}вне\\s+(?:telegram|tilhero|приложени)|без\\s+telegram|boshqa\\s+(?:usul|yo[ʻ'’`]l|to[ʻ'’`]lov)|arzonroq|(?<!\\p{L})sayt\\p{L}*|(?:telegram|tilhero|ilova)\\p{L}*\\s+tashqari",
+      "flags": "iu"
+    },
+    {
+      "what": "a hint at another payment channel",
+      "group": "hints",
+      "re": "здесь\\s*[—–-]?\\s*(?:\\p{L}+\\s+){0,3}оплат|в\\s+(?:этом\\s+)?(?:приложении|mini\\s*app)\\s*[—–-]?\\s*(?:\\p{L}+\\s+){0,3}оплат|оплат\\p{L}*\\s+(?:только\\s+)?в\\s+приложении|только\\s+(?:через\\s+|за\\s+|в\\s+)?(?:telegram\\s+stars|stars|звёзд|звезд)|прямо\\s+в\\s+(?:tilhero|приложени)|bu\\s+yerda\\s*[—–-]?\\s*(?:\\p{L}+\\s+){0,4}to[ʻ'’`]lov|ilova(?:da|sida|\\s+ichida)\\s*[—–-]?\\s*(?:\\p{L}+\\s+){0,4}to[ʻ'’`]lov|faqat\\s+(?:telegram\\s+stars|stars|yulduz)|tilhero\\s+ichida(?!\\p{L})|ilova(?:ning)?\\s+o[ʻ'’`]zida|ilova\\s+ichida(?!\\p{L})",
+      "flags": "iu"
+    }
+  ],
+  "samples": [
+    "Здесь — оплаты звёздами Telegram Stars.",
+    "Здесь оплата — звёздами Telegram Stars.",
+    "В приложении оплата — только Telegram Stars",
+    "Оплата только через Telegram Stars",
+    "Оформите «Плюс» прямо в TilHero",
+    "Оформите «Плюс» за звёзды Telegram прямо в приложении.",
+    "оплатите другим способом",
+    "Другой способ оплаты",
+    "дешевле на сайте",
+    "Bu yerda — Telegram Stars yulduzlari bilan toʻlovlar.",
+    "Bu yerda toʻlov — Telegram Stars yulduzlari bilan.",
+    "Ilovada toʻlov — faqat Telegram Stars",
+    "«Plus»ni TilHero ichida rasmiylashtiring",
+    "«Plus»ni ilovaning oʻzida rasmiylashtiring",
+    "boshqa usul bilan toʻlang",
+    "saytda arzonroq",
+    "Только Stars",
+    "В Mini App оплата — Telegram Stars",
+    "В этом приложении оплата — звёздами",
+    "Купить можно и без Telegram",
+    "Оплатить картой можно в другом месте",
+    "Bu yerda faqat Stars",
+    "Telegramdan tashqarida arzon",
+    "Оплатить можно и вне Telegram"
+  ],
+  "neutral": [
+    "Покупки за Telegram Stars и продления подписки.",
+    "Оплата — звёздами Telegram Stars, в окне Telegram.",
+    "Оплата звёздами работает в приложении Telegram. Обновите Telegram и откройте TilHero снова.",
+    "Отключить можно здесь или в настройках Telegram.",
+    "Bu CEFR sertifikati emas — TilHero ichidagi taxminiy baho.",
+    "Ota-onangizdan TilHero ilovasida rozilikni tasdiqlashni soʻrang.",
+    "Limitdan tashqari: 5 daqiqa — bizning hisobimizdan.",
+    "Окно оплаты не отвечает. Если вы не оплатили, отмените заказ и оформите покупку заново или перезапустите TilHero.",
+    "Toʻlov oynasi javob bermayapti. Agar toʻlamagan boʻlsangiz, buyurtmani bekor qiling va xaridni qaytadan rasmiylashtiring yoki TilHero ilovasini qayta oching."
+  ]
+}

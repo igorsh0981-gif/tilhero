@@ -20,11 +20,12 @@
 по неизвестному charge — пункт сверки, `{ok, matched: false}`); не 2xx — только временный сбой (БД, таймаут): Telegram
 повторит обновление. Постоянных отказов (409) на платёжные обновления нет.
 
-Что не подтверждено документацией (§14) и как закрыто: S2 — приходит ли `pre_checkout_query` на автопродление: ядро
-отвечает на pre-checkout по оплаченному заказу (в т. ч. первому заказу подписки) `already_paid` (ревью s8 🟡2;
-проверка — чек-лист S2 в тестовой среде); S4 — `StarTransaction.id` = `telegram_payment_charge_id` (по описанию Bot
-API — да, у возврата — id исходного платежа; сверка по id). Логи — без Telegram ID, payload и charge id (только
-`charge_ref` — хеш-префикс).
+Что не подтверждено документацией (§14) и как закрыто: S2 — приходит ли `pre_checkout_query` на автопродление: правило
+ядра безопасно в обоих случаях (релиз 8.1, `PaymentService.check`) — pre-checkout по оплаченному первому заказу подписки
+принимается как продление, только если подписка не отменена и её срок кончается в окне ±3 суток, иначе `already_paid`
+(ревью s8 🟡2: вторую подписку по той же ссылке посреди периода не оформить); S4 — `StarTransaction.id` =
+`telegram_payment_charge_id` (по описанию Bot API — да, у возврата — id исходного платежа; сверка по id). Логи — без
+Telegram ID, payload и charge id (только `charge_ref` — хеш-префикс).
 """
 
 from __future__ import annotations
@@ -393,7 +394,8 @@ class TelegramStarsAdapter:
     async def _decide(self, q: PreCheckoutIn, payments: PaymentPort) -> PreCheckoutAnswer:
         """Проверки §1.5: XTR; заказ по payload в `pending` и не истёк; сумма; плательщик и право платить; для
         подписки — нет живой подписки Stars. Флаги (`PAYMENTS_ENABLED`, `STARS_ENABLED`) проверяет `PaymentPort.check`
-        (`PaymentsDisabled`): ядро же решает §14 S2 — pre-checkout продления живой подписки при выключенных продажах."""
+        (`PaymentsDisabled`): ядро же решает §14 S2 — pre-checkout продления живой подписки в окне продления — `ok` и
+        при `STARS_ENABLED=false` (флаг закрывает новые продажи), но не при `PAYMENTS_ENABLED=false`."""
         if q.currency != CURRENCY:
             return PreCheckoutAnswer(False, "amount_mismatch")
         if not PAYLOAD_RE.fullmatch(q.invoice_payload):

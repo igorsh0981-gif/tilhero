@@ -119,6 +119,8 @@ export const uzBilling: Record<keyof typeof ruBilling, string> = {
   "bill.pay.busy": "Toʻlov oynasi allaqachon ochiq. Toʻlovni yakunlang yoki oynani yoping, soʻng «Toʻlovni tekshirish» tugmasini bosing.",
   "bill.pay.lost": "Telegram toʻlov qanday yakunlanganini bildirmadi. Agar toʻlagan boʻlsangiz, «Toʻlovni tekshirish» tugmasini bosing.",
   "bill.pay.notYet": "Toʻlov hali kelib tushmadi. Agar toʻlagan boʻlsangiz, birozdan soʻng yana tekshiring.",
+  "bill.pay.stuck": "Toʻlov oynasi javob bermayapti. Agar toʻlamagan boʻlsangiz, buyurtmani bekor qiling va xaridni qaytadan rasmiylashtiring yoki TilHero ilovasini qayta oching.",
+  "bill.pay.cancelOrder": "Buyurtmani bekor qilish",
   "bill.pay.retry": "Qayta urinish",
   "bill.pay.tooMany": "Toʻlanmagan buyurtmalar juda koʻp — ularni «Toʻlovlar tarixi»da toʻlang yoki bekor qiling.",
 

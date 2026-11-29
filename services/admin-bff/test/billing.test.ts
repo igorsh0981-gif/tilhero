@@ -113,6 +113,7 @@ const CASES: Record<string, Case> = {
     path: `${IB}/catalog/1/rollback`,
     invalid: { url: `${BB}/catalog/0/rollback` },
   },
+  "GET /admin/v1/billing/trials::grant-all": { method: "GET", url: `${BB}/trials:grant-all`, status: 200, path: `${IB}/trials:grant-all`, invalid: { url: `${BB}/trials:grant-all?run=1` } },
   "POST /admin/v1/billing/trials::grant-all": {
     method: "POST",
     url: `${BB}/trials:grant-all`,
@@ -270,10 +271,10 @@ async function as(role: Parameters<typeof loginAs>[1], fresh = true, p: Paramete
 // ---------------------------------------------------------------- каждый маршрут
 
 describe("маршруты «Деньги»: каждый", () => {
-  it("таблица покрывает все 31 маршрут раздела; step-up — ровно список INTERNAL_API §12", () => {
+  it("таблица покрывает все 32 маршрута раздела; step-up — ровно список INTERNAL_API §12", () => {
     const have = sectionRoutes().map((r) => `${r.method} ${r.url}`).sort();
     expect(have).toEqual(Object.keys(CASES).sort());
-    expect(have).toHaveLength(31);
+    expect(have).toHaveLength(32);
     expect(sectionRoutes().filter((r) => r.stepUp).map((r) => `${r.method} ${r.url}`).sort()).toEqual([...STEP_UP_KEYS].sort());
   });
 
@@ -322,7 +323,7 @@ describe("маршруты «Деньги»: каждый", () => {
         checked++;
       }
     }
-    expect(checked).toBe(4 * 29);
+    expect(checked).toBe(4 * 30);
     expect(billingCalls().filter((c) => !c.path.startsWith(`${IB}/reports/`))).toHaveLength(0);
   });
 
@@ -679,6 +680,18 @@ describe("формы ответов billing (services/billing api/admin.py, doma
     const failed = (await run({ granted: 1, skipped: 0, status: "failed", started_at: "2026-11-28T09:00:00Z", updated_at: "2026-11-28T09:01:00Z", finished_at: "2026-11-28T09:01:00Z", requested_by: null, error: "CATALOG_NOT_ACTIVE" })).json();
     expect([failed.status, failed.error]).toEqual(["failed", "CATALOG_NOT_ACTIVE"]);
     expect((await run({ granted: 1, skipped: 0, status: "paused" })).statusCode).toBe(503);
+    // статус выдачи (ревью F8-13): чтение billing.read без step-up, без Idempotency-Key; прогона не было — run null
+    const { s: reader } = await as("support", false);
+    h.fake.on("billing", "GET", `${IB}/trials:grant-all`, () => json(200, { enabled: false, run: null }));
+    const before = billingCalls().length;
+    const st = await get(reader, `${BB}/trials:grant-all`);
+    expect([st.statusCode, st.json()]).toEqual([200, { enabled: false, run: null }]);
+    const [call] = billingCalls().slice(before);
+    expect([call!.method, call!.path, call!.headers["x-step-up"], call!.headers["idempotency-key"]]).toEqual(["GET", `${IB}/trials:grant-all`, undefined, undefined]);
+    h.fake.on("billing", "GET", `${IB}/trials:grant-all`, () => json(200, { enabled: true, run: { granted: 3, skipped: 1, status: "running", started_at: "2026-11-28T09:00:00Z", updated_at: "2026-11-28T09:00:05Z", finished_at: null, requested_by: null, error: null } }));
+    expect((await get(reader, `${BB}/trials:grant-all`)).json().run).toMatchObject({ status: "running", granted: 3 });
+    h.fake.on("billing", "GET", `${IB}/trials:grant-all`, () => json(200, { enabled: "yes", run: null }));
+    expect((await get(reader, `${BB}/trials:grant-all`)).statusCode).toBe(503);
     // каталог не активен — прогон не создан: 409 billing как есть (повторное ревью Н1)
     h.fake.on("billing", "POST", `${IB}/trials:grant-all`, () => domainError(409, "CATALOG_NOT_ACTIVE"));
     const rejected = await send(s, "POST", `${BB}/trials:grant-all`, { reason: "Включение пэйвола, решение В4" }, { "idempotency-key": crypto.randomUUID() });

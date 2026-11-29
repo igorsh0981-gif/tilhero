@@ -21,6 +21,7 @@ from tilhero_billing.domain.common import (
     cursor_time_id,
     days_left,
     encode_cursor,
+    fiscal_data_missing,
     forfeit_confirmation_required,
     idempotency_reused,
     is_deleted,
@@ -224,6 +225,9 @@ async def create(rt: Runtime, caller: Caller, req: OrderRequest, idempotency_key
             raise product_not_available()
         if caller.channel == "web" and req.provider not in (product.get("providers") or []):
             raise product_not_available()
+        # релиз 8.1: каталог со Stars активируется без реквизитов сайта — продать на сайте без чека нельзя (§1.2, §1.9)
+        if caller.channel == "web" and not catalog.web_sellable(product, cat, settings):
+            raise fiscal_data_missing()
         kind = str(product["kind"])
         receiver, child = await learners.beneficiary(db, caller, req.beneficiary_id, kind)
         receiver_row = await db.get(learners.Learner, receiver)

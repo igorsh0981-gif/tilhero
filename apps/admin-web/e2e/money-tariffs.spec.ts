@@ -130,16 +130,43 @@ test("пробный всем 14+ идёт фоном: «Выдача пробн
   // выдача идёт — второго запуска нет
   await expect(page.getByTestId("tf-trials")).toBeDisabled();
   await expect(page.getByTestId("tf-trials")).toHaveAttribute("title", "Выдача пробного уже идёт — повторный запуск не нужен");
-  // «Обновить статус» — та же команда: billing второй проход не запускает, отдаёт прогресс
+  // «Обновить статус» — чтение (ревью F8-13): GET без step-up, команда не повторяется
+  bff.money.finishTrials();
   await page.getByTestId("tf-trials-refresh").click();
   await expect(run).toHaveAttribute("data-status", "completed");
   await expect(run).toContainText("Выдача пробного завершена.");
   await expect(page.getByTestId("tf-trials-counts")).toHaveText("Выдано: 214, пропущено: 9.");
   await expect(page.getByTestId("tf-trials-refresh")).toHaveCount(0);
+  await expect(page.getByTestId("tf-trials")).toBeEnabled();
   const calls = bff.calls("POST", "/billing/trials:grant-all");
   expect(calls.map((c) => c.body)).toEqual(Array(calls.length).fill({ reason: "Включение пэйвола, решение владельца В4" }));
-  // команды: первая (403 step-up → повтор с тем же ключом) и обновление статуса (новый ключ)
-  const keys = [...new Set(calls.map((c) => c.headers["idempotency-key"]))];
-  expect(keys).toHaveLength(2);
+  // команда одна: 403 step-up → повтор с тем же ключом; статус — GET (при загрузке «Тарифов» и «Обновить статус»)
+  expect(new Set(calls.map((c) => c.headers["idempotency-key"])).size).toBe(1);
+  expect(bff.calls("GET", "/billing/trials:grant-all").length).toBeGreaterThanOrEqual(2);
   expect(bff.money.audit.filter((a) => a.action === "billing.trials_granted")).toHaveLength(1);
+});
+
+test("пробный всем 14+ уже идёт (другое окно, перезагрузка): прогресс виден при загрузке «Тарифов», «Обновить статус» — чтение без TOTP", async ({ page }) => {
+  const bff = await openAs(page, "ops@tilhero.local", "#/tariffs", { money: { trialsRunning: true } });
+  const run = page.getByTestId("tf-trials-run");
+  await expect(run).toHaveAttribute("data-status", "running");
+  await expect(page.getByTestId("tf-trials-counts")).toHaveText("Выдано: 37, пропущено: 1.");
+  await expect(run).toContainText("Игорь Ш.");
+  await expect(page.getByTestId("tf-trials")).toBeDisabled();
+  await page.reload();
+  await expect(run).toHaveAttribute("data-status", "running");
+  bff.money.finishTrials();
+  await page.getByTestId("tf-trials-refresh").click();
+  await expect(run).toHaveAttribute("data-status", "completed");
+  await expect(page.getByTestId("tf-trials-counts")).toHaveText("Выдано: 214, пропущено: 9.");
+  await expect(page.getByTestId("stepup")).toHaveCount(0);
+  expect(bff.calls("POST", "/billing/trials:grant-all")).toHaveLength(0);
+  expect(bff.calls("GET", "/billing/trials:grant-all").every((c) => !c.headers["idempotency-key"])).toBe(true);
+});
+
+test("пробный всем 14+ выключен в billing (TRIAL_ON_ENFORCEMENT): кнопка недоступна с подсказкой", async ({ page }) => {
+  await openAs(page, "ops@tilhero.local", "#/tariffs", { money: { trialGrantOff: true } });
+  await expect(page.getByTestId("tf-trials")).toBeDisabled();
+  await expect(page.getByTestId("tf-trials")).toHaveAttribute("title", "Массовая выдача пробного выключена в billing (TRIAL_ON_ENFORCEMENT)");
+  await expect(page.getByTestId("tf-trials-run")).toHaveCount(0);
 });
