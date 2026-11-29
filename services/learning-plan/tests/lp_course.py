@@ -107,15 +107,30 @@ def areas(vocabulary: str | None = "A1", grammar: str | None = "A1", reading: st
     return out
 
 
+def pairs() -> list[dict[str, Any]]:
+    """Справочник пар catalog (LanguagePair, content.ts): опубликована ru-en → en-core, ru-uz — в планах."""
+    title = loc("pair")
+    return [
+        {"pair_id": "ru-en", "source": "ru", "target": "en", "explanation_locales": ["ru"], "ui_locales": ["ru", "uz"],
+         "title": title, "status": "published", "release_at": None, "course_id": COURSE},
+        {"pair_id": "ru-uz", "source": "ru", "target": "uz", "explanation_locales": ["ru"], "ui_locales": ["ru", "uz"],
+         "title": title, "status": "planned", "release_at": None, "course_id": None},
+    ]
+
+
 @dataclass
 class FakeCatalog:
     """catalog `GET /internal/v1/courses/{id}/snapshot` по контракту: ETag, If-None-Match → 304, 404 — курс не
-    опубликован; `down` — 503 на каждый запрос, `broken` — ответ не по контракту."""
+    опубликован; `down` — 503 на каждый запрос, `broken` — ответ не по контракту. Спринт 9: `GET /internal/v1/pairs` —
+    справочник пар (`pairs`), его вызовы — в `pair_calls` (не в `calls`); `pairs_down` — 503 только на него."""
 
     snapshot: dict[str, Any] | None = field(default_factory=course)
     down: bool = False
     broken: bool = False
     calls: list[dict[str, Any]] = field(default_factory=list)
+    pairs: list[dict[str, Any]] | Any = field(default_factory=pairs)
+    pairs_down: bool = False
+    pair_calls: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def etag(self) -> str:
@@ -127,6 +142,11 @@ class FakeCatalog:
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         claims = jwt.decode(request.headers["x-internal-token"], options={"verify_signature": False})
+        if request.url.path == "/internal/v1/pairs":
+            self.pair_calls.append({"iss": claims["iss"], "aud": claims["aud"], "sub": claims.get("sub")})
+            if self.down or self.pairs_down:
+                return httpx.Response(503, json={"code": "UNAVAILABLE", "message": "x", "trace_id": "t", "details": {}})
+            return httpx.Response(200, json={"items": self.pairs} if isinstance(self.pairs, list) else self.pairs)
         self.calls.append({"path": request.url.path, "if_none_match": request.headers.get("if-none-match"),
                            "iss": claims["iss"], "aud": claims["aud"], "sub": claims.get("sub")})
         if self.down:

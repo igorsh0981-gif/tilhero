@@ -1,12 +1,21 @@
-import type { AreaResult, DiagnosticArea, DiagnosticResult } from "@tilhero/contracts/bff";
+import type { AreaResult, DiagnosticArea, DiagnosticResult, DiagnosticTooSoonReason } from "@tilhero/contracts/bff";
 import type { Band } from "@tilhero/contracts/content";
-import { BAND_LIST, bandIndex, confidenceLevel, evidenceRows, followupUntil, hasAssessedArea, orderedAreas } from "../../domain/diagnostics";
+import { BAND_LIST, bandIndex, confidenceLevel, evidenceRows, followupUntil, orderedAreas } from "../../domain/diagnostics";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, ErrorLine, Margin, Pill } from "../../ui/kit";
 import { Bar } from "../../ui/shell";
+
+/** Why a retake is not allowed yet (409 DIAGNOSTIC_TOO_SOON `details.reason`, DiagnosticState `next_allowed_reason`):
+ *  the retest interval after a real result, or three results without an assessed area in that period. Sprint 9
+ *  (finding D3-04): the domain names the cause — no guessing by the last result; an unknown cause with a date — the
+ *  neutral «Пройти снова можно с …», without a date — «позже». */
+export function tooSoonKey(reason: unknown, date: string | null): MessageKey {
+  if (!date) return "err.DIAGNOSTIC_TOO_SOON";
+  return reason === "too_many_unfinished" ? "dx.tooManyUnfinished" : "dxr.retakeAt";
+}
 
 /**
  * Result of the placement test (AT-33): provisional level or «недостаточно данных», areas with the band scale, the
@@ -18,6 +27,8 @@ import { Bar } from "../../ui/shell";
 export function ResultView(props: {
   result: DiagnosticResult;
   nextAllowedAt: string | null;
+  /** why a retake is not allowed yet — the domain says it (sprint 9, D3-04: `next_allowed_reason`, no guessing) */
+  nextAllowedReason?: DiagnosticTooSoonReason | null;
   /** follow-up and retake are offered only for the current result */
   actions: boolean;
   busyArea?: boolean;
@@ -121,7 +132,7 @@ export function ResultView(props: {
                   {t("dxr.retake")}
                 </Btn>
                 <p className="sub ink" id="retake-note" role="status" data-testid="retake-note">
-                  {hasAssessedArea(result) ? t("dxr.retakeAt", { date: fmt.date(props.nextAllowedAt!) }) : t("dx.tooManyUnfinished", { date: fmt.date(props.nextAllowedAt!) })}
+                  {t(tooSoonKey(props.nextAllowedReason, props.nextAllowedAt!), { date: fmt.date(props.nextAllowedAt!) })}
                 </p>
               </>
             )}

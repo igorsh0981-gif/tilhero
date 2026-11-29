@@ -1786,6 +1786,34 @@ export const MONEY_APPROVER_ID = "b2c3d4e5-0002-4b5c-8d6e-000000000002";
 
 const L2 = (ru: string, uz: string) => ({ ru, uz });
 
+/** Спринт 9: структура курса catalog (admin.ts AdminCourseTree) + лишнее поле домена (BFF его не отдаёт). */
+export function courseTreeDomain(o: Record<string, unknown> = {}) {
+  const node = (key: string, title: string, status = "published", published: number | null = 1) => ({
+    key,
+    title: { ru: title, uz: `${title} (uz)` },
+    latest_version: published ?? 1,
+    latest_status: status,
+    published_version: published,
+    payload_hash: PAYLOAD_HASH,
+  });
+  return {
+    course: { ...node("en-core", "Английский"), level_start: "A0", level_end: "B1", module_ids: ["m1-meet", "m2-city", "m-missing"] },
+    modules: [
+      { ...node("m1-meet", "Знакомство"), theme: "small_talk", lesson_ids: ["l-a1-01-greetings", "l-a1-02-cafe"] },
+      { ...node("m2-city", "Город", "draft", null), theme: null, lesson_ids: [] },
+    ],
+    lessons: [
+      { ...node("l-a1-01-greetings", "Приветствие"), level: "A1", kind: "core" },
+      { ...node("l-a1-02-cafe", "Кафе", "in_review"), level: "A1", kind: "optional" },
+    ],
+    skills: [
+      { ...node("en.func.greet", "Приветствие"), level: "A1", area: "function", prerequisites: [] },
+      { ...node("en.gram.be", "to be", "draft", null), level: null, area: null, prerequisites: ["en.func.greet"] },
+    ],
+    ...o,
+  };
+}
+
 export function catalogPayload(p: Record<string, unknown> = {}) {
   return {
     merchant: { tin: "123456789" },
@@ -2490,6 +2518,8 @@ export class FakeDomains {
     }
     const B = "/admin/v1/content";
     if (key === `GET ${B}/summary`) return json(200, CONTENT_SUMMARY);
+    const tree = /^\/internal\/v1\/content\/course\/([^/]+)\/tree$/.exec(c.path);
+    if (tree && c.method === "GET") return tree[1] === "en-core" ? json(200, courseTreeDomain()) : domainError(404, "CONTENT_NOT_FOUND");
     if (key === `GET ${B}/review-queue`) return json(200, { items: [contentRowDomain({ latest_status: "in_review" })], next_cursor: null });
     if (key === `POST ${B}/blobs`) return json(201, audioBlob({ content_type: c.body.content_type }));
     if (c.method === "GET" && c.path.startsWith(`${B}/blobs/`)) {

@@ -74,6 +74,7 @@ import type {
   TestRun,
   TestRunSummary,
   Transcript,
+  AdminCourseTree,
   AdminMediaRequest,
   AudioBlob,
   AudioUpload,
@@ -405,6 +406,8 @@ export const Content = {
   blobUrl: (blobId: string) => api.url(`/content/blobs/${enc(blobId)}`),
   reviewQueue: (kind?: ContentKind | "", cursor?: string | null) => api.get<Page<ContentRow>>("/content/review-queue", { query: { kind, cursor } }),
   summary: () => api.get<ContentSummary>("/content/summary"),
+  /** sprint 9: the course → modules → lessons → skills in one request (latest versions, any status) */
+  courseTree: (courseId: string) => api.get<AdminCourseTree>(`/content/course/${enc(courseId)}/tree`),
 };
 
 export const MediaRequests = {

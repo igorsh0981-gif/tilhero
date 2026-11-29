@@ -60,6 +60,16 @@ const URLS = {
   billing: "http://billing.test",
 } as const;
 
+/**
+ * Спринт 9 (поток T): лимитер выключен (`RATE_LIMITS_ENABLED=false` — пропускает всё и только считает) для наборов,
+ * которые проверяют не лимиты, а проксирование доменов. Причина нестабильности content.test.ts и plan.test.ts (QA
+ * спринта 5): каждый тест входит через POST /v1/session/telegram, а это политика `tg.session_ip` — fail closed
+ * с ожиданием Redis 500 мс. Пока общий Redis стенда занят чужим долгим запросом (полный прогон других наборов), вход
+ * отвечал 503 RATE_LIMIT_UNAVAILABLE и тест падал на `login`. Лимиты, их сбои и fail open / closed проверяют
+ * ratelimit9, security9, session и api — с включённым лимитером.
+ */
+export const NO_RATE_LIMITS = { RATE_LIMITS_ENABLED: "false" } as const;
+
 /** Спринт 8: billing подключается явно (BILLING_URL необязателен — по умолчанию его нет, как до спринта 8). */
 export const BILLING_ENV = { BILLING_URL: URLS.billing } as const;
 

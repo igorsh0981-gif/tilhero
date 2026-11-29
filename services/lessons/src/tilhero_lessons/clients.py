@@ -33,6 +33,7 @@ from typing import Any
 from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError, forbidden, unavailable
 from tilhero_common.http_client import UpstreamError
+from tilhero_common.internal_auth import audience_claims
 
 log = logging.getLogger("tilhero.lessons.clients")
 
@@ -96,8 +97,10 @@ async def invoke_agent(runtime: Runtime, agent_id: str, *, request_id: str, sess
             "user_id": str(user_id), "audience": audience, "locale": locale, "context": context,
             "deadline_ms": deadline_ms(runtime)}
     try:
+        # спринт 9: сегмент ученика — и в токене (claim seg): ai-gateway берёт детский режим из него
         data = await runtime.client(AI_GATEWAY).post(f"/internal/v1/agents/{agent_id}/invoke", json=body,
-                                                     subject=str(user_id), idempotency_key=request_id)
+                                                     subject=str(user_id), idempotency_key=request_id,
+                                                     claims=audience_claims(audience))
     except UpstreamError as exc:
         if exc.status == 409 and exc.code == "IDEMPOTENCY_IN_PROGRESS":
             log.info("ai-gateway call in progress", extra={"agent_id": agent_id, "status": exc.status})
@@ -366,7 +369,7 @@ async def transcribe(runtime: Runtime, audio: bytes, meta: dict[str, Any]) -> di
     try:
         data = await runtime.client(AI_GATEWAY).post(
             "/internal/v1/speech:transcribe", content=audio, subject=str(meta["user_id"]),
-            idempotency_key=str(meta["request_id"]),
+            idempotency_key=str(meta["request_id"]), claims=audience_claims(str(meta["audience"])),
             headers={"content-type": "audio/wav", "x-speech-meta": header})
     except UpstreamError as exc:
         log.info("speech transcribe failed", extra={"status": exc.status, "code": exc.code[:40]})

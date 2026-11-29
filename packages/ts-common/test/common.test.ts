@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { randomBytes } from "node:crypto";
-import { SignJWT, decodeProtectedHeader } from "jose";
+import { SignJWT, decodeJwt, decodeProtectedHeader } from "jose";
 import {
   AppError,
   buildBase,
@@ -331,5 +331,41 @@ describe("service client: повтор только идемпотентных �
     });
     await c.get("/x", { subject: "u-1" });
     expect(await verifyInternalToken(token, SECRET, "support", new Set(["telegram-bff"]))).toEqual({ issuer: "telegram-bff", subject: "u-1" });
+  });
+});
+
+describe("дополнительные claims внутреннего JWT (спринт 9, бэклог QA спринта 3: RequestOptions.claims)", { timeout: 30_000 }, () => {
+  it("issueInternalToken кладёт claims рядом со служебными; служебное имя — ошибка, а не подмена", async () => {
+    const token = await issueInternalToken(SECRET, { issuer: "telegram-bff", audience: "lessons", subject: "acc-1", claims: { lrn: "kid-1", age_band: "18+" } });
+    const p = decodeJwt(token);
+    expect(p).toMatchObject({ iss: "telegram-bff", aud: "lessons", sub: "acc-1", lrn: "kid-1", age_band: "18+" });
+    expect(await verifyInternalToken(token, SECRET, "lessons", new Set(["telegram-bff"]))).toEqual({ issuer: "telegram-bff", subject: "acc-1" });
+    for (const reserved of ["iss", "aud", "sub", "iat", "exp", "nbf", "jti", "actor"]) {
+      await expect(issueInternalToken(SECRET, { issuer: "telegram-bff", audience: "lessons", claims: { [reserved]: "x" } }), reserved).rejects.toThrow(/reserved/);
+    }
+    // Python-сторона видит те же claims (Principal.claims)
+    const out = py("p = verify_token(sys.argv[1], sys.argv[2], audience='lessons'); print(json.dumps([p.subject, p.claims['lrn'], p.claims['age_band']]))", token, SECRET);
+    expect(JSON.parse(out)).toEqual(["acc-1", "kid-1", "18+"]);
+  });
+
+  it("ServiceClient: RequestOptions.claims — в токене каждого вызова (и повтора)", async () => {
+    const tokens: string[] = [];
+    let n = 0;
+    const c = new ServiceClient({
+      issuer: "telegram-bff",
+      target: "billing",
+      baseUrl: "http://b",
+      key: SECRET,
+      retries: 1,
+      breaker: new CircuitBreaker(100),
+      fetchImpl: (async (_u: URL, init: RequestInit) => {
+        tokens.push(new Headers(init.headers).get("x-internal-token") ?? "");
+        return ++n === 1 ? new Response("", { status: 503 }) : Response.json({ ok: true });
+      }) as unknown as typeof fetch,
+    });
+    expect(await c.get("/x", { subject: "acc-2", claims: { lrn: "acc-2", chn: "web" } })).toEqual({ ok: true });
+    expect(tokens).toHaveLength(2);
+    for (const t of tokens) expect(decodeJwt(t)).toMatchObject({ sub: "acc-2", lrn: "acc-2", chn: "web", aud: "billing" });
+    await expect(c.get("/x", { claims: { sub: "other" } })).rejects.toThrow(/reserved/);
   });
 });

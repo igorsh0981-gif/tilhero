@@ -590,11 +590,22 @@ export interface DiagnosticState {
   last_result: DiagnosticResult | null;
   /** когда можно пройти снова (null — можно сейчас) */
   next_allowed_at: string | null;
+  /** спринт 9 (D3-04): почему нельзя сейчас — как `details.reason` 409 DIAGNOSTIC_TOO_SOON; null — можно сейчас */
+  next_allowed_reason: DiagnosticTooSoonReason | null;
   audience: "adults" | "kids";
 }
 
+/** 409 DIAGNOSTIC_TOO_SOON — `details` (спринт 9, находка D3-04): срок и его причина — `too_soon` (не прошёл срок
+ *  повтора после результата с оценённой областью), `too_many_unfinished` (три результата без оценённых областей за
+ *  этот срок). Mini App показывает причину по `reason`, а не угадывает по последнему результату. */
+export type DiagnosticTooSoonReason = "too_soon" | "too_many_unfinished";
+export interface DiagnosticTooSoonDetails {
+  next_allowed_at: string;
+  reason: DiagnosticTooSoonReason;
+}
+
 /** POST /v1/diagnostics/sessions {pair_id?} (Idempotency-Key) → DiagnosticSession (201).
- *  409 DIAGNOSTIC_TOO_SOON {next_allowed_at}. Новая сессия прерывает незавершённую. */
+ *  409 DIAGNOSTIC_TOO_SOON {next_allowed_at, reason} (DiagnosticTooSoonDetails). Новая сессия прерывает незавершённую. */
 export interface DiagnosticSession {
   session_id: string;
   pair_id: string;

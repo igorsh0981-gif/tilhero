@@ -63,7 +63,7 @@
 | `GET /internal/v1/sessions/{id}/current` | `LessonStep` (ready → in_progress; paused → авто-продолжение) |
 | `POST /internal/v1/sessions/{id}/steps/{step_id}` `StepAnswer` | `StepResult`; повтор того же ответа — тот же результат; 409 `STEP_NOT_CURRENT {current_step_id}` / `FREE_TEXT_NOT_ALLOWED` / `AI_BUSY` (та же реплика ещё у ИИ — повторить через 2 с, сессия не изменена); 403 `KIDS_NOT_ALLOWED`; 422 `ANSWER_INVALID {field}` |
 | `POST …/steps/{step_id}/hint` | `{hint: Localized}`; 409 `HINTS_NOT_ALLOWED` (проверка, упражнения) |
-| `POST …/simpler?locale=ru\|uz` | `SimplerExplanation` (только этап объяснения, иначе 409 `SIMPLER_NOT_AVAILABLE`; 409 `AI_BUSY`); язык объяснения — `locale`, по умолчанию язык сессии |
+| `POST …/simpler?locale=ru\|uz` | `SimplerExplanation` (только этап объяснения, иначе 409 `SIMPLER_NOT_AVAILABLE`; 409 `AI_BUSY`); язык объяснения — `locale`, по умолчанию язык сессии. Спринт 9: необязательный `Idempotency-Key` — повтор того же нажатия (BFF не дождался ответа) отдаёт сохранённый ответ без нового вызова ИИ (сессия помнит 3 последних ключа, `request_id` ИИ — из ключа) |
 | `POST …/roleplay/retry` | `LessonStep`; 409 `RETRY_NOT_AVAILABLE` (и у сессий без ролевой ситуации — медиа, чтение) |
 | `POST …/pause` \| `resume` \| `cancel` | `LessonSession`; недопустимый переход — 409 `SESSION_STATE {status}` |
 | `POST …/finish` | `LessonSummary` (только с шага `done`, иначе 409 `STEP_NOT_CURRENT`); повтор — тот же итог |
@@ -80,7 +80,8 @@
 ## Таймауты (R1-16, R2-02)
 | Звено | Таймаут | Почему так |
 |---|---|---|
-| telegram-bff → lessons (шаги, старт, «проще», итоги) | 25 с (`LESSONS_TIMEOUT_MS`) | lessons → ai-gateway 20 с (один вызов агента на команду) + локальная работа < 25 с |
+| telegram-bff → lessons (шаги, старт, «проще», команды) | 25 с (`LESSONS_TIMEOUT_MS`), без повторов | lessons → ai-gateway 20 с (один вызов агента на команду) + локальная работа < 25 с |
+| telegram-bff → lessons, assessment: чтение (GET) | 8 с (`LESSONS_READ_TIMEOUT_MS`, спринт 9), повтор — только при ошибке соединения | при чтении ИИ нет: самое долгое — перечитать оценку в итогах (5 с) и catalog (3 с); зависший lessons не держит ученика 2 × 25 с |
 | lessons → ai-gateway `/agents/*/invoke` | 20 с (`AI_TIMEOUT_SECONDS`, без повторов) | превышение — `unavailable`, урок продолжается выбором реплик |
 | lessons → ai-gateway `/internal/v1/status` | 2 с (`AI_STATUS_TIMEOUT_SECONDS`) | клиент runtime таймаут на запрос не принимает — срок задаёт `asyncio.timeout` вокруг `clients.ai_available` в `sessions._ai_mode`; не ответил — режим full |
 | assessment → ai-gateway (оценщик) | ≥ 26 с (настройка assessment) | один вызов оценщика + повтор с ограничениями внутри ai-gateway |

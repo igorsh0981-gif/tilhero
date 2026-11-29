@@ -3,7 +3,7 @@
  * INTERNAL_API §2.4, §3.3, §7). Сессии ведёт lessons (машина состояний на сервере), оценки — assessment.
  *
  * Субъект внутреннего JWT: lessons — `sub` = аккаунт, claims `lrn` (активный ученик) и `age_band` (возраст аккаунта; в
- * детском профиле не передаётся) — как для catalog (issueWithClaims); детский профиль lessons распознаёт сам (`lrn ≠ sub`
+ * детском профиле не передаётся) — как для catalog (claims внутреннего JWT, ts-common); детский профиль lessons распознаёт сам (`lrn ≠ sub`
  * или детский `age_band`) — защита в глубину. assessment — `sub` = активный ученик (`lrn`, как diagnostics;
  * services/assessment/README.md), те же claims.
  *
@@ -27,6 +27,7 @@
  * строго по схеме и явной сборкой, `in_dictionary` глоссария — из словаря ученика (memory cards/lookup, сбой — null);
  * вопросы к тексту — шаги `item` с graded_later.
  */
+import { randomUUID } from "node:crypto";
 import { Type } from "@fastify/type-provider-typebox";
 import type * as C from "@tilhero/contracts/bff";
 import type { ConfirmedError } from "@tilhero/contracts/ai";
@@ -75,6 +76,10 @@ const ASSESSMENT = "assessment";
 const enc = encodeURIComponent;
 /** Сколько BFF помнит шаги проверки без подсказок, выданные ученику (пауза живёт 72 ч). */
 const GRADED_TTL_SECONDS = 3 * 24 * 3600;
+/** Сколько живёт ключ недоставленного «Объясни проще» (повтор после таймаута — тот же ответ lessons, без нового ИИ). */
+export const SIMPLER_KEY_TTL_SECONDS = 15 * 60;
+const GET_OR_SET = "local v = redis.call('GET', KEYS[1]) if v then return v end redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2]) return ARGV[1]";
+const DEL_IF_SAME = "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0";
 
 export const kidsFreeText = () =>
   new AppError(403, "KIDS_NOT_ALLOWED", "В детском профиле ответ выбирается из готовых вариантов");
@@ -312,6 +317,35 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
     (await ctx.store(() => ctx.redis.exists(gradedKey(sessionId, stepId)))) === 1;
 
   const sessionOf = (raw: unknown, kids: boolean, what = "lesson_session") => sessionView(expectShape(log, LESSONS, what, LessonSessionDomainSchema, raw), kids);
+
+  /**
+   * Спринт 9 (бэклог QA спринта 4): ключ идемпотентности «Объясни проще» для lessons. Нажатие получает новый ключ; если
+   * ответ до ученика не дошёл (таймаут BFF, сбой, AI_BUSY), ключ живёт SIMPLER_KEY_TTL_SECONDS, и следующее нажатие
+   * повторяет тот же запрос — lessons отдаёт сохранённое объяснение, а не делает новый платный вызов ИИ. Доставленный
+   * ответ ключ снимает (следующее нажатие — новое объяснение). Redis недоступен — ключ разовый (как до спринта 9).
+   */
+  const simplerKey = async (auth: AccessClaims, sessionId: string): Promise<{ key: string; done(): Promise<void> }> => {
+    const k = `${ctx.config.redisKeyPrefix}lsn:simpler:${auth.learnerId}:${sessionId.toLowerCase()}`;
+    const fresh = randomUUID();
+    try {
+      // ждущий ключ (ответ не доставлен) или новый — атомарно
+      const key = String(await ctx.redis.eval(GET_OR_SET, 1, k, fresh, SIMPLER_KEY_TTL_SECONDS));
+      return {
+        key,
+        async done() {
+          try {
+            // снимаем только свой ключ: параллельное нажатие могло уже начать новый
+            await ctx.redis.eval(DEL_IF_SAME, 1, k, key);
+          } catch (err) {
+            log.warn({ err_name: (err as Error)?.name, check: "simpler_key" }, "simpler idempotency key not released");
+          }
+        },
+      };
+    } catch (err) {
+      log.warn({ err_name: (err as Error)?.name, check: "simpler_key" }, "simpler idempotency key store unavailable");
+      return { key: fresh, done: async () => undefined };
+    }
+  };
 
   // ---------------------------------------------------------------- карточка урока (APP-LESS-01, AT-39)
   app.get(
@@ -568,16 +602,36 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       schema: {
         tags: ["lessons"],
         summary: "«Объясни проще»: объяснение ИИ на языке ученика или следующий пример урока (позиция урока не меняется)",
-        description: "?locale=ru|uz — язык объяснения (по умолчанию — Accept-Language). 409 SIMPLER_NOT_AVAILABLE — не этап объяснения.",
+        description:
+          "?locale=ru|uz — язык объяснения (по умолчанию — Accept-Language). 409 SIMPLER_NOT_AVAILABLE — не этап объяснения. " +
+          "Повтор после сбоя (таймаут, 503, AI_BUSY) отдаёт то же объяснение без нового вызова ИИ: Idempotency-Key — свой " +
+          "(необязателен) или ключ BFF, который живёт, пока ответ не доставлен (спринт 9).",
         security: BEARER,
         params: IdParamsSchema,
         querystring: LocaleQuerySchema,
+        headers: IdempotencyHeadersSchema,
         response: { 200: SimplerExplanationSchema, ...errorResponses(401, 404, 409, 410, 423) },
       },
     },
     async (req) => {
-      const { ro } = await asLearnerOf(authOf(req), req);
-      const r = expectShape(log, LESSONS, "simpler", SimplerExplanationSchema, await lessons.json("POST", `${sess(req.params.id)}/simpler`, ro));
+      const auth = authOf(req);
+      const { ro } = await asLearnerOf(auth, req);
+      // Idempotency-Key: свой у клиента (необязателен) или ключ BFF, который переживает сбой ответа (см. simplerKey)
+      const own = idempotencyKey(req, false);
+      const pending = own ? null : await simplerKey(auth, req.params.id);
+      const key = own ?? pending!.key;
+      let raw: unknown;
+      try {
+        raw = await lessons.json("POST", `${sess(req.params.id)}/simpler`, { ...ro, idempotencyKey: key });
+      } catch (err) {
+        // ответ не получен (таймаут, сбой) или ИИ ещё думает (AI_BUSY) — ключ остаётся: повтор получит тот же ответ;
+        // отказ домена (SIMPLER_NOT_AVAILABLE и т. п.) — платного вызова не было, ключ больше не нужен
+        const keep = !(err instanceof AppError) || err.status >= 500 || err.code === "AI_BUSY";
+        if (pending && !keep) await pending.done();
+        throw err;
+      }
+      await pending?.done();
+      const r = expectShape(log, LESSONS, "simpler", SimplerExplanationSchema, raw);
       return { explanation: r.explanation ? loc(r.explanation) : null, example_en: r.example_en, example_gloss: loc(r.example_gloss), source: r.source };
     },
   );

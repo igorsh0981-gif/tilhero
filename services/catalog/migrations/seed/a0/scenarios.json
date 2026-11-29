@@ -1,0 +1,1922 @@
+[
+  {
+    "scenario_id": "sc-a0-letters",
+    "title": {
+      "ru": "Имя по буквам",
+      "uz": "Ismni harflab aytish"
+    },
+    "task": {
+      "ru": "Вы пришли в английский клуб. Назовите учительнице Эмме своё имя и скажите его по буквам, чтобы она написала карточку.",
+      "uz": "Siz ingliz tili klubiga keldingiz. Oʻqituvchi Emmaga ismingizni ayting va kartochka yozishi uchun uni harflab ayting."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "emma",
+        "name": "Emma",
+        "role": {
+          "ru": "Учительница в клубе",
+          "uz": "Klubdagi oʻqituvchi"
+        },
+        "voice": "en-GB"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "emma",
+        "line_en": "Hello! My name is Emma. What's your name?",
+        "gloss": {
+          "ru": "Здравствуйте! Меня зовут Эмма. Как вас зовут?",
+          "uz": "Salom! Mening ismim Emma. Ismingiz nima?"
+        },
+        "hint": {
+          "ru": "Назовите своё имя: My name is …",
+          "uz": "Ismingizni ayting: My name is …"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "introduce",
+            "description": {
+              "ru": "Назовите своё имя",
+              "uz": "Ismingizni ayting"
+            },
+            "examples_en": [
+              "My name is Aziz.",
+              "My name is Anna."
+            ],
+            "to": "spell"
+          },
+          {
+            "intent": "greet_introduce",
+            "description": {
+              "ru": "Поздоровайтесь и назовите имя",
+              "uz": "Salomlashing va ismingizni ayting"
+            },
+            "examples_en": [
+              "Hello, Emma! My name is Aziz.",
+              "Hello! My name is Malika."
+            ],
+            "to": "spell"
+          }
+        ],
+        "end": null
+      },
+      "spell": {
+        "speaker": "emma",
+        "line_en": "How do you spell it?",
+        "gloss": {
+          "ru": "Как это пишется?",
+          "uz": "U qanday yoziladi?"
+        },
+        "hint": {
+          "ru": "Назовите буквы по одной: A-Z-I-Z.",
+          "uz": "Harflarni birma-bir ayting: A-Z-I-Z."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "spell_name",
+            "description": {
+              "ru": "Скажите имя по буквам",
+              "uz": "Ismingizni harflab ayting"
+            },
+            "examples_en": [
+              "A-Z-I-Z.",
+              "A-N-N-A."
+            ],
+            "to": "check"
+          },
+          {
+            "intent": "spell_slowly",
+            "description": {
+              "ru": "Скажите буквы медленно, по одной",
+              "uz": "Harflarni sekin, birma-bir ayting"
+            },
+            "examples_en": [
+              "A… Z… I… Z.",
+              "M… A… L… I… K… A."
+            ],
+            "to": "check"
+          }
+        ],
+        "end": null
+      },
+      "check": {
+        "speaker": "emma",
+        "line_en": "A-S-I-Z?",
+        "gloss": {
+          "ru": "A-S-I-Z?",
+          "uz": "A-S-I-Z?"
+        },
+        "hint": {
+          "ru": "Эмма ошиблась? Скажите No и повторите буквы.",
+          "uz": "Emma xato qildimi? No deng va harflarni takrorlang."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "correct",
+            "description": {
+              "ru": "Скажите «нет» и поправьте букву",
+              "uz": "«Yoʻq» deng va harfni tuzating"
+            },
+            "examples_en": [
+              "No. A-Z-I-Z.",
+              "No, Z. A-Z-I-Z."
+            ],
+            "to": "fixed"
+          },
+          {
+            "intent": "agree",
+            "description": {
+              "ru": "Согласитесь",
+              "uz": "Rozi boʻling"
+            },
+            "examples_en": [
+              "Yes."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "fixed": {
+        "speaker": "emma",
+        "line_en": "A-Z-I-Z. Yes?",
+        "gloss": {
+          "ru": "A-Z-I-Z. Так?",
+          "uz": "A-Z-I-Z. Shundaymi?"
+        },
+        "hint": {
+          "ru": "Подтвердите и попрощайтесь.",
+          "uz": "Tasdiqlang va xayrlashing."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "confirm_bye",
+            "description": {
+              "ru": "Подтвердите и попрощайтесь",
+              "uz": "Tasdiqlang va xayrlashing"
+            },
+            "examples_en": [
+              "Yes! Goodbye, Emma!",
+              "Yes. Goodbye!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "confirm",
+            "description": {
+              "ru": "Подтвердите",
+              "uz": "Tasdiqlang"
+            },
+            "examples_en": [
+              "Yes.",
+              "Yes, A-Z-I-Z."
+            ],
+            "to": "end_success"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "emma",
+        "line_en": "Yes! A-Z-I-Z. Goodbye!",
+        "gloss": {
+          "ru": "Да! A-Z-I-Z. До свидания!",
+          "uz": "Ha! A-Z-I-Z. Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы назвали своё имя, сказали его по буквам и поправили ошибку.",
+            "uz": "Siz ismingizni aytdingiz, uni harflab aytdingiz va xatoni tuzatdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "emma",
+        "line_en": "Yes! A-S-I-Z. Goodbye!",
+        "gloss": {
+          "ru": "Да! A-S-I-Z. До свидания!",
+          "uz": "Ha! A-S-I-Z. Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Карточка готова, но с ошибкой: A-S-I-Z. Если слышите ошибку — скажите No и повторите буквы.",
+            "uz": "Kartochka tayyor, lekin xato bilan: A-S-I-Z. Xatoni eshitsangiz — No deng va harflarni takrorlang."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал имя, сказал его по буквам и заметил ошибку в написании.",
+        "uz": "Oʻquvchi ismini aytdi, uni harflab aytdi va yozuvdagi xatoni payqadi."
+      }
+    },
+    "skill_ids": [
+      "en.voc.alphabet",
+      "en.func.spell-name"
+    ],
+    "rubric_id": "r-kids"
+  },
+  {
+    "scenario_id": "sc-a0-numbers",
+    "title": {
+      "ru": "Сколько букв?",
+      "uz": "Nechta harf?"
+    },
+    "task": {
+      "ru": "В клубе вы знакомитесь с Максом. Назовите имя и возраст и посчитайте буквы в его имени.",
+      "uz": "Klubda siz Maks bilan tanishasiz. Ismingiz va yoshingizni ayting, uning ismidagi harflarni sanang."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "max",
+        "name": "Max",
+        "role": {
+          "ru": "Новый друг в клубе",
+          "uz": "Klubdagi yangi doʻst"
+        },
+        "voice": "en-US"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "max",
+        "line_en": "Hello! My name is Max. What's your name?",
+        "gloss": {
+          "ru": "Привет! Меня зовут Макс. А тебя как зовут?",
+          "uz": "Salom! Mening ismim Maks. Sening isming nima?"
+        },
+        "hint": {
+          "ru": "Назовите своё имя: My name is …",
+          "uz": "Ismingizni ayting: My name is …"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "introduce",
+            "description": {
+              "ru": "Назовите своё имя",
+              "uz": "Ismingizni ayting"
+            },
+            "examples_en": [
+              "My name is Lola.",
+              "My name is Timur."
+            ],
+            "to": "age"
+          },
+          {
+            "intent": "greet_introduce",
+            "description": {
+              "ru": "Поздоровайтесь и назовите имя",
+              "uz": "Salomlashing va ismingizni ayting"
+            },
+            "examples_en": [
+              "Hello, Max! My name is Lola.",
+              "Hello! My name is Timur."
+            ],
+            "to": "age"
+          }
+        ],
+        "end": null
+      },
+      "age": {
+        "speaker": "max",
+        "line_en": "How old are you?",
+        "gloss": {
+          "ru": "Сколько тебе лет?",
+          "uz": "Necha yoshdasan?"
+        },
+        "hint": {
+          "ru": "Скажите свой возраст: Ten. или Twenty.",
+          "uz": "Yoshingizni ayting: Ten. yoki Twenty."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "say_age",
+            "description": {
+              "ru": "Скажите, сколько вам лет",
+              "uz": "Necha yoshda ekaningizni ayting"
+            },
+            "examples_en": [
+              "Ten.",
+              "Twenty."
+            ],
+            "to": "count"
+          },
+          {
+            "intent": "say_age_ask",
+            "description": {
+              "ru": "Скажите возраст и спросите Макса",
+              "uz": "Yoshingizni ayting va Maksdan soʻrang"
+            },
+            "examples_en": [
+              "Ten. How old are you?",
+              "Twenty. How old are you?"
+            ],
+            "to": "count"
+          }
+        ],
+        "end": null
+      },
+      "count": {
+        "speaker": "max",
+        "line_en": "I'm ten. M-A-X. How many letters?",
+        "gloss": {
+          "ru": "А мне десять. M-A-X. Сколько букв?",
+          "uz": "Men esa oʻn yoshdaman. M-A-X. Nechta harf?"
+        },
+        "hint": {
+          "ru": "Посчитайте буквы: one, two, three.",
+          "uz": "Harflarni sanang: one, two, three."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "three",
+            "description": {
+              "ru": "Скажите, сколько букв",
+              "uz": "Nechta harf ekanini ayting"
+            },
+            "examples_en": [
+              "Three.",
+              "Three!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "five",
+            "description": {
+              "ru": "Ошибитесь в счёте",
+              "uz": "Sanashda adashing"
+            },
+            "examples_en": [
+              "Five.",
+              "Ten."
+            ],
+            "to": "recount"
+          }
+        ],
+        "end": null
+      },
+      "recount": {
+        "speaker": "max",
+        "line_en": "No! M, A, X: one, two, three. How many?",
+        "gloss": {
+          "ru": "Нет! M, A, X: раз, два, три. Сколько?",
+          "uz": "Yoʻq! M, A, X: bir, ikki, uch. Nechta?"
+        },
+        "hint": {
+          "ru": "Скажите: Three.",
+          "uz": "Ayting: Three."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "three",
+            "description": {
+              "ru": "Скажите правильное число",
+              "uz": "Toʻgʻri sonni ayting"
+            },
+            "examples_en": [
+              "Three!",
+              "Three."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "three_letters",
+            "description": {
+              "ru": "Скажите число вместе со словом letters",
+              "uz": "Sonni letters soʻzi bilan ayting"
+            },
+            "examples_en": [
+              "Three letters.",
+              "Three letters!"
+            ],
+            "to": "end_success"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "max",
+        "line_en": "Yes, three! Goodbye!",
+        "gloss": {
+          "ru": "Да, три! Пока!",
+          "uz": "Ha, uchta! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы назвали имя и возраст и посчитали буквы.",
+            "uz": "Siz ismingiz va yoshingizni aytdingiz, harflarni sanadingiz."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал имя и возраст и правильно посчитал буквы.",
+        "uz": "Oʻquvchi ismi va yoshini aytdi, harflarni toʻgʻri sanadi."
+      }
+    },
+    "skill_ids": [
+      "en.voc.numbers-20",
+      "en.voc.numbers"
+    ],
+    "rubric_id": "r-kids"
+  },
+  {
+    "scenario_id": "sc-a0-colors",
+    "title": {
+      "ru": "Мои вещи",
+      "uz": "Mening narsalarim"
+    },
+    "task": {
+      "ru": "Вы с другом Сэмом показываете свои вещи. Скажите, какого они цвета, и ответьте на его вопросы.",
+      "uz": "Siz doʻstingiz Sem bilan narsalaringizni koʻrsatyapsiz. Ular qanday rangda ekanini ayting va uning savollariga javob bering."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "sam",
+        "name": "Sam",
+        "role": {
+          "ru": "Друг из класса",
+          "uz": "Sinfdosh doʻst"
+        },
+        "voice": "en-US"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "sam",
+        "line_en": "Hello! This is my bag. It's red.",
+        "gloss": {
+          "ru": "Привет! Это моя сумка. Она красная.",
+          "uz": "Salom! Bu mening sumkam. U qizil."
+        },
+        "hint": {
+          "ru": "Расскажите о своей сумке: My bag is …",
+          "uz": "Sumkangiz haqida ayting: My bag is …"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tell_bag",
+            "description": {
+              "ru": "Скажите, что ваша сумка синяя",
+              "uz": "Sumkangiz koʻk ekanini ayting"
+            },
+            "examples_en": [
+              "Hello, Sam! My bag is blue.",
+              "My bag is blue."
+            ],
+            "to": "pen"
+          },
+          {
+            "intent": "tell_bag_black",
+            "description": {
+              "ru": "Скажите, что ваша сумка чёрная",
+              "uz": "Sumkangiz qora ekanini ayting"
+            },
+            "examples_en": [
+              "Hello! My bag is black.",
+              "My bag is black."
+            ],
+            "to": "pen"
+          }
+        ],
+        "end": null
+      },
+      "pen": {
+        "speaker": "sam",
+        "line_en": "And this is my pen. It's green. What's this?",
+        "gloss": {
+          "ru": "А это моя ручка. Она зелёная. А это что?",
+          "uz": "Bu esa mening ruchkam. U yashil. Bu nima?"
+        },
+        "hint": {
+          "ru": "Ответьте: It's my book. или It's a pen.",
+          "uz": "Javob bering: It's my book. yoki It's a pen."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "say_book",
+            "description": {
+              "ru": "Скажите, что это ваша книга",
+              "uz": "Bu kitobingiz ekanini ayting"
+            },
+            "examples_en": [
+              "It's my book.",
+              "This is my book."
+            ],
+            "to": "color"
+          },
+          {
+            "intent": "say_pen",
+            "description": {
+              "ru": "Скажите, что это ручка",
+              "uz": "Bu ruchka ekanini ayting"
+            },
+            "examples_en": [
+              "It's a pen.",
+              "It's my pen."
+            ],
+            "to": "color"
+          }
+        ],
+        "end": null
+      },
+      "color": {
+        "speaker": "sam",
+        "line_en": "Is it yellow?",
+        "gloss": {
+          "ru": "Он жёлтый?",
+          "uz": "U sariqmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: Yes, it's yellow. или No, it's …",
+          "uz": "Javob bering: Yes, it's yellow. yoki No, it's …"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите «да»",
+              "uz": "«Ha» deng"
+            },
+            "examples_en": [
+              "Yes, it's yellow.",
+              "Yes."
+            ],
+            "to": "count"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Скажите «нет» и назовите цвет",
+              "uz": "«Yoʻq» deng va rangini ayting"
+            },
+            "examples_en": [
+              "No, it's black.",
+              "No, it's blue."
+            ],
+            "to": "count"
+          }
+        ],
+        "end": null
+      },
+      "count": {
+        "speaker": "sam",
+        "line_en": "My pens: red, green, blue. How many?",
+        "gloss": {
+          "ru": "Мои ручки: красная, зелёная, синяя. Сколько?",
+          "uz": "Mening ruchkalarim: qizil, yashil, koʻk. Nechta?"
+        },
+        "hint": {
+          "ru": "Посчитайте: one, two, three.",
+          "uz": "Sanang: one, two, three."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "three",
+            "description": {
+              "ru": "Скажите число",
+              "uz": "Sonni ayting"
+            },
+            "examples_en": [
+              "Three.",
+              "Three pens."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "count_aloud",
+            "description": {
+              "ru": "Посчитайте вслух",
+              "uz": "Ovoz chiqarib sanang"
+            },
+            "examples_en": [
+              "One, two, three. Three!",
+              "One, two, three."
+            ],
+            "to": "end_success"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "sam",
+        "line_en": "Yes! Red, green, blue. Goodbye!",
+        "gloss": {
+          "ru": "Да! Красная, зелёная, синяя. Пока!",
+          "uz": "Ha! Qizil, yashil, koʻk. Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали о своих вещах, назвали цвета и посчитали ручки.",
+            "uz": "Siz narsalaringiz haqida gapirdingiz, ranglarni aytdingiz va ruchkalarni sanadingiz."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал свои вещи и их цвета и ответил на вопросы друга.",
+        "uz": "Oʻquvchi narsalarini va ularning rangini aytdi, doʻstining savollariga javob berdi."
+      }
+    },
+    "skill_ids": [
+      "en.voc.colors-things",
+      "en.gram.this-it"
+    ],
+    "rubric_id": "r-kids"
+  },
+  {
+    "scenario_id": "sc-a0-to-be",
+    "title": {
+      "ru": "Фото из клуба",
+      "uz": "Klubdan rasm"
+    },
+    "task": {
+      "ru": "Лола показывает фото из клуба. Скажите, кто вы, и узнайте, кто на фото.",
+      "uz": "Lola klubdan rasm koʻrsatyapti. Kim ekaningizni ayting va rasmda kimlar borligini bilib oling."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "lola",
+        "name": "Lola",
+        "role": {
+          "ru": "Девочка из клуба",
+          "uz": "Klubdagi qiz"
+        },
+        "voice": "en-GB"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "lola",
+        "line_en": "Hello! I am Lola. Are you a student?",
+        "gloss": {
+          "ru": "Привет! Я Лола. Ты ученик?",
+          "uz": "Salom! Men Lolaman. Sen oʻquvchimisan?"
+        },
+        "hint": {
+          "ru": "Ответьте: Yes, I am. или I am a teacher.",
+          "uz": "Javob bering: Yes, I am. yoki I am a teacher."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "student",
+            "description": {
+              "ru": "Скажите, что вы ученик",
+              "uz": "Oʻquvchi ekaningizni ayting"
+            },
+            "examples_en": [
+              "Yes, I am. I am a student.",
+              "Yes, I am."
+            ],
+            "to": "photo"
+          },
+          {
+            "intent": "teacher",
+            "description": {
+              "ru": "Скажите, что вы учитель",
+              "uz": "Oʻqituvchi ekaningizni ayting"
+            },
+            "examples_en": [
+              "No. I am a teacher.",
+              "No, I am a teacher."
+            ],
+            "to": "photo"
+          }
+        ],
+        "end": null
+      },
+      "photo": {
+        "speaker": "lola",
+        "line_en": "This is my class. She is my friend.",
+        "gloss": {
+          "ru": "Это мой класс. Она моя подруга.",
+          "uz": "Bu mening sinfim. U mening dugonam."
+        },
+        "hint": {
+          "ru": "Спросите, кто она: Who is she?",
+          "uz": "U kim ekanini soʻrang: Who is she?"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask_who",
+            "description": {
+              "ru": "Спросите, кто она",
+              "uz": "U kim ekanini soʻrang"
+            },
+            "examples_en": [
+              "Who is she?",
+              "Who is she, Lola?"
+            ],
+            "to": "mia"
+          },
+          {
+            "intent": "ask_student",
+            "description": {
+              "ru": "Спросите, ученица ли она",
+              "uz": "U oʻquvchimi, soʻrang"
+            },
+            "examples_en": [
+              "Is she a student?",
+              "Is she a student, Lola?"
+            ],
+            "to": "mia"
+          }
+        ],
+        "end": null
+      },
+      "mia": {
+        "speaker": "lola",
+        "line_en": "She is Mia. She is a student. She is ten.",
+        "gloss": {
+          "ru": "Это Миа. Она ученица. Ей десять лет.",
+          "uz": "U — Mia. U oʻquvchi. U oʻn yoshda."
+        },
+        "hint": {
+          "ru": "Поздоровайтесь с Мией или скажите о ней: She is a girl.",
+          "uz": "Mia bilan salomlashing yoki u haqida ayting: She is a girl."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "greet_mia",
+            "description": {
+              "ru": "Поздоровайтесь с Мией",
+              "uz": "Mia bilan salomlashing"
+            },
+            "examples_en": [
+              "Hello, Mia!",
+              "Hello!"
+            ],
+            "to": "ben"
+          },
+          {
+            "intent": "about_mia",
+            "description": {
+              "ru": "Скажите о Мие",
+              "uz": "Mia haqida ayting"
+            },
+            "examples_en": [
+              "She is a girl. She is ten.",
+              "Mia is a student."
+            ],
+            "to": "ben"
+          }
+        ],
+        "end": null
+      },
+      "ben": {
+        "speaker": "lola",
+        "line_en": "And he is Ben. He is my teacher.",
+        "gloss": {
+          "ru": "А это Бен. Он мой учитель.",
+          "uz": "Bu esa Ben. U mening oʻqituvchim."
+        },
+        "hint": {
+          "ru": "Скажите о Бене: He is a teacher.",
+          "uz": "Ben haqida ayting: He is a teacher."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "about_ben",
+            "description": {
+              "ru": "Скажите, кто Бен",
+              "uz": "Ben kim ekanini ayting"
+            },
+            "examples_en": [
+              "He is a teacher. Hello, Ben!",
+              "He is a teacher."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "compare",
+            "description": {
+              "ru": "Сравните Бена и Лолу",
+              "uz": "Ben va Lolani solishtiring"
+            },
+            "examples_en": [
+              "He is a teacher, and you are a student.",
+              "You are a student. He is a teacher."
+            ],
+            "to": "end_success"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "lola",
+        "line_en": "Yes! He is a teacher, and I am a student. Goodbye!",
+        "gloss": {
+          "ru": "Да! Он учитель, а я ученица. Пока!",
+          "uz": "Ha! U oʻqituvchi, men esa oʻquvchiman. Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы сказали, кто вы, и узнали, кто на фото.",
+            "uz": "Siz kim ekaningizni aytdingiz va rasmda kimlar borligini bilib oldingiz."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал о себе (I am …) и о людях на фото (he is …, she is …).",
+        "uz": "Oʻquvchi oʻzi haqida (I am …) va rasmdagilar haqida (he is …, she is …) aytdi."
+      }
+    },
+    "skill_ids": [
+      "en.gram.subject-pronouns",
+      "en.gram.to-be"
+    ],
+    "rubric_id": "r-kids"
+  },
+  {
+    "scenario_id": "sc-a0-family",
+    "title": {
+      "ru": "Семейное фото",
+      "uz": "Oilaviy rasm"
+    },
+    "task": {
+      "ru": "Сэм смотрит ваше семейное фото. Скажите, кто на фото и как их зовут.",
+      "uz": "Sem oilaviy rasmingizni koʻryapti. Rasmda kimlar borligini va ularning ismlarini ayting."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "sam",
+        "name": "Sam",
+        "role": {
+          "ru": "Друг",
+          "uz": "Doʻst"
+        },
+        "voice": "en-US"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "sam",
+        "line_en": "Hello! What's this?",
+        "gloss": {
+          "ru": "Привет! Что это?",
+          "uz": "Salom! Bu nima?"
+        },
+        "hint": {
+          "ru": "Скажите: It's my family.",
+          "uz": "Ayting: It's my family."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "my_family",
+            "description": {
+              "ru": "Скажите, что это ваша семья",
+              "uz": "Bu oilangiz ekanini ayting"
+            },
+            "examples_en": [
+              "It's my family.",
+              "It's my family!"
+            ],
+            "to": "who"
+          },
+          {
+            "intent": "this_is_family",
+            "description": {
+              "ru": "Покажите свою семью",
+              "uz": "Oilangizni koʻrsating"
+            },
+            "examples_en": [
+              "This is my family.",
+              "Hello, Sam! This is my family."
+            ],
+            "to": "who"
+          }
+        ],
+        "end": null
+      },
+      "who": {
+        "speaker": "sam",
+        "line_en": "Who is this?",
+        "gloss": {
+          "ru": "Кто это?",
+          "uz": "Bu kim?"
+        },
+        "hint": {
+          "ru": "Ответьте: It's my mum. или It's my grandma.",
+          "uz": "Javob bering: It's my mum. yoki It's my grandma."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "mum",
+            "description": {
+              "ru": "Скажите, что это мама",
+              "uz": "Bu onangiz ekanini ayting"
+            },
+            "examples_en": [
+              "It's my mum.",
+              "This is my mum."
+            ],
+            "to": "her_name"
+          },
+          {
+            "intent": "grandma",
+            "description": {
+              "ru": "Скажите, что это бабушка",
+              "uz": "Bu buvingiz ekanini ayting"
+            },
+            "examples_en": [
+              "It's my grandma.",
+              "This is my grandma."
+            ],
+            "to": "her_name"
+          }
+        ],
+        "end": null
+      },
+      "her_name": {
+        "speaker": "sam",
+        "line_en": "What's her name?",
+        "gloss": {
+          "ru": "Как её зовут?",
+          "uz": "Uning ismi nima?"
+        },
+        "hint": {
+          "ru": "Скажите: Her name is …",
+          "uz": "Ayting: Her name is …"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "say_name",
+            "description": {
+              "ru": "Назовите её имя",
+              "uz": "Uning ismini ayting"
+            },
+            "examples_en": [
+              "Her name is Malika.",
+              "Her name is Nodira."
+            ],
+            "to": "boy"
+          },
+          {
+            "intent": "spell_name",
+            "description": {
+              "ru": "Назовите имя по буквам",
+              "uz": "Ismini harflab ayting"
+            },
+            "examples_en": [
+              "Malika. M-A-L-I-K-A.",
+              "Nodira. N-O-D-I-R-A."
+            ],
+            "to": "boy"
+          }
+        ],
+        "end": null
+      },
+      "boy": {
+        "speaker": "sam",
+        "line_en": "And who is this? He is a boy.",
+        "gloss": {
+          "ru": "А это кто? Это мальчик.",
+          "uz": "Bu-chi, kim? U oʻgʻil bola."
+        },
+        "hint": {
+          "ru": "Ответьте: It's my brother. His name is …",
+          "uz": "Javob bering: It's my brother. His name is …"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "brother",
+            "description": {
+              "ru": "Скажите, что это брат",
+              "uz": "Bu akangiz yoki ukangiz ekanini ayting"
+            },
+            "examples_en": [
+              "It's my brother.",
+              "This is my brother."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "brother_name",
+            "description": {
+              "ru": "Скажите, кто это и как его зовут",
+              "uz": "Kim ekanini va ismini ayting"
+            },
+            "examples_en": [
+              "He is my brother. His name is Timur.",
+              "My brother. His name is Timur."
+            ],
+            "to": "end_success"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "sam",
+        "line_en": "I see! Your family is great! Goodbye!",
+        "gloss": {
+          "ru": "Понятно! Классная у тебя семья! Пока!",
+          "uz": "Tushundim! Oilang zoʻr ekan! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы показали семейное фото и рассказали, кто на нём и как их зовут.",
+            "uz": "Siz oilaviy rasmni koʻrsatdingiz, unda kimlar borligini va ismlarini aytdingiz."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал членов семьи на фото и сказал их имена с his или her.",
+        "uz": "Oʻquvchi rasmdagi oila aʼzolarini aytdi va ularning ismlarini his yoki her bilan aytdi."
+      }
+    },
+    "skill_ids": [
+      "en.func.show-family",
+      "en.voc.family",
+      "en.gram.pronouns-possessives"
+    ],
+    "rubric_id": "r-kids"
+  },
+  {
+    "scenario_id": "sc-a0-food-like",
+    "title": {
+      "ru": "Пикник",
+      "uz": "Piknik"
+    },
+    "task": {
+      "ru": "Лола угощает вас на пикнике. Скажите, что вы любите и что не любите, и выберите напиток.",
+      "uz": "Lola sizni piknikda mehmon qilyapti. Nimani yoqtirishingiz va yoqtirmasligingizni ayting, ichimlik tanlang."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "food"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "lola",
+        "name": "Lola",
+        "role": {
+          "ru": "Подруга на пикнике",
+          "uz": "Piknikdagi dugona"
+        },
+        "voice": "en-GB"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "lola",
+        "line_en": "Hello! Do you like apples?",
+        "gloss": {
+          "ru": "Привет! Ты любишь яблоки?",
+          "uz": "Salom! Olmani yaxshi koʻrasanmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: Yes, I do. или No, I don't.",
+          "uz": "Javob bering: Yes, I do. yoki No, I don't."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "like",
+            "description": {
+              "ru": "Скажите, что любите",
+              "uz": "Yaxshi koʻrishingizni ayting"
+            },
+            "examples_en": [
+              "Yes, I do. I like apples.",
+              "Yes, I do."
+            ],
+            "to": "bananas"
+          },
+          {
+            "intent": "dislike",
+            "description": {
+              "ru": "Скажите, что не любите",
+              "uz": "Yoqtirmasligingizni ayting"
+            },
+            "examples_en": [
+              "No, I don't.",
+              "No, I don't like apples."
+            ],
+            "to": "bananas"
+          }
+        ],
+        "end": null
+      },
+      "bananas": {
+        "speaker": "lola",
+        "line_en": "And bananas? Do you like bananas?",
+        "gloss": {
+          "ru": "А бананы? Ты любишь бананы?",
+          "uz": "Banan-chi? Bananni yaxshi koʻrasanmi?"
+        },
+        "hint": {
+          "ru": "Скажите, любите ли вы бананы.",
+          "uz": "Bananni yoqtirasizmi, ayting."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "like",
+            "description": {
+              "ru": "Скажите, что любите",
+              "uz": "Yaxshi koʻrishingizni ayting"
+            },
+            "examples_en": [
+              "Yes, I do.",
+              "Yes, I like bananas."
+            ],
+            "to": "drink"
+          },
+          {
+            "intent": "dislike",
+            "description": {
+              "ru": "Скажите, что не любите",
+              "uz": "Yoqtirmasligingizni ayting"
+            },
+            "examples_en": [
+              "No, I don't like bananas.",
+              "No, I don't."
+            ],
+            "to": "drink"
+          }
+        ],
+        "end": null
+      },
+      "drink": {
+        "speaker": "lola",
+        "line_en": "Milk, tea or water?",
+        "gloss": {
+          "ru": "Молоко, чай или вода?",
+          "uz": "Sut, choy yoki suv?"
+        },
+        "hint": {
+          "ru": "Выберите напиток: I like tea. или Water.",
+          "uz": "Ichimlik tanlang: I like tea. yoki Water."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tea",
+            "description": {
+              "ru": "Выберите чай",
+              "uz": "Choyni tanlang"
+            },
+            "examples_en": [
+              "I like tea.",
+              "Tea."
+            ],
+            "to": "ice_cream"
+          },
+          {
+            "intent": "water",
+            "description": {
+              "ru": "Выберите воду",
+              "uz": "Suvni tanlang"
+            },
+            "examples_en": [
+              "Water. I don't like milk.",
+              "Water."
+            ],
+            "to": "ice_cream"
+          }
+        ],
+        "end": null
+      },
+      "ice_cream": {
+        "speaker": "lola",
+        "line_en": "Do you like ice cream?",
+        "gloss": {
+          "ru": "Ты любишь мороженое?",
+          "uz": "Muzqaymoqni yaxshi koʻrasanmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: Yes, I do. или No, I don't.",
+          "uz": "Javob bering: Yes, I do. yoki No, I don't."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "like",
+            "description": {
+              "ru": "Скажите, что любите",
+              "uz": "Yaxshi koʻrishingizni ayting"
+            },
+            "examples_en": [
+              "Yes, I do! I like ice cream!",
+              "Yes, I do."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "dislike",
+            "description": {
+              "ru": "Скажите, что не любите",
+              "uz": "Yoqtirmasligingizni ayting"
+            },
+            "examples_en": [
+              "No, I don't.",
+              "No, I don't like ice cream."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "lola",
+        "line_en": "Me too! Ice cream for you and for me!",
+        "gloss": {
+          "ru": "Я тоже! Мороженое тебе и мне!",
+          "uz": "Men ham! Senga ham, menga ham muzqaymoq!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы сказали, что любите и что не любите, и выбрали напиток.",
+            "uz": "Siz nimani yoqtirishingiz va yoqtirmasligingizni aytdingiz, ichimlik tanladingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "lola",
+        "line_en": "OK! Then the ice cream is for me!",
+        "gloss": {
+          "ru": "Ладно! Тогда мороженое — мне!",
+          "uz": "Mayli! Unda muzqaymoq menga!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы честно сказали, что не любите мороженое, и выбрали напиток. Отличный разговор!",
+            "uz": "Siz muzqaymoqni yoqtirmasligingizni ochiq aytdingiz va ichimlik tanladingiz. Ajoyib suhbat!"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал, что любит и что не любит (I like … / I don't like …), и ответил на вопросы Do you like …?",
+        "uz": "Oʻquvchi nimani yoqtirishi va yoqtirmasligini aytdi (I like … / I don't like …) va Do you like …? savollariga javob berdi."
+      }
+    },
+    "skill_ids": [
+      "en.func.say-likes",
+      "en.voc.food-basic"
+    ],
+    "rubric_id": "r-kids"
+  },
+  {
+    "scenario_id": "sc-a0-days-time",
+    "title": {
+      "ru": "Когда встретимся?",
+      "uz": "Qachon uchrashamiz?"
+    },
+    "task": {
+      "ru": "Друг Макс хочет встретиться. Скажите, какой сегодня день и который час, и договоритесь о встрече.",
+      "uz": "Doʻstingiz Maks uchrashmoqchi. Bugun qaysi kun va soat necha ekanini ayting, uchrashuvni kelishib oling."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "max",
+        "name": "Max",
+        "role": {
+          "ru": "Друг",
+          "uz": "Doʻst"
+        },
+        "voice": "en-US"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "max",
+        "line_en": "Hello! Is it Monday today?",
+        "gloss": {
+          "ru": "Привет! Сегодня понедельник?",
+          "uz": "Salom! Bugun dushanbami?"
+        },
+        "hint": {
+          "ru": "Ответьте: Yes, today is Monday. или No, it's …",
+          "uz": "Javob bering: Yes, today is Monday. yoki No, it's …"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes_monday",
+            "description": {
+              "ru": "Скажите, что сегодня понедельник",
+              "uz": "Bugun dushanba ekanini ayting"
+            },
+            "examples_en": [
+              "Yes, today is Monday.",
+              "Yes, it's Monday."
+            ],
+            "to": "time"
+          },
+          {
+            "intent": "other_day",
+            "description": {
+              "ru": "Скажите, какой сегодня день",
+              "uz": "Bugun qaysi kun ekanini ayting"
+            },
+            "examples_en": [
+              "No, it's Tuesday.",
+              "No, today is Tuesday."
+            ],
+            "to": "time"
+          }
+        ],
+        "end": null
+      },
+      "time": {
+        "speaker": "max",
+        "line_en": "What time is it?",
+        "gloss": {
+          "ru": "Который час?",
+          "uz": "Soat necha?"
+        },
+        "hint": {
+          "ru": "Скажите: It's … o'clock.",
+          "uz": "Ayting: It's … oʼclock."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "three",
+            "description": {
+              "ru": "Скажите, что три часа",
+              "uz": "Soat uch ekanini ayting"
+            },
+            "examples_en": [
+              "It's three o'clock.",
+              "Three o'clock."
+            ],
+            "to": "meet"
+          },
+          {
+            "intent": "five",
+            "description": {
+              "ru": "Скажите, что пять часов",
+              "uz": "Soat besh ekanini ayting"
+            },
+            "examples_en": [
+              "It's five o'clock.",
+              "Five o'clock."
+            ],
+            "to": "meet"
+          }
+        ],
+        "end": null
+      },
+      "meet": {
+        "speaker": "max",
+        "line_en": "Ice cream on Saturday? At ten o'clock?",
+        "gloss": {
+          "ru": "Мороженое в субботу? В десять часов?",
+          "uz": "Shanba kuni muzqaymoq? Soat oʻnda?"
+        },
+        "hint": {
+          "ru": "Согласитесь: Yes! Saturday, ten o'clock. — или предложите Sunday.",
+          "uz": "Rozi boʻling: Yes! Saturday, ten oʼclock. — yoki Sunday ni taklif qiling."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "agree",
+            "description": {
+              "ru": "Согласитесь",
+              "uz": "Rozi boʻling"
+            },
+            "examples_en": [
+              "Yes! Saturday, ten o'clock.",
+              "Yes! Saturday."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "sunday",
+            "description": {
+              "ru": "Предложите воскресенье",
+              "uz": "Yakshanbani taklif qiling"
+            },
+            "examples_en": [
+              "No, Sunday. I like Sunday.",
+              "Sunday, please."
+            ],
+            "to": "sunday"
+          }
+        ],
+        "end": null
+      },
+      "sunday": {
+        "speaker": "max",
+        "line_en": "OK, Sunday! What time?",
+        "gloss": {
+          "ru": "Хорошо, в воскресенье! Во сколько?",
+          "uz": "Mayli, yakshanba! Soat nechada?"
+        },
+        "hint": {
+          "ru": "Назовите время: Ten o'clock.",
+          "uz": "Vaqtni ayting: Ten oʼclock."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ten",
+            "description": {
+              "ru": "Предложите десять часов",
+              "uz": "Soat oʻnni taklif qiling"
+            },
+            "examples_en": [
+              "Ten o'clock.",
+              "At ten o'clock."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "three",
+            "description": {
+              "ru": "Предложите три часа",
+              "uz": "Soat uchni taklif qiling"
+            },
+            "examples_en": [
+              "Three o'clock.",
+              "At three o'clock."
+            ],
+            "to": "end_success"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "max",
+        "line_en": "Great! See you! Goodbye!",
+        "gloss": {
+          "ru": "Отлично! Увидимся! Пока!",
+          "uz": "Zoʻr! Koʻrishguncha! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы назвали день и время и договорились о встрече.",
+            "uz": "Siz kun va vaqtni aytdingiz va uchrashuvni kelishib oldingiz."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал день недели и время (It's … o'clock) и договорился о дне встречи.",
+        "uz": "Oʻquvchi hafta kuni va vaqtni (It's … oʼclock) aytdi va uchrashuv kunini kelishib oldi."
+      }
+    },
+    "skill_ids": [
+      "en.voc.days-time",
+      "en.func.ask-time"
+    ],
+    "rubric_id": "r-kids"
+  },
+  {
+    "scenario_id": "sc-a0-polite",
+    "title": {
+      "ru": "В буфете",
+      "uz": "Bufetda"
+    },
+    "task": {
+      "ru": "Вы в школьном буфете. Вежливо попросите напиток, поблагодарите и ответьте мальчику, который случайно вас толкнул.",
+      "uz": "Siz maktab bufetidasiz. Muloyimlik bilan ichimlik soʻrang, rahmat ayting va sizni bilmasdan turtib yuborgan bolaga javob bering."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "food",
+      "small_talk"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "emma",
+        "name": "Emma",
+        "role": {
+          "ru": "Продавщица в буфете",
+          "uz": "Bufet sotuvchisi"
+        },
+        "voice": "en-GB"
+      },
+      {
+        "id": "tom",
+        "name": "Tom",
+        "role": {
+          "ru": "Мальчик в очереди",
+          "uz": "Navbatdagi bola"
+        },
+        "voice": "en-US"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "emma",
+        "line_en": "Hello! Water or tea?",
+        "gloss": {
+          "ru": "Здравствуйте! Воду или чай?",
+          "uz": "Salom! Suvmi yoki choy?"
+        },
+        "hint": {
+          "ru": "Вежливо попросите: Can I have …, please?",
+          "uz": "Muloyimlik bilan soʻrang: Can I have …, please?"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "water",
+            "description": {
+              "ru": "Попросите воду",
+              "uz": "Suv soʻrang"
+            },
+            "examples_en": [
+              "Can I have water, please?",
+              "Water, please."
+            ],
+            "to": "here"
+          },
+          {
+            "intent": "tea",
+            "description": {
+              "ru": "Попросите чай",
+              "uz": "Choy soʻrang"
+            },
+            "examples_en": [
+              "Can I have tea, please?",
+              "Tea, please."
+            ],
+            "to": "here"
+          }
+        ],
+        "end": null
+      },
+      "here": {
+        "speaker": "emma",
+        "line_en": "Here you are.",
+        "gloss": {
+          "ru": "Вот, держите.",
+          "uz": "Mana, oling."
+        },
+        "hint": {
+          "ru": "Поблагодарите: Thank you!",
+          "uz": "Rahmat ayting: Thank you!"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите",
+              "uz": "Rahmat ayting"
+            },
+            "examples_en": [
+              "Thank you!",
+              "Thank you, Emma!"
+            ],
+            "to": "bump"
+          },
+          {
+            "intent": "thanks_bye",
+            "description": {
+              "ru": "Поблагодарите и попрощайтесь",
+              "uz": "Rahmat ayting va xayrlashing"
+            },
+            "examples_en": [
+              "Thank you! Goodbye!",
+              "Thank you. Goodbye, Emma!"
+            ],
+            "to": "bump"
+          }
+        ],
+        "end": null
+      },
+      "bump": {
+        "speaker": "tom",
+        "line_en": "Oh! Sorry!",
+        "gloss": {
+          "ru": "Ой! Прости!",
+          "uz": "Voy! Uzr!"
+        },
+        "hint": {
+          "ru": "Ответьте на извинение: That's OK.",
+          "uz": "Uzrga javob bering: That's OK."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "thats_ok",
+            "description": {
+              "ru": "Скажите, что ничего страшного",
+              "uz": "Hechqisi yoʻq deng"
+            },
+            "examples_en": [
+              "That's OK.",
+              "That's OK, Tom."
+            ],
+            "to": "bag"
+          },
+          {
+            "intent": "sorry_too",
+            "description": {
+              "ru": "Тоже извинитесь",
+              "uz": "Siz ham uzr soʻrang"
+            },
+            "examples_en": [
+              "Sorry!",
+              "Sorry! That's OK."
+            ],
+            "to": "bag"
+          }
+        ],
+        "end": null
+      },
+      "bag": {
+        "speaker": "tom",
+        "line_en": "Excuse me, is it your bag?",
+        "gloss": {
+          "ru": "Извини, это твоя сумка?",
+          "uz": "Kechirasiz, bu sening sumkangmi?"
+        },
+        "hint": {
+          "ru": "Ответьте и поблагодарите: Yes, it's my bag. Thank you!",
+          "uz": "Javob bering va rahmat ayting: Yes, it's my bag. Thank you!"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "mine",
+            "description": {
+              "ru": "Скажите, что сумка ваша, и поблагодарите",
+              "uz": "Sumka sizniki ekanini ayting va rahmat ayting"
+            },
+            "examples_en": [
+              "Yes, it's my bag. Thank you!",
+              "Yes! Thank you!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "not_mine",
+            "description": {
+              "ru": "Скажите, что сумка не ваша",
+              "uz": "Sumka sizniki emasligini ayting"
+            },
+            "examples_en": [
+              "No. My bag is black.",
+              "No, my bag is red."
+            ],
+            "to": "end_success"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "tom",
+        "line_en": "OK! Goodbye!",
+        "gloss": {
+          "ru": "Хорошо! Пока!",
+          "uz": "Mayli! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы вежливо попросили напиток, поблагодарили и ответили на извинение и на вопрос о сумке.",
+            "uz": "Siz muloyimlik bilan ichimlik soʻradingiz, rahmat aytdingiz, uzrga va sumka haqidagi savolga javob berdingiz."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик вежливо попросил (please), поблагодарил (thank you) и ответил на извинение (That's OK).",
+        "uz": "Oʻquvchi muloyimlik bilan soʻradi (please), rahmat aytdi (thank you) va uzrga javob berdi (That's OK)."
+      }
+    },
+    "skill_ids": [
+      "en.func.polite-words"
+    ],
+    "rubric_id": "r-kids"
+  }
+]

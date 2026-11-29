@@ -152,6 +152,9 @@ test("AT-29 media: rights without UZ → 422 at the field → fix → rights app
   const mp3 = Buffer.concat([Buffer.from([0x49, 0x44, 0x33, 0x03, 0, 0, 0, 0, 0, 0]), Buffer.alloc(2048, 0x55)]);
   await page.getByTestId("ma-file").setInputFiles({ name: "train.mp3", mimeType: "audio/mpeg", buffer: mp3 });
   await expect(page.getByTestId("ma-player")).toBeVisible();
+  // the player really loaded the stored file (metadata read) — it stays, «Файл недоступен для предпросмотра» never replaces it
+  await expect.poll(() => page.getByTestId("ma-player").evaluate((a: HTMLAudioElement) => a.readyState)).toBeGreaterThanOrEqual(1);
+  await expect(page.getByTestId("ma-player-err")).toHaveCount(0);
   const up = bff.calls("POST", "/content/blobs")[0]!;
   expect(up.body).toMatchObject({ filename: "train.mp3", content_type: "audio/mpeg", data_base64: mp3.toString("base64") });
   // rights are approved only on a saved version
@@ -340,6 +343,9 @@ test("409 VERSION_CONFLICT offers a reload; 422 CONTENT_INVALID of submit highli
 test("course tree, skills with prerequisites, a new lesson draft", async ({ page }) => {
   const bff = await openAs(page, "methodist@tilhero.local", "#/content/course");
   await expect(page.getByTestId("tree-m1-meet")).toContainText("Знакомство");
+  // sprint 9: the structure in one request — no version request per module and skill
+  expect(bff.calls("GET", "/content/course/en-core/tree").length).toBeGreaterThanOrEqual(1);
+  expect(bff.calls("GET", /^\/content\/(module|skill)\/[^/]+\/versions\//)).toEqual([]);
   await expect(page.getByTestId("skill-en.func.order")).toContainText("en.func.greet");
   await expect(page.getByTestId("skill-en.func.greet")).toContainText("нужен для");
   await page.getByTestId("ct-level").getByRole("button", { name: "A1" }).click();

@@ -14,7 +14,7 @@ from typing import Any
 import httpx
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 
 from tilhero_audit.api import routes
 from tilhero_audit.consumers import AUDIT_EVENT_PRODUCERS, SECURITY_EVENT_PRODUCERS, on_security_event
@@ -25,7 +25,7 @@ from tilhero_audit.settings import Settings
 from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError
 from tilhero_common.internal_auth import Actor, Principal, issue_token
-from tilhero_common.messaging import Envelope, InMemoryBus, make_envelope
+from tilhero_common.messaging import Envelope, InMemoryBus, inbox_table, make_envelope
 from tilhero_common.testing import (
     TEST_ADMIN_URL,
     assert_event_conforms,
@@ -280,22 +280,27 @@ async def test_sprint8_billing_records_accepted(env) -> None:
         assert_event_conforms(ev)
         await env.bus.publish(ev)
         await env.handler("audit.admin_records")(ev)  # повторная доставка — inbox
-    # bot-gateway и payments-edge аудит не пишут
+    assert env.bus.dlq == []
+    # bot-gateway и payments-edge аудит не пишут — их «записи» в журнал не попадают (спринт 9: уходят в DLQ)
     for producer in ("telegram-bot-gateway", "payments-edge", "web-pay"):
         await env.publish("admin.audit.recorded.v1", record(action="billing.refund_completed"), producer)
     items = sorted(await env.records(), key=lambda i: i["seq"])
     assert [(i["source"], i["action"]) for i in items] == [(p, rec["action"]) for p, rec in SPRINT8_RECORDS]
     verify = await env.c.get("/admin/v1/audit/verify", headers=env.read_headers())
     assert verify.json()["valid"] is True and verify.json()["checked"] == len(SPRINT8_RECORDS)
-    assert env.bus.dlq == []
+    assert [e.producer for _, e in env.bus.dlq] == ["telegram-bot-gateway", "payments-edge", "web-pay"]
 
 
-async def test_events_from_unknown_producers_are_ignored(env) -> None:
-    for producer in ("telegram-bff", "telegram-bot-gateway", "admin-bff", "user-admin", "watch", "news",
-                     "provider-gateway"):
+async def test_events_from_unknown_producers_go_to_dlq(env, caplog) -> None:
+    """Спринт 9 (R3-02): событие от неизвестного издателя в журнал не пишется и уходит в DLQ сразу (без повторов),
+    а не подтверждается молча; inbox его обработанным не отмечает (повтор после исправления списка пройдёт)."""
+    strangers = ("telegram-bff", "telegram-bot-gateway", "admin-bff", "user-admin", "watch", "news",
+                 "provider-gateway")
+    for producer in strangers:
         await env.publish("admin.audit.recorded.v1", record(action="config.publish"), producer)
     # события безопасности — только от identity-consent (memory пишет только свои записи аудита)
-    for producer in ("support", "learning-plan", "social", "memory"):
+    security = ("support", "learning-plan", "social", "memory")
+    for producer in security:
         await env.publish("consent.revoked.v1", {"user_id": str(uuid.uuid4()), "consent_id": str(uuid.uuid4())},
                           producer)
         await env.publish("user.deletion.requested.v1",
@@ -303,7 +308,17 @@ async def test_events_from_unknown_producers_are_ignored(env) -> None:
                            "requested_at": "2026-11-18T09:00:00Z"}, producer)
     await env.publish("admin.audit.recorded.v1", record(action="invite.revoked"), "social")
     assert [i["action"] for i in await env.records()] == ["invite.revoked"]
-    assert env.bus.dlq == []
+    assert [(d, e.producer) for d, e in env.bus.dlq] == [
+        *(("audit.admin_records", p) for p in strangers),
+        *(x for p in security for x in (("audit.security_events", p), ("audit.security_events", p)))]
+    # отклонение — до записи в inbox: обработанным событие не отмечено
+    stranger = env.bus.dlq[0][1]
+    assert env.runtime.db is not None
+    async with env.runtime.db.session() as session:
+        count = (await session.execute(select(func.count()).select_from(inbox_table)
+                                       .where(inbox_table.c.event_id == stranger.event_id))).scalar_one()
+    assert count == 0
+    assert "rejected to DLQ" in caplog.text and "config.publish" not in caplog.text
 
 
 async def test_malformed_record_from_trusted_writer_goes_to_dlq(env) -> None:

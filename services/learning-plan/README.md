@@ -36,7 +36,7 @@ AT-04…08).
 | POST | `/internal/v1/plan:tick` | n8n, `Authorization: Bearer <SCHEDULER_TOKEN>` → `{plans_checked, reminders, missed, skipped}`; пока идёт предыдущий tick — сразу 200 `{…, skipped: true}` |
 | GET | `/admin/v1/plans?updated_after=&cursor=&limit=` | спринт 2, **только `user-admin`** (внутренний JWT без actor; actor от него — 403 `ACTOR_NOT_ALLOWED`) → `{items: [{user_id, goal, level_self, ui_lang, schedule, onboarding_completed_at, updated_at}], next_cursor}` — сверка read-модели админки. Курсор `(updated_at, user_id)` по возрастанию (индекс `ix_plans_updated`, миграция 0002); `updated_after` — ISO-8601 с часовым поясом, строго позже (без зоны — 422); `limit` 1..500 (100); 400 `INVALID_CURSOR`. План по умолчанию (без события) тоже выгружается; планов удалённых учеников нет |
 
-| GET | `/internal/v1/plan/trajectory?pair_id=&audience=` | спринт 3 → `Trajectory` (bff.ts); вызывающие — telegram-bff и (спринт 4) **lessons** (следующий урок в итогах), ученик — из `sub`; `pair_id` `^[a-z]{2,8}-[a-z]{2,8}$`, по умолчанию `DEFAULT_PAIR` (ru-en); `audience` (`kids\|teens\|adults`, необязательный, **расширение контракта**) — сегмент активного ученика от BFF (как `audience=` у catalog). 409 `PAIR_NOT_AVAILABLE {pair_id}` (пары нет в `PAIR_COURSES` или catalog: курс не опубликован — 404), 410 `USER_DELETED`, 503 `CATALOG_UNAVAILABLE` (catalog недоступен и снимка в кеше нет), 422 `VALIDATION_ERROR` |
+| GET | `/internal/v1/plan/trajectory?pair_id=&audience=` | спринт 3 → `Trajectory` (bff.ts); вызывающие — telegram-bff и (спринт 4) **lessons** (следующий урок в итогах), ученик — из `sub`; `pair_id` `^[a-z]{2,8}-[a-z]{2,8}$`, по умолчанию `DEFAULT_PAIR` (ru-en); `audience` (`kids\|teens\|adults`, необязательный, **расширение контракта**) — сегмент активного ученика от BFF (как `audience=` у catalog). 409 `PAIR_NOT_AVAILABLE {pair_id}` (пара не опубликована в catalog или без курса — спринт 9; курс не опубликован — 404 снимка), 410 `USER_DELETED`, 503 `CATALOG_UNAVAILABLE` (catalog недоступен и снимка в кеше нет), 422 `VALIDATION_ERROR` |
 
 План по умолчанию: `goal`/`level_self` null, тем нет, `ui_lang`/`explain_lang` = ru, `course_pair` = ru-en,
 `daily` (1..7), 19:00, 20 минут, напоминания выключены, `version` = 1. Создание по умолчанию — не правка: события нет.
@@ -156,8 +156,14 @@ UPDATE и роли сервиса; удаление — только сага). 
 **Пересчёт отложенный** (при следующем чтении): события-входы и смена цели/тем в `PATCH /me/plan` только обновляют
 проекции и пометки — без обращения к catalog. Смена языка интерфейса, графика, уровня-самооценки траекторию не меняет.
 
+**Пара → курс** (спринт 9, ревью s3 🟡7; `domain/pairs.py`): справочник пар catalog `GET /internal/v1/pairs` —
+пара доступна, если `published` и есть `course_id`; кеш как у снимка курса — строка `catalog_pairs` (общая для реплик),
+моложе `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` и не помечена — без запроса; публикация курса (`catalog.version.published.v1`
+kind course) — перепроверка; catalog недоступен или ответ не по контракту — по кешу любого возраста (WARNING), кеша
+нет — `PAIR_COURSES` (запасной вариант). Неопубликованная пара или пара без курса — 409 `PAIR_NOT_AVAILABLE`.
+
 **Снимок курса**: `GET {CATALOG_URL}/internal/v1/courses/{course_id}/snapshot` (внутренний JWT `iss=learning-plan`,
-без `sub`; `course_id` — из `PAIR_COURSES`). Кеш — таблица `course_snapshots` (общая для реплик): моложе
+без `sub`; `course_id` — из справочника пар). Кеш — таблица `course_snapshots` (общая для реплик): моложе
 `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (300) и не помечен — без запроса; иначе `If-None-Match` → 304 (подтверждён) или 200
 (заменён). Пометку «устарел» ставит `catalog.version.published.v1` и снимает только запрос, начатый после неё.
 catalog недоступен (сеть, 5xx, circuit breaker, ответ не по контракту `CourseSnapshot`): есть кеш — расчёт по нему
@@ -261,7 +267,8 @@ recorded_at; индексы ученик/сессия/время и ученик
 `ACTIVITY_MAX_AGE_DAYS` (7), `ACTIVITY_FUTURE_SKEW_SECONDS` (300), внутренний JWT (`INTERNAL_JWT_*`).
 Спринт 3: `CATALOG_URL` (`http://127.0.0.1:8110`; **в stage/prod обязателен** — без него сервис не стартует;
 Railway — приватный адрес catalog), `CATALOG_TIMEOUT_SECONDS` (3),
-`CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (300), `PAIR_COURSES` (JSON, `{"ru-en": "en-core"}`), `DEFAULT_PAIR` (ru-en; обязан
+`CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (300; спринт 9 — и для справочника пар), `PAIR_COURSES` (JSON, `{"ru-en": "en-core"}`;
+спринт 9 — только запасной вариант, когда catalog недоступен и кеша пар нет), `DEFAULT_PAIR` (ru-en; обязан
 быть ключом `PAIR_COURSES`, иначе сервис не стартует), `OPTIONAL_LESSONS_MAX` (8). Спринт 4: `LESSONS_AVAILABLE`
 (true) — `Trajectory.lessons_available`; вызывающий `lessons` — его открытый ключ в `INTERNAL_JWT_PUBLIC_KEYS`. catalog должен принимать
 вызывающего `learning-plan` (его открытый ключ — в `INTERNAL_JWT_PUBLIC_KEYS` catalog).

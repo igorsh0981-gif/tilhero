@@ -317,7 +317,8 @@ class FakeAI:
     def _handle(self, request: httpx.Request) -> httpx.Response:
         token = request.headers.get("x-internal-token")
         assert token
-        sub_ = jwt.decode(token, options={"verify_signature": False}).get("sub")
+        claims = jwt.decode(token, options={"verify_signature": False})
+        sub_ = claims.get("sub")
         assert sub_, "ai-gateway: subject = ученик во всех вызовах"
         path = request.url.path
         if path == "/internal/v1/status":
@@ -328,6 +329,7 @@ class FakeAI:
             meta = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
             assert meta["user_id"] == sub_ and set(meta) == {"request_id", "user_id", "audience", "locale",
                                                               "reference_text", "language"}
+            assert claims.get("seg") == meta["audience"], "спринт 9: сегмент ученика — в токене (claim seg)"
             self.speech.append({"meta": meta, "bytes": len(request.content)})
             if self.speech_mode == "error":
                 return error(500, "INTERNAL_ERROR")
@@ -352,6 +354,7 @@ class FakeAI:
         assert m, path
         body = json.loads(request.content)
         assert body["user_id"] == sub_
+        assert claims.get("seg") == body["audience"], "спринт 9: сегмент ученика — в токене (claim seg)"
         self.requests.append({"agent": m.group(1), **body})
         if self.gloss_mode == "error":
             return error(500, "INTERNAL_ERROR")

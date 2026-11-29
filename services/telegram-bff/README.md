@@ -118,7 +118,7 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 | GET | `/v1/sessions/{id}/current` | lessons | `LessonStep` — проверка по дискриминатору `type`, явная сборка полей (ключей нет); шаг проверки без подсказок запоминается в Redis (3 сут.) |
 | POST | `/v1/sessions/{id}/steps/{step_id}` | lessons | `StepAnswer` → `StepResult`; ребёнок + `text` → 403 `KIDS_NOT_ALLOWED` до вызова lessons; больше одного вида ответа → 422 `ANSWER_INVALID {field}`; на проверке без подсказок `feedback = null` всегда; 409 `STEP_NOT_CURRENT {current_step_id}` / `FREE_TEXT_NOT_ALLOWED` / `AI_BUSY` (тот же ответ ещё обрабатывается — Mini App повторяет его через 2 с, до 3 раз) |
 | POST | `/v1/sessions/{id}/steps/{step_id}/hint` | lessons | `{hint}`; шаг проверки без подсказок → 409 `HINTS_NOT_ALLOWED` до вызова lessons |
-| POST | `/v1/sessions/{id}/simpler?locale=ru\|uz` | lessons | `SimplerExplanation`; язык — `?locale=`, иначе `Accept-Language`; 409 `SIMPLER_NOT_AVAILABLE` / `AI_BUSY` |
+| POST | `/v1/sessions/{id}/simpler?locale=ru\|uz` | lessons | `SimplerExplanation`; язык — `?locale=`, иначе `Accept-Language`; 409 `SIMPLER_NOT_AVAILABLE` / `AI_BUSY`. Спринт 9: `Idempotency-Key` lessons — свой у клиента (необязателен) или ключ BFF в Redis `lsn:simpler:<ученик>:<сессия>` (15 мин), который живёт, пока ответ не доставлен: после таймаута, 503 или `AI_BUSY` следующее нажатие получает сохранённое объяснение без нового платного вызова ИИ |
 | POST | `/v1/sessions/{id}/roleplay/retry` | lessons | `LessonStep`; 409 `RETRY_NOT_AVAILABLE` |
 | POST | `/v1/sessions/{id}/finish` | lessons (таймаут `LESSONS_FINISH_TIMEOUT_MS`) | `LessonSummary`: верный ответ — только у неверных заданий, ключевые ошибки — ≤ 3 по severity; `evaluation: null` — «оценка появится позже»; 409 `STEP_NOT_CURRENT` (не с шага done) |
 | GET | `/v1/sessions/{id}/summary` | lessons | `LessonSummary` (то же) |
@@ -328,6 +328,7 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 | `CATALOG_URL`, `DIAGNOSTICS_URL` | `http://127.0.0.1:8110 / 8111` | спринт 3; в stage/prod обязательны |
 | `LESSONS_URL`, `ASSESSMENT_URL` | `http://127.0.0.1:8112 / 8113` | спринт 4; в stage/prod обязательны |
 | `LESSONS_TIMEOUT_MS` / `LESSONS_FINISH_TIMEOUT_MS` | `25000` / `45000` | таймаут вызовов lessons и assessment / завершения урока: lessons ждёт оценку assessment до 32 с плюс вспомогательные вызовы, поэтому `LESSONS_FINISH_TIMEOUT_MS` — с запасом, **больше 32 000**. Шаг ролевой ситуации и «проще» ждут ИИ до 20 с (`AI_TIMEOUT_SECONDS` lessons), поэтому `LESSONS_TIMEOUT_MS` должен быть **больше 20 000**: иначе BFF отвечает 503, хотя lessons ответ уже сохранил (ревью R2-02). Ответ на шаг (POST) BFF не повторяет — повтор того же ответа делает Mini App («Отправить ещё раз»), домен идемпотентен по шагу |
+| `LESSONS_READ_TIMEOUT_MS` | `8000` | спринт 9 (бэклог QA спринта 4): таймаут чтения (GET) lessons и assessment, 100–60000; GET повторяется (`UPSTREAM_RETRIES`) **только при ошибке соединения** — таймаут и 5xx не повторяются (зависший lessons раньше держал ученика до 2 × 25 с). Long-poll парной комнаты — свой таймаут |
 | `COURSE_SNAPSHOT_REVALIDATE_SECONDS` / `PAIRS_CACHE_SECONDS` | `60` / `60` | перепроверка снимка курса по ETag / кеш языковых пар |
 | `AUDIO_CACHE_MB` / `AUDIENCE_CACHE_SECONDS` | `32` / `30` | кеш байтов аудио медиатеки (LRU, 0 — выключен) / кеш сегмента ученика |
 | `TTS_URL` | — | release 4.1: адрес tts (Railway: `http://tts.railway.internal:8115`, локально `http://127.0.0.1:8115`). **Необязателен и в stage/prod**: без него `POST /v1/speech` отвечает 503 `SPEECH_UNAVAILABLE`, при старте — одно предупреждение `TTS_URL is not set` (BFF можно выложить раньше tts). Если задан — только http(s) |
@@ -384,13 +385,14 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 - `TOKEN_EXPIRED {reason: learner_switched}` — access-токен выдан до переключения ученика.
 - **Claims внутреннего JWT для catalog** (`lrn`, `age_band` — catalog README): на всех вызовах catalog от ученика
   (`/scenarios`, `/scenarios/{id}`, `/media`, `/media/{id}`, `/media/{id}/audio`, заявки) `sub` — аккаунт, `lrn` — активный
-  ученик, `age_band` — возраст аккаунта (в детском профиле не передаётся). `issueInternalToken` ts-common не умеет
-  дополнительные claims; BFF подписывает такой токен сам тем же ключом и в том же формате (`issueWithClaims`,
-  `src/upstream.ts`), GET повторяется при сетевой ошибке/5xx. Запрос к ts-common: `RequestOptions.claims`.
+  ученик, `age_band` — возраст аккаунта (в детском профиле не передаётся). Спринт 9: токен выпускает общий
+  `issueInternalToken` ts-common с `claims` (`RequestOptions.claims`; зарезервированные `iss`/`aud`/`sub`/`iat`/`exp`/
+  `nbf`/`jti`/`actor` переопределить нельзя), собственная подпись BFF (`issueWithClaims`) удалена.
 - **`AreaResult.evidence`** (по уровням): BFF отдаёт только `{band, answered, correct}`, для `not_assessed` — `[]`;
   `correct > answered` у домена → 503 `UPSTREAM_UNAVAILABLE`.
-- **`409 DIAGNOSTIC_TOO_SOON`** бывает и после трёх незаконченных результатов, но причина в `details` не приходит —
-  Mini App выводит её из последнего результата (нет оценённой области → «Слишком много незаконченных проверок…»).
+- **`409 DIAGNOSTIC_TOO_SOON`** бывает и после трёх незаконченных результатов; спринт 9 (D3-04): причина приходит в
+  `details.reason` (`too_soon` | `too_many_unfinished`, BFF передаёт как есть), а `GET /v1/diagnostics/state` отдаёт
+  `next_allowed_reason` — Mini App показывает текст по ней, а не угадывает по последнему результату.
   Запрос к diagnostics: `details.reason`.
 - `POST /v1/diagnostics/sessions` и `…/followup` всегда отвечают 201 (повтор с тем же ключом домен отдаёт 200 — клиенту
   статус не важен, тело то же).

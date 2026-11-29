@@ -799,15 +799,23 @@ export const DiagnosticResultSchema = Type.Object({
 });
 assertSame<Same<Static<typeof DiagnosticResultSchema>, C.DiagnosticResult>>();
 
-export const DiagnosticStateSchema = Type.Object({
+const DiagnosticTooSoonReasonSchema = Enum(["too_soon", "too_many_unfinished"]);
+assertSame<Same<Static<typeof DiagnosticTooSoonReasonSchema>, C.DiagnosticTooSoonReason>>();
+const diagnosticStateFields = {
   pair_id: Type.String(),
   status: Enum(["none", "in_progress", "completed"]),
   session: Nullable(DiagnosticSessionSchema),
   last_result: Nullable(DiagnosticResultSchema),
   next_allowed_at: Nullable(IsoTime),
   audience: Enum(["adults", "kids"]),
-});
+};
+export const DiagnosticStateSchema = Type.Object({ ...diagnosticStateFields, next_allowed_reason: Nullable(DiagnosticTooSoonReasonSchema) });
 assertSame<Same<Static<typeof DiagnosticStateSchema>, C.DiagnosticState>>();
+/** Ответ diagnostics: причина срока (спринт 9) — у diagnostics, выложенного раньше BFF, её может не быть → null. */
+export const DiagnosticStateDomainSchema = Type.Object({
+  ...diagnosticStateFields,
+  next_allowed_reason: Type.Optional(Nullable(DiagnosticTooSoonReasonSchema)),
+});
 
 export const DiagnosticResultsSchema = itemsOf(DiagnosticResultSchema);
 export const PairQuerySchema = Type.Object({ pair_id: Type.Optional(PairId) }, strict);

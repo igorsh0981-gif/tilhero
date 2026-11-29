@@ -51,6 +51,8 @@ export interface ServiceClientOptions {
 export interface RequestOptions {
   subject?: string;
   actor?: Actor;
+  /** Дополнительные claims внутреннего JWT (ученик: `lrn`, `age_band`; служебные имена — ошибка), см. issueInternalToken. */
+  claims?: Readonly<Record<string, string>>;
   body?: unknown;
   query?: Record<string, string | number | boolean | undefined | null>;
   idempotencyKey?: string;
@@ -91,6 +93,7 @@ export class ServiceClient {
           audience: this.target,
           ...(ro.subject ? { subject: ro.subject } : {}),
           ...(ro.actor ? { actor: ro.actor } : {}),
+          ...(ro.claims ? { claims: ro.claims } : {}),
         }),
       };
       if (ro.body !== undefined) headers["content-type"] = "application/json";

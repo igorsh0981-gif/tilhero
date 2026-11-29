@@ -6,12 +6,6 @@
  */
 export const ruSocial = {
   /* menu, permissions, overview, learner card */
-  "nav.g.social": "Сообщество",
-  "page.friends": "Друзья и жалобы",
-  "page.moderation": "Модерация",
-  "page.referrals": "Реферальные кампании",
-  "page.leagues": "Лиги и дуэли",
-  "page.pair_rooms": "Парные комнаты",
   "perm.social.read": "Сообщество: профиль, друзья, заявки, блокировки, дела и санкции ученика — без переписки",
   "perm.moderation.manage": "Модерация: дела, санкции (бан больше 7 дней и бессрочный — step-up), обжалования",
   "perm.referral.read": "Рефералы: кампании, очередь проверки, статистика — просмотр",

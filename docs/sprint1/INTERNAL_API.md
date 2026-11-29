@@ -119,6 +119,7 @@
 
 ## 7. audit (8105) — основа aievent
 Писатели через шину: identity-consent, learning-plan, social, experience-config, support, notifications. HTTP-писатели спринта 1: нет.
+Спринт 9 (R3-02): событие аудита от издателя не из списка (`AUDIT_EVENT_PRODUCERS`, события безопасности — только identity-consent) в журнал не пишется и уходит в DLQ сразу, без повторов (`PermanentError` py-common → причина `rejected:UnknownProducer`), а не подтверждается молча.
 
 ## 8. telegram-bot-gateway (8107 публичный webhook / 8108 внутренний)
 Только транспорт. `/start [payload]` → сообщение с кнопкой web_app «Открыть TilHero» (payload `inv_…`, `gc_…`, `route_…` передаётся как `startapp` прямой ссылки); прочие команды и текст — одна подсказка с той же кнопкой. `POST /internal/v1/messages` (только notifications) — как aievent. Блокировка бота → identity-consent `bot-status`. Операторский чат и ops-сообщения — не в спринте 1.

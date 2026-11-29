@@ -54,6 +54,9 @@ export const ru = {
   "boot.deleted.title": "Аккаунт удалён",
   "boot.deleted.text": "Данные удалены по вашему запросу. Чтобы начать заново, откройте TilHero ещё раз.",
   "boot.net.title": "Нет связи",
+  // sprint 9: a screen whose chunk did not arrive (no network, a new release meanwhile) — ui/lazy.tsx
+  "chunk.title": "Экран не загрузился",
+  "chunk.text": "Проверьте интернет и нажмите «Повторить».",
 
   // ---- parent code ----
   "pin.title": "Код родителя",

@@ -24,7 +24,7 @@
 | identity-consent | 393 · admin-identity 108 · ai-gateway 428 · experience-config 154 · audit 14 · memory 161 |
 | telegram-bff | vitest 377 · admin-bff vitest 270 |
 | Mini App | vitest 390, Playwright 150, build |
-| admin-web | vitest 242, Playwright 245 (5 старых спеков нестабильны под нагрузкой, отдельно проходят), build |
+| admin-web | vitest 242, Playwright 245 (5 старых спеков нестабильны под нагрузкой, отдельно проходят; закрыто в спринте 9: причины — холодный dev-сервер и неисправная заглушка аудио AT-29, см. отчёт спринта 5, «Известные ограничения»; полный прогон 350/350 в 3 воркера), build |
 | ruff, mypy, tsc | чисто |
 | e2e `scenario_game.py` | 22/22, 1231 проверка (повторно 21/21 без шага ожидания полуночи) |
 

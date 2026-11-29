@@ -5,7 +5,6 @@
  */
 export const ruMemory = {
   /* menu, permissions, kinds */
-  "page.memory": "Память и повторения",
   "perm.memory.read": "Память учеников и аналитика забывания",
   "perm.memory.manage": "Память: ручная правка карточки",
   "perm.glossary.manage": "Словарь курса и переводы ИИ",

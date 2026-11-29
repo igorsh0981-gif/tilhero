@@ -27,6 +27,7 @@ from typing import Any
 from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError, TransientError, unavailable
 from tilhero_common.http_client import ServiceClient, UpstreamError
+from tilhero_common.internal_auth import audience_claims
 from tilhero_memory.domain.common import content_not_found, word_not_in_content
 from tilhero_memory.settings import Settings
 
@@ -284,8 +285,9 @@ async def invoke_gloss(rt: Runtime, *, request_id: uuid.UUID, session_id: uuid.U
             "deadline_ms": _settings(rt).gloss_deadline_ms}
     try:
         async with asyncio.timeout(_settings(rt).gloss_timeout_seconds):
+            # спринт 9: сегмент ученика — и в токене (claim seg): ai-gateway берёт детский режим из него
             data = await rt.client(AI_GATEWAY).post("/internal/v1/agents/teaching_coach/invoke", json=body,
-                                                    subject=str(user_id))
+                                                    subject=str(user_id), claims=audience_claims(audience))
     except Exception as exc:  # сеть, таймаут, 403 / 409 / 422 / 5xx — «перевода нет»
         log.warning("ai-gateway gloss failed", extra={"error_type": type(exc).__name__,
                                                       "status": getattr(exc, "status", None)})
@@ -313,6 +315,7 @@ async def assess_pronunciation(rt: Runtime, audio: bytes, meta: dict[str, Any]) 
         async with asyncio.timeout(_settings(rt).speech_timeout_seconds):
             data = await rt.client(AI_GATEWAY).request(
                 "POST", "/internal/v1/speech/pronunciation", subject=str(meta["user_id"]), content=audio,
+                claims=audience_claims(str(meta["audience"])),
                 headers={"content-type": "audio/wav", "x-speech-meta": speech_meta_header(meta)})
     except Exception as exc:
         log.warning("ai-gateway pronunciation failed", extra={"error_type": type(exc).__name__,

@@ -218,6 +218,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}): Promise<App>
     },
     timeoutMs: config.upstreamTimeoutMs,
     lessonsTimeoutMs: config.lessonsTimeoutMs,
+    lessonsReadTimeoutMs: config.lessonsReadTimeoutMs,
     memoryTimeoutMs: config.memoryTimeoutMs,
     retries: config.upstreamRetries,
     ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),

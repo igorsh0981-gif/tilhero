@@ -15,10 +15,10 @@ LLM-агенты, кроме `gloss_word` (иначе в «перевод сло
 unavailable/refused. 404 — агент не найден или не `llm`+`active`; 422 — контекст не по ai.ts; 401 — в токене нет
 ученика (`sub`); 403 — user_id тела не совпадает с учеником токена (`sub` или `lrn`).
 
-Аудитория kids: детский профиль определяется по `audience` тела (lessons и assessment передают аудиторию сессии).
-Claims токена (`lrn` ≠ `sub`, `age_band` 6–13) проверяются как дополнительная защита на будущее, но сейчас вызывающие
-их не передают (их токен несёт только `sub`) — основная защита детей — `audience` тела и отказ lessons/assessment
-отправлять детский свободный текст (ревью R1-07).
+Аудитория (спринт 9, бэклог QA спринта 4): режим — из токена вызывающего: claim `seg` (сегмент ученика, который
+кладут lessons, assessment и memory) и детский профиль по claims (`lrn` ≠ `sub`, `age_band` 6–13 → kids). Поле тела
+`audience` — для совместимости: при расхождении с токеном — 400 AUDIENCE_MISMATCH; токен без сегмента (вызывающий
+старой версии) — по телу (ревью R1-07: раньше детский режим держался только на теле и проверках lessons/assessment).
 
 Дедлайн вызывающего (`deadline_ms`, ревью R1-03) отсчитывается от приёма запроса. Повтор request_id ≤ 24 ч —
 сохранённый результат (Redis); дубль, пришедший во время первого вызова, ждёт его результат (опрос 200 мс, не дольше
@@ -40,10 +40,10 @@ from redis.exceptions import RedisError
 
 from tilhero_ai_gateway.api.common import (
     InvokeCache,
+    audience_of,
     check_user,
     deps_of,
     invoke_auth,
-    is_child_token,
     settings_of,
     speech_deps_of,
 )
@@ -80,7 +80,8 @@ class InvokeIn(BaseModel):
     session_id: uuid.UUID
     session_kind: AiSessionKind
     user_id: uuid.UUID
-    audience: AudienceSegment
+    # для совместимости (спринт 9): сегмент — claim `seg` токена; поле, если есть, обязано с ним совпадать (иначе 400)
+    audience: AudienceSegment | None = None
     locale: Literal["ru", "uz"]
     context: dict[str, Any]
     # сколько вызывающий готов ждать с момента отправки, мс (ai.ts AgentInvokeRequest.deadline_ms)
@@ -121,13 +122,15 @@ def _check_session(agent_id: str, body: InvokeIn, context: dict[str, Any]) -> No
 
 @router.post("/agents/{agent_id}/invoke",
              responses={404: {"description": "AGENT_NOT_FOUND | AGENT_NOT_ACTIVE"},
-                        422: {"description": "CONTEXT_INVALID {errors} | IDEMPOTENCY_KEY_REUSED"},
+                        400: {"description": "AUDIENCE_MISMATCH {token, request}"},
+                        422: {"description": "CONTEXT_INVALID {errors} | IDEMPOTENCY_KEY_REUSED | AUDIENCE_REQUIRED"},
                         409: {"description": "IDEMPOTENCY_IN_PROGRESS"}})
 async def invoke_agent(agent_id: str, body: InvokeIn, request: Request,
                        principal: Principal = Depends(invoke_auth)) -> JSONResponse:
     received = time.monotonic()
     deadline = received + body.deadline_ms / 1000 if body.deadline_ms is not None else None
     check_user(principal, body.user_id)
+    audience = audience_of(principal, body.audience)
     deps = deps_of(request)
     rt = deps.rt
     async with rt.transaction() as s:
@@ -141,7 +144,6 @@ async def invoke_agent(agent_id: str, body: InvokeIn, request: Request,
     if context is None:
         raise unprocessable("CONTEXT_INVALID", "Контекст агента не соответствует контракту", {"errors": errors})
     _check_session(agent_id, body, context)
-    audience = "kids" if is_child_token(principal) else body.audience
     req = InvokeRequest(agent_id=agent_id, request_id=body.request_id, session_id=body.session_id,
                         session_kind=body.session_kind, user_id=body.user_id, audience=audience, locale=body.locale,
                         context=context, deadline=deadline)

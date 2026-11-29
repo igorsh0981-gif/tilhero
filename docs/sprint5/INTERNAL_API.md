@@ -212,7 +212,7 @@
    - если отклонена — `{gloss: null, reason: "not_available"}`;
    - иначе ai-gateway `teaching_coach`, `request: gloss_word` (ai.ts):
      - `session_kind: memory`, `session_id` = uuid5(`memory-gloss`, `user_id:local_date`);
-     - `deadline_ms` 8000; `audience` ученика — детям тоже: текста ученика во входе нет, слово из контента;
+     - `deadline_ms` 8000; `audience` ученика — детям тоже: текста ученика во входе нет, слово из контента; спринт 9 — сегмент и в claim `seg` токена (ai-gateway берёт режим из токена, тело — для совместимости, расхождение — 400 `AUDIENCE_MISMATCH`; спринт 4 §1.2);
      - `ok` → catalog `POST /internal/v1/glossary/ai-entries` (upsert по форме: если статья уже появилась, возвращается она) → `WordGloss` с `source: ai`;
      - `unavailable` / `refused` → `{gloss: null, reason: "not_available"}`.
 4. `in_dictionary` — `card_id` карточки ученика с этим ключом или null.
@@ -249,7 +249,7 @@
 2. **Согласие.** identity-consent `GET /internal/v1/users/{lrn}/public` → `purposes ∋ voice_recording`. Иначе 403 `VOICE_CONSENT_REQUIRED {who: self | guardian}`: детский профиль и подросток без согласия родителя — `guardian`.
 3. **Функция включена.** ai-gateway `/internal/v1/status` → `speech_available`. Иначе 503 `SPEECH_UNAVAILABLE`.
 4. **Оценка.** ai-gateway `POST /internal/v1/speech/pronunciation`:
-   - тело — то же аудио; заголовок `X-Speech-Meta` = base64url(JSON `{request_id, user_id, audience, locale, reference_text, language: "en-US"}`);
+   - тело — то же аудио; заголовок `X-Speech-Meta` = base64url(JSON `{request_id, user_id, audience, locale, reference_text, language: "en-US"}`); спринт 9 — `audience` и в claim `seg` токена (мета обязана совпадать, иначе 400 `AUDIENCE_MISMATCH`);
    - ответ — `PronunciationResult` (ai.ts), таймаут 15 с.
 5. **Сохранение** `pronunciation_attempts` (без аудио) → ответ ученику.
 

@@ -40,7 +40,7 @@
 
 import type {
   ContentKind, GlossaryEntry, GlossaryRef, GlossaryReviewStatus, GlossarySource, Language, LanguagePair, LocaleCheck,
-  MediaRequestStatus, PartOfSpeech, ScenarioTestRun, VersionStatus, Localized as ContentLocalized, Band,
+  MediaRequestStatus, PartOfSpeech, ScenarioTestRun, VersionStatus, Localized as ContentLocalized, Band, SkillArea,
 } from "./content.js";
 import type {
   BillingFeature, BillingOrderStatus, BillingProductKind, MinuteEntryKind, MinuteRefKind, StarsMode,
@@ -1162,6 +1162,7 @@ export interface ContentVersion<P = Record<string, unknown>> extends ContentVers
  *  GET  /admin/v1/content/blobs/{blob_id} (content.read) → аудио для предпросмотра
  *  GET  /admin/v1/content/review-queue?kind=&cursor= (content.review) → Page<ContentRow> — на проверке, не мои
  *  GET  /admin/v1/content/summary (dashboard.read | content.read) → ContentSummary
+ *  GET  /admin/v1/content/course/{course_id}/tree (content.read) → AdminCourseTree — спринт 9, см. ниже
  *  Аудит: content.version_created | updated | submitted | reviewed | returned | published | archived | rolled_back |
  *  rights_approved | test_run, media.suspended (system).
  */
@@ -1189,6 +1190,47 @@ export interface AudioBlob {
   size: number;
   sha256: string;
   created_at: string;
+}
+
+/**
+ * Спринт 9 (поток T, бэклог QA спринта 3): структура курса одним запросом — вместо версии на каждый модуль и навык.
+ *  GET /admin/v1/content/course/{course_id}/tree (content.read) → AdminCourseTree; 404 CONTENT_NOT_FOUND — курса нет
+ *  (catalog: GET /internal/v1/content/course/{course_id}/tree, вызывающий — admin-bff с actor).
+ * Последние версии (любой статус, как строки списков): курс; модули из его `module_ids` (порядок курса); уроки из
+ * `lesson_ids` этих модулей (порядок модулей); навыки курса (`course_id` последней версии навыка = курс), по ключу.
+ * Ссылка, у которой нет ни одной версии, в списки не попадает — экран показывает её «нет в каталоге». Поля тела версии,
+ * которых нет (черновик), — null.
+ */
+export interface AdminCourseTreeNode {
+  key: string;
+  title: ContentLocalized;
+  latest_version: number;
+  latest_status: VersionStatus;
+  published_version: number | null;
+}
+export interface AdminCourseTreeCourse extends AdminCourseTreeNode {
+  level_start: Band | null;
+  level_end: Band | null;
+  module_ids: string[];
+}
+export interface AdminCourseTreeModule extends AdminCourseTreeNode {
+  theme: string | null;
+  lesson_ids: string[];
+}
+export interface AdminCourseTreeLesson extends AdminCourseTreeNode {
+  level: Band | null;
+  kind: "core" | "optional" | null;
+}
+export interface AdminCourseTreeSkill extends AdminCourseTreeNode {
+  level: Band | null;
+  area: SkillArea | null;
+  prerequisites: string[];
+}
+export interface AdminCourseTree {
+  course: AdminCourseTreeCourse;
+  modules: AdminCourseTreeModule[];
+  lessons: AdminCourseTreeLesson[];
+  skills: AdminCourseTreeSkill[];
 }
 
 export interface ContentSummary {

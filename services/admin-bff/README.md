@@ -68,6 +68,7 @@
 | Рассылки | GET `notifications/campaigns`, `campaigns/{id}`; POST `campaigns` (Idempotency-Key обязателен); PATCH `campaigns/{id}`; POST `estimate`, `preview`, `test` | notif.campaigns.manage | notifications |
 | Рассылки: запуск | POST `campaigns/{id}/schedule` (step-up), `unschedule`, `stop` (step-up) | notif.campaigns.send | notifications |
 | Контент: чтение | GET `content/{kind}?q=&status=&level=`, `content/{kind}/{key}`, `content/{kind}/{key}/versions/{v}`, `content/blobs/{id}` (аудио); POST `…/versions/{v}/validate` | content.read | catalog |
+| Структура курса (спринт 9) | GET `content/course/{key}/tree` → `AdminCourseTree` (строгий кодек `contractContent.ts`: ровно ключи admin.ts, чужая область навыка или уровень → 503) | content.read | catalog `/internal/v1/content/course/{id}/tree` |
 | Контент: черновики | POST `content/{kind}` (256 КБ), `content/{kind}/{key}/versions` `{from_version}`, `…/versions/{v}/submit`, `content/scenario/{key}/versions/{v}/test-run`, `content/blobs` (4,5 МБ); PUT `…/versions/{v}` `{payload, expected_hash}` (256 КБ) | content.edit | catalog |
 | Контент: проверка | GET `content/review-queue?kind=`; POST `…/versions/{v}/review` | content.review | catalog |
 | Контент: публикация | POST `…/versions/{v}/publish`, `content/{kind}/{key}/archive`, `content/{kind}/{key}/rollback` | content.publish (step-up) | catalog |

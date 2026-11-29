@@ -3,9 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PERMISSIONS, type RoleCode } from "@tilhero/contracts/admin";
 import { DICTS, fmtCountdown, interpolate, makeFormatters, normLang, pluralForm, translate } from "../src/i18n";
-import { en } from "../src/i18n/en";
+// the whole dictionary: the core (ru.ts / en.ts) and the sections of sprints 3–8 (loaded with their screens, sprint 9)
+import { en, ru } from "../src/i18n/all";
 import { LEARNER } from "../src/i18n/learner";
-import { ru, type MessageKey } from "../src/i18n/ru";
+import type { MessageKey } from "../src/i18n/ru";
 import { GROUPS, NAV_ITEMS } from "../src/state/nav";
 import { CATEGORIES, PRIORITIES, TICKET_STATUSES } from "../src/screens/support/sla";
 import { ESCALATIONS } from "../src/screens/support/Support";

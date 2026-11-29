@@ -24,8 +24,8 @@ from tilhero_ai_gateway.providers import Provider
 from tilhero_ai_gateway.providers.speech import SpeechProvider
 from tilhero_ai_gateway.settings import Settings
 from tilhero_common.app import Runtime
-from tilhero_common.errors import conflict, forbidden, unprocessable
-from tilhero_common.internal_auth import Actor, InternalAuth, Principal
+from tilhero_common.errors import bad_request, conflict, forbidden, unauthorized, unprocessable
+from tilhero_common.internal_auth import AUDIENCE_CLAIM, AUDIENCE_SEGMENTS, Actor, InternalAuth, Principal
 from tilhero_common.redis_tools import IdempotencyStore, fingerprint
 
 log = logging.getLogger("tilhero.ai_gateway.api")
@@ -108,16 +108,40 @@ def require_any(principal: Principal, *permissions: str) -> Actor:
 
 
 def is_child_token(principal: Principal) -> bool:
-    """Детский профиль 6–13 по claims внутреннего JWT (`lrn` ≠ `sub` или `age_band` ребёнка).
-
-    Сейчас вызывающие (lessons, assessment) этих claims не передают — их токен несёт только `sub` = ученик, — поэтому
-    защита детей держится на `audience` тела (аудитория сессии) и на том, что lessons/assessment не отправляют детский
-    свободный текст. Проверка оставлена на будущее: когда вызывающие начнут пробрасывать claims ученика, она сработает
-    независимо от тела (ревью R1-07)."""
+    """Детский профиль 6–13 по claims внутреннего JWT (`lrn` ≠ `sub` или `age_band` ребёнка) — защита в глубину рядом
+    с сегментом `seg` (см. token_audience)."""
     lrn = principal.claims.get("lrn")
     if isinstance(lrn, str) and lrn and principal.subject and lrn != principal.subject:
         return True
     return principal.claims.get("age_band") in KIDS_AGE_BANDS
+
+
+def token_audience(principal: Principal) -> str | None:
+    """Сегмент аудитории ученика из токена (спринт 9, бэклог QA спринта 4): claim `seg` (kids | teens | adults) —
+    его кладут lessons, assessment и memory в каждый вызов от имени ученика; детский профиль по claims (`lrn` ≠
+    `sub`, `age_band` 6–13) — всегда kids, что бы ни было в `seg` (строже — безопаснее). None — вызывающий старой
+    версии, сегмента в токене нет. Неизвестное значение `seg` — 401 USER_CONTEXT_INVALID (ошибка вызывающего)."""
+    seg = principal.claims.get(AUDIENCE_CLAIM)
+    if seg is not None and seg not in AUDIENCE_SEGMENTS:
+        raise unauthorized("USER_CONTEXT_INVALID", "Некорректный сегмент аудитории в токене")
+    if is_child_token(principal):
+        return "kids"
+    return cast(str | None, seg)
+
+
+def audience_of(principal: Principal, declared: str | None) -> str:
+    """Аудитория вызова — из токена (token_audience). Поле тела (`audience` вызова агента, мета речи) — для
+    совместимости: при расхождении с токеном — 400 AUDIENCE_MISMATCH {token, request}; в токене сегмента нет (старый
+    вызывающий) — по полю; нет нигде — 422 AUDIENCE_REQUIRED. Раньше детский режим держался только на поле тела и
+    проверках lessons/assessment (ревью R1-07)."""
+    token = token_audience(principal)
+    if token is not None and declared is not None and declared != token:
+        raise bad_request("AUDIENCE_MISMATCH", "Аудитория запроса не совпадает с аудиторией ученика в токене",
+                          {"token": token, "request": declared})
+    audience = token or declared
+    if audience is None:
+        raise unprocessable("AUDIENCE_REQUIRED", "Нет аудитории ученика: ни в токене (seg), ни в запросе")
+    return audience
 
 
 async def idempotent(rt: Runtime, *, scope: str, key: str | None, request: Any,

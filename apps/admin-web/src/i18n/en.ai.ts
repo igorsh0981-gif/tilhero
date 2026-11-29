@@ -688,8 +688,6 @@ export const enAi: Record<keyof typeof ruAi, string> = {
   "att.humanReview": "Evaluations awaiting manual review",
 
   /* roles and permissions */
-  "role.qa_analyst": "QA analyst",
-  "role.desc.qa_analyst": "dialogue QA: journal, evaluation cards, replies with a reason; agents — read",
   "perm.ai.read": "AI agents: read",
   "perm.ai.manage": "AI agents: drafts and tests",
   "perm.ai.publish": "AI agents: publication, canary, models",

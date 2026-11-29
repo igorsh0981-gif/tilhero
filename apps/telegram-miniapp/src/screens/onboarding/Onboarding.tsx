@@ -14,13 +14,15 @@ import { optInPatch } from "../../state/reminders";
 import { requestWriteAccess, shareToTelegram } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, Check, Chip, Field, HERO, Hero, NoBreakHyphens, Opt, Pill, Seg, TextInput, ToggleRow } from "../../ui/kit";
-import { Sheet, showToast } from "../../ui/overlays";
+import { showToast } from "../../ui/overlays";
 import { HeroImg } from "../game/parts";
 import { HeroPicker } from "../game/HeroPicker";
 import { PinOffer } from "../profile/ParentCode";
 import { DaysPicker, DurationPicker, TimePicker, ZonePicker, daysText, timeError } from "../schedule/parts";
 import { ObFrame } from "./frame";
 import { GoalPicker, LevelPicker, useGoalItems } from "./pickers";
+// sprint 9: PolicySheet lives in its own module — the guardian sheet (start chunk) must not pull onboarding in
+import { PolicySheet } from "./PolicySheet";
 
 export { GOALS, LEVELS } from "./pickers";
 const REQUIRED = ["terms", "privacy", "learning"];
@@ -502,21 +504,6 @@ function ConsentStep({ frame, who, childAge, childName, onNext }: { frame: Frame
         />
       ) : null}
     </ObFrame>
-  );
-}
-
-export function PolicySheet({ doc, onClose }: { doc: PolicyDocument; onClose: () => void }) {
-  const { t } = useI18n();
-  // plain text: the document is shown as paragraphs, never as HTML
-  const paras = doc.text.split(/\n{2,}/).map((p) => p.replace(/^#+\s*/, "").trim()).filter(Boolean);
-  return (
-    <Sheet title={t("ob.consent.docTitle", { v: doc.version })} onClose={onClose} testId="policy-sheet">
-      <div className="stack">
-        {paras.map((p, i) => (
-          <p key={i} className="sub ink">{p}</p>
-        ))}
-      </div>
-    </Sheet>
   );
 }
 

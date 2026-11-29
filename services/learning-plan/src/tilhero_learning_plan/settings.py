@@ -35,7 +35,9 @@ class Settings(ServiceSettings):
     # Кеш снимка без перепроверки не старше N секунд; событие catalog.version.published.v1 помечает его устаревшим
     # сразу (перепроверка If-None-Match при следующем чтении). TTL — страховка от потерянного события.
     catalog_snapshot_max_age_seconds: int = Field(default=300, ge=0, le=86_400)
-    # Языковая пара → курс (APP-LANG-02: опубликована только ru-en). Неизвестная пара → 409 PAIR_NOT_AVAILABLE.
+    # Языковая пара → курс. Спринт 9 (ревью s3 🟡7): источник — справочник пар catalog (GET /internal/v1/pairs, кеш
+    # как у снимка курса — domain/pairs.py); PAIR_COURSES — только запасной вариант, когда catalog недоступен и кеша
+    # ещё нет. Неизвестная или неопубликованная пара → 409 PAIR_NOT_AVAILABLE.
     pair_courses: dict[str, str] = Field(default_factory=lambda: {"ru-en": "en-core"})
     default_pair: str = "ru-en"
     optional_lessons_max: int = Field(default=8, ge=0, le=50)

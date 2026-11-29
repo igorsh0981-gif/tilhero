@@ -51,6 +51,9 @@ export class FakeLessons {
   currentOverride: ((s: Sess) => unknown) | null = null;
   /** элементы истории не по контракту */
   badHistoryItem = false;
+  /** «Объясни проще»: платные вызовы ИИ и ответы по Idempotency-Key (сессия:ключ) */
+  simplerAiCalls = 0;
+  readonly simplerByKey = new Map<string, Record<string, unknown>>();
 
   private learner(r: Req): { lrn: string; kids: boolean } | Response {
     const lrn = typeof r.claims.lrn === "string" ? r.claims.lrn : null;
@@ -338,7 +341,14 @@ export class FakeLessons {
       return json(200, result);
     }
     if (action === "simpler" && r.method === "POST") {
-      return json(200, { explanation: L("Проще: I'd like = мне, пожалуйста"), example_en: "I'd like a coffee.", example_gloss: L("Мне кофе."), source: "ai", agent_version: 3 });
+      // как lessons спринта 9: повтор с тем же Idempotency-Key — сохранённое объяснение без нового вызова ИИ
+      const key = r.headers["idempotency-key"];
+      const stored = key ? this.simplerByKey.get(`${s.view.session_id}:${key}`) : undefined;
+      if (stored) return json(200, stored);
+      this.simplerAiCalls += 1;
+      const res = { explanation: L(`Проще: I'd like = мне, пожалуйста`), example_en: "I'd like a coffee.", example_gloss: L("Мне кофе."), source: "ai", agent_version: 3, call: this.simplerAiCalls };
+      if (key) this.simplerByKey.set(`${s.view.session_id}:${key}`, res);
+      return json(200, res);
     }
     if (action === "roleplay/retry" && r.method === "POST") {
       const step = current();

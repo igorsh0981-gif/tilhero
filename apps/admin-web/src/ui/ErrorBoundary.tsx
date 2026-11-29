@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { useI18n } from "../i18n";
+import { ChunkLoadError, reloadPage, resetFailedPages } from "../shell/lazyPage";
 import { errMeta } from "./errors";
 import { Btn, Callout } from "./kit";
 
@@ -27,10 +28,22 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   override componentDidUpdate(prev: Props): void {
-    if (this.state.failed && prev.resetKey !== this.props.resetKey) this.setState({ error: null, failed: false });
+    if (this.state.failed && prev.resetKey !== this.props.resetKey) {
+      // sprint 9: a section whose chunk failed is fetched again on its next opening
+      resetFailedPages();
+      this.setState({ error: null, failed: false });
+    }
   }
 
-  private retry = () => this.setState({ error: null, failed: false });
+  private retry = () => {
+    // sprint 9: a fetch of a section chunk that failed is kept by the browser — only a reload brings it
+    if (this.state.error instanceof ChunkLoadError && this.state.error.attempted) {
+      reloadPage.run();
+      return;
+    }
+    resetFailedPages();
+    this.setState({ error: null, failed: false });
+  };
 
   override render(): ReactNode {
     if (!this.state.failed) return this.props.children;
@@ -46,7 +59,7 @@ function Fallback({ scope, error, onRetry }: { scope: Props["scope"]; error: unk
     <div className={app ? "crash-page" : undefined} role="alert" data-testid={app ? "app-crash" : "section-crash"}>
       <Callout kind="bad" icon="alertCircle">
         <b>{t(app ? "eb.app.t" : "eb.t")}</b>
-        <span className="block">{t(app ? "eb.app.m" : "eb.m")}</span>
+        <span className="block">{t(app ? "eb.app.m" : error instanceof ChunkLoadError ? "eb.chunk.m" : "eb.m")}</span>
         {meta && <span className="xs muted block mono">{meta}</span>}
         <span className="row mt-8">
           {!app && <Btn size="sm" icon="refresh" label={t("eb.retry")} onClick={onRetry} testId="crash-retry" />}

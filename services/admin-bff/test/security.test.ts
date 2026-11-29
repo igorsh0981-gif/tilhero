@@ -150,6 +150,7 @@ const CONTRACT_ROUTES = [
   "GET /admin/v1/content/blobs/:blobId",
   "GET /admin/v1/content/review-queue",
   "GET /admin/v1/content/summary",
+  "GET /admin/v1/content/course/:key/tree", // спринт 9, поток T
   "GET /admin/v1/content/media-requests",
   "POST /admin/v1/content/media-requests/:id/take",
   "POST /admin/v1/content/media-requests/:id/decide",

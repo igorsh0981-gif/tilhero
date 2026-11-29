@@ -9,6 +9,11 @@
  * `updated_by_name`) от домена не берутся — их заполняет `withNames` (admin-identity staff/lookup).
  */
 import type {
+  AdminCourseTree,
+  AdminCourseTreeCourse,
+  AdminCourseTreeLesson,
+  AdminCourseTreeModule,
+  AdminCourseTreeSkill,
   AdminMediaRequest,
   AudioBlob,
   ContentRow,
@@ -24,7 +29,7 @@ import type {
   PairCard,
   Period,
 } from "@tilhero/contracts/admin";
-import type { Band, ContentKind, LocaleCheck, MediaRequestStatus, PairStatus, ScenarioTestRun, VersionStatus } from "@tilhero/contracts/content";
+import type { Band, ContentKind, LocaleCheck, MediaRequestStatus, PairStatus, ScenarioTestRun, SkillArea, VersionStatus } from "@tilhero/contracts/content";
 import { C, itemsOf, pageOf, type Codec } from "./codec.js";
 import {
   AUDIO_MAX_BYTES,
@@ -202,6 +207,31 @@ export const CONTENT_SUMMARY: Codec<ContentSummary> = C.obj<ContentSummary>({
   ),
   suspended_media: COUNT,
   new_media_requests: COUNT,
+});
+
+// ---------------------------------------------------------------- структура курса (спринт 9, поток T)
+
+const SKILL_AREAS = ["vocabulary", "grammar", "reading", "listening", "speaking", "writing", "function"] as const satisfies readonly SkillArea[];
+const _skillAreas: Exact<SkillArea, typeof SKILL_AREAS> = true;
+void _skillAreas;
+const TREE_NODE = {
+  key: KEY,
+  title: LOCALIZED,
+  latest_version: VERSION_NO,
+  latest_status: C.oneOf(VERSION_STATUSES),
+  published_version: C.nullable(VERSION_NO),
+};
+/** Ссылки на ключи в теле версии (модули курса, уроки модуля, предпосылки навыка) — ключи контента, без повторов. */
+const KEYS = (max: number) => C.arr(KEY, max);
+/** admin.ts AdminCourseTree: курс → модули → уроки → навыки одним ответом (вместо версии на каждый модуль и навык). */
+export const ADMIN_COURSE_TREE: Codec<AdminCourseTree> = C.obj<AdminCourseTree>({
+  course: C.obj<AdminCourseTreeCourse>({ ...TREE_NODE, level_start: C.nullable(BAND), level_end: C.nullable(BAND), module_ids: KEYS(200) }),
+  modules: C.arr(C.obj<AdminCourseTreeModule>({ ...TREE_NODE, theme: C.nullable(C.id(/^[a-z][a-z0-9_]{0,31}$/, 32)), lesson_ids: KEYS(500) }), 200),
+  lessons: C.arr(C.obj<AdminCourseTreeLesson>({ ...TREE_NODE, level: C.nullable(BAND), kind: C.nullable(C.oneOf(["core", "optional"] as const)) }), 2000),
+  skills: C.arr(
+    C.obj<AdminCourseTreeSkill>({ ...TREE_NODE, level: C.nullable(BAND), area: C.nullable(C.oneOf(SKILL_AREAS)), prerequisites: KEYS(50) }),
+    2000,
+  ),
 });
 
 // ---------------------------------------------------------------- заявки учеников (catalog)

@@ -1,5 +1,6 @@
 """Модели = миграции; миграции под ролью-владельцем, сервис — под своей ролью без DDL; неизменяемость опубликованного
-на уровне БД (триггер, AT-26); полный сид методистов (migrations/seed) загружается миграцией 0003 как опубликованный."""
+на уровне БД (триггер, AT-26); полный сид методистов (migrations/seed) загружается миграциями 0003, 0005 и 0006
+(модуль A0 первым в курсе — новая версия курса, наборы слов) как опубликованный."""
 
 from __future__ import annotations
 
@@ -20,9 +21,10 @@ from catalog_kit import CONTENT_MANAGER, PUBLISHER, REVIEWER, RIGHTS, skill
 from conftest import SERVICE_DIR, make_settings
 from sqlalchemy.engine import make_url
 
-from tilhero_catalog.content import KEY_FIELDS
+from tilhero_catalog.content import KEY_FIELDS, PAYLOAD_MODELS
 from tilhero_catalog.domain.common import SEED_ACTOR_ID
 from tilhero_catalog.domain.seed import SeedInvalid, apply_seed, load_readings, load_seed_dir
+from tilhero_catalog.domain.text import forms_of, normalize_form
 from tilhero_catalog.main import build_app
 from tilhero_catalog.models import Base
 from tilhero_common.app import Runtime
@@ -41,7 +43,27 @@ TABLES = ("languages", "language_pairs", "content_versions", "content_pointers",
           "media_requests", "deleted_users", "glossary_entries", "glossary_forms", "glossary_history", "outbox",
           "inbox")
 REAL_SEED = Path(SERVICE_DIR) / "migrations" / "seed"
+A0_SEED = REAL_SEED / "a0"  # модуль A0 «Первые шаги» — миграция 0006 (спринт 9)
 NOW = datetime(2026, 11, 19, 6, tzinfo=UTC)
+
+
+def _word_sets() -> list[tuple[str, dict[str, Any]]]:
+    """Наборы слов сида (0006) публикуются, когда вид word_set есть в catalog (поток B спринта 9)."""
+    if "word_set" not in PAYLOAD_MODELS:
+        return []
+    return [("word_set", p) for p in json.loads((REAL_SEED / "word_sets.json").read_text(encoding="utf-8"))]
+
+
+def _all_seed() -> list[tuple[str, dict[str, Any]]]:
+    """Сид методистов по миграциям: 0003 (спринт 3), 0005 (тексты), 0006 (модуль A0, наборы слов). Курс публикуется
+    дважды: v1 — 0003, v2 — 0006 (m0-start первым)."""
+    return load_seed_dir(REAL_SEED) + load_readings(REAL_SEED) + load_seed_dir(A0_SEED) + _word_sets()
+
+
+def _course_v2() -> dict[str, Any]:
+    course = next(dict(p) for kind, p in load_seed_dir(REAL_SEED) if kind == "course")
+    course["module_ids"] = ["m0-start", *course["module_ids"]]
+    return course
 
 
 def _pg(url: str) -> str:
@@ -82,31 +104,35 @@ async def test_models_match_migrations_and_runtime_role_has_no_ddl(roles_env) ->
 
 
 async def test_real_seed_loaded_as_published(roles_env) -> None:
-    """Сид методистов: все записи — опубликованные v1 автора seed, локализации «проверено: сид», права медиа
-    подтверждены, у сценариев зелёный прогон; аудит content.published от system и события — в outbox."""
+    """Сид методистов: все записи — опубликованные v1 автора seed (курс — v2 от 0006, v1 в архиве), локализации
+    «проверено: сид», права медиа подтверждены, у сценариев зелёный прогон; аудит content.published от system и
+    события — в outbox (0006 — ещё изменения словаря из ключевых слов уроков A0)."""
     _, roles = roles_env
-    entries = load_seed_dir(REAL_SEED) + load_readings(REAL_SEED)  # тексты для чтения — миграция 0005
+    entries = _all_seed()
     expected = Counter(kind for kind, _ in entries)
     assert expected["course"] == 1 and expected["scenario"] >= 20 and expected["media_asset"] >= 1
+    published = sum(expected.values()) + 1  # курс: v1 (0003) и v2 (0006)
     rows = await _fetch(roles.runtime_url, roles.schema,
                         "SELECT kind, key, version, status, author_id, reviewer_id, published_by, locale_checks, "
                         "rights_approved_by FROM content_versions")
-    assert Counter(r["kind"] for r in rows) == expected
+    assert Counter(r["kind"] for r in rows) == expected + Counter({"course": 1})
     for r in rows:
+        course_v1 = r["kind"] == "course" and r["version"] == 1
+        version = 2 if r["kind"] == "course" and not course_v1 else 1
         assert (r["version"], r["status"], r["author_id"], r["reviewer_id"], r["published_by"]) == (
-            1, "published", SEED_ACTOR_ID, SEED_ACTOR_ID, SEED_ACTOR_ID)
+            version, "archived" if course_v1 else "published", SEED_ACTOR_ID, SEED_ACTOR_ID, SEED_ACTOR_ID)
         assert json.loads(r["locale_checks"]) == {"ru": "checked", "uz": "checked"}
         assert (r["rights_approved_by"] == SEED_ACTOR_ID) == (r["kind"] == "media_asset")
     pointers = await _fetch(roles.runtime_url, roles.schema,
-                            "SELECT count(*) AS n FROM content_pointers WHERE published_version = 1")
-    assert pointers[0]["n"] == sum(expected.values())
+                            "SELECT published_version AS v, count(*) AS n FROM content_pointers GROUP BY 1")
+    assert {r["v"]: r["n"] for r in pointers} == {1: sum(expected.values()) - 1, 2: 1}
     runs = await _fetch(roles.runtime_url, roles.schema, "SELECT ok FROM scenario_test_runs")
     assert len(runs) == expected["scenario"] and all(r["ok"] for r in runs)
     outbox = await _fetch(roles.runtime_url, roles.schema, "SELECT envelope FROM outbox")
     envelopes = [Envelope.model_validate(json.loads(r["envelope"])) for r in outbox]
     by_type = Counter(e.event_type for e in envelopes)
-    assert by_type == {"catalog.version.published.v1": sum(expected.values()),
-                       "admin.audit.recorded.v1": sum(expected.values())}
+    assert by_type.pop("catalog.glossary.changed.v1", 0) > 0
+    assert by_type == {"catalog.version.published.v1": published, "admin.audit.recorded.v1": published}
     for e in envelopes:
         assert_event_conforms(e)
         if e.event_type == "admin.audit.recorded.v1":
@@ -123,9 +149,10 @@ async def test_real_seed_serves_learners(roles_env) -> None:
                            headers=internal_headers(settings, issuer="learning-plan"))
         assert snap.status_code == 200
         body = snap.json()
-        entries = load_seed_dir(REAL_SEED)
+        entries = load_seed_dir(REAL_SEED) + load_seed_dir(A0_SEED)
         counts = Counter(kind for kind, _ in entries)
         assert len(body["modules"]) == counts["module"] and len(body["lessons"]) == counts["lesson"]
+        assert body["modules"][0]["module_id"] == "m0-start"
         assert len(body["skills"]) == counts["skill"]
         assert '"answer"' not in snap.text and "control_items" not in body["lessons"][0]
         tb = internal_headers(settings, issuer="telegram-bff", subject=str(uuid.uuid4()))
@@ -212,15 +239,17 @@ async def test_seed_migration_is_reversible_and_idempotent(roles_env) -> None:
     assert left[0]["n"] == 0
     await migrate(SERVICE_DIR, owner)
     again = await _fetch(roles.owner_url, roles.schema, "SELECT count(*) AS n FROM content_versions")
-    assert again[0]["n"] == len(load_seed_dir(REAL_SEED)) + len(load_readings(REAL_SEED))
-    # повтор загрузки того же сида — без изменений
+    assert again[0]["n"] == len(_all_seed()) + 1  # курс v2 — 0006
+    # повтор загрузки того же сида (курс — в порядке 0006: m0-start первым) — без изменений
+    same = [e for e in load_seed_dir(REAL_SEED) if e[0] != "course"] + load_seed_dir(A0_SEED) + [
+        ("course", _course_v2())]
     engine = make_engine(roles.owner_url, roles.schema, pool_size=1)
     try:
         async with engine.begin() as conn:
             result = await conn.run_sync(lambda sync: apply_seed(
-                sync, load_seed_dir(REAL_SEED), today=date(2026, 11, 19), external_sources=False,
+                sync, same, today=date(2026, 11, 19), external_sources=False,
                 now=NOW))
-        assert result == {"published": 0, "skipped": len(load_seed_dir(REAL_SEED))}
+        assert result == {"published": 0, "skipped": len(same)}
         # невалидный сид — миграция падает со списком ошибок, ничего не пишет
         bad = [(kind, dict(p)) for kind, p in load_seed_dir(REAL_SEED) if kind == "lesson"][:1]
         bad[0][1]["control_items"] = []
@@ -236,9 +265,10 @@ async def test_seed_migration_is_reversible_and_idempotent(roles_env) -> None:
 
 
 async def test_real_seed_glossary_built_and_readings_served(roles_env) -> None:
-    """Миграции 0004/0005 на сиде методистов: статьи course из ключевых слов уроков, фраз медиа и глоссариев текстов,
-    формы уникальны в паре, у каждой статьи course есть место в контенте; событий словаря миграция не публикует;
-    тексты для чтения (если сид G уже есть) видны ученику по аудитории."""
+    """Миграции 0004/0005/0006 на сиде методистов: статьи course из ключевых слов уроков, фраз медиа и глоссариев
+    текстов, формы уникальны в паре, у каждой статьи course есть место в контенте; 0004/0005 событий словаря не
+    публикуют (кешей переводов ещё не было), 0006 — только о статьях из сида A0; тексты для чтения (если сид G уже
+    есть) видны ученику по аудитории."""
     settings, roles = roles_env
     stats = await _fetch(roles.runtime_url, roles.schema,
                          "SELECT source, count(*) AS n, min(jsonb_array_length(refs)) AS min_refs "
@@ -251,10 +281,14 @@ async def test_real_seed_glossary_built_and_readings_served(roles_env) -> None:
     kinds = await _fetch(roles.runtime_url, roles.schema,
                          "SELECT DISTINCT r->>'kind' AS kind FROM glossary_entries, jsonb_array_elements(refs) r")
     readings = load_readings(REAL_SEED)
-    assert {r["kind"] for r in kinds} == {"lesson", "media_asset"} | ({"reading"} if readings else set())
+    expected_kinds = {"lesson", "media_asset"} | ({"reading"} if readings else set())
+    assert expected_kinds <= {r["kind"] for r in kinds} <= expected_kinds | {"word_set"}
+    a0_forms = {normalize_form(f) for kind, p in load_seed_dir(A0_SEED) if kind == "lesson"
+                for kw in p["key_words"] for f in forms_of(kw["en"])}
+    a0_forms |= {normalize_form(f) for _, p in _word_sets() for w in p["words"] for f in [w["en"], *w["forms"]]}
     outbox = await _fetch(roles.runtime_url, roles.schema,
-                          "SELECT count(*) AS n FROM outbox WHERE event_type = 'catalog.glossary.changed.v1'")
-    assert outbox[0]["n"] == 0
+                          "SELECT envelope FROM outbox WHERE event_type = 'catalog.glossary.changed.v1'")
+    assert outbox and all(set(json.loads(r["envelope"])["payload"]["forms"]) <= a0_forms for r in outbox)
     history = await _fetch(roles.runtime_url, roles.schema,
                            "SELECT count(*) AS n FROM glossary_history WHERE action = 'created' AND by IS NULL")
     assert history[0]["n"] == stats[0]["n"]

@@ -1,19 +1,7 @@
-import type { MessageKey } from "./ru";
-import { enContent } from "./en.content";
-import { enAi } from "./en.ai";
-import { enMemory } from "./en.memory";
-import { enGame } from "./en.game";
-import { enSocial } from "./en.social";
-import { enMoney } from "./en.money";
+import type { CoreKey } from "./ru";
 
-/** EN dictionary — the same keys as ru.ts (test). Plurals: "one|other" with {n}. */
-export const en: Record<MessageKey, string> = {
-  ...enContent,
-  ...enAi,
-  ...enMemory,
-  ...enGame,
-  ...enSocial,
-  ...enMoney,
+/** EN dictionary — the same keys as ru.ts (test). Plurals: "one|other" with {n}. The core; the sections — en.*.ts. */
+export const en: Record<CoreKey, string> = {
   /* account */
   "account.changePwd": "Change password",
   "account.idle": "Sign-out after {n} min of inactivity",
@@ -192,6 +180,7 @@ export const en: Record<MessageKey, string> = {
   /* cmd */
   "cmd.auditNote": "The command and the reason are recorded in the audit log",
   "cmd.errReason": "Enter a reason — at least {n} characters",
+  "cmd.errReasonMax": "Reason: at most {n} characters",
   "cmd.reason": "Reason",
   "cmd.reasonPh": "Why this is needed — goes to the audit log",
   /* cmp */
@@ -426,6 +415,7 @@ export const en: Record<MessageKey, string> = {
   /* eb */
   "eb.app.m": "A display error. No data was changed. Reload the page; if it happens again, report the time to the developers.",
   "eb.app.t": "The admin failed to open",
+  "eb.chunk.m": "The section did not load — check the network connection and reload the section. No data was changed.",
   "eb.m": "A display error. No data was changed. Reload the section; if it happens again, report the time and the line below to the developers.",
   "eb.reload": "Reload page",
   "eb.retry": "Reload section",
@@ -740,7 +730,9 @@ export const en: Record<MessageKey, string> = {
   "nav.g.comms": "Communications",
   "nav.g.game": "Game",
   "nav.g.manage": "Management",
+  "nav.g.money": "Money",
   "nav.g.product": "Product",
+  "nav.g.social": "Community",
   "nav.label": "Admin sections",
   "nav.open": "Open menu",
   "nav.openTickets": "Open tickets",
@@ -763,20 +755,31 @@ export const en: Record<MessageKey, string> = {
   /* otp */
   "otp.digit": "Digit {n} of 6",
   /* page */
+  "page.adjustments": "Adjustments",
   "page.agents": "Agents & skills",
   "page.audit": "Audit",
   "page.config": "Interface configuration",
   "page.content": "Lessons & scenarios",
   "page.costs": "Costs & limits",
   "page.events": "Events & seasons",
+  "page.finance": "Finance overview",
+  "page.friends": "Friends & reports",
   "page.game": "Gamification",
   "page.heroes": "Heroes",
   "page.langs": "Languages & courses",
+  "page.leagues": "Leagues & duels",
+  "page.memory": "Memory & reviews",
+  "page.moderation": "Moderation",
   "page.news": "News & “What’s new”",
   "page.overview": "Overview",
+  "page.pair_rooms": "Pair rooms",
+  "page.payments": "Orders and payments",
   "page.qa": "Dialogue QA",
+  "page.reconciliation": "Reconciliation",
+  "page.referrals": "Referral campaigns",
   "page.roles": "Roles & access",
   "page.support": "Support",
+  "page.tariffs": "Tariffs and products",
   "page.users": "Learners",
   /* perm */
   "perm.audit.read": "Audit",
@@ -844,16 +847,22 @@ export const en: Record<MessageKey, string> = {
   "role.analyst": "Analyst",
   "role.auditor": "Auditor",
   "role.communications": "Communications",
+  "role.content_manager": "Content manager",
   "role.desc.analyst": "overview and learners; AI agents, dialogue QA and costs — read only",
   "role.desc.auditor": "overview and the audit log; AI agents, dialogue QA and costs — read",
   "role.desc.communications": "“What’s new”, notification templates, campaigns",
+  "role.desc.content_manager": "media, rights and licences, learner requests; content drafts",
+  "role.desc.finance": "tariffs and products, orders and payments, refunds, reconciliation, rates, finance overview; AI costs — read",
   "role.desc.methodist": "course, lessons, scenarios, rubrics; AI agents: versions, tests, publication; re-evaluation and appeals",
   "role.desc.operations": "configuration, support, learners, audit; AI costs and the emergency stop",
+  "role.desc.qa_analyst": "dialogue QA: journal, evaluation cards, replies with a reason; agents — read",
   "role.desc.read_only": "overview only",
   "role.desc.super_admin": "all permissions, MFA required",
   "role.desc.support": "learners and tickets, replies",
+  "role.finance": "Finance",
   "role.methodist": "Methodist",
   "role.operations": "Operations",
+  "role.qa_analyst": "QA analyst",
   "role.read_only": "Read only",
   "role.super_admin": "Super Admin",
   "role.support": "Support",

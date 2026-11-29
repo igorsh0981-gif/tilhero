@@ -40,6 +40,8 @@ ADMIN = [
     ("GET", f"/admin/v1/content/blobs/{RID}", None, "content.read"),
     ("GET", "/admin/v1/content/review-queue", None, "content.review"),
     ("GET", "/admin/v1/content/summary", None, "dashboard.read"),
+    # спринт 9: структура курса для админки (admin-bff с actor, content.read)
+    ("GET", "/internal/v1/content/course/en-core/tree", None, "content.read"),
     ("GET", "/admin/v1/content/media-requests", None, "media.rights"),
     ("GET", f"/admin/v1/content/media-requests/{RID}", None, "media.rights"),
     ("POST", f"/admin/v1/content/media-requests/{RID}/take", None, "media.rights"),

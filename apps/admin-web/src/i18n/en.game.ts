@@ -47,7 +47,6 @@ export const enGame: Record<keyof typeof ruGame, string> = {
   "gm.commentMax": "At most {n} characters",
   "gm.commentRange": "Comment: {a} to {b} characters",
   "gm.tzNote": "Times are Tashkent time (UTC+5); stored in UTC",
-  "cmd.errReasonMax": "Reason: at most {n} characters",
   "gm.codeHint": "Lowercase Latin letters, digits and «_», 3–40 characters",
   "gm.uzHint": "Uzbek — in Latin script, apostrophe ʻ (oʻ, gʻ)",
   "gm.fixErrors": "Fix the errors in the form: {n}",

@@ -24,6 +24,15 @@ permissions:
 #   apps/telegram-bot-gateway/tests/test_botgw_stars_webhook.py::test_bot_texts_have_no_steering, шаблоны уведомлений —
 #   services/notifications/tests/test_notifications_billing.py (анти-стиринг каталога шаблонов) — идут в матрице python
 #   (pytest <цель>); заметка «Что нового» — services/experience-config/tests/test_release_8.py.
+#
+# Спринт 9 (поток T):
+# - Действия — на актуальных мажорных версиях с рантаймом node24 (Node.js 20 у GitHub снят): actions/checkout@v7,
+#   actions/setup-node@v7, docker/setup-buildx-action@v4, astral-sh/setup-uv@v10.4.0. setup-uv с v8 не публикует
+#   плавающих тегов `@v10` — только полная версия (обновлять осознанно). У setup-uv с v9 `prune-cache` по умолчанию
+#   false — задаём true явно, чтобы кеш uv остался прежним (без скачанных колёс, только собранные).
+# - Бюджет размера сборок Mini App и admin-web: после `npm run build` — `npm run size` (infra/scripts/bundle-budget.mjs):
+#   JS начальной загрузки (точка входа + modulepreload из dist/index.html) после gzip не больше бюджета в package.json
+#   приложения; разделы и экраны — отдельные чанки (React.lazy), регресс ловится здесь.
 env:
   CADDY_VERSION: "2.10.2"
   CADDY_SHA512: "747df7ee74de188485157a383633a1a963fd9233b71fbb4a69ddcbcc589ce4e2cc82dacf5dbbe136cb51d17e14c59daeb5d9bc92487610b0f3b93680b2646546"
@@ -78,11 +87,12 @@ jobs:
       TEST_REDIS_URL: redis://127.0.0.1:6379/15
       TEST_NATS_URL: nats://127.0.0.1:4222
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.13"
           enable-cache: true
+          prune-cache: true
       - name: NATS JetStream
         run: |
           pip install --quiet nats-server-bin
@@ -145,11 +155,12 @@ jobs:
           - infra/n8n
           - infra/railway
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.13"
           enable-cache: true
+          prune-cache: true
       - run: uv sync --frozen --all-packages
       - name: mypy
         run: |
@@ -171,14 +182,15 @@ jobs:
         image: redis:7-alpine
         ports: ["6379:6379"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.13"
+          prune-cache: true
       - run: npm ci
       - run: uv sync --frozen --package tilhero-common
         # ts-common проверяет совместимость внутреннего JWT с Python-реализацией
@@ -210,6 +222,10 @@ jobs:
         env:
           ANTI_STEERING_REQUIRE_DIST: "1"
         run: npx vitest run test/antiSteering.test.ts
+      - name: Bundle budget (начальный JS после gzip, бюджет — scripts.size в package.json приложения)
+        if: matrix.workspace == 'apps/telegram-miniapp' || matrix.workspace == 'apps/admin-web'
+        working-directory: ${{ matrix.workspace }}
+        run: npm run size
       - name: E2E (Playwright, mocked BFF)
         # спринт 8: + сайт оплаты (вход, покупка, заказы, адаптивность, CSP без нарушений, URL без ПДн)
         if: matrix.workspace == 'apps/telegram-miniapp' || matrix.workspace == 'apps/admin-web' || matrix.workspace == 'apps/web-pay'
@@ -253,8 +269,8 @@ jobs:
           - apps/payments-edge
           - infra/n8n
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
       - name: Build image (context = repo root, as on Railway)
         run: docker buildx build -f ${{ matrix.service }}/Dockerfile --build-arg VITE_BFF_URL=https://bff.example.com -t ci/${{ strategy.job-index }} --load .
       - name: Smoke-run Python image (entrypoints, alembic heads)

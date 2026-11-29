@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from typing import Any
+from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
@@ -25,7 +25,6 @@ from tilhero_catalog.api.common import (
     settings_of,
     staff_auth,
 )
-from tilhero_catalog.api.upload import STATE_KEY
 from tilhero_catalog.content import CONTENT_KINDS, ID_PATTERN, Band, MediaRequestStatus, VersionStatus
 from tilhero_catalog.domain import media_ops, requests, versions
 from tilhero_catalog.domain.common import (
@@ -51,7 +50,7 @@ from tilhero_catalog.schemas import (
     RollbackIn,
     VersionUpdateIn,
 )
-from tilhero_common.app import Runtime, get_runtime
+from tilhero_common.app import Runtime, body_limit, get_runtime
 from tilhero_common.errors import not_found, unprocessable
 from tilhero_common.internal_auth import Principal
 
@@ -119,14 +118,19 @@ async def review_queue(principal: Principal = Depends(staff_auth), rt: Runtime =
     return {"items": items, "next_cursor": next_cursor}
 
 
-@router.post("/blobs", status_code=201, responses={422: {"description": "AUDIO_INVALID {reason}"}})
+# Тело ≤ 4,5 МБ (3 МБ аудио в base64 + JSON) — только у загрузки аудио; остальные маршруты — общий лимит 256 КБ.
+# Спринт 9: лимит маршрута — общим механизмом py-common (body_limit), а не своим middleware catalog.
+UPLOAD_MAX_BYTES: Final = 4_500_000
+
+
+@router.post("/blobs", status_code=201, responses={413: {"description": "PAYLOAD_TOO_LARGE"},
+                                                   422: {"description": "AUDIO_INVALID {reason}"}},
+             openapi_extra=body_limit(UPLOAD_MAX_BYTES))
 async def upload_blob(request: Request, principal: Principal = Depends(staff_auth),
                       rt: Runtime = Depends(get_runtime)) -> JSONResponse:
-    """AudioUpload → AudioBlob. Тело читает UploadBodyMiddleware (≤ 4,5 МБ только здесь)."""
+    """AudioUpload → AudioBlob (тело ≤ UPLOAD_MAX_BYTES — лимит маршрута в RequestContextMiddleware)."""
     actor = principal.require_permission(CONTENT_EDIT)
-    raw = getattr(request.state, STATE_KEY, None)
-    if raw is None:
-        raw = await request.body()
+    raw = await request.body()
     try:
         body = AudioUploadIn.model_validate_json(raw or b"{}")
     except ValidationError as exc:

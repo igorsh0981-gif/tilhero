@@ -56,6 +56,8 @@ export const uz: Record<MessageKey, string> = {
   "boot.deleted.title": "Akkaunt oʻchirildi",
   "boot.deleted.text": "Maʼlumotlar soʻrovingizga koʻra oʻchirildi. Qaytadan boshlash uchun TilHeroʼni yana oching.",
   "boot.net.title": "Aloqa yoʻq",
+  "chunk.title": "Ekran yuklanmadi",
+  "chunk.text": "Internetni tekshiring va «Qayta urinish» tugmasini bosing.",
 
   // ---- parent code ----
   "pin.title": "Ota-ona kodi",

@@ -16,8 +16,9 @@ recon_resolved | fx_updated | star_rate_updated | trials_granted`; ручная 
 `ai-gateway`) (`consumers.AUDIT_EVENT_PRODUCERS`). Действия журнал не перечисляет: код действия — строка `^[a-z][a-z0-9_.]*$` от
 доверенного издателя. Актора определяет
 издатель: сотрудник — из токена admin-bff (claim `actor`), ученик — из `sub`, иначе сам сервис. События безопасности,
-согласий и удаления — только от `identity-consent` (`SECURITY_EVENT_PRODUCERS`). События остальных издателей
-игнорируются с предупреждением в логе.
+согласий и удаления — только от `identity-consent` (`SECURITY_EVENT_PRODUCERS`). События остальных издателей в
+журнал не пишутся и уходят в DLQ сразу, без повторов (`rejected:UnknownProducer`, предупреждение в логе; спринт 9,
+R3-02 — раньше подтверждались и пропадали): разбор и повтор — «Очереди» админки.
 
 **По HTTP** (`POST /internal/v1/records`, синхронный аудит — запись до выдачи результата; спринт 2,
 docs/sprint2/INTERNAL_API.md §3): только `identity-consent` и `admin-bff` (`api/routes.py WRITERS`); admin-bff — только

@@ -271,6 +271,11 @@ class FakeCatalog:
 # ---------------------------------------------------------------- ИИ
 
 
+def _seg(request: httpx.Request) -> str | None:
+    claims = jwt.decode(request.headers["x-internal-token"], options={"verify_signature": False})
+    return claims.get("seg")
+
+
 def _words(text: str) -> set[str]:
     return set(re.findall(r"[a-z']+", text.lower()))
 
@@ -333,6 +338,7 @@ class FakeAI:
     def _speech(self, request: httpx.Request) -> httpx.Response:
         raw = request.headers["x-speech-meta"]
         meta = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+        assert _seg(request) == meta["audience"], "спринт 9: сегмент ученика — в токене (claim seg)"
         self.speech_requests.append({**meta, "content_type": request.headers.get("content-type"),
                                      "bytes": len(request.content)})
         if meta.get("audience") == "kids":
@@ -362,6 +368,8 @@ class FakeAI:
         assert m, request.url.path
         agent = m.group(1)
         body = json.loads(request.content)
+        # спринт 9: сегмент ученика — и в токене (claim seg), ai-gateway берёт режим из него; тело совпадает
+        assert _seg(request) == body["audience"], (_seg(request), body["audience"])
         self.requests.append({"agent": agent, **body})
         mode = self.mode.get(agent, "ok")
         base = {"agent_id": agent, "agent_version": 1, "prompt_version": f"{agent}@1",

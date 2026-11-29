@@ -37,6 +37,7 @@ from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError, conflict, unavailable
 from tilhero_common.http_client import ServiceClient, UpstreamError
 from tilhero_common.messaging import emit
+from tilhero_learning_plan.domain import pairs
 from tilhero_learning_plan.domain.curriculum import (
     ALGORITHM,
     AreaResult,
@@ -355,7 +356,8 @@ async def latest_revision(session: AsyncSession, user_id: uuid.UUID, pair_id: st
 async def get_trajectory(rt: Runtime, *, user_id: uuid.UUID, pair_id: str, audience_hint: str | None,
                          now: datetime) -> dict[str, Any]:
     settings = cast(Settings, rt.settings)
-    course_id = settings.pair_courses.get(pair_id)
+    # спринт 9: курс пары — из справочника catalog (кеш как у снимка), PAIR_COURSES — запасной вариант
+    course_id = await pairs.course_for(rt, pair_id)
     if course_id is None:
         raise pair_not_available(pair_id)
 

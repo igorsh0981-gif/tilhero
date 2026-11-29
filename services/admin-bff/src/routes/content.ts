@@ -6,7 +6,8 @@
  * аудио; content.review — проверка (не своей версии: 409 SELF_REVIEW домена) и очередь проверки; content.publish +
  * step-up — публикация, снятие, откат; media.rights — реестр заявок учеников (персональные данные: ссылка и
  * комментарий) и «взять», а с step-up — решение и подтверждение прав медиа;
- * dashboard.read | content.read — сводка. Права проверяются здесь до вызова домена; catalog проверяет их повторно.
+ * dashboard.read | content.read — сводка; content.read — структура курса одним ответом (спринт 9, `course/:key/tree`).
+ * Права проверяются здесь до вызова домена; catalog проверяет их повторно.
  *
  * Ошибки домена — как есть (код, статус, details): 422 CONTENT_INVALID {errors: [{path, code, message}]},
  * 409 SELF_REVIEW, DRAFT_EXISTS {version}, VERSION_CONFLICT {payload_hash}, VERSION_NOT_DRAFT, VERSION_NOT_APPROVED,
@@ -16,6 +17,7 @@
 import type { FastifyReply } from "fastify";
 import type { ContentRow, Page } from "@tilhero/contracts/admin";
 import {
+  ADMIN_COURSE_TREE,
   ARCHIVED,
   ARCHIVED_DOMAIN,
   AUDIO_BLOB,
@@ -119,6 +121,20 @@ export function contentRoutes(app: App, ctx: BffContext): void {
       const auth = staffOf(req);
       const body = await catalog.get<unknown>(`${BASE}/review-queue`, { actor: auth.actor, query: { kind: req.query.kind, ...pageQuery(req.query) } });
       return rowPage(ctx, auth, body);
+    },
+  );
+
+  // ---------------------------------------------------------------- структура курса (спринт 9, поток T)
+
+  /** Курс → модули → уроки → навыки одним ответом (admin.ts AdminCourseTree): экран «Курс» больше не запрашивает
+   *  версию каждого модуля и навыка. catalog — `GET /internal/v1/content/course/{id}/tree` (actor, content.read). */
+  app.get<{ Params: { key: string } }>(
+    `${BASE}/course/:key/tree`,
+    { config: requirePermission("content.read"), schema: { response: out(ADMIN_COURSE_TREE), params: params({ key: CONTENT_KEY }) } },
+    async (req) => {
+      const auth = staffOf(req);
+      const body = await catalog.get<unknown>(`/internal/v1/content/course/${encodeURIComponent(req.params.key)}/tree`, { actor: auth.actor });
+      return shaped(ctx, auth, SERVICE, ADMIN_COURSE_TREE, body);
     },
   );
 

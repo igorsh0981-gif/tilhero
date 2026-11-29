@@ -1012,9 +1012,34 @@ async def hint(ctx: Ctx, session_id: uuid.UUID, step_id: str) -> dict[str, Any]:
         return {"hint": await flow.hint(db, s, b, step)}
 
 
-async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None) -> dict[str, Any]:
+SIMPLER_KEYS_KEPT = 3  # ответов «проще» по Idempotency-Key, которые помнит сессия (повтор после сбоя — последнего)
+
+
+def _simpler_replay(s: Session, key: str | None) -> dict[str, Any] | None:
+    if key is None:
+        return None
+    for done in flow.st(s).get("simpler_done") or []:
+        if isinstance(done, dict) and done.get("key") == key and isinstance(done.get("result"), dict):
+            return dict(done["result"])
+    return None
+
+
+def _simpler_remember(s: Session, key: str | None, result: dict[str, Any]) -> dict[str, Any]:
+    if key is not None:
+        done = [d for d in flow.st(s).get("simpler_done") or [] if isinstance(d, dict)]
+        flow.put(s, simpler_done=[*done, {"key": key, "result": result}][-SIMPLER_KEYS_KEPT:])
+    return result
+
+
+async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None,
+                  key: str | None = None) -> dict[str, Any]:
     """«Объясни проще» (APP-COACH): ИИ teaching_coach при ai_mode full (не детям), иначе следующий пример урока;
-    позиция урока не меняется. ИИ недоступен — пример урока, ИИ не вызывается до конца этапа."""
+    позиция урока не меняется. ИИ недоступен — пример урока, ИИ не вызывается до конца этапа.
+
+    Спринт 9 (бэклог QA спринта 4): `Idempotency-Key` (key) — повтор того же нажатия (BFF не дождался ответа, ученик
+    нажал ещё раз) отдаёт сохранённый ответ без нового платного вызова ИИ; сессия помнит ответы последних
+    SIMPLER_KEYS_KEPT ключей. request_id вызова ИИ выводится из ключа: параллельный дубль получает тот же ответ шлюза
+    (идемпотентность ai-gateway), а не второй вызов. Без ключа — как раньше (новое нажатие — новое объяснение)."""
     await housekeep(ctx)
     s = await _load(ctx, session_id)
     _ensure_active(s)
@@ -1027,6 +1052,9 @@ async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None) ->
     async with ctx.rt.transaction() as db:
         s = await own(db, ctx.learner, session_id)
         _ensure_active(s)
+        replay = _simpler_replay(s, key)
+        if replay is not None:
+            return replay
         _check(s, await flow.current_step(db, s))
         child = await is_child(db, ctx.learner)
     shown = list(flow.st(s).get("simpler_shown") or [])
@@ -1043,13 +1071,18 @@ async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None) ->
             "already_shown": [*(e["en"] for e in lesson.get("examples") or []), *shown][-20:],
         }
         n = int(flow.st(s).get("simpler", 0))
+        explain_locale = locale or s.locale
+        seed = f"sim:{n}" if key is None else f"sim:key:{key}:{explain_locale}"
         ai = await clients.invoke_agent(
-            ctx.rt, "teaching_coach", request_id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"lessons:{s.session_id}:sim:{n}")),
+            ctx.rt, "teaching_coach", request_id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"lessons:{s.session_id}:{seed}")),
             session_id=s.session_id, session_kind=s.kind, user_id=s.user_id, audience=s.audience,
-            locale=locale or s.locale, context=context)
+            locale=explain_locale, context=context)
     async with ctx.rt.transaction() as db:
         s = await own(db, ctx.learner, session_id, lock=True)
         _ensure_active(s)
+        replay = _simpler_replay(s, key)  # параллельный дубль уже сохранил ответ — счётчик не сдвигаем
+        if replay is not None:
+            return replay
         _check(s, await flow.current_step(db, s))
         await _wake(db, s, ctx)
         n = int(flow.st(s).get("simpler", 0))
@@ -1060,15 +1093,16 @@ async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None) ->
             example = str(out.get("example_en") or "")[:160]
             flow.put(s, simpler_shown=[*shown, example][-10:])
             text, gloss = str(out.get("explanation") or "")[:400], str(out.get("example_gloss") or "")[:200]
-            return {"explanation": {"ru": text, "uz": text}, "example_en": example,
-                    "example_gloss": {"ru": gloss, "uz": gloss}, "source": "ai"}
+            return _simpler_remember(s, key, {"explanation": {"ru": text, "uz": text}, "example_en": example,
+                                              "example_gloss": {"ru": gloss, "uz": gloss}, "source": "ai"})
         if ai is not None:
             if ai.status == "unavailable":
                 s.ai_degraded = True
             flow.put(s, ai_off="all" if ai.status == "refused" else "explanation")
         examples = flow.lesson_examples(b)
         en, gloss_l = examples[n % len(examples)]
-        return {"explanation": None, "example_en": en, "example_gloss": gloss_l, "source": "lesson"}
+        return _simpler_remember(s, key, {"explanation": None, "example_en": en, "example_gloss": gloss_l,
+                                          "source": "lesson"})
 
 
 async def retry(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:

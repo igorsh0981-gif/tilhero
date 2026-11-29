@@ -502,6 +502,7 @@ const CASES: Record<string, Case> = {
   "GET /admin/v1/content/blobs/:blobId": { url: `/admin/v1/content/blobs/${BLOB_ID}`, status: 200, domain: ["catalog", "GET", `/admin/v1/content/blobs/${BLOB_ID}`] },
   "GET /admin/v1/content/review-queue": { url: "/admin/v1/content/review-queue?kind=lesson&limit=10", status: 200, domain: ["catalog", "GET", "/admin/v1/content/review-queue"] },
   "GET /admin/v1/content/summary": { url: "/admin/v1/content/summary", status: 200, domain: ["catalog", "GET", "/admin/v1/content/summary"] },
+  "GET /admin/v1/content/course/:key/tree": { url: "/admin/v1/content/course/en-core/tree", status: 200, domain: ["catalog", "GET", "/internal/v1/content/course/en-core/tree"] },
   "GET /admin/v1/content/media-requests": {
     url: "/admin/v1/content/media-requests?status=new&q=imagine",
     status: 200,

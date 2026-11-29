@@ -3,7 +3,6 @@ import type { ruMemory } from "./ru.memory";
 /** EN texts of sprint 5 — the same keys as ru.memory.ts. */
 export const enMemory: Record<keyof typeof ruMemory, string> = {
   /* menu, permissions, kinds */
-  "page.memory": "Memory & reviews",
   "perm.memory.read": "Learners' memory and forgetting analytics",
   "perm.memory.manage": "Memory: manual card adjustment",
   "perm.glossary.manage": "Course dictionary and AI translations",

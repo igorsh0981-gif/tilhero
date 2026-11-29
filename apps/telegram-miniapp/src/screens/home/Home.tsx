@@ -10,7 +10,7 @@ import { Icon } from "../../ui/Icon";
 import { Btn, cx, ErrorLine, Margin, NoBreakHyphens, Pill, Skeleton } from "../../ui/kit";
 import { GameBlock } from "../game/GameBlock";
 import { FreezeChip } from "../game/parts";
-import { ActiveCard } from "../lessons/LessonsTab";
+import { ActiveCard } from "../lessons/ActiveCard";
 import { ReviewCard } from "../memory/ReviewCard";
 import { SocialCard } from "../social/SocialCard";
 import { scheduleSummary } from "../schedule/parts";

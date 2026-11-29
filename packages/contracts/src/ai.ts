@@ -67,7 +67,10 @@ export interface AgentInvokeRequest<C = AgentContext> {
   session_id: string;
   session_kind: AiSessionKind;
   user_id: string; // активный ученик (lrn)
-  audience: AudienceSegment;
+  /** спринт 9: режим берётся из токена вызывающего (claim `seg`; детский профиль по `lrn`/`age_band` — kids), поле —
+   *  для совместимости: расходится с токеном → 400 AUDIENCE_MISMATCH {token, request}; нет ни в токене, ни в теле —
+   *  422 AUDIENCE_REQUIRED */
+  audience?: AudienceSegment;
   locale: "ru" | "uz";
   context: C;
   /** сколько вызывающий готов ждать с момента отправки, мс (1000..60000; нет — без дедлайна): шлюз не начинает

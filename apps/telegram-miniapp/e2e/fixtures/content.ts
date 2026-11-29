@@ -154,6 +154,10 @@ export class MockContent {
     };
   }
 
+  private blocked(): boolean {
+    return !!this.nextAllowedAt && Date.parse(this.nextAllowedAt) > Date.now();
+  }
+
   state(): DiagnosticState {
     const open = [...this.runs.values()].find((r) => r.s.status === "in_progress" && !r.s.followup_area);
     const last = this.results[this.results.length - 1] ?? null;
@@ -163,6 +167,8 @@ export class MockContent {
       session: open ? { ...open.s } : null,
       last_result: last,
       next_allowed_at: this.nextAllowedAt,
+      // спринт 9 (D3-04): причину срока называет diagnostics
+      next_allowed_reason: this.blocked() ? (this.sc.diag === "unfinished_limit" ? "too_many_unfinished" : "too_soon") : null,
       audience: "adults",
     };
   }
@@ -353,7 +359,7 @@ export class MockContent {
       const k = `dx:${headers["idempotency-key"]}`;
       if (!headers["idempotency-key"]) return res(422, undefined, "IDEMPOTENCY_KEY_REQUIRED");
       if (ctx.idem.has(k)) return res(201, ctx.idem.get(k));
-      if (this.nextAllowedAt && Date.parse(this.nextAllowedAt) > Date.now()) return res(409, undefined, "DIAGNOSTIC_TOO_SOON", { next_allowed_at: this.nextAllowedAt });
+      if (this.blocked()) return res(409, undefined, "DIAGNOSTIC_TOO_SOON", { next_allowed_at: this.nextAllowedAt, reason: this.state().next_allowed_reason });
       const run = this.newRun(DX_ITEMS);
       ctx.idem.set(k, run.s);
       return res(201, run.s);

@@ -452,7 +452,7 @@ async def test_migration_without_readings_file(tmp_path) -> None:
         conn = await pg.connect(url, server_settings={"search_path": schema})
         try:
             assert await conn.fetchval("SELECT count(*) FROM content_versions WHERE kind = 'reading'") == 0
-            assert await conn.fetchval("SELECT version_num FROM alembic_version") == "0005"
+            assert await conn.fetchval("SELECT version_num FROM alembic_version") >= "0005"  # и следующие миграции
             assert await conn.fetchval("SELECT count(*) FROM glossary_entries") == 10  # уроки и медиа фикстуры
         finally:
             await conn.close()

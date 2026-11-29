@@ -175,6 +175,22 @@ class CourseSnapshotCache(Base):
     stale_since: Mapped[datetime | None] = mapped_column(TS)
 
 
+class CatalogPairsCache(Base):
+    """Кеш справочника языковых пар catalog (GET /internal/v1/pairs) — «пара → курс» (спринт 9, ревью s3 🟡7): одна
+    строка, общая для реплик и переживает рестарт, как снимок курса; не старше CATALOG_SNAPSHOT_MAX_AGE_SECONDS без
+    перепроверки, stale_since — пометка событием публикации курса. catalog недоступен — по кешу, кеша нет — PAIR_COURSES
+    из настроек."""
+
+    __tablename__ = "catalog_pairs"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_catalog_pairs_single_row"),)
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB(), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    checked_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    stale_since: Mapped[datetime | None] = mapped_column(TS)
+
+
 class LearnerDiagnostic(Base):
     """Проекция последнего результата диагностики ученика по паре (diagnostics.completed.v1): уточнение —
     та же или новая result_id с большей revision; старое событие, пришедшее позже, не перезаписывает новое."""

@@ -19,6 +19,7 @@
 | GET | `/content/{kind}?q=&status=&level=&cursor=&limit=` | content.read | `Page<ContentRow>` (+ `updated_by` — id для имени) |
 | POST | `/content/{kind}` `{payload}` | content.edit | 201 `ContentVersion` v1 draft; 409 `CONTENT_KEY_EXISTS`; 422 `CONTENT_INVALID` (только схема) |
 | GET | `/content/{kind}/{key}` | content.read | `{row, versions: ContentVersionMeta[]}` |
+| GET | `/internal/v1/content/course/{course_id}/tree` (спринт 9; актор и права — как у Admin API) | content.read | `AdminCourseTree` (admin.ts): курс, его модули, уроки модулей и навыки уроков с пререквизитами — последняя версия каждого узла (любой статус) с `latest_version`, `latest_status` и `published_version` — одним запросом вместо запроса на каждый модуль и навык; 404 `CONTENT_NOT_FOUND` |
 | POST | `/content/{kind}/{key}/versions` `{from_version}` | content.edit | 201 черновик-копия; 409 `DRAFT_EXISTS {version}` |
 | GET / PUT | `/content/{kind}/{key}/versions/{v}` `{payload, expected_hash}` | content.read / content.edit | `ContentVersion`; 409 `VERSION_NOT_DRAFT`, `VERSION_CONFLICT {payload_hash}`; 422 `KEY_CHANGED` |
 | POST | `…/versions/{v}/validate` | content.read | `{ok, errors}` — сухая проверка в режиме публикации |
@@ -59,7 +60,7 @@ archived` (без переводов), каждая — событие `catalog.
 `*_name`, `PairCard.learners` и `readiness.diagnostic_test` дополняет admin-bff (сотрудники — admin-identity, тест —
 diagnostics); готовность теста диагностики при переводе пары в published проверяет тоже admin-bff. Создающие и
 публикующие команды принимают необязательный `Idempotency-Key` (повтор — сохранённый ответ, `idempotent-replay: true`).
-Тело ≤ 4,5 МБ — только у `POST /content/blobs` (внешний `UploadBodyMiddleware`), остальные маршруты — общий лимит 256 КБ.
+Тело ≤ 4,5 МБ — только у `POST /content/blobs` (лимит маршрута `body_limit` py-common, спринт 9; раньше — свой `UploadBodyMiddleware`), остальные маршруты — общий лимит 256 КБ.
 
 ## API для сервисов (`/internal/v1`, без actor)
 | Метод | Путь | Кто | Ответ |

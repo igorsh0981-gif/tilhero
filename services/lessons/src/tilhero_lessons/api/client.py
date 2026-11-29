@@ -176,13 +176,17 @@ async def post_hint(session_id: uuid.UUID, step_id: str = _step_id(),
 
 
 @router.post("/sessions/{session_id}/simpler",
-             responses={**_COMMON, 409: {"description": "SIMPLER_NOT_AVAILABLE | SESSION_STATE | AI_BUSY"}})
+             responses={**_COMMON, 409: {"description": "SIMPLER_NOT_AVAILABLE | SESSION_STATE | AI_BUSY"},
+                        422: {"description": "IDEMPOTENCY_KEY_INVALID"}})
 async def post_simpler(session_id: uuid.UUID, ctx: Ctx = Depends(learner_ctx),
                       locale: str | None = Query(default=None, pattern="^(ru|uz)$",
-                                                 description="язык объяснения; по умолчанию — язык сессии")
+                                                 description="язык объяснения; по умолчанию — язык сессии"),
+                      key: str | None = Header(default=None, alias="Idempotency-Key",
+                                               description="необязателен (спринт 9): повтор с тем же ключом — "
+                                                           "тот же ответ без нового вызова ИИ")
                       ) -> dict[str, Any]:
     """SimplerExplanation — позиция урока не меняется."""
-    return await svc.simpler(ctx, session_id, locale)
+    return await svc.simpler(ctx, session_id, locale, idempotency_key(key) if key is not None else None)
 
 
 @router.post("/sessions/{session_id}/roleplay/retry",

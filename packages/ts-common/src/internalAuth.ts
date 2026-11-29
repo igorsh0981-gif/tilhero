@@ -127,19 +127,37 @@ function ringFor(key: InternalKey, issuer: string): KeyRing {
 
 // ---------------------------------------------------------------- токены
 
+/** Служебные claims внутреннего JWT: их ставит issueInternalToken, дополнительные claims (`claims`) их не задают. */
+export const RESERVED_CLAIMS: ReadonlySet<string> = new Set(["iss", "aud", "sub", "iat", "exp", "nbf", "jti", "actor"]);
+
 export interface InternalTokenOptions {
   issuer: string;
   audience: string;
   subject?: string;
   actor?: Actor;
   ttlSeconds?: number;
+  /**
+   * Дополнительные claims (спринт 9, бэклог QA спринта 3): ученик — `lrn` (активный ученик), `age_band`, канал
+   * `chn`, сегмент `seg`. Служебное имя (RESERVED_CLAIMS) — ошибка программы, а не тихая подмена.
+   */
+  claims?: Readonly<Record<string, string>> | undefined;
+}
+
+/** Проверка дополнительных claims: без служебных имён (iss, aud, sub, …) — их задают только поля опций. */
+export function extraClaims(claims: Readonly<Record<string, string>> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(claims ?? {})) {
+    if (RESERVED_CLAIMS.has(k)) throw new Error(`internal token: claim ${k} is reserved`);
+    out[k] = v;
+  }
+  return out;
 }
 
 export async function issueInternalToken(key: InternalKey, opts: InternalTokenOptions): Promise<string> {
   const ring = ringFor(key, opts.issuer);
   if (ring.issuer !== opts.issuer) throw new Error(`key ring of ${ring.issuer} cannot sign as ${opts.issuer}`);
   const now = Math.floor(Date.now() / 1000);
-  const payload: Record<string, unknown> = {};
+  const payload: Record<string, unknown> = extraClaims(opts.claims);
   if (opts.actor) {
     payload.actor = {
       id: opts.actor.id,

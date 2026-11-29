@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_common.messaging import Envelope
 from tilhero_learning_plan.domain import lessons as ls
+from tilhero_learning_plan.domain import pairs
 from tilhero_learning_plan.domain import trajectory as tr
 from tilhero_learning_plan.domain.plans import delete_user_data, record_frozen_day
 
@@ -262,6 +263,8 @@ async def on_catalog(session: AsyncSession, env: Envelope) -> None:
         return
     course_id = v.course_id or (v.key if v.kind == "course" else None)
     marked = await tr.mark_snapshots_stale(session, course_id)
+    if v.kind == "course":  # спринт 9: новый или снятый курс — и справочник пар перепроверяется («пара → курс»)
+        await pairs.mark_pairs_stale(session)
     log.info("course snapshot marked stale", extra={"kind": v.kind, "action": v.action, "snapshots": marked})
 
 

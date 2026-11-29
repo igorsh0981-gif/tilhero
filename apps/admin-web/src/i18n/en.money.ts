@@ -1,7 +1,5 @@
 /** EN texts of sprint 8 «Деньги» — the same keys as ru.money.ts. */
 export const enMoney = {
-  "role.finance": "Finance",
-  "role.desc.finance": "tariffs and products, orders and payments, refunds, reconciliation, rates, finance overview; AI costs — read",
   "perm.billing.read": "Money: catalogue, orders, payments, learner subscription and minutes, reconciliation, reports — read",
   "perm.billing.manage": "Money: catalogue draft and check, USD and Stars rates, reconciliation, manual run",
   "perm.billing.publish": "Money: activate and roll back the catalogue, grant the trial to everyone (step-up)",
@@ -9,13 +7,7 @@ export const enMoney = {
   "perm.billing.refund": "Money: refund an order (step-up, reason)",
   "perm.subscriptions.override": "Subscriptions: request a minutes adjustment, a period grant or revocation (step-up, reason)",
 
-  /* menu */
-  "nav.g.money": "Money",
-  "page.tariffs": "Tariffs and products",
-  "page.payments": "Orders and payments",
-  "page.adjustments": "Adjustments",
-  "page.reconciliation": "Reconciliation",
-  "page.finance": "Finance overview",
+  /* the menu group «Деньги» and its sections — in ru.ts / en.ts (the shell shows them before a section loads) */
 
   /* common money */
   "money.sum": "{n} UZS",
