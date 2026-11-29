@@ -983,6 +983,7 @@ const CASES: Record<string, Case> = {
     status: 200,
     domain: ["billing", "POST", `${IB}/catalog/1/rollback`],
   },
+  "GET /admin/v1/billing/trials::grant-all": { url: `${BB}/trials:grant-all`, status: 200, domain: ["billing", "GET", `${IB}/trials:grant-all`] },
   "POST /admin/v1/billing/trials::grant-all": {
     url: `${BB}/trials:grant-all`,
     payload: { reason: "Включение пэйвола, решение В4" },

@@ -401,6 +401,18 @@ async def providers(request: Request, p: Principal = Depends(staff_auth),
         return {"items": await admin_views.providers_view(db, settings_of(request))}
 
 
+@router.get("/trials:grant-all")
+async def grant_all_state(request: Request, p: Principal = Depends(staff_auth),
+                          rt: Runtime = Depends(get_runtime)) -> dict[str, Any]:
+    """Статус массовой выдачи пробного (ревью s8 F8-13): `billing.read`, без step-up и без записи — для «Тарифов» при
+    загрузке и «Обновить статус». `{enabled: TRIAL_ON_ENFORCEMENT, run: TrialsGrantAllResult | null}` (null — прогона
+    не было)."""
+    require(p, BILLING_READ)
+    run = await account.trials_grant_progress(rt)
+    return {"enabled": settings_of(request).trial_on_enforcement,
+            "run": account.trials_run_view(run) if run is not None else None}
+
+
 @router.post("/trials:grant-all")
 async def grant_all(body: GrantAllBody, request: Request, p: Principal = Depends(staff_auth),
                     rt: Runtime = Depends(get_runtime),

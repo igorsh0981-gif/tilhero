@@ -94,6 +94,10 @@ FIAT = ("payme", "click", "uzum")
 SUB_PERIOD = 2_592_000
 # фискальные реквизиты сайта (заведомо тестовые): с ними CheckPerformTransaction отдаёт detail, Click — submit_items
 FISCAL = {"ikpu": "10899001001000000", "package_code": "1545643", "units": None, "vat_percent": 12}
+# цены в Stars, утверждённые владельцем 29.11.2026 (релиз 8.1): миграция billing 0002 вписывает их в черновик v1, стенд
+# активирует его (domain/stand.py, TEST_STARS_PRICES — те же); подписка 30 дней — нативная подписка Stars
+STARS_PRICES = {"plus_30d": (250, "subscription"), "plus_90d": (650, "one_time"), "til_100": (25, "one_time"),
+                "til_550": (125, "one_time"), "til_1200": (250, "one_time")}
 MERCHANT_TIN = "123456789"
 CATALOG_MARK = "[e2e "
 # флаги стенда спринта 8 (run_local.sh): все включены, пэйвол — да
@@ -707,6 +711,9 @@ def s_catalog(c: s2.Ctx) -> None:
     sub = next(p for p in cat["products"] if p["code"] == "plus_30d")
     check(sub["price"]["mode"] == "subscription" and sub["price"]["stars"] <= 10_000 and sub["days"] == 30
           and sub["minutes"] == 300 and set(sub["features"]) == {"ai_lessons", "pair_lessons"}, f"plus_30d: {sub}")
+    # релиз 8.1: Mini App продаёт по ценам владельца (каталог v1 после миграции 0002, активирован стендом)
+    prices = {p["code"]: (p["price"]["stars"], p["price"]["mode"]) for p in cat["products"]}
+    check(prices == STARS_PRICES, f"цены Stars активного каталога: {prices} (ожидали {STARS_PRICES})")
     leaks = steering_leaks(cat, "каталог Mini App")
     a.switch(c.data["kid"])
     try:

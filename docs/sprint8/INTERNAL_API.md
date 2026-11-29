@@ -97,8 +97,8 @@ bot-gateway принимает `iss` notifications (сообщения) и billi
 ### 0.7 Флаги запуска
 | Сервис | Переменная | По умолчанию | Смысл |
 |---|---|---|---|
-| billing | `PAYMENTS_ENABLED` | false (stage/prod), true (dev/test) | общий выключатель новых заказов и приёма платежей |
-| billing | `STARS_ENABLED` | false | продажи в Mini App; pre-checkout отклоняется, платёж по уже одобренному счёту — принимается |
+| billing | `PAYMENTS_ENABLED` | false (stage/prod), true (dev/test) | общий выключатель новых заказов и приёма платежей (в т. ч. pre-checkout продления подписки Stars) |
+| billing | `STARS_ENABLED` | false | продажи в Mini App; pre-checkout новых заказов отклоняется, pre-checkout продления живой подписки в окне продления (§14 S2) и платёж по уже одобренному счёту — принимаются |
 | billing | `PAYME_ENABLED`, `CLICK_ENABLED`, `UZUM_ENABLED` | false | провайдер на сайте и колбэки; Uzum — после сверки спецификации |
 | telegram-bff | `WEB_PAY_ENABLED` | false | маршруты `/web/v1/*` (вход и оплата на сайте); false — 404 |
 | lessons | `BILLING_ENFORCED` | false | пэйвол уроков с ИИ и уроков вдвоём |
@@ -557,14 +557,32 @@ CREATE TABLE star_rates (                       -- оценка вознагра
   - `limits` в допустимых границах (`order_ttl_minutes` 60..2880 — больше 12 ч таймаута Payme; `stars_order_ttl_minutes`
     10..1440);
   - `providers` ⊆ {payme, click, uzum}; выключенный провайдер — предупреждение;
-  - **фискальные реквизиты** у товара с `price_tiyin` и `on_sale` — в stage/prod обязательны, в dev/test —
-    предупреждение: `ikpu` `^[0-9]{1,17}$`, `package_code` `^[0-9]{1,20}$`, `vat_percent` 0..100, `receipt_title`
-    1..63, `units` — целое или null; `merchant.tin` `^[0-9]{9}$` или ПИНФЛ `^[0-9]{14}$`. Для Stars реквизиты не нужны
-    (решение 17, О3);
+  - **фискальные реквизиты** у товара с `price_tiyin`, провайдерами и `on_sale` — ошибка только в stage/prod и только
+    если хотя бы один провайдер товара включён флагом (`PAYME_ENABLED` / `CLICK_ENABLED` / `UZUM_ENABLED`, независимо
+    от `PAYMENTS_ENABLED`); иначе (и в dev/test) — предупреждение; то же для `merchant.tin`. Формат заданного значения
+    проверяется всегда (ошибка): `ikpu` `^[0-9]{1,17}$`, `package_code` `^[0-9]{1,20}$`, `vat_percent` 0..100,
+    `receipt_title` 1..63, `units` — целое или null; `merchant.tin` `^[0-9]{9}$` или ПИНФЛ `^[0-9]{14}$`. Для Stars
+    реквизиты не нужны (решение 17, О3);
   - `offer.url` https, не на домене сайта оплаты.
 - **Каталог v1** — черновик миграцией 0001 (одинаков во всех средах): цены сайта из В2 и В5, `price_stars` пусты (О1),
-  фискальные реквизиты пусты. В dev/test сервис при старте вписывает тестовые цены в Stars и активирует каталог
-  (`domain/stand.py`, автор — системный seed, аудит `actor_type system`); в stage/prod — только сотрудник.
+  фискальные реквизиты пусты. **Миграция 0002 (релиз 8.1)** вписывает в черновик цены владельца в Stars (29.11.2026,
+  О1 закрыт): `plus_30d` — 250 ⭐ (нативная подписка, 30 дней), `plus_90d` — 650 ⭐ (разовый), `til_100` — 25 ⭐,
+  `til_550` — 125 ⭐, `til_1200` — 250 ⭐ — только если черновик есть, это версия 1 и ни у одного товара нет
+  `price_stars`; иначе ничего не трогает. Хэш пересчитывается как в коде (`canonical_hash`), `validated_hash`
+  сбрасывается — черновик нужно «Проверить». В dev/test сервис при старте активирует черновик (`domain/stand.py`, автор
+  — системный seed, аудит `actor_type system`; товарам без цены в Stars — `TEST_STARS_PRICES`, это те же цены); в
+  stage/prod — только сотрудник.
+- **Релиз 8.1 — продажи только звёздами** (решение владельца 29.11.2026; DEPLOYMENT §13). Каталог активирует владелец
+  в админке («Деньги» → «Тарифы и товары» → «Проверить» → «Активировать», step-up) при выключенных провайдерах сайта:
+  фискальные реквизиты (О4) и ИНН — предупреждения, не ошибки. Цены в сумах и провайдеры у товаров остаются (для
+  будущего релиза сайта), но **сайт без реквизитов не продаёт**: в stage/prod (`catalog.fiscal_strict`) товар без
+  полных реквизитов позиции чека или без верного `merchant.tin` не показывается в каталоге канала `web`, а заказ
+  канала `web` на него — 409 `FISCAL_DATA_MISSING` (`catalog.web_sellable`; проверка при создании заказа, поэтому
+  действует и тогда, когда провайдер включили после активации каталога — повторной проверки каталога при смене
+  флагов нет). Включить сайт — новая версия каталога с реквизитами при включённом флаге провайдера (проверка
+  потребует реквизиты всех товаров сайта). dev/test (стенд, e2e) — как раньше: предупреждения, сайт продаёт.
+  Оферта (`offer.url`): в stage/prod заглушка `*.invalid` — ошибка проверки; до «Проверить» владелец вписывает адрес
+  опубликованной оферты (О6).
 
 ### 1.3 Заказы
 - **`POST /internal/v1/me/billing/orders`** (telegram-bff, Idempotency-Key обязателен; канал — claim `chn`) `{product_code,
@@ -573,7 +591,8 @@ CREATE TABLE star_rates (                       -- оценка вознагра
      `PROVIDER_NOT_AVAILABLE`, 422 `PROVIDER_NOT_ALLOWED`;
   2. плательщик (§0.5) → 403 `PAYER_REQUIRED` / `GUARDIAN_CONSENT_REQUIRED`;
   3. товар в активном каталоге, `on_sale`, есть цена канала, аудитория получателя ∈ `audiences` → 404
-     `PRODUCT_NOT_FOUND` / 409 `PRODUCT_NOT_AVAILABLE`; получатель — §0.5;
+     `PRODUCT_NOT_FOUND` / 409 `PRODUCT_NOT_AVAILABLE`; канал `web` в stage/prod — у товара полные реквизиты чека и
+     верный `merchant.tin` → иначе 409 `FISCAL_DATA_MISSING` (релиз 8.1, §1.2); получатель — §0.5;
   4. `offer_version` = версии оферты каталога → 409 `OFFER_VERSION_MISMATCH {current}`;
   5. подписка с `stars_mode: subscription` (канал `miniapp`): у аккаунта живая подписка Stars → 409
      `STARS_SUBSCRIPTION_EXISTS`; активен оплаченный или выданный период → 409 `ACTIVE_PERIOD_EXISTS {ends_at}`; активен
@@ -680,6 +699,14 @@ billing получает от него обновления уже с `account_i
   XTR`; заказ по `payload` в `pending` и не истёк; `total_amount = amount_stars`; `account_id` = плательщик заказа и
   право платить ещё действует; для подписки — нет живой подписки Stars. Ответ — ≤ 3 с (bot-gateway отвечает Telegram ≤
   10 с). Запись `stars_pre_checkouts`; повтор `query_id` — тот же ответ.
+  - **Продление (§14 S2, релиз 8.1):** pre-checkout по payload **оплаченного** первого заказа подписки Stars
+    (`stars_mode: subscription`, канал `miniapp`) — `{ok: true}`, если подписка этого заказа своя (`purpose sale`), не
+    отменена и не возвращена (`active`, `failed`; `ended` — если у аккаунта нет другой живой подписки Stars),
+    `account_id` — её владелец (не удалён, право платить действует), `total_amount` = её цене, а срок `expires_at`
+    кончается не позже чем через 3 суток или кончился не раньше 3 суток назад; иначе — как раньше `already_paid`
+    (заказ возвращён или отменён — `order_closed`). Принимается и при `STARS_ENABLED=false` (флаг закрывает только
+    новые продажи), при `PAYMENTS_ENABLED=false` — `payments_disabled`. Продление выдаёт `successful_payment` с
+    `is_recurring` (ниже) — ровно один раз по `telegram_payment_charge_id`.
 - **`POST /internal/v1/stars/payments`** (только bot-gateway) `{telegram_payment_charge_id, provider_payment_charge_id?,
   account_id | null, currency, total_amount, invoice_payload, is_recurring, is_first_recurring,
   subscription_expiration_date | null, paid_at}`:
@@ -1025,6 +1052,7 @@ billing:reconcile`, `POST /internal/v1/projections/bootstrap` (токен пла
 | `GET /reports/summary`, `GET /reports/daily` | billing.read \| dashboard.read |
 | `GET /fx`, `PUT /fx`, `GET /star-rate`, `PUT /star-rate` | billing.read / billing.manage |
 | `GET /providers` → `[{provider, enabled, configured, last_callback_at, last_error_code}]` (Stars — доступность bot-gateway) | billing.read |
+| `GET /trials:grant-all` → `{enabled: TRIAL_ON_ENFORCEMENT, run: <как в ответе команды> \| null}` — статус выдачи для «Тарифов» (ревью s8 F8-13: чтение вместо повтора команды) | billing.read |
 | `POST /trials:grant-all {reason}` — фоном: 200 `{granted, skipped, status: running \| completed \| failed, started_at, updated_at, finished_at, requested_by, reason}`; ждёт до `TRIALS_GRANT_WAIT_SECONDS`; повтор — текущий прогресс, второй проход не запускается; оборванный прогон продолжается с курсора (ревью s8 🟢11); нет активного каталога — 409 `CATALOG_NOT_ACTIVE` без прогона, каталог пропал в ходе прогона — `failed` с `error` (повторное ревью Н1) | billing.publish + step-up |
 
 Аудит: `billing.catalog_activated | catalog_rolled_back | adjustment_requested | adjustment_approved |
@@ -1265,7 +1293,7 @@ fx_updated | star_rate_updated | trials_granted` (команда сотрудн�
 ## 11. Ошибки (новые коды)
 - **Ученик и сайт:** `PAYMENTS_DISABLED`, `PROVIDER_NOT_AVAILABLE`, `PROVIDER_NOT_ALLOWED`, `PAYER_REQUIRED`,
   `GUARDIAN_CONSENT_REQUIRED`, `BENEFICIARY_NOT_ALLOWED`, `PRODUCT_NOT_FOUND`, `PRODUCT_NOT_AVAILABLE`,
-  `OFFER_VERSION_MISMATCH`, `FORFEIT_CONFIRMATION_REQUIRED`, `ACTIVE_PERIOD_EXISTS`, `STARS_SUBSCRIPTION_EXISTS`,
+  `FISCAL_DATA_MISSING` (только сайт, stage/prod: у товара нет реквизитов чека — релиз 8.1, §1.2), `OFFER_VERSION_MISMATCH`, `FORFEIT_CONFIRMATION_REQUIRED`, `ACTIVE_PERIOD_EXISTS`, `STARS_SUBSCRIPTION_EXISTS`,
   `STARS_SUBSCRIPTION_NOT_FOUND`, `STARS_UNAVAILABLE`, `ORDERS_LIMIT`, `ORDER_NOT_FOUND`, `ORDER_STATE`, `TRIAL_USED`,
   `TRIAL_NOT_AVAILABLE`, `SUBSCRIPTION_REQUIRED`, `BILLING_UNAVAILABLE`, 410 `USER_DELETED` (данные аккаунта удалены
   по запросу — сага; как в прочих доменах), 422 `IDEMPOTENCY_KEY_REUSED` (тот же `Idempotency-Key` с другим телом; у
@@ -1340,7 +1368,7 @@ Step-up в admin-bff: `catalog/draft/activate`, `catalog/{v}/rollback`, `account
 | # | Тема | Неизвестно | Как закрываем |
 |---|---|---|---|
 | S1 | Stars | как получить звёзды для оплаты в тестовой среде Telegram (документация говорит лишь, что платежи можно проверить в тестовой среде) | проверить на тестовом боте до включения; e2e — на моке |
-| S2 | Stars | приходит ли `pre_checkout_query` на автопродление подписки | ревью s8 🟡2: pre-checkout по payload оплаченного заказа (в т. ч. первого заказа подписки) — `already_paid` (вторую подписку по той же ссылке не оформить); если на продление pre-checkout приходит — продление будет отклонено: проверить в тестовой среде до включения продаж (чек-лист S2), при необходимости — отдельное правило по `subscription_expiration_date` |
+| S2 | Stars | приходит ли `pre_checkout_query` на автопродление подписки | **закрыто правилом, безопасным в обоих случаях (релиз 8.1, §1.5):** pre-checkout по оплаченному первому заказу подписки Stars — продление (`ok`), только если подписка не отменена (`active`, `failed`, `ended` без другой живой) и её срок кончается в окне ±3 суток, плательщик и сумма — её; иначе `already_paid` (ревью s8 🟡2: вторую подписку посреди периода не оформить). Если Telegram на продления pre-checkout **присылает** — продление проходит; `successful_payment` с `is_recurring` продлевает период ровно один раз (идемпотентность по charge id). Если **не присылает**, а ученик в окне повторно оплатил ссылку, Telegram оформит вторую подписку (`is_first_recurring`) — служебный заказ, пункт `duplicate_payment`, отмена её автопродления, возврат сотрудником; выдачи нет. Тесты — `services/billing/tests/test_release_81.py`; какой из случаев на деле — проверить на тестовом боте (DEPLOYMENT §13, необязательно до запуска) |
 | S3 | Stars | `subscription` (BotSubscriptionUpdated) — версия Bot API и нужно ли явно включать в `allowed_updates` | включаем явно; проверка в тестовой среде (R17) |
 | S4 | Stars | совпадает ли `StarTransaction.id` с `telegram_payment_charge_id` | сверка по тестовому платежу; иначе сопоставление по `invoice_payload` и сумме |
 | S5 | Stars | точные значения статусов `openInvoice` / `invoiceClosed` (ожидаем `paid`, `cancelled`, `failed`, `pending`) | Mini App всё равно опрашивает заказ — источник истины billing |

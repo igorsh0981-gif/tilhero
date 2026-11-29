@@ -222,7 +222,7 @@ describe("tg/invoice — Telegram.WebApp.openInvoice is the only way to pay", ()
     return s;
   };
 
-  it("Telegram: «already open» (WebAppInvoiceOpened) — busy, and nothing stays blocked: the next invoice opens", async () => {
+  it("Telegram: «already open» (WebAppInvoiceOpened) — busy, the same link again — stuck (review F8-14); nothing stays blocked: the next invoice opens", async () => {
     const tg = installTg();
     let mode: "throw" | "ok" = "throw";
     tg.wa.openInvoice = (url: string, cb: (s: string) => void) => {
@@ -231,10 +231,47 @@ describe("tg/invoice — Telegram.WebApp.openInvoice is the only way to pay", ()
       setTimeout(() => cb("paid"), 0);
     };
     expect(await openInvoice("https://t.me/$abc")).toBe("busy");
-    expect(await openInvoice("https://t.me/$abc")).toBe("busy");
+    expect(await openInvoice("https://t.me/$abc")).toBe("stuck");
+    expect(await openInvoice("https://t.me/$def")).toBe("busy"); // another link — its own first «already open»
     mode = "ok";
     expect(await openInvoice("https://t.me/$other")).toBe("paid");
-    expect(tg.calls.filter((c) => c[0] === "openInvoice")).toHaveLength(3);
+    expect(tg.calls.filter((c) => c[0] === "openInvoice")).toHaveLength(4);
+    expect(listenerCount(tg)).toBe(0);
+  });
+
+  it("review F8-14: the wait ended without a reported close, then «already open» for that link — stuck; a close Telegram reports later frees the link (busy again, then it opens)", async () => {
+    const tg = installTg();
+    const held = new Set<string>();
+    const cbs: Array<(s: string) => void> = [];
+    // like the SDK: the slug is held until invoiceClosed; the close of the window is lost
+    tg.wa.openInvoice = (url: string, cb: (s: string) => void) => {
+      tg.calls.push(["openInvoice", url]);
+      if (held.has(url)) throw new Error("WebAppInvoiceOpened");
+      held.add(url);
+      cbs.push(cb);
+    };
+    const ac = new AbortController();
+    const first = openInvoice("https://t.me/$abc", { signal: ac.signal });
+    ac.abort(); // the screen stopped waiting («Проверить оплату», back from the background)
+    expect(await first).toBe("unknown");
+    expect(await openInvoice("https://t.me/$abc")).toBe("stuck");
+    expect(await openInvoice("https://t.me/$abc")).toBe("stuck");
+    // Telegram does report the close after all (the event of the SDK) — the link is free, «already open» is busy again
+    const off = onInvoiceClosed(() => undefined);
+    tg.emit("invoiceClosed", { url: "https://t.me/$abc", status: "cancelled" });
+    off();
+    expect(await openInvoice("https://t.me/$abc")).toBe("busy");
+    held.clear();
+    const again = openInvoice("https://t.me/$abc");
+    cbs.at(-1)!("paid");
+    expect(await again).toBe("paid");
+    // a late callback of an unanswered wait frees the link too: «already open» after it is busy, not stuck
+    const ac2 = new AbortController();
+    const lost = openInvoice("https://t.me/$xyz", { signal: ac2.signal });
+    ac2.abort();
+    expect(await lost).toBe("unknown");
+    cbs.at(-1)!("cancelled");
+    expect(await openInvoice("https://t.me/$xyz")).toBe("busy");
     expect(listenerCount(tg)).toBe(0);
   });
 

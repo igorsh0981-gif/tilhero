@@ -32,7 +32,8 @@
  * Ошибки — ErrorBody: 401 SESSION_EXPIRED (нет или истекла сессия — войти заново); 403 CSRF_INVALID; 403
  * PAYER_REQUIRED | GUARDIAN_CONSENT_REQUIRED (14–17 без согласия родителя) | BENEFICIARY_NOT_ALLOWED; 409
  * PAYMENTS_DISABLED | PROVIDER_NOT_AVAILABLE; 422 PROVIDER_NOT_ALLOWED; 404 PRODUCT_NOT_FOUND | ORDER_NOT_FOUND; 409
- * PRODUCT_NOT_AVAILABLE | OFFER_VERSION_MISMATCH {current} | FORFEIT_CONFIRMATION_REQUIRED {minutes_left, days_left} |
+ * PRODUCT_NOT_AVAILABLE | FISCAL_DATA_MISSING (stage/prod: у товара нет реквизитов чека или ИНН продавца — релиз 8.1,
+ * INTERNAL_API §1.2) | OFFER_VERSION_MISMATCH {current} | FORFEIT_CONFIRMATION_REQUIRED {minutes_left, days_left} |
  * ORDER_STATE {status}; 429 ORDERS_LIMIT | RATE_LIMITED {retry_after} (лимиты web.auth_ip, web.read, web.order);
  * 503 BILLING_UNAVAILABLE; 422 VALIDATION_ERROR; 500 INTERNAL_ERROR.
  */

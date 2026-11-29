@@ -50,7 +50,7 @@ async def test_recon_paid_not_fulfilled_stale_drift_and_resolve(env: Env) -> Non
     a = await env.account()
     o = await env.order(a, "til_100", expect=201)
     oid = (await env.one("SELECT order_id FROM orders WHERE order_no = :n", n=o["order_no"]))[0]
-    await env.pay.paid("telegram_stars", "ch-pnf", f"o:{oid}", 15, payer_account_id=a, recurring=None,
+    await env.pay.paid("telegram_stars", "ch-pnf", f"o:{oid}", 25, payer_account_id=a, recurring=None,
                        provider_time=env.now, meta={})
     c = await env.order(a, "til_100", "click", expect=201)
     await env.pay.create("click", "c-stale", str(c["order_no"]), 500_000, env.now, {})

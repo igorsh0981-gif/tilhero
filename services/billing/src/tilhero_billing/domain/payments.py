@@ -104,6 +104,12 @@ ORDER_NO_RE = re.compile(r"^[0-9]{1,18}$")
 STARS_DEFAULT_PERIOD = timedelta(seconds=2_592_000)
 STARS_AMOUNT_MAX = 100_000  # orders.amount_stars 1..100 000
 STARS_SUB_AMOUNT_MAX = 10_000  # stars_subscriptions.amount_stars 1..10 000 (Bot API)
+# §14 S2: pre-checkout по оплаченному заказу подписки Stars — продление, если текущий срок подписки кончается не позже
+# чем через N или кончился не раньше чем N назад (Telegram продлевает в конце периода; повтор неудачного продления)
+RENEWAL_PRE_CHECKOUT_WINDOW = timedelta(days=3)
+# подписка, которую Telegram ещё может продлить: живая (active, failed — продление не удалось, Telegram повторит) или
+# закончившаяся tick'ом (ended — продление опоздало), если у аккаунта нет другой живой подписки Stars
+RENEWABLE_STATUSES = ("active", "failed", "ended")
 UNMATCHED_TITLE = {"ru": "Платёж без заказа", "uz": "Buyurtmasiz toʻlov"}
 
 
@@ -338,17 +344,64 @@ class PaymentService:
 
     async def check(self, provider: ProviderCode, order_ref: str, amount: int | None, *,
                     payer_account_id: uuid.UUID | None = None) -> CheckOk:
-        """Stars: pre-checkout по payload уже оплаченного заказа (в т. ч. первого заказа подписки) — AlreadyPaid
-        (ревью s8 🟡2: §14 S2 — приходит ли pre-checkout на продление — проверяется в тестовой среде)."""
-        if not self.settings.provider_enabled(provider):
+        """Проверка перед оплатой (Payme CheckPerformTransaction, Click Prepare, Uzum check, pre-checkout Stars).
+
+        Stars, §14 S2 (приходит ли `pre_checkout_query` на автопродление — документация Telegram не говорит): правило,
+        безопасное в обоих случаях. Pre-checkout по payload оплаченного первого заказа подписки Stars — **продление**
+        (`ok`), если подписка этого заказа своя (`purpose sale`), не отменена и не возвращена (`active`, `failed`;
+        `ended` — если у аккаунта нет другой живой подписки Stars), плательщик — её владелец и не удалён, сумма — цена
+        подписки, а текущий срок (`expires_at`) кончается не позже чем через 3 суток или кончился не раньше 3 суток
+        назад (`RENEWAL_PRE_CHECKOUT_WINDOW`). Иначе — как раньше `AlreadyPaid` (ревью s8 🟡2: вторую подписку по
+        ссылке оплаченного заказа посреди периода не оформить). Если Telegram на продления pre-checkout не присылает, а
+        ученик в окне продления повторно оплатил ту же ссылку, — это «первый» платёж по оплаченному заказу: служебный
+        заказ, пункт сверки `duplicate_payment` и отмена автопродления второй подписки (`_first_mismatch`); выдачи нет,
+        возврат — сотрудником. Продление принимается и при `STARS_ENABLED=false` (флаг закрывает новые продажи, живые
+        подписки продлеваются); `PAYMENTS_ENABLED=false` отклоняет всё."""
+        if not self.settings.payments_enabled:
+            raise PaymentsDisabled()
+        enabled = self.settings.provider_enabled(provider)
+        if not enabled and provider != STARS:
             raise PaymentsDisabled()
 
         async def run(db: AsyncSession) -> CheckOk:
-            order = await self._locked(db, await self._find(db, provider, order_ref))
+            try:
+                order = await self._locked(db, await self._find(db, provider, order_ref))
+            except OrderNotFound:
+                if not enabled:
+                    raise PaymentsDisabled() from None
+                raise
+            if provider == STARS and await self._renewal_pre_checkout(db, order, amount, payer_account_id):
+                return CheckOk(order=order_view(order), fiscal_items=())
+            if not enabled:
+                raise PaymentsDisabled()
             await self._payable(db, order, provider, amount, payer_account_id)
             return CheckOk(order=order_view(order), fiscal_items=fiscal_items(order))
 
         return await self._tx(run)
+
+    async def _renewal_pre_checkout(self, db: AsyncSession, order: Order, amount: int | None,
+                                    payer: uuid.UUID | None) -> bool:
+        """§14 S2: pre-checkout по оплаченному первому заказу подписки Stars — продление этой подписки (правило — в
+        `check`). Вызывающий держит блокировки «аккаунт → заказ»; False — обычные проверки (`AlreadyPaid`)."""
+        if order.status not in ("paid", "fulfilled") or order.product_kind != "subscription" \
+                or order.stars_mode != "subscription" or order.channel != "miniapp" or order.purpose != "sale":
+            return False
+        sub = await db.scalar(select(StarsSubscription).where(
+            StarsSubscription.first_order_id == order.order_id, StarsSubscription.purpose == "sale")
+            .execution_options(populate_existing=True))
+        if sub is None or sub.status not in RENEWABLE_STATUSES or sub.account_id is None or payer is None \
+                or payer != sub.account_id or amount is None or int(amount) != sub.amount_stars:
+            return False
+        if await is_deleted(db, sub.account_id) or not await learners.payer_still_allowed(db, sub.account_id):
+            return False
+        now = self._now()
+        if not sub.expires_at - RENEWAL_PRE_CHECKOUT_WINDOW <= now <= sub.expires_at + RENEWAL_PRE_CHECKOUT_WINDOW:
+            return False
+        if sub.status == "ended":
+            live = await periods.live_stars(db, sub.account_id)
+            if live is not None and live.subscription_id != sub.subscription_id:
+                return False
+        return True
 
     async def create(self, provider: ProviderCode, provider_txn_id: str, order_ref: str, amount: int,
                      provider_time: datetime | None, meta: Mapping[str, Any]) -> TxnView:

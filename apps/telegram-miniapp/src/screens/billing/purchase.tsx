@@ -5,7 +5,7 @@ import { CREDIT_POLL_MS, canSubmit, keepOrderKey, orderBody, orderSettled, pollO
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/app";
 import { keyForDraft, type DraftKey } from "../../state/idempotency";
-import { canOpenInvoice, haptic, invoiceTiming, onInvoiceClosed, openExternal, openInvoice } from "../../tg";
+import { canOpenInvoice, haptic, invoiceTiming, onInvoiceClosed, openExternal, openInvoice, type InvoiceOutcome } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, Check, ErrorLine, Opt } from "../../ui/kit";
 import { Sheet } from "../../ui/overlays";
@@ -24,9 +24,11 @@ export type PayPhase =
   | { k: "closed"; order: StarsOrder }
   | { k: "noLink"; order: StarsOrder }
   /** the outcome of the invoice is not known (review F8-2): busy — Telegram says an invoice is already open; lost — no
-   *  word from Telegram (timeout, back from the background); notYet — «Проверить оплату» found the order unpaid */
-  | { k: "unsure"; order: StarsOrder; why: "busy" | "lost" | "notYet" }
+   *  word from Telegram (timeout, back from the background); notYet — «Проверить оплату» found the order unpaid; stuck —
+   *  Telegram holds the invoice although its window is gone (review F8-14): cancel the order or restart TilHero */
+  | { k: "unsure"; order: StarsOrder; why: Unsure }
   | { k: "unsupported" };
+export type Unsure = "busy" | "lost" | "notYet" | "stuck";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -38,7 +40,10 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  *
  * The sheet never hangs on the invoice (review F8-2): Telegram's «already open» or no word from it (timeout, back from
  * the background) — one check of the order, then words and «Проверить оплату»; while waiting, «Проверить оплату» is
- * offered after a few seconds and stops the wait. A close Telegram reports later — the order is checked again.
+ * offered after a few seconds and stops the wait. A close Telegram reports later — from the moment the outcome became
+ * unknown, also during that one check (review F8-11) — is handled as if it came in time: the order is checked again by
+ * its status. Telegram holds an invoice whose window is gone (review F8-14) — «stuck»: words and the way out (cancel the
+ * order: a new one brings a new invoice; or restart TilHero).
  */
 export function usePayOrder(onSettled?: (o: StarsOrder) => void) {
   const { bff } = useApp();
@@ -57,7 +62,7 @@ export function usePayOrder(onSettled?: (o: StarsOrder) => void) {
   };
 
   /** Ask the billing; not paid and not closed yet — the words of `why` with «Проверить оплату». */
-  const ask = async (o: StarsOrder, ac: AbortController, why: "busy" | "lost" | "notYet", limitMs?: number) => {
+  const ask = async (o: StarsOrder, ac: AbortController, why: Unsure, limitMs?: number) => {
     setPhase({ k: "checking", order: o });
     const read = () => bff.order(o.order_no, true);
     const res = await pollOrder({ read, signal: ac.signal }, limitMs ? { limitMs } : { untilSettled: false });
@@ -89,18 +94,40 @@ export function usePayOrder(onSettled?: (o: StarsOrder) => void) {
     setPhase({ k: "invoice", order: o });
     const outcome = await openInvoice(o.invoice_link, { signal: ac.signal });
     if (ac.signal.aborted) return;
-    if (outcome === "busy" || outcome === "unknown") return ask(o, ac, outcome === "busy" ? "busy" : "lost");
+    if (outcome === "busy" || outcome === "unknown" || outcome === "stuck") {
+      watchLate(o, ac);
+      return ask(o, ac, outcome === "unknown" ? "lost" : outcome);
+    }
     if (outcome === "unsupported") return setPhase({ k: "unsupported" });
     if (outcome === "invalid") return setPhase({ k: "failed", order: o });
+    return afterClose(o, ac, outcome);
+  };
+
+  /** Telegram reported how the invoice closed: the order is polled by that hint (paid / pending — until paid). */
+  const afterClose = async (o: StarsOrder, ac: AbortController, outcome: Exclude<InvoiceOutcome, "busy" | "unknown" | "stuck" | "unsupported" | "invalid">) => {
     setPhase({ k: "checking", order: o });
     const hopeful = outcome === "paid" || outcome === "pending";
     const res = await pollOrder({ read: () => bff.order(o.order_no, true), signal: ac.signal }, { untilSettled: hopeful });
-    if (res.kind === "aborted") return;
+    if (res.kind === "aborted" || ac.signal.aborted) return;
     if (res.kind === "settled") return finish(res.order);
     if (res.kind === "closed") return setPhase({ k: "closed", order: res.order });
     const last = res.order ?? o;
     if (hopeful) return setPhase({ k: "slow", order: last });
     setPhase(outcome === "cancelled" ? { k: "cancelled", order: last } : { k: "failed", order: last });
+  };
+
+  /**
+   * The outcome became unknown (no word, «already open», «stuck», «Проверить оплату»): a close Telegram reports from now
+   * on until the next run — also while the one check of the order is going (review F8-11) — stops what is going and is
+   * handled as if it came in time. Once: the first reported close answers.
+   */
+  const watchLate = (o: StarsOrder, ac: AbortController) => {
+    const off = onInvoiceClosed((status) => {
+      off();
+      if (ac.signal.aborted) return;
+      void afterClose(o, restart(), status);
+    });
+    ac.signal.addEventListener("abort", off, { once: true });
   };
 
   const finish = (o: StarsOrder) => {
@@ -133,23 +160,39 @@ export function usePayOrder(onSettled?: (o: StarsOrder) => void) {
   };
 
   /** «Проверить оплату» while the invoice is awaited or its outcome is unknown: the wait stops, the order is polled a
-   *  little (≤ invoiceTiming.checkMs); not paid — «Оплата пока не поступила». */
+   *  little (≤ invoiceTiming.checkMs); not paid — «Оплата пока не поступила» (a stuck invoice keeps its words). A close
+   *  Telegram reports later still counts (watchLate). */
   const check = async () => {
     if (phase.k !== "invoice" && phase.k !== "unsure") return;
-    await ask(phase.order, restart(), "notYet", invoiceTiming.checkMs);
+    const ac = restart();
+    watchLate(phase.order, ac);
+    await ask(phase.order, ac, phase.k === "unsure" && phase.why === "stuck" ? "stuck" : "notYet", invoiceTiming.checkMs);
   };
-  const checkLater = useRef(check);
-  checkLater.current = check;
-  // the outcome is unknown and Telegram reports the invoice closed after all — check the order at once
-  const unsure = phase.k === "unsure";
-  useEffect(() => (unsure ? onInvoiceClosed(() => void checkLater.current()) : undefined), [unsure]);
+
+  /** A stuck invoice (review F8-14): the order is cancelled — the next «Оплатить» makes a new order with a new invoice
+   *  (the closed phase drops the key of the sheet, review F8-5). Not cancelled (paid meanwhile, no network) — the order
+   *  is checked: paid — «Оплачено», else the same words. */
+  const cancelStuck = async (): Promise<void> => {
+    if (phase.k !== "unsure") return;
+    const o = phase.order;
+    const ac = restart();
+    setPhase({ k: "checking", order: o });
+    try {
+      const closed = await bff.cancelOrder(o.order_no);
+      if (!ac.signal.aborted) setPhase({ k: "closed", order: closed });
+    } catch {
+      if (!ac.signal.aborted) await ask(o, ac, "stuck");
+    }
+  };
 
   const reset = () => {
     abort.current?.abort();
     setPhase({ k: "idle" });
   };
-  return { phase, pay, recheck, check, reset };
+  return { phase, pay, recheck, check, cancelStuck, reset };
 }
+
+const UNSURE_TEXT = { busy: "bill.pay.busy", lost: "bill.pay.lost", notYet: "bill.pay.notYet", stuck: "bill.pay.stuck" } as const;
 
 /** While Telegram's invoice is awaited: after a few seconds — the words and «Проверить оплату» (never a mute spinner). */
 function InvoiceWait({ onCheck }: { onCheck: () => void }) {
@@ -180,6 +223,7 @@ export function PayStatus({
   onAgain,
   onRecheck,
   onCheck,
+  onCancel,
   tilsFor,
 }: {
   phase: PayPhase;
@@ -187,6 +231,8 @@ export function PayStatus({
   onRecheck: () => void;
   /** «Проверить оплату» (the invoice is awaited or its outcome is unknown) */
   onCheck: () => void;
+  /** «Отменить заказ» of a stuck invoice (the purchase sheet; the row of «История платежей» has its own «Отменить») */
+  onCancel?: () => void;
   tilsFor?: string | null;
 }) {
   const { t, l, fmt } = useI18n();
@@ -198,13 +244,24 @@ export function PayStatus({
     case "unsure":
       return (
         <Notice
-          text={t(phase.why === "busy" ? "bill.pay.busy" : phase.why === "lost" ? "bill.pay.lost" : "bill.pay.notYet")}
+          text={t(UNSURE_TEXT[phase.why])}
           tone={phase.why === "notYet" ? "pen" : "warn"}
           testId={`pay-${phase.why === "notYet" ? "notyet" : phase.why}`}
           action={
-            <Btn variant="secondary" onClick={onCheck} data-testid="pay-check">
-              {t("bill.pay.checkPay")}
-            </Btn>
+            phase.why === "stuck" && onCancel ? (
+              <div className="duo">
+                <Btn variant="secondary" onClick={onCheck} data-testid="pay-check">
+                  {t("bill.pay.checkPay")}
+                </Btn>
+                <Btn variant="dangerOutline" onClick={onCancel} data-testid="pay-cancel-order">
+                  {t("bill.pay.cancelOrder")}
+                </Btn>
+              </div>
+            ) : (
+              <Btn variant="secondary" onClick={onCheck} data-testid="pay-check">
+                {t("bill.pay.checkPay")}
+              </Btn>
+            )
           }
         />
       );
@@ -436,6 +493,7 @@ export function PurchaseSheet(props: {
           }}
           onRecheck={() => void pay.recheck()}
           onCheck={() => void pay.check()}
+          onCancel={() => void pay.cancelStuck()}
         />
         <p className="sub small">{t("bill.payHow")}</p>
         {settledDone ? (

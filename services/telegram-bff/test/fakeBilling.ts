@@ -8,6 +8,7 @@
  * — заказ сайта (Payme, сумы). BFF обязан всё это отбросить (контрактный тест test/billing.test.ts). Переключатели — для
  * проверки строгости и веток ошибок.
  */
+import { readFileSync } from "node:fs";
 import type * as C from "@tilhero/contracts/bff";
 import type { Req } from "./helpers.js";
 
@@ -17,11 +18,23 @@ const err = (status: number, code: string, details: Record<string, unknown> = {}
 
 /** Метки того, что не должно попасть в ответы Mini App ни в каком виде. */
 export const WEB_PAY_HOST = "pay.tilhero-web.example";
-/** Намёки без названий на то, что вне Mini App оплата другая (ревью F8-3): «здесь / в приложении оплата», «только
- *  Telegram Stars», «прямо в TilHero», «другой способ», «на сайте» и узбекские аналоги — как apps/telegram-miniapp
- *  test/antiSteering.test.ts. */
-export const STEERING_HINTS =
-  /здесь\s*[—–-]?\s*(?:\p{L}+\s+){0,3}оплат|в\s+приложении\s*[—–-]?\s*(?:\p{L}+\s+){0,3}оплат|оплат\p{L}*\s+(?:только\s+)?в\s+приложении|только\s+(?:через\s+|за\s+|в\s+)?(?:telegram\s+stars|звёзд|звезд)|прямо\s+в\s+(?:tilhero|приложени)|друг\p{L}*\s+способ\p{L}*|дешевле|на\s+сайт\p{L}*|bu\s+yerda\s*[—–-]?\s*(?:\p{L}+\s+){0,4}to[ʻ'’`]lov|ilova(?:da|sida|\s+ichida)\s*[—–-]?\s*(?:\p{L}+\s+){0,4}to[ʻ'’`]lov|faqat\s+(?:telegram\s+stars|yulduz)|tilhero\s+ichida(?!\p{L})|ilova(?:ning)?\s+o[ʻ'’`]zida|boshqa\s+(?:usul|yo[ʻ'’`]l|to[ʻ'’`]lov)|arzonroq|(?<!\p{L})sayt\p{L}*/iu;
+/** Намёки без названий на то, что вне Mini App оплата другая (ревью F8-3, F8-12): «здесь / в приложении / в Mini App
+ *  оплата», «только Telegram Stars / Stars», «прямо в TilHero», «другой способ», «на сайте», «в другом месте», «без
+ *  Telegram» и узбекские аналоги. Единственная копия шаблонов — packages/contracts/anti-steering.json (группа hints;
+ *  её же читают apps/telegram-miniapp test/antiSteering.test.ts и e2e/sprint8.spec.ts). */
+interface SteeringDoc {
+  patterns: Array<{ what: string; group: "names" | "hints"; re: string; flags: string }>;
+  samples: string[];
+}
+export const STEERING_DOC = JSON.parse(readFileSync(new URL("../../../packages/contracts/anti-steering.json", import.meta.url), "utf8")) as SteeringDoc;
+export const STEERING_HINTS = new RegExp(
+  STEERING_DOC.patterns
+    .filter((p) => p.group === "hints")
+    .map((p) => `(?:${p.re})`)
+    .join("|"),
+  "iu",
+);
+
 export const FORBIDDEN_IN_MINIAPP = new RegExp(
   `(?<![a-z])(tiyin|payme|paycom|click|uzum|checkout|receipt|fiscal|ikpu|uzs)(?![a-z])|soʻm|(?<!\\p{L})сум(?!\\p{L})|pay\\.tilhero|STAFF-NOTE|${STEERING_HINTS.source}`,
   "iu",

@@ -75,7 +75,7 @@ async def test_admin_order_listing_and_filters(env: Env) -> None:
     rows = await env.adm("GET", f"orders?account_id={a}&order_no={s['order_no']}")
     assert rows["items"][0]["currency"] == "XTR"
     card = await env.adm("GET", f"orders/{rows['items'][0]['order_id']}")
-    assert card["can_refund"] is False and card["product_snapshot"]["price_stars"] == 15
+    assert card["can_refund"] is False and card["product_snapshot"]["price_stars"] == 25
     await env.adm("GET", f"orders/{uuid.uuid4()}", None, 404)
     await env.adm("GET", "orders", None, 403, perms=("dashboard.read",))
     acc = await env.adm("GET", f"accounts/{a}")

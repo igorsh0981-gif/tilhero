@@ -2327,6 +2327,11 @@ export class FakeDomains {
     const cv = /^\/internal\/v1\/admin\/billing\/catalog\/(\d+)(\/rollback)?$/.exec(c.path);
     if (cv && c.method === "GET") return json(200, catalogVersionDomain({ version: Number(cv[1]), status: Number(cv[1]) === 3 ? "draft" : "active" }));
     if (cv && c.method === "POST") return json(200, catalogVersionDomain({ version: 4, comment: c.body.comment, activated_by: c.actor?.id }));
+    if (key === `GET ${B}/trials:grant-all`)
+      return json(200, {
+        enabled: true,
+        run: { granted: 40, skipped: 2, status: "running", started_at: "2026-11-28T09:00:00Z", updated_at: "2026-11-28T09:00:05Z", finished_at: null, requested_by: { staff_id: MONEY_APPROVER_ID, name: "Финансы" }, error: null, reason: "x" },
+      });
     if (key === `POST ${B}/trials:grant-all`)
       return json(200, {
         granted: 120, skipped: 7, status: "completed", started_at: "2026-11-28T09:00:00Z", updated_at: "2026-11-28T09:00:40Z",

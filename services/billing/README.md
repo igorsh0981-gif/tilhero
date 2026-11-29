@@ -95,7 +95,11 @@ anonymized}`, `admin.audit.recorded.v1`.
 ## Данные
 Миграция 0001 — все таблицы INTERNAL_API §1.1 + `idempotency`, `deleted_users`, `tick_state`, `projection_loads`,
 outbox/inbox; каталог v1 черновиком (`migrations/seed/catalog_v1.json`: цены сайта В2/В5, цены Stars пусты — О1,
-реквизиты пусты — О4). Роли: миграции — `billing_owner`, сервис — `billing` (DML). Триггеры: `catalog_guard`,
+реквизиты пусты — О4). Миграция 0002 (релиз 8.1) вписывает в нетронутый черновик v1 цены владельца в Stars
+(`plus_30d` 250 — подписка, `plus_90d` 650, `til_100` 25, `til_550` 125, `til_1200` 250; хэш пересчитан, проверка
+сброшена); черновик, который правил сотрудник, или уже активный каталог не трогает. Фискальные реквизиты сайта
+обязательны (stage/prod) только при включённом флаге провайдера сайта; без них сайт товар не показывает и не продаёт
+(409 `FISCAL_DATA_MISSING`) — INTERNAL_API §1.2. Роли: миграции — `billing_owner`, сервис — `billing` (DML). Триггеры: `catalog_guard`,
 `txn_guard` (Stars `[*] → performed`), `orders_guard`, `periods_guard`, `ledger_guard` (реестр только на добавление;
 сага — `SET LOCAL tilhero.deletion = 'on'`). Блокировки — advisory аккаунта, затем заказа; «удалён?» — после них.
 
@@ -114,7 +118,7 @@ outbox/inbox; каталог v1 черновиком (`migrations/seed/catalog_v
 | `IDENTITY_CONSENT_URL`, `GAMIFICATION_URL`, `BOTGW_URL` (:8108), `WEB_PAY_ORIGIN` | локальный стенд | соседи и адрес сайта оплаты (в stage/prod — явно; сайт — https) |
 | `SCHEDULER_TOKEN` | пусто (вход выключен) | n8n `billing-tick`, `billing-reconcile`; в stage/prod ≥ 32 |
 | `PAYMENTS_EDGE_TOKEN` | пусто | `X-Edge-Token` от payments-edge (генерирует `infra/railway/setup.py`); в stage/prod ≥ 32 |
-| `STAND_CATALOG_ON_START` | true | только dev/test: тестовые цены Stars и активация каталога v1 при старте |
+| `STAND_CATALOG_ON_START` | true | только dev/test: активация каталога v1 при старте (цены Stars — из миграции 0002, `TEST_STARS_PRICES` — те же) |
 | `PROJECTION_BOOTSTRAP_ON_START`, `PROJECTION_PAGE_SIZE` | true, 500 | начальная загрузка проекции learners (identity-consent `export/profiles`) |
 | `TICK_BATCH_SIZE`, `IDEMPOTENCY_DAYS`, `PROVIDER_CALLS_DAYS`, `PRE_CHECKOUTS_DAYS` | 500, 30, 90, 30 | tick: пачки и сроки хранения |
 | `STALE_CLICK_MINUTES`, `STARS_RENEWAL_GRACE_MINUTES` | 60, 60 | сверка: Click Prepare без Complete; конец подписки Stars без продления |

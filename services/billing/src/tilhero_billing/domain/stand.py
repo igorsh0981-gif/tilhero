@@ -1,8 +1,11 @@
 """Стенд dev/test (INTERNAL_API §1.2, PLAN решение 21): при старте сервиса, если активного каталога нет, черновик
-(каталог v1 из миграции) получает тестовые цены в Stars и активируется системным seed (аудит `actor_type system`).
-В stage/prod ничего не делает — каталог активирует только сотрудник (цены Stars — О1, реквизиты сайта — О4).
+(каталог v1 из миграций) проверяется и активируется системным seed (аудит `actor_type system`); товары черновика без
+цены в Stars получают цены стенда. В stage/prod ничего не делает — каталог активирует только сотрудник в админке
+(DEPLOYMENT §13).
 
-Тестовые цены — заведомо условные (не рекомендация финансам): подписка 30 дней — нативная подписка Stars (≤ 10 000)."""
+Цены стенда — те же, что утвердил владелец (миграция 0002, релиз 8.1): после 0002 черновик v1 их уже содержит, и стенд
+активирует ровно тот каталог, который владелец активирует в prod; `TEST_STARS_PRICES` нужен, только если черновик без
+цен (его создали иначе). Подписка 30 дней — нативная подписка Stars (≤ 10 000)."""
 
 from __future__ import annotations
 
@@ -20,9 +23,10 @@ from tilhero_common.app import Runtime
 
 log = logging.getLogger("tilhero.billing.stand")
 
-TEST_STARS_PRICES: Final[dict[str, int]] = {"plus_30d": 250, "plus_90d": 650, "til_100": 15, "til_550": 75,
-                                             "til_1200": 150}
-SEED_COMMENT: Final = "Стенд dev/test: тестовые цены в Stars (системный seed)"
+# = migrations/versions/0002_stars_prices.STARS_PRICES (тест test_catalog сверяет)
+TEST_STARS_PRICES: Final[dict[str, int]] = {"plus_30d": 250, "plus_90d": 650, "til_100": 25, "til_550": 125,
+                                             "til_1200": 250}
+SEED_COMMENT: Final = "Стенд dev/test: каталог v1 с ценами в Stars (системный seed)"
 
 
 def with_test_prices(payload: dict[str, Any]) -> dict[str, Any]:

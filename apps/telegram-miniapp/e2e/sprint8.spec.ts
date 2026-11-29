@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import type { BillingScenario } from "./fixtures/billing";
 import * as F from "./fixtures/data";
@@ -18,9 +19,15 @@ import { CYRILLIC, open, settle, SHOTS } from "./helpers";
  */
 const ALL_SEEN = [F.WELCOME.id, F.UPDATE_1.id, F.UPDATE_2.id];
 const WITH_SOCIAL = ["terms", "privacy", "learning", "product_news", "social"];
-/** What must never be on a screen of the Mini App (owner decision В1). */
-const STEERING =
-  /(?<![a-z])(payme|paycom|click|uzum)(?![a-z])|(?<!\p{L})сум(?!\p{L})|so[ʻ'’]m|UZS|tiyin|тийин|сайт|дешевле|друг\p{L}*\s+способ|boshqa\s+(?:usul|yo[ʻ'’]l|to[ʻ'’]lov)|arzonroq|sayt|здесь\s*[—–-]?\s*(?:\p{L}+\s+){0,3}оплат|в\s+приложении\s*[—–-]?\s*(?:\p{L}+\s+){0,3}оплат|только\s+(?:через\s+|за\s+|в\s+)?(?:telegram\s+stars|звёзд|звезд)|прямо\s+в\s+(?:tilhero|приложени)|bu\s+yerda\s*[—–-]?\s*(?:\p{L}+\s+){0,4}to[ʻ'’]lov|ilova(?:da|sida|\s+ichida)\s*[—–-]?\s*(?:\p{L}+\s+){0,4}to[ʻ'’]lov|faqat\s+(?:telegram\s+stars|yulduz)|tilhero\s+ichida(?!\p{L})|ilova(?:ning)?\s+o[ʻ'’]zida/iu;
+/** What must never be on a screen of the Mini App (owner decision В1): the one copy of the patterns
+ *  (packages/contracts/anti-steering.json, reviews F8-3 and F8-12) plus any «сайт» / «sayt» on a screen. */
+const STEERING_DOC = JSON.parse(readFileSync(new URL("../../../packages/contracts/anti-steering.json", import.meta.url), "utf8")) as {
+  patterns: Array<{ what: string; re: string; flags: string }>;
+};
+const STEERING: ReadonlyArray<[string, RegExp]> = [
+  ...STEERING_DOC.patterns.map((p): [string, RegExp] => [p.what, new RegExp(p.re, p.flags)]),
+  ["any «site»", /сайт|sayt|(?<![a-z])click(?![a-z])/iu],
+];
 
 async function start(page: Page, billing: BillingScenario = {}, sc: Scenario = {}, tg: TelegramOptions | null = { invoice: "paid" }): Promise<MockBff> {
   await installSpeech(page);
@@ -53,7 +60,7 @@ async function shotOf(page: Page, testId: string, name: string) {
 
 async function expectNoSteering(page: Page) {
   const text = await page.locator(".app").innerText();
-  expect(text.match(STEERING)).toBeNull();
+  expect(STEERING.filter(([, re]) => re.test(text)).map(([what, re]) => `${what}: ${text.match(re)?.[0]}`)).toEqual([]);
   // the only links of the screen: none to anywhere but Telegram (the offer opens through Telegram.openLink)
   const hrefs = await page.locator(".app a[href]").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
   expect(hrefs.filter((h) => !/^https:\/\/t\.me\//.test(h))).toEqual([]);
@@ -343,6 +350,56 @@ test.describe("окно оплаты Stars не зависает (ревью F8-
     // оплата всё-таки прошла, Telegram сообщил о закрытии с опозданием — лист проверяет заказ сам
     await page.evaluate(() => (window as unknown as { __tgInvoiceLate(s: string): Promise<void> }).__tgInvoiceLate("paid"));
     await expect(sheet.getByTestId("pay-done")).toHaveText("Оплачено! Подписка активна", { timeout: 15_000 });
+  });
+
+  test("ревью F8-14: Telegram потерял закрытие и держит счёт — «Окно оплаты не отвечает…» и «Отменить заказ»; новый заказ — новый счёт, оплата проходит без перезапуска", async ({ page }) => {
+    const bff = await start(page, {}, {}, { invoice: "hold" });
+    await toSubscription(page);
+    const sheet = await buyPlus90(page);
+    await expect.poll(() => tgCalled(page, "openInvoice")).toBe(1);
+    await page.evaluate(() => {
+      const w = window as unknown as { __tgEmit(e: string): void };
+      w.__tgEmit("deactivated");
+      w.__tgEmit("activated");
+    });
+    await expect(sheet.getByTestId("pay-lost")).toBeVisible();
+    // «Оплатить» снова: тот же заказ, та же ссылка — SDK держит счёт («уже открыт»), а окна нет
+    await sheet.getByTestId("buy-pay").click();
+    const stuck = sheet.getByTestId("pay-stuck");
+    await expect(stuck).toContainText("Окно оплаты не отвечает. Если вы не оплатили, отмените заказ и оформите покупку заново или перезапустите TilHero.");
+    await expect(stuck).not.toContainText("закройте окно");
+    await shotOf(page, "pay-stuck", "s8_15_invoice_stuck");
+    await stuck.getByTestId("pay-cancel-order").click();
+    await expect(sheet.getByTestId("pay-closed")).toHaveText("Заказ закрыт — оформите заново.");
+    expect(bff.calls("POST", "/v1/billing/orders/1001/cancel")).toHaveLength(1);
+    await invoiceMode(page, "paid");
+    await sheet.getByTestId("buy-pay").click();
+    await expect(sheet.getByTestId("pay-done")).toHaveText("Оплачено! Подписка активна", { timeout: 15_000 });
+    expect((await tgCalls(page)).filter((c) => c[0] === "openInvoice").map((c) => c[1])).toEqual([
+      "https://t.me/$e2eInvoice1001",
+      "https://t.me/$e2eInvoice1001",
+      "https://t.me/$e2eInvoice1002",
+    ]);
+    const keys = bff.calls("POST", "/v1/billing/orders").map((c) => c.headers["idempotency-key"]);
+    expect(new Set(keys).size).toBe(2);
+    await expectNoSteering(page);
+  });
+
+  test("ревью F8-11: закрытие счёта пришло, пока идёт проверка после «неизвестно» — не теряется: «Оплачено» без «Проверить оплату»", async ({ page }) => {
+    await start(page, { settleAfterReads: 2 }, {}, { invoice: "no_callback" });
+    await toSubscription(page);
+    const sheet = await buyPlus90(page);
+    await expect.poll(() => tgCalled(page, "openInvoice")).toBe(1);
+    // возврат из фона и сразу — запоздалое «paid» от Telegram (проверка заказа после «неизвестно» ещё идёт)
+    await page.evaluate(async () => {
+      const w = window as unknown as { __tgEmit(e: string): void; __tgInvoiceLate(s: string): Promise<void> };
+      w.__tgEmit("deactivated");
+      w.__tgEmit("activated");
+      await new Promise((r) => setTimeout(r, 1600));
+      await w.__tgInvoiceLate("paid");
+    });
+    await expect(sheet.getByTestId("pay-done")).toHaveText("Оплачено! Подписка активна", { timeout: 15_000 });
+    await expect(sheet.getByTestId("pay-lost")).toHaveCount(0);
   });
 
   test("заказ истёк: «Заказ закрыт — оформите заново» → «Оплатить» — новый Idempotency-Key, новый заказ, оплачен (F8-5)", async ({ page }) => {

@@ -166,28 +166,28 @@ async def test_stars_til_pack_paid_then_credited(env: Env) -> None:
     o = await env.order(a, "til_100", expect=201)
     oid = await _oid(env, o["order_no"])
     payload = f"o:{oid}"
-    ok = await env.pay.check("telegram_stars", payload, 15, payer_account_id=a)
+    ok = await env.pay.check("telegram_stars", payload, 25, payer_account_id=a)
     assert ok.order.stars_title == {"ru": "100 тилов", "uz": "100 til"}
     with pytest.raises(ports.PayerMismatch):
-        await env.pay.check("telegram_stars", payload, 15, payer_account_id=uuid.uuid4())
+        await env.pay.check("telegram_stars", payload, 25, payer_account_id=uuid.uuid4())
     with pytest.raises(ports.AmountMismatch):
         await env.pay.check("telegram_stars", payload, 16, payer_account_id=a)
     env.settings.stars_enabled = False
     with pytest.raises(ports.PaymentsDisabled):
-        await env.pay.check("telegram_stars", payload, 15, payer_account_id=a)
+        await env.pay.check("telegram_stars", payload, 25, payer_account_id=a)
     # платёж по уже одобренному счёту принимается и при выключенном STARS_ENABLED; повтор charge id — тот же
-    t1, t2 = await asyncio.gather(*[env.pay.paid("telegram_stars", "ch-til", payload, 15, payer_account_id=a,
+    t1, t2 = await asyncio.gather(*[env.pay.paid("telegram_stars", "ch-til", payload, 25, payer_account_id=a,
                                                  recurring=None, provider_time=env.now, meta={}) for _ in range(2)],
                                   return_exceptions=True)
     env.settings.stars_enabled = True
     views = [t for t in (t1, t2) if not isinstance(t, BaseException)]
     assert views and all(v.txn_id == views[0].txn_id for v in views)
-    assert (await env.pay.paid("telegram_stars", "ch-til", payload, 15, payer_account_id=a, recurring=None,
+    assert (await env.pay.paid("telegram_stars", "ch-til", payload, 25, payer_account_id=a, recurring=None,
                                provider_time=env.now, meta={})).txn_id == views[0].txn_id
     assert (await env.one("SELECT count(*) FROM provider_transactions"))[0] == 1
     assert (await env.one("SELECT status FROM orders WHERE order_id = :o", o=oid))[0] == "paid"
     [ev] = await env.events("billing.order.paid.v1", order_id=oid)
-    assert ev.payload["til"] == 100 and ev.payload["amount_stars"] == 15 and ev.payload["period"] is None
+    assert ev.payload["til"] == 100 and ev.payload["amount_stars"] == 25 and ev.payload["period"] is None
     # подтверждение gamification (повторно — без изменений)
     credited = {"order_id": str(oid), "user_id": str(a), "til": 100, "op_id": str(uuid.uuid4()),
                 "outcome": "credited", "credited_at": env.ts()}
@@ -196,14 +196,14 @@ async def test_stars_til_pack_paid_then_credited(env: Env) -> None:
     await env.publish("game.til_pack.credited.v1", {**credited, "order_id": str(uuid.uuid4())}, "lessons")
     assert (await env.one("SELECT status FROM orders WHERE order_id = :o", o=oid))[0] == "fulfilled"
     # второй платёж за тот же заказ (другой charge id) — записан на служебный заказ, пункт сверки, без зачисления
-    dup = await env.pay.paid("telegram_stars", "ch-dup", payload, 15, payer_account_id=a, recurring=None,
+    dup = await env.pay.paid("telegram_stars", "ch-dup", payload, 25, payer_account_id=a, recurring=None,
                              provider_time=env.now, meta={})
     assert dup.state == "performed" and dup.provider_meta["unmatched"] == "duplicate_payment"
     assert dup.order_id != oid
     assert (await env.one("SELECT kind FROM reconciliation_items"))[0] == "duplicate_payment"
     svc = await env.one("SELECT purpose, status, account_id, ref_order_id, amount_stars FROM orders "
                         "WHERE order_id = :o", o=dup.order_id)
-    assert tuple(svc) == ("unmatched", "paid", a, oid, 15)
+    assert tuple(svc) == ("unmatched", "paid", a, oid, 25)
     assert len(await env.events("billing.order.paid.v1")) == 1  # выдачи по служебному заказу нет
 
 
@@ -214,16 +214,16 @@ async def test_stars_mismatches_are_recorded_not_rejected(env: Env) -> None:
     stranger = await env.account()
     o1 = await env.order(a, "til_100", expect=201)
     o2 = await env.order(a, "til_550", expect=201)
-    t = await env.pay.paid("telegram_stars", "ch-pm", f"o:{await _oid(env, o1['order_no'])}", 15,
+    t = await env.pay.paid("telegram_stars", "ch-pm", f"o:{await _oid(env, o1['order_no'])}", 25,
                            payer_account_id=stranger, recurring=None, provider_time=env.now, meta={})
     assert t.state == "performed" and t.provider_meta["unmatched"] == "payer_mismatch"
     await env.pay.paid("telegram_stars", "ch-am", f"o:{await _oid(env, o2['order_no'])}", 70, payer_account_id=a,
                        recurring=None, provider_time=env.now, meta={})
-    nf = await env.pay.paid("telegram_stars", "ch-nf", f"o:{uuid.uuid4()}", 15, payer_account_id=a, recurring=None,
+    nf = await env.pay.paid("telegram_stars", "ch-nf", f"o:{uuid.uuid4()}", 25, payer_account_id=a, recurring=None,
                             provider_time=env.now, meta={})
     assert nf.provider_meta["unmatched"] == "unmatched_settlement"
     # повтор charge id — та же транзакция, без второго служебного заказа
-    assert (await env.pay.paid("telegram_stars", "ch-nf", f"o:{uuid.uuid4()}", 15, payer_account_id=a,
+    assert (await env.pay.paid("telegram_stars", "ch-nf", f"o:{uuid.uuid4()}", 25, payer_account_id=a,
                                recurring=None, provider_time=env.now, meta={})).txn_id == nf.txn_id
     # сумма вне диапазона — записать транзакцию нельзя (CHECK): только пункт сверки, ошибка после фиксации
     with pytest.raises(ports.AmountMismatch):
@@ -302,7 +302,7 @@ async def test_stars_refunded_payment_and_fiscal_and_statement(env: Env) -> None
     a = await env.account()
     o = await env.order(a, "til_100", expect=201)
     oid = await _oid(env, o["order_no"])
-    await env.pay.paid("telegram_stars", "ch-rf", f"o:{oid}", 15, payer_account_id=a, recurring=None,
+    await env.pay.paid("telegram_stars", "ch-rf", f"o:{oid}", 25, payer_account_id=a, recurring=None,
                        provider_time=env.now, meta={})
     t = await env.pay.refunded("telegram_stars", "ch-rf")
     assert t.state == "refunded"

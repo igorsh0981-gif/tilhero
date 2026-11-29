@@ -7,11 +7,11 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BILLING_MESSAGES, billingMessage } from "../src/contractBilling.js";
 import { billingUnavailable, orderNotFound, payerRequired } from "../src/routes/billing.js";
-import { FORBIDDEN_IN_MINIAPP, OFFER, STEERING_HINTS } from "./fakeBilling.js";
+import { FORBIDDEN_IN_MINIAPP, OFFER, STEERING_DOC, STEERING_HINTS } from "./fakeBilling.js";
 import { BILLING_ENV, bearer, closeRedis, idem, json, login, makeHarness, type Harness, type LoggedIn } from "./helpers.js";
 
 describe("тексты ошибок BFF канала Mini App", () => {
-  it("шаблоны ловят фразы ревью F8-3 (проверка не пустая)", () => {
+  it("шаблоны ловят фразы ревью F8-3 и F8-12 (проверка не пустая; шаблоны — одна копия, packages/contracts/anti-steering.json)", () => {
     for (const hint of [
       "В приложении оплата — только Telegram Stars",
       "Здесь — оплаты звёздами Telegram Stars.",
@@ -20,9 +20,18 @@ describe("тексты ошибок BFF канала Mini App", () => {
       "Оплатите другим способом",
       "Bu yerda toʻlov — Telegram Stars yulduzlari bilan.",
       "Ilovada toʻlov — faqat Telegram Stars",
+      "Только Stars",
+      "В Mini App оплата — Telegram Stars",
+      "В этом приложении оплата — звёздами",
+      "Купить можно и без Telegram",
+      "Оплатить картой можно в другом месте",
+      "Bu yerda faqat Stars",
+      "Telegramdan tashqarida arzon",
     ]) {
       expect(hint, hint).toMatch(STEERING_HINTS);
     }
+    // каждая фраза-образец общего файла ловится либо намёками, либо названиями / суммами (FORBIDDEN_IN_MINIAPP)
+    expect(STEERING_DOC.samples.filter((x) => !FORBIDDEN_IN_MINIAPP.test(x))).toEqual([]);
   });
 
   it("каждый текст BILLING_MESSAGES, запасной текст и ошибки маршрутов — без намёков на другой канал оплаты", () => {
