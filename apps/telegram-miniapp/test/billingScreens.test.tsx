@@ -469,6 +469,134 @@ describe("an invoice that never closes (review F8-2) and a closed order (F8-5)",
     expect(await screen.findByTestId("pay-done", {}, { timeout: 4000 })).toHaveTextContent("Оплачено! Подписка активна");
   });
 
+  it("review F8-11: «paid» from Telegram comes while the one check after «unknown» is going — not lost: the order is checked again, «Оплачено» without «Проверить оплату»", async () => {
+    const tg = installTg();
+    const cbs: Array<(s: string) => void> = [];
+    tg.wa.openInvoice = (url: string, cb: (s: string) => void) => {
+      tg.calls.push(["openInvoice", url]);
+      cbs.push(cb);
+    };
+    let reads = 0;
+    let paid = false;
+    const f = mount(<SubscriptionScreen />, {
+      "GET /v1/billing/subscription": [200, SUB()],
+      "GET /v1/billing/catalog": [200, CATALOG()],
+      "POST /v1/billing/orders": [201, ORDER("pending")],
+      "GET /v1/billing/orders/1001": () => {
+        reads++;
+        if (reads === 1) {
+          // the one check after «unknown» is on its way (billing has not recorded the payment yet) — and right now
+          // Telegram calls back «paid» and sends invoiceClosed
+          paid = true;
+          cbs[0]!("paid");
+          tg.emit("invoiceClosed", { url: "https://t.me/$inv1001", status: "paid" });
+          return [200, ORDER("pending")];
+        }
+        return [200, ORDER(paid ? "fulfilled" : "pending")];
+      },
+    });
+    await buyPlus90();
+    await waitFor(() => expect(invoices(tg)).toHaveLength(1));
+    act(() => {
+      tg.emit("deactivated");
+      tg.emit("activated");
+    });
+    expect(await screen.findByTestId("pay-done", {}, { timeout: 4000 })).toHaveTextContent("Оплачено! Подписка активна");
+    expect(screen.queryByTestId("pay-lost")).toBeNull();
+    expect(f.of("GET /v1/billing/orders/1001").length).toBeGreaterThanOrEqual(2);
+    expect(invoices(tg)).toHaveLength(1);
+  });
+
+  it("review F8-11: «Проверить оплату» while waiting, then Telegram reports «cancelled» — the words of a cancelled payment and «Оплатить снова», not «Оплата пока не поступила»", async () => {
+    const tg = installTg();
+    const cbs: Array<(s: string) => void> = [];
+    tg.wa.openInvoice = (url: string, cb: (s: string) => void) => {
+      tg.calls.push(["openInvoice", url]);
+      cbs.push(cb);
+    };
+    mount(<SubscriptionScreen />, {
+      "GET /v1/billing/subscription": [200, SUB()],
+      "GET /v1/billing/catalog": [200, CATALOG()],
+      "POST /v1/billing/orders": [201, ORDER("pending")],
+      "GET /v1/billing/orders/1001": [200, ORDER("pending")],
+    });
+    await buyPlus90();
+    await userEvent.click(within(await screen.findByTestId("pay-waiting")).getByTestId("pay-check"));
+    act(() => cbs[0]!("cancelled"));
+    expect(await screen.findByTestId("pay-cancelled", {}, { timeout: 4000 })).toHaveTextContent("Оплата не завершена.");
+    expect(screen.getByTestId("pay-again")).toBeInTheDocument();
+  });
+
+  it("review F8-14: Telegram lost the close and holds the invoice — «Окно оплаты не отвечает…» and «Отменить заказ»: the order is cancelled, the next «Оплатить» — a new order, a new key, a new invoice", async () => {
+    const tg = installTg();
+    const held = new Set<string>();
+    const cbs: Array<(s: string) => void> = [];
+    // like the SDK: the slug is held until invoiceClosed, which never comes
+    tg.wa.openInvoice = (url: string, cb: (s: string) => void) => {
+      tg.calls.push(["openInvoice", url]);
+      if (held.has(url)) throw new Error("WebAppInvoiceOpened");
+      held.add(url);
+      cbs.push(cb);
+    };
+    const f = mount(<SubscriptionScreen />, {
+      "GET /v1/billing/subscription": [200, SUB()],
+      "GET /v1/billing/catalog": [200, CATALOG()],
+      // billing gives the same pending order for the same product again (new key, no live transaction)
+      "POST /v1/billing/orders": [[201, ORDER("pending")], [200, ORDER("pending")], [201, ORDER("pending", { order_no: 1002, invoice_link: "https://t.me/$inv1002" })]],
+      "GET /v1/billing/orders/1001": [200, ORDER("pending")],
+      "POST /v1/billing/orders/1001/cancel": [200, ORDER("cancelled")],
+      "GET /v1/billing/orders/1002": [200, ORDER("fulfilled", { order_no: 1002 })],
+    });
+    await buyPlus90();
+    await waitFor(() => expect(invoices(tg)).toHaveLength(1));
+    act(() => {
+      tg.emit("deactivated");
+      tg.emit("activated");
+    });
+    expect(await screen.findByTestId("pay-lost")).toBeInTheDocument();
+    // «Оплатить» again — the same order, the same link: Telegram says «already open», but there is no window
+    await userEvent.click(screen.getByTestId("buy-pay"));
+    const stuck = await screen.findByTestId("pay-stuck");
+    expect(stuck).toHaveTextContent("Окно оплаты не отвечает. Если вы не оплатили, отмените заказ и оформите покупку заново или перезапустите TilHero.");
+    expect(stuck).not.toHaveTextContent("закройте окно");
+    await userEvent.click(within(stuck).getByTestId("pay-cancel-order"));
+    expect(await screen.findByTestId("pay-closed")).toHaveTextContent("Заказ закрыт — оформите заново.");
+    expect(f.of("POST /v1/billing/orders/1001/cancel")).toHaveLength(1);
+    held.clear(); // (only for the new link below — the old one would still be held)
+    await userEvent.click(screen.getByTestId("buy-pay"));
+    await waitFor(() => expect(invoices(tg)).toHaveLength(3));
+    act(() => cbs.at(-1)!("paid"));
+    expect(await screen.findByTestId("pay-done", {}, { timeout: 4000 })).toHaveTextContent("Оплачено! Подписка активна");
+    expect(invoices(tg)).toEqual(["https://t.me/$inv1001", "https://t.me/$inv1001", "https://t.me/$inv1002"]);
+    const keys = f.of("POST /v1/billing/orders").map((c) => c.headers["Idempotency-Key"] ?? c.headers["idempotency-key"]);
+    expect(keys).toHaveLength(3);
+    expect(keys[2]).not.toBe(keys[1]);
+    expect(document.body.textContent).not.toMatch(FORBIDDEN);
+  });
+
+  it("review F8-14: a stuck invoice in «История платежей» — the words in the row, its own «Отменить» cancels the order", async () => {
+    const tg = installTg();
+    tg.wa.openInvoice = (url: string) => {
+      tg.calls.push(["openInvoice", url]);
+      throw new Error("WebAppInvoiceOpened");
+    };
+    const f = mount(<PaymentsScreen />, {
+      "GET /v1/billing/orders": [[200, { items: [ORDER("pending")], next_cursor: null }], [200, { items: [ORDER("cancelled")], next_cursor: null }]],
+      "GET /v1/billing/orders/1001": [200, ORDER("pending")],
+      "POST /v1/billing/orders/1001/cancel": [200, ORDER("cancelled")],
+    });
+    await userEvent.click(await screen.findByTestId("order-pay-1001"));
+    const row = screen.getByTestId("order-1001");
+    expect(await within(row).findByTestId("pay-busy")).toBeInTheDocument();
+    await userEvent.click(within(row).getByTestId("order-pay-1001"));
+    expect(await within(row).findByTestId("pay-stuck")).toHaveTextContent("Окно оплаты не отвечает");
+    expect(within(row).queryByTestId("pay-cancel-order")).toBeNull();
+    await userEvent.click(within(row).getByTestId("order-cancel-1001"));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Отменить" }));
+    await waitFor(() => expect(f.of("POST /v1/billing/orders/1001/cancel")).toHaveLength(1));
+    await waitFor(() => expect(screen.getByTestId("order-1001")).toHaveAttribute("data-status", "cancelled"));
+  });
+
   it("«Заказ закрыт — оформите заново»: the next «Оплатить» goes with a new Idempotency-Key and pays a new order (review F8-5)", async () => {
     const tg = telegramWithInvoice("cancelled");
     const f = mount(<SubscriptionScreen />, {

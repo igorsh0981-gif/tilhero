@@ -206,6 +206,11 @@ class Settings(ServiceSettings):
         flag = "stars_enabled" if provider == "telegram_stars" else f"{provider}_enabled"
         return self.payments_enabled and bool(getattr(self, flag))
 
+    def fiat_flagged(self, provider: str) -> bool:
+        """Флаг фиатного провайдера сайта (`PAYME_ENABLED`, `CLICK_ENABLED`, `UZUM_ENABLED`) задан — независимо от
+        `PAYMENTS_ENABLED`: от него зависит, обязательны ли фискальные реквизиты каталога (релиз 8.1, §1.2)."""
+        return provider in ("payme", "click", "uzum") and bool(getattr(self, f"{provider}_enabled"))
+
 
 @lru_cache
 def get_settings() -> Settings:

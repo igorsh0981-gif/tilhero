@@ -462,6 +462,7 @@ export const BILLING_MESSAGES: Readonly<Record<string, string>> = {
   BENEFICIARY_NOT_ALLOWED: "Получатель — вы или детский профиль вашего аккаунта",
   PRODUCT_NOT_FOUND: "Товар не найден",
   PRODUCT_NOT_AVAILABLE: "Товар сейчас не продаётся",
+  FISCAL_DATA_MISSING: "Товар пока нельзя оплатить",
   OFFER_VERSION_MISMATCH: "Условия обновились — ознакомьтесь с ними снова",
   FORFEIT_CONFIRMATION_REQUIRED: "Подтвердите замену пробного периода",
   ACTIVE_PERIOD_EXISTS: "Подписка уже активна",

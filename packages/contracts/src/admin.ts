@@ -3005,6 +3005,14 @@ export interface TrialsGrantAllResult {
   /** причина failed (`CATALOG_NOT_ACTIVE` — каталог сняли посреди прогона; иначе тип сбоя); null — без ошибки */
   error: string | null;
 }
+/** GET /admin/v1/billing/trials:grant-all (billing.read, без step-up; ревью s8 F8-13) → TrialsGrantState — статус
+ *  массовой выдачи пробного для «Тарифов» при загрузке и «Обновить статус» (чтение, команда не повторяется). */
+export interface TrialsGrantState {
+  /** TRIAL_ON_ENFORCEMENT у billing: false — команда ответит 409 TRIAL_GRANT_DISABLED */
+  enabled: boolean;
+  /** последний прогон; null — выдачи ещё не было */
+  run: TrialsGrantAllResult | null;
+}
 
 // ---------- Финансовый обзор (ADM-DASH-04, AT-99) ----------
 

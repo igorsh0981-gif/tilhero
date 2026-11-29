@@ -1,7 +1,13 @@
 """Каталог тарифов и товаров (INTERNAL_API §1.2, ADM-MONEY-03, APP-BILL-01): версии как правила игры спринта 6 —
 один черновик, одна активная; черновик → проверка → активация (step-up) → прежняя archived; откат — новая версия
 max + 1 из архивной через валидатор. Заказ хранит снимок товара — оплаченное живёт по снимку, новая цена — для новых
-заказов. Цены сайта (price_tiyin, сумы × 100) и Mini App (price_stars) — разные поля, пересчёта нет (ADR-0001)."""
+заказов. Цены сайта (price_tiyin, сумы × 100) и Mini App (price_stars) — разные поля, пересчёта нет (ADR-0001).
+
+Фискальные реквизиты сайта (релиз 8.1 — продажи только звёздами, §1.2): в stage/prod обязательны (ошибка проверки)
+только у товара, который продаётся на сайте через провайдера с заданным флагом (`PAYME_ENABLED`, `CLICK_ENABLED`,
+`UZUM_ENABLED`); пока ни один фиатный провайдер не включён — предупреждения, и каталог только со Stars активируется без
+реквизитов. Продать на сайте без реквизитов нельзя: в stage/prod сайт не показывает такой товар, а заказ канала `web`
+отклоняется 409 `FISCAL_DATA_MISSING` (`web_ready`) — даже если провайдер включили после активации каталога."""
 
 from __future__ import annotations
 
@@ -137,6 +143,22 @@ def channel_price(product: dict[str, Any], channel: str) -> int | None:
     return int(value) if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+def fiscal_strict(settings: Settings) -> bool:
+    """Фискальные реквизиты сайта обязательны: stage/prod; dev/test — предупреждения (стенд продаёт и без них)."""
+    return settings.is_secure_env
+
+
+def web_ready(product: dict[str, Any], cat: Catalog) -> bool:
+    """Товар можно продать на сайте с чеком: реквизиты позиции чека полны и ИНН / ПИНФЛ продавца задан верно (§1.9)."""
+    tin = cat.merchant_tin
+    return fiscal_complete(product.get("fiscal")) and tin is not None and TIN_RE.match(tin) is not None
+
+
+def web_sellable(product: dict[str, Any], cat: Catalog, settings: Settings) -> bool:
+    """Сайт может продать товар: в stage/prod — только с реквизитами чека (`web_ready`); в dev/test — всегда."""
+    return not fiscal_strict(settings) or web_ready(product, cat)
+
+
 def snapshot(product: dict[str, Any], catalog: Catalog) -> dict[str, Any]:
     """Снимок товара в заказе (ADM-MONEY-03): цена, дни, минуты, тилы, функции, названия, реквизиты, ИНН."""
     keys = ("code", "kind", "title", "description", "days", "minutes", "features", "til", "audiences",
@@ -199,12 +221,14 @@ def _steering(value: Any, path: str, settings: Settings, errors: list[Issue]) ->
 
 
 def validate(payload: Any, settings: Settings) -> tuple[list[Issue], list[Issue]]:
-    """→ (errors, warnings). В stage/prod фискальные реквизиты товара сайта в продаже обязательны (В6, О4), в dev/test
-    — предупреждение; ограничения Bot API для Stars (подписка — 30 дней и ≤ 10 000 Stars) — всегда ошибки."""
+    """→ (errors, warnings). Фискальные реквизиты товара сайта в продаже (В6, О4) — ошибка только в stage/prod и только
+    если товар продаётся через провайдера с заданным флагом (релиз 8.1: пока сайт выключен, каталог только со Stars
+    активируется без реквизитов — продать на сайте без них не даёт `web_ready`); иначе — предупреждение. Неверный
+    формат заданного реквизита и ограничения Bot API для Stars (подписка — 30 дней и ≤ 10 000 Stars) — всегда ошибки."""
     errors: list[Issue] = []
     warnings: list[Issue] = []
     strict = settings.is_secure_env
-    fiscal_bucket = errors if strict else warnings
+    fiscal_strict_now = fiscal_strict(settings)
     if not isinstance(payload, dict):
         return [{"path": "", "code": "invalid"}], []
 
@@ -257,7 +281,8 @@ def validate(payload: Any, settings: Settings) -> tuple[list[Issue], list[Issue]
         products = []
     seen: set[str] = set()
     subscriptions_on_sale = 0
-    web_on_sale = False
+    web_on_sale = False  # товар сайта в продаже (цена в сумах и провайдеры)
+    web_live = False  # … и хотя бы один его провайдер включён флагом — реквизиты обязательны (stage/prod)
     for i, p in enumerate(products):
         path = f"products[{i}]"
         if not isinstance(p, dict):
@@ -343,14 +368,16 @@ def validate(payload: Any, settings: Settings) -> tuple[list[Issue], list[Issue]
 
         if status == "on_sale" and price_tiyin is not None and providers:
             web_on_sale = True
-            _fiscal(p.get("fiscal"), f"{path}.fiscal", fiscal_bucket, errors)
+            live = any(settings.fiat_flagged(provider) for provider in providers)
+            web_live = web_live or live
+            _fiscal(p.get("fiscal"), f"{path}.fiscal", errors if fiscal_strict_now and live else warnings, errors)
 
     if products and subscriptions_on_sale == 0:
         errors.append({"path": "products", "code": "subscription_on_sale_required"})
-    if web_on_sale and (not isinstance(tin, str) or not TIN_RE.match(tin)):
-        fiscal_bucket.append({"path": "merchant.tin", "code": "required"})
-    elif tin is not None and (not isinstance(tin, str) or not TIN_RE.match(tin)):
+    if tin is not None and (not isinstance(tin, str) or not TIN_RE.match(tin)):
         errors.append({"path": "merchant.tin", "code": "invalid"})
+    elif tin is None and web_on_sale:
+        (errors if fiscal_strict_now and web_live else warnings).append({"path": "merchant.tin", "code": "required"})
     unknown = set(payload) - {"merchant", "offer", "trial", "limits", "products"}
     if unknown:
         errors.append({"path": "", "code": "unknown_field"})

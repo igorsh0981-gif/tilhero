@@ -10,6 +10,7 @@
     "./web": "./src/web.ts",
     "./events/*": "./events/*",
     "./content": "./src/content.ts",
-    "./ai": "./src/ai.ts"
+    "./ai": "./src/ai.ts",
+    "./anti-steering.json": "./anti-steering.json"
   }
 }

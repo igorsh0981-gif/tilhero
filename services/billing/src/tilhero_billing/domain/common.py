@@ -98,6 +98,11 @@ def product_not_available() -> ApiError:
     return conflict("PRODUCT_NOT_AVAILABLE", "Товар сейчас не продаётся")
 
 
+def fiscal_data_missing() -> ApiError:
+    """Сайт (канал web) в stage/prod: у товара нет реквизитов чека или ИНН продавца — продать без чека нельзя (§1.9)."""
+    return conflict("FISCAL_DATA_MISSING", "Товар пока нельзя оплатить: не заполнены реквизиты чека")
+
+
 def offer_version_mismatch(current: str) -> ApiError:
     return conflict("OFFER_VERSION_MISMATCH", "Условия оферты обновились — ознакомьтесь с ними снова",
                     {"current": current})

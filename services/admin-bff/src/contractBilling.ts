@@ -65,6 +65,7 @@ import type {
   StarRate,
   StarRateRef,
   TrialsGrantAllResult,
+  TrialsGrantState,
   TrialsGrantStatus,
 } from "@tilhero/contracts/admin";
 import type {
@@ -722,6 +723,12 @@ export const TRIALS_RESULT: Codec<TrialsGrantAllResult> = C.obj<TrialsGrantAllRe
   finished_at: N_TIME,
   requested_by: C.nullable(STAFF_REF),
   error: C.optText(64),
+});
+
+/** GET trials:grant-all — статус выдачи (ревью s8 F8-13): флаг billing и последний прогон (null — не было). */
+export const TRIALS_STATE: Codec<TrialsGrantState> = C.obj<TrialsGrantState>({
+  enabled: C.bool,
+  run: C.nullable(TRIALS_RESULT),
 });
 
 // ---------------------------------------------------------------- ученик → аккаунт (вкладка «Тариф»)

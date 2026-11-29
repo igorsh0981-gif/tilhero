@@ -85,11 +85,11 @@ async def test_child_deleted_with_open_order_payment_recorded_and_refundable(env
     with pytest.raises(ports.InvalidState):  # Payme Perform → -31008
         await env.pay.perform("payme", "pm-child")
     with pytest.raises(ports.OrderClosed):  # pre-checkout — отказ
-        await env.pay.check(STARS, f"o:{oid}", 15, payer_account_id=parent)
+        await env.pay.check(STARS, f"o:{oid}", 25, payer_account_id=parent)
     # платёж по уже одобренному счёту — через настоящий адаптер Stars: 200 и запись (раньше — AssertionError, 500)
     adapter = TelegramStarsAdapter(env.settings, lambda: None)  # type: ignore[arg-type]
     body = {"telegram_payment_charge_id": "ch-child", "account_id": str(parent), "currency": "XTR",
-            "total_amount": 15, "invoice_payload": f"o:{oid}", "is_recurring": False, "is_first_recurring": False,
+            "total_amount": 25, "invoice_payload": f"o:{oid}", "is_recurring": False, "is_first_recurring": False,
             "subscription_expiration_date": None, "paid_at": env.now.isoformat()}
     for _ in range(2):  # повтор доставки — тот же ответ, одна запись
         out = await adapter.handle(_stars_call(env, body), env.pay)
@@ -105,7 +105,7 @@ async def test_child_deleted_with_open_order_payment_recorded_and_refundable(env
     assert card["can_refund"] is True and card["purpose"] == "unmatched" and card["ref_order_id"] == str(oid)
     r = await env.adm("POST", f"orders/{svc[0]}/refunds", {"reason": "получатель удалён до оплаты"}, 201,
                       key="k-child-refund")
-    assert r["status"] == "completed" and r["amount_stars"] == 15
+    assert r["status"] == "completed" and r["amount_stars"] == 25
     assert env.adapters[STARS].refunds[-1] == ("ch-child", parent)
     assert (await env.one("SELECT status FROM orders WHERE order_id = :o", o=svc[0]))[0] == "refunded"
 
@@ -142,9 +142,9 @@ async def test_every_stars_charge_is_a_refundable_record(env: Env) -> None:
     a = await env.account()
     o = await env.order(a, "til_100", expect=201)
     payload = f"o:{await _oid(env, o['order_no'])}"
-    await _paid(env, "ch-ok", payload, 15, a)
-    dup = await _paid(env, "ch-dup", payload, 15, a)  # второй платёж по оплаченному заказу
-    lost = await _paid(env, "ch-lost", f"o:{uuid.uuid4()}", 15, a)  # заказ не найден
+    await _paid(env, "ch-ok", payload, 25, a)
+    dup = await _paid(env, "ch-dup", payload, 25, a)  # второй платёж по оплаченному заказу
+    lost = await _paid(env, "ch-lost", f"o:{uuid.uuid4()}", 25, a)  # заказ не найден
     s = await env.order(a, "plus_30d", expect=201)
     renew = await _paid(env, "ch-renew-nosub", f"o:{await _oid(env, s['order_no'])}", 250, a,
                         StarsRecurrence(True, False, env.now + timedelta(days=30)))  # продление без подписки
@@ -190,7 +190,7 @@ async def test_refund_before_payment_recorded_then_applied(env: Env) -> None:
     assert item[3] == {"provider_txn_id": "ch-early", "reason": "transaction_not_found"}
     a = await env.account()
     o = await env.order(a, "til_100", expect=201)
-    t = await _paid(env, "ch-early", f"o:{await _oid(env, o['order_no'])}", 15, a)
+    t = await _paid(env, "ch-early", f"o:{await _oid(env, o['order_no'])}", 25, a)
     assert (await env.pay.get(STARS, "ch-early")).state == "refunded" and t.order_id
     assert (await env.one("SELECT status FROM orders WHERE order_no = :n", n=o["order_no"]))[0] == "refunded"
     assert [e.payload["initiated_by"] for e in await env.events("billing.order.refunded.v1")] == ["provider"]
@@ -199,7 +199,7 @@ async def test_refund_before_payment_recorded_then_applied(env: Env) -> None:
 async def test_parallel_deliveries_of_one_unmatched_charge_record_once(env: Env) -> None:
     a = await env.account()
     payload = f"o:{uuid.uuid4()}"
-    views = await asyncio.gather(*[env.pay.paid(STARS, "ch-race", payload, 15, payer_account_id=a, recurring=None,
+    views = await asyncio.gather(*[env.pay.paid(STARS, "ch-race", payload, 25, payer_account_id=a, recurring=None,
                                                 provider_time=env.now, meta={}) for _ in range(6)])
     assert len({v.txn_id for v in views}) == 1
     assert (await env.one("SELECT count(*) FROM orders WHERE purpose = 'unmatched'"))[0] == 1
@@ -210,7 +210,7 @@ async def test_parallel_charges_for_one_order_one_delivery_rest_refundable(env: 
     a = await env.account()
     o = await env.order(a, "til_100", expect=201)
     payload = f"o:{await _oid(env, o['order_no'])}"
-    views = await asyncio.gather(*[env.pay.paid(STARS, f"ch-par-{i}", payload, 15, payer_account_id=a,
+    views = await asyncio.gather(*[env.pay.paid(STARS, f"ch-par-{i}", payload, 25, payer_account_id=a,
                                                 recurring=None, provider_time=env.now, meta={}) for i in range(6)])
     assert sum(1 for v in views if "unmatched" not in v.provider_meta) == 1
     assert (await env.one("SELECT count(*) FROM orders WHERE purpose = 'unmatched' AND status = 'paid'"))[0] == 5
@@ -664,7 +664,7 @@ async def test_unmatched_til_refund_event_carries_payer_as_beneficiary(env: Env)
     gamification подтверждает not_credited, а не пропускает событие как обезличенное)."""
     owner, stranger = await env.account(), await env.account()
     o = await env.order(owner, "til_100", expect=201)
-    await _paid(env, "ch-til-foreign", f"o:{await _oid(env, o['order_no'])}", 15, stranger)
+    await _paid(env, "ch-til-foreign", f"o:{await _oid(env, o['order_no'])}", 25, stranger)
     svc = await _order_of_charge(env, "ch-til-foreign")
     assert (await env.one("SELECT beneficiary_id FROM orders WHERE order_id = :o", o=svc[0]))[0] == stranger
     await env.adm("POST", f"orders/{svc[0]}/refunds", {"reason": "оплачен чужой счёт"}, 201, key="k-til-foreign")
@@ -672,7 +672,7 @@ async def test_unmatched_til_refund_event_carries_payer_as_beneficiary(env: Env)
     assert ev.payload["product_kind"] == "til_pack"
     assert ev.payload["account_id"] == str(stranger) and ev.payload["beneficiary_user_id"] == str(stranger)
     # плательщик неизвестен (Telegram-пользователь без аккаунта) — получателя нет, служебный заказ обезличен
-    lost = await _paid(env, "ch-til-nobody", f"o:{await _oid(env, o['order_no'])}", 15, None)
+    lost = await _paid(env, "ch-til-nobody", f"o:{await _oid(env, o['order_no'])}", 25, None)
     assert tuple(await env.one("SELECT account_id, beneficiary_id FROM orders WHERE order_id = :o",
                                o=lost.order_id)) == (None, None)
 
@@ -724,7 +724,7 @@ async def test_unknown_payer_payment_refunded_manually_is_recorded(env: Env) -> 
     Bot API присылает refunded_payment — billing находит транзакцию по charge id без аккаунта и записывает возврат."""
     a = await env.account()
     o = await env.order(a, "til_100", expect=201)
-    view = await _paid(env, "ch-nobody", f"o:{await _oid(env, o['order_no'])}", 15, None)
+    view = await _paid(env, "ch-nobody", f"o:{await _oid(env, o['order_no'])}", 25, None)
     svc = await _order_of_charge(env, "ch-nobody")
     assert (svc[1], svc[3]) == ("unmatched", None)
     [item] = await _items(env, "payer_mismatch")
@@ -743,15 +743,15 @@ async def test_reports_do_not_count_unmatched_stars_payments_as_sales(env: Env) 
     a = await env.account()
     o = await env.order(a, "til_100", expect=201)
     payload = f"o:{await _oid(env, o['order_no'])}"
-    await _paid(env, "ch-rep-sale", payload, 15, a)
-    await _paid(env, "ch-rep-dup", payload, 15, a)
+    await _paid(env, "ch-rep-sale", payload, 25, a)
+    await _paid(env, "ch-rep-dup", payload, 25, a)
     lost = await _paid(env, "ch-rep-lost", f"o:{uuid.uuid4()}", 30, a)
     await env.adm("POST", f"orders/{lost.order_id}/refunds", {"reason": "платёж без заказа"}, 201, key="k-rep-lost")
     s = await env.adm("GET", "reports/summary?period=day")
     stars = s["stars"]
-    assert (stars["revenue_stars"], stars["orders_paid"], stars["refunds_stars"], stars["net_stars"]) == (15, 1, 0, 15)
-    assert stars["unmatched"] == {"payments": 2, "amount_stars": 45, "refunds_stars": 30}
-    assert s["by_product"] == {"til_100": {"orders": 1, "revenue_tiyin": 0, "revenue_stars": 15}}
+    assert (stars["revenue_stars"], stars["orders_paid"], stars["refunds_stars"], stars["net_stars"]) == (25, 1, 0, 25)
+    assert stars["unmatched"] == {"payments": 2, "amount_stars": 55, "refunds_stars": 30}
+    assert s["by_product"] == {"til_100": {"orders": 1, "revenue_tiyin": 0, "revenue_stars": 25}}
     [day] = (await env.adm("GET", "reports/daily?from=2026-11-20&to=2026-11-20"))["items"]
     assert (day["stars_revenue_stars"], day["stars_refunds_stars"], day["orders_paid"],
-            day["stars_unmatched_stars"]) == (15, 0, 1, 45)
+            day["stars_unmatched_stars"]) == (25, 0, 1, 55)

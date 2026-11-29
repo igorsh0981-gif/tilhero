@@ -17,9 +17,13 @@ import { getWebApp, isInsideTelegram, supports } from "./webapp";
  *  - the wait never hangs (review F8-2): it ends with the callback or the `invoiceClosed` event of this invoice, and
  *    without them — "unknown" after `invoiceTiming.waitMs`, a moment (`graceMs`) after the app came back from the
  *    background (document visibility, Telegram `activated`) or when the screen stops waiting (`signal`). Then the screen
- *    asks the billing. A close Telegram reports after that goes to `onInvoiceClosed` listeners (the screen checks again).
+ *    asks the billing. A close Telegram reports after that goes to `onInvoiceClosed` listeners (the screen checks again);
+ *  - "stuck" (review F8-14): Telegram's SDK frees an invoice only on its `invoiceClosed`; when that is lost, the same
+ *    link answers «already open» for good although no window is there. «Already open» for a link whose wait already
+ *    ended without a reported close (or «already open» twice in a row) is "stuck": the screen offers to cancel the order
+ *    (a new order brings a new link) or to restart TilHero instead of «close the window».
  */
-export type InvoiceOutcome = TgInvoiceStatus | "unsupported" | "invalid" | "busy" | "unknown";
+export type InvoiceOutcome = TgInvoiceStatus | "unsupported" | "invalid" | "busy" | "stuck" | "unknown";
 
 /** Timing of the wait (mutable for tests only). */
 export const invoiceTiming = {
@@ -50,6 +54,9 @@ const statusOf = (s: unknown): TgInvoiceStatus => (typeof s === "string" && STAT
 
 /** The invoice the app is waiting for (one at a time); null — none. */
 let waiting: { url: string } | null = null;
+/** Links Telegram may still hold without having said so (review F8-14): the wait ended without a reported close
+ *  ("unknown") or Telegram said «already open»; any close reported for the link frees it. */
+const held = new Set<string>();
 /** Closes Telegram reported after the app stopped waiting (a late callback). */
 const lateClosed = new Set<(status: TgInvoiceStatus) => void>();
 
@@ -74,6 +81,8 @@ export function openInvoice(url: string, o: InvoiceWait = {}): Promise<InvoiceOu
       if (settled) return;
       settled = true;
       if (waiting === me) waiting = null;
+      if (outcome === "unknown" || outcome === "busy" || outcome === "stuck") held.add(url);
+      else held.delete(url);
       if (grace) clearTimeout(grace);
       for (const c of cleanups.splice(0)) c();
       resolve(outcome);
@@ -81,6 +90,7 @@ export function openInvoice(url: string, o: InvoiceWait = {}): Promise<InvoiceOu
     // Telegram's callback; after the wait ended — a late close for the listeners
     const done = (status: unknown) => {
       if (!settled) return finish(statusOf(status));
+      held.delete(url);
       for (const l of [...lateClosed]) l(statusOf(status));
     };
 
@@ -113,8 +123,10 @@ export function openInvoice(url: string, o: InvoiceWait = {}): Promise<InvoiceOu
     try {
       wa.openInvoice!(url, done);
     } catch (e) {
-      // Telegram still holds this invoice (WebAppInvoiceOpened) — «busy»; anything else — failed; never drawn twice
-      finish(e instanceof Error && /Opened/i.test(e.message) ? "busy" : "failed");
+      // Telegram still holds this invoice (WebAppInvoiceOpened) — «busy», or «stuck» when its close was already lost
+      // (the wait ended without it, or «busy» before); anything else — failed; never drawn twice
+      const opened = e instanceof Error && /Opened/i.test(e.message);
+      finish(!opened ? "failed" : held.has(url) ? "stuck" : "busy");
     }
   });
 }
@@ -137,6 +149,7 @@ export function onInvoiceClosed(cb: (status: TgInvoiceStatus) => void): () => vo
     // the close of an invoice the app is still waiting for is that wait's answer, not a late close
     const ev = (p ?? {}) as { url?: unknown; status?: unknown };
     if (waiting && ev.url === waiting.url) return;
+    if (typeof ev.url === "string") held.delete(ev.url);
     once(statusOf(ev.status));
   };
   lateClosed.add(once);
@@ -159,4 +172,5 @@ export function onInvoiceClosed(cb: (status: TgInvoiceStatus) => void): () => vo
 export function resetInvoiceForTests(): void {
   waiting = null;
   lateClosed.clear();
+  held.clear();
 }

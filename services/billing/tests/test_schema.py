@@ -66,12 +66,71 @@ async def test_catalog_v1_is_a_draft_with_site_prices_only() -> None:
         payload = json.loads(row["payload"])
         assert row["payload_hash"] == canonical_hash(payload)
         prices = {p["code"]: (p["price_tiyin"], p["price_stars"]) for p in payload["products"]}
-        # В2, В5 — цены сайта в тийинах (сумы × 100); О1 — цены в Stars пусты
-        assert prices == {"plus_30d": (4_900_000, None), "plus_90d": (12_900_000, None), "til_100": (500_000, None),
-                          "til_550": (2_500_000, None), "til_1200": (5_000_000, None)}
+        # В2, В5 — цены сайта в тийинах (сумы × 100); О1 — цены в Stars, утверждённые владельцем (миграция 0002)
+        assert prices == {"plus_30d": (4_900_000, 250), "plus_90d": (12_900_000, 650), "til_100": (500_000, 25),
+                          "til_550": (2_500_000, 125), "til_1200": (5_000_000, 250)}
         assert all(all(v is None for k, v in p["fiscal"].items() if k != "receipt_title") for p in payload["products"])
         assert payload["trial"] == {"enabled": True, "days": 7, "minutes": 60, "features": ["ai_lessons",
                                                                                                "pair_lessons"]}
+
+
+async def test_migration_0002_prices_only_the_untouched_v1_draft() -> None:
+    """Релиз 8.1: 0002 вписывает цены владельца в Stars только в черновик v1 без цен (хэш — как в коде, проверка
+    сброшена); черновик, который правил сотрудник, и активированный каталог не трогает; откат возвращает пустые цены
+    только у нетронутого черновика."""
+    import asyncio
+
+    from alembic import command
+    from alembic.config import Config
+
+    approved = {"plus_30d": 250, "plus_90d": 650, "til_100": 25, "til_550": 125, "til_1200": 250}
+    async with migrated_under_roles(SERVICE_DIR, make_settings, "bill_0002") as (settings, roles):
+        cfg = Config(str(Path(SERVICE_DIR) / "alembic.ini"))
+        cfg.set_main_option("script_location", str(Path(SERVICE_DIR) / "migrations"))
+        cfg.attributes["settings"] = settings
+        conn = await asyncpg.connect(_pg(roles.runtime_url))
+        await conn.execute(f'SET search_path = "{roles.schema}"')
+
+        async def rows() -> list[tuple[int, str, dict[str, int | None], bool, str | None, str]]:
+            out = []
+            for r in await conn.fetch("SELECT version, status, payload, payload_hash, validated_hash, comment "
+                                      "FROM catalog_versions ORDER BY version"):
+                payload = json.loads(r["payload"])
+                out.append((r["version"], r["status"], {p["code"]: p["price_stars"] for p in payload["products"]},
+                            r["payload_hash"] == canonical_hash(payload), r["validated_hash"], r["comment"]))
+            return out
+
+        async def write(payload: dict[str, object]) -> None:
+            await conn.execute("UPDATE catalog_versions SET payload = $1::jsonb, payload_hash = $2 WHERE status = "
+                               "'draft'", json.dumps(payload), canonical_hash(payload))
+
+        try:
+            [(version, status, prices, hash_ok, validated, comment)] = await rows()
+            assert (version, status, prices, hash_ok, validated) == (1, "draft", approved, True, None)
+            assert comment is not None and "0002" in comment
+            # откат: нетронутый черновик — снова без цен в Stars
+            await asyncio.to_thread(command.downgrade, cfg, "0001")
+            [(_, _, prices, hash_ok, _, comment)] = await rows()
+            assert set(prices.values()) == {None} and hash_ok and comment is not None and "0001" in comment
+            # сотрудник вписал одну цену — 0002 черновик не трогает (и откат — тоже)
+            draft = json.loads(await conn.fetchval("SELECT payload FROM catalog_versions WHERE status = 'draft'"))
+            draft["products"][2]["price_stars"] = 30
+            await write(draft)
+            await asyncio.to_thread(command.upgrade, cfg, "head")
+            [(_, _, prices, hash_ok, _, _)] = await rows()
+            assert prices == {**dict.fromkeys(approved), "til_100": 30} and hash_ok
+            await asyncio.to_thread(command.downgrade, cfg, "0001")
+            assert (await rows())[0][2]["til_100"] == 30
+            # каталог уже активирован (черновика нет) — 0002 ничего не делает
+            draft["products"][2]["price_stars"] = None
+            await write(draft)
+            await conn.execute("UPDATE catalog_versions SET validated_hash = payload_hash, status = 'active', "
+                               "activated_at = now(), activated_by = 'system' WHERE status = 'draft'")
+            await asyncio.to_thread(command.upgrade, cfg, "head")
+            [(_, status, prices, _, _, _)] = await rows()
+            assert status == "active" and set(prices.values()) == {None}
+        finally:
+            await conn.close()
 
 
 class _Db:

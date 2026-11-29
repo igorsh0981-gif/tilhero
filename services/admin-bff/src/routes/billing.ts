@@ -6,7 +6,7 @@
  * команды пишет billing (`billing.catalog_activated | … | trials_granted`).
  *
  *  - billing.read — каталог и версии, заказы и карточка, возвраты, аккаунт и реестр минут, заявки, сверка, курсы,
- *    провайдеры, вкладка «Тариф»; отчёты — billing.read | dashboard.read;
+ *    провайдеры, вкладка «Тариф», статус массовой выдачи пробного; отчёты — billing.read | dashboard.read;
  *  - billing.manage — черновик каталога (If-Match — как есть, 409 DRAFT_CONFLICT решает billing), проверка, удаление
  *    черновика; курсы USD и Star; ручной прогон и разбор сверки;
  *  - billing.publish + step-up — активация и откат каталога, массовая выдача пробного;
@@ -54,6 +54,7 @@ import {
   STAR_RATE,
   STAR_RATE_LIST,
   TRIALS_RESULT,
+  TRIALS_STATE,
   adjustmentHints,
 } from "../contractBilling.js";
 import { withDomainNames } from "../contractGame.js";
@@ -238,6 +239,14 @@ export function billingRoutes(app: App, ctx: BffContext): void {
       schema: { response: out(CATALOG_VERSION), params: VERSION_PARAMS, body: CATALOG_COMMENT },
     },
     command(CATALOG_VERSION, (req) => `/catalog/${Number(p(req).version)}/rollback`),
+  );
+
+  /** Статус массовой выдачи пробного (ревью s8 F8-13): чтение billing.read без step-up — при загрузке «Тарифов» и для
+   *  «Обновить статус» (раньше — повтор привилегированной команды). */
+  app.get(
+    `${BILLING_BASE}/trials::grant-all`,
+    { config: requirePermission("billing.read"), schema: { response: out(TRIALS_STATE), querystring: NO_QUERY } },
+    read(TRIALS_STATE, () => "/trials:grant-all"),
   );
 
   /** Разовая выдача пробного всем активным 14+ без пробного (только при TRIAL_ON_ENFORCEMENT=true в billing). */

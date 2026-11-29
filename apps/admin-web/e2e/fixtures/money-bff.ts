@@ -55,6 +55,8 @@ export interface MoneyScenario {
   aiSpentPercent?: number;
   /** billing without TRIAL_ON_ENFORCEMENT: the trial grant to everyone → 409 TRIAL_GRANT_DISABLED */
   trialGrantOff?: boolean;
+  /** a trial grant for everyone is already running in billing (started earlier — another window, before a reload) */
+  trialsRunning?: boolean;
   /** no active catalogue: the trial grant to everyone → 409 CATALOG_NOT_ACTIVE, no run is created */
   catalogNotActive?: boolean;
 }
@@ -122,6 +124,7 @@ export class MoneyStore {
   orders: AdminOrderCard[] = D.orders();
   /** the background trial grant (POST /billing/trials:grant-all): null — not started */
   trialsRun: TrialsGrantAllResult | null = null;
+
   refunds: AdminRefund[] = D.refunds();
   accounts: Record<string, AdminBillingAccount> = D.accounts();
   ledger = D.ledger();
@@ -145,6 +148,9 @@ export class MoneyStore {
     this.conflictArmed = !!sc.draftConflictOnce;
     this.refundLost = !!sc.refundLostOnce;
     this.stars = sc.noStarRate ? [] : D.starRates();
+    if (sc.trialsRunning) {
+      this.trialsRun = { granted: 37, skipped: 1, status: "running", started_at: iso(-HOUR), updated_at: iso(-HOUR / 2), finished_at: null, requested_by: { staff_id: D.IGOR.staff_id, name: D.IGOR.name }, error: null };
+    }
     const v = (version: number, status: CatalogVersion["status"], payload: CatalogPayload, at: number, comment: string, activated: boolean): CatalogVersion => ({
       version, status, comment, created_by: D.IGOR, created_at: iso(at), validated: true, activated_by: activated ? D.IGOR : null, activated_at: activated ? iso(at + HOUR) : null, payload, diff: [], updated_at: iso(at),
     });
@@ -154,6 +160,13 @@ export class MoneyStore {
       mode: "auto", manual_level: null, economy_at_percent: 80, paid_only_at_percent: 90, updated_at: iso(-12 * DAY),
       events: [{ seq: 1, from: "economy", to: "normal", mode: "auto", reason: "month_reset", spent_percent: 0, actor: null, actor_name: null, at: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString() }],
     };
+  }
+
+  /** billing finished the background trial grant (the next read of its state shows it completed) */
+  finishTrials(): void {
+    if (this.trialsRun?.status === "running") {
+      this.trialsRun = { ...this.trialsRun, granted: 214, skipped: 9, status: "completed", updated_at: this.stamp(), finished_at: this.stamp() };
+    }
   }
 
   /* ---------------------------------------------------------------- helpers */
@@ -580,6 +593,12 @@ export class MoneyStore {
       current.status = "archived";
       rec(m ? "billing.catalog_rolled_back" : "billing.catalog_activated", "catalog_version", String(next.version), { from: current.version }, comment);
       return answer(200, this.view(next));
+    }
+    if (key === "GET /billing/trials:grant-all") {
+      // the state is a read (review F8-13): billing.read, no step-up, no Idempotency-Key
+      const g = deny("billing.read");
+      if (g) return g;
+      return done(x.json(200, { enabled: !this.sc.trialGrantOff, run: this.trialsRun }));
     }
     if (key === "POST /billing/trials:grant-all") {
       const g = deny("billing.publish", true);

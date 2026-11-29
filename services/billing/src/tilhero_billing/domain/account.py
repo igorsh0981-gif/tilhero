@@ -71,7 +71,8 @@ def _product_view(p: dict[str, Any], channel: str, price: int) -> dict[str, Any]
 
 async def catalog_view(db: AsyncSession, caller: Caller, settings: Settings) -> dict[str, Any]:
     """GET /me/billing/catalog: miniapp — только товары с ценой в Stars и только Stars; web — только сумы и
-    включённые Payme / Click / Uzum. Детский профиль — products: [], payer_required: true (без цен)."""
+    включённые Payme / Click / Uzum, в stage/prod — только товары с реквизитами чека (`catalog.web_sellable`,
+    релиз 8.1). Детский профиль — products: [], payer_required: true (без цен)."""
     cat = await catalog.active_catalog(db)
     info = await learners.payer_info(db, caller)
     web = caller.channel == "web"
@@ -83,6 +84,8 @@ async def catalog_view(db: AsyncSession, caller: Caller, settings: Settings) -> 
         for p in cat.products():
             price = catalog.channel_price(p, caller.channel)
             if p.get("status") != "on_sale" or price is None:
+                continue
+            if web and not catalog.web_sellable(p, cat, settings):
                 continue
             audiences = p.get("audiences") or []
             if own not in audiences and not (p.get("kind") == "til_pack" and "kids" in audiences):
