@@ -276,6 +276,7 @@ test.describe("«Все уроки» и уровень", () => {
 
 test.describe("наборы слов", () => {
   test("набор → «Учить 5» → «Повторение» в режиме учёбы → слова в словаре; «Знаю это»", async ({ page }) => {
+    test.setTimeout(90_000); // 15 заданий сессии учёбы и скриншоты: под нагрузкой CI дольше 45 с
     const bff = await start(page);
     await toTab(page, "review");
     await expect(page.getByTestId("word-sets")).toContainText("Наборы слов");
@@ -300,12 +301,18 @@ test.describe("наборы слов", () => {
       const intro = page.getByTestId("rv-task-intro");
       const choice = page.locator("[data-testid=rv-task-meaning_choice], [data-testid=rv-task-listen_choice]");
       await expect(intro.or(choice).or(page.getByTestId("rv-summary"))).toBeVisible();
+      // ждём смены задания по счётчику: иначе следующий шаг цикла застаёт старое задание с занятой кнопкой
+      const progress = page.getByRole("progressbar").first();
+      const before = (await progress.count()) ? await progress.getAttribute("aria-label") : null;
       if (await intro.isVisible()) await page.getByTestId("rv-got").click();
       else if (await choice.isVisible()) {
         await page.getByTestId("rv-opt-0").click();
         await page.getByTestId("rv-answer").click();
         await page.getByTestId("rv-next").click();
       }
+      await expect
+        .poll(async () => (await page.getByTestId("rv-summary").isVisible()) || ((await progress.count()) > 0 && (await progress.getAttribute("aria-label")) !== before))
+        .toBe(true);
     }
     await expect(page.getByTestId("rv-summary")).toBeVisible();
     // the dictionary: the learned words are cards now
