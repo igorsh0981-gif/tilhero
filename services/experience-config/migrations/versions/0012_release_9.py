@@ -64,9 +64,9 @@ ADULT_ITEMS = [
            "yuboramiz. «Juda qiyin» tugmasi rejani osonroq qilib qayta tuzadi.")),
     _item("star", "word_sets",
           ("Наборы слов", "Soʻzlar toʻplamlari"),
-          ("Глаголы, прилагательные, неправильные глаголы и слова по темам — 24 набора от A0 до A2. Учите по 5 или "
+          ("Глаголы, прилагательные, неправильные глаголы и слова по темам — 27 наборов от A0 до A2. Учите по 5 или "
            "10 слов, дальше они придут в «Повторение дня».",
-           "Feʼllar, sifatlar, notoʻgʻri feʼllar va mavzular boʻyicha soʻzlar — A0 dan A2 gacha 24 ta toʻplam. 5 yoki "
+           "Feʼllar, sifatlar, notoʻgʻri feʼllar va mavzular boʻyicha soʻzlar — A0 dan A2 gacha 27 ta toʻplam. 5 yoki "
            "10 tadan oʻrganing, keyin ular «Kunlik takrorlash»ga keladi.")),
     _item("trophy", "all_lessons",
           ("Все уроки и свой уровень", "Barcha darslar va oʻz darajangiz"),

@@ -14,8 +14,10 @@ import { useStartSession } from "./startSession";
  * what happens in each, the format of the roleplay for this learner (own answer or ready replies; a child — always
  * replies). No rewards (sprint 6). «Начать урок»; an unfinished session of this lesson — «Продолжить урок». Sprint 9: a
  * short lesson — three parts with their minutes («Слова», «Фразы», «Диалог и проверка») instead of the five stages.
+ * `replaces` — opened from «Слишком сложно» («Открыть этот урок»): «Начать урок» closes the hard lesson left on pause and
+ * starts this one (no «Есть незавершённое занятие»); the line under the button says so.
  */
-export function LessonCardScreen({ id }: { id: string }) {
+export function LessonCardScreen({ id, replaces }: { id: string; replaces?: string }) {
   const { bff, nav, session } = useApp();
   const { t, l } = useI18n();
   const kid = session.learner.kind === "child";
@@ -97,10 +99,13 @@ export function LessonCardScreen({ id }: { id: string }) {
               {t("lc.continue")}
             </Btn>
           ) : (
-            <Btn busy={start.busy} onClick={() => void start.run({ kind: "lesson", id: c.lesson_id })} data-testid="lc-start">
-              <Icon name="lessons" size={18} />
-              {t("lc.start")}
-            </Btn>
+            <>
+              <Btn busy={start.busy} onClick={() => void start.run({ kind: "lesson", id: c.lesson_id }, { replacing: replaces })} data-testid="lc-start">
+                <Icon name="lessons" size={18} />
+                {t("lc.start")}
+              </Btn>
+              {replaces ? <p className="sub small" data-testid="lc-replaces">{t("lc.replacesNote")}</p> : null}
+            </>
           )}
         </div>
       ) : null}

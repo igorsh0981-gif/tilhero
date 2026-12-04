@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TilHero — сквозной локальный стенд спринтов 1–8: все сервисы на реальных PG/Redis/NATS + мок Telegram Bot API
+# TilHero — сквозной локальный стенд спринтов 1–9: все сервисы на реальных PG/Redis/NATS + мок Telegram Bot API
 # (спринт 8: + Stars), мок «Log In with Telegram» (OIDC), мок исходящих API провайдеров (Click Merchant API), Caddy
 # payments-edge и web-pay.
 # Перенесён из aievent (infra/e2e/run_local.sh) — только то, что нужно TilHero, без туристического контура.
@@ -10,8 +10,9 @@
 #   infra/e2e/run_local.sh test [аргументы scenario.py] — сброс учёток admin-identity + up + infra/e2e/scenario.py
 #                                      (спринт 1, Mini App) + infra/e2e/scenario_admin.py (спринт 2, админка через
 #                                      admin-bff) + scenario_content.py (3) + scenario_lessons.py (4) + scenario_memory.py
-#                                      (5) + scenario_game.py (6) + scenario_social.py (7) + scenario_money.py (8, последним,
-#                                      BILLING_ENFORCED=true); у каждого — PASS/FAIL по шагам и «Итого: N/M PASS»
+#                                      (5) + scenario_game.py (6) + scenario_social.py (7) + scenario_words.py (9) +
+#                                      scenario_money.py (8, последним, BILLING_ENFORCED=true); у каждого — PASS/FAIL по
+#                                      шагам и «Итого: N/M PASS»
 #   infra/e2e/run_local.sh admin     — сброс учёток admin-identity + up + только infra/e2e/scenario_admin.py
 #   infra/e2e/run_local.sh content   — сброс учёток admin-identity + up + только infra/e2e/scenario_content.py
 #                                      (спринт 3: контент, диагностика, план, практика — Mini App и админка)
@@ -23,6 +24,10 @@
 #   infra/e2e/run_local.sh game      — сброс учёток admin-identity + up + только infra/e2e/scenario_game.py (спринт 6)
 #   infra/e2e/run_local.sh social    — сброс учёток admin-identity + up + только infra/e2e/scenario_social.py (спринт 7:
 #                                      друзья → лига → дуэль → парный урок → реферал → жалоба и санкция → удаление)
+#   infra/e2e/run_local.sh words     — сброс учёток admin-identity + up + только infra/e2e/scenario_words.py (спринт 9:
+#                                      «С нуля» → m0-start, короткий урок A0 и подстройка, пауза частей, «Как вам урок?»,
+#                                      «Слишком сложно», «Все уроки» и рабочий уровень, «Проверить уровень», наборы слов →
+#                                      «Учить 5» → словарь и «Повторение дня», снятие набора в админке, дети, «Что нового» s9)
 #   infra/e2e/run_local.sh money     — сброс учёток admin-identity + up (BILLING_ENFORCED=true) + только
 #                                      infra/e2e/scenario_money.py (спринт 8: Stars, сайт оплаты, минуты, контроль ИИ,
 #                                      «четыре глаза», сверка, сага, анти-стиринг; в конце — прогон с выключенными флагами)
@@ -45,6 +50,10 @@
 # плана, REMINDER_HOUR / REMINDER_UNTIL_HOUR): сценарий выбирает пояс плана, где сейчас 19:xx–20:xx.
 # игра (спринт 6): gamification 8117; социальное (спринт 7): MEMBER_ID_KEY — общий ключ member_id у social, gamification
 # и lessons; gamification → social, lessons; lessons → social, identity-consent; admin-bff → social.
+# уровень и слова (спринт 9): learning-plan → lessons (LESSONS_URL — срок «Проверить уровень» в «Все уроки»,
+# GET /internal/v1/level-checks/status) и → catalog (справочник пар); memory → catalog (наборы слов, кеш по событию
+# публикации); telegram-bff → learning-plan (рабочий уровень, «Слишком сложно» → level/lower); admin-bff → lessons
+# («Сложность», «Проверки уровня»). Новых сервисов и портов нет.
 # Сценарий спринта 2 входит bootstrap-учёткой admin-identity (временный пароль → смена → TOTP), а bootstrap срабатывает
 # только при старте admin-identity и только без активного super_admin, — поэтому `test` и `admin` перед прогоном
 # сбрасывают сотрудников и заявки admin-identity (матрица ролей — сид миграции — остаётся) и их ключи Redis (reset_admin).
@@ -207,7 +216,10 @@ svc_env() {
       env="$env IDENTITY_CONSENT_URL=http://127.0.0.1:8101 LEARNING_PLAN_URL=http://127.0.0.1:8102"
       env="$env SCHEDULER_TOKEN=$E2E_SCHEDULER_TOKEN" ;;
     learning-plan)
-      env="$env SCHEDULER_TOKEN=$E2E_SCHEDULER_TOKEN CATALOG_URL=http://127.0.0.1:8110" ;;
+      env="$env SCHEDULER_TOKEN=$E2E_SCHEDULER_TOKEN CATALOG_URL=http://127.0.0.1:8110"
+      # спринт 9: «Все уроки» (CourseTree.levels[].level_check) — когда можно снова «Проверить уровень»: lessons
+      # GET /internal/v1/level-checks/status (lessons принимает learning-plan); пусто — без срока проверки
+      env="$env LESSONS_URL=http://127.0.0.1:8112 LESSONS_TIMEOUT_SECONDS=1.5" ;;
     catalog)
       env="$env SCHEDULER_TOKEN=$E2E_SCHEDULER_TOKEN" ;;
     diagnostics)
@@ -570,6 +582,10 @@ case "${1:-up}" in
     if [ -f infra/e2e/scenario_social.py ]; then
       echo; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_social.py || rc=1
     fi
+    # сценарий спринта 9 — тоже со свежей bootstrap-учёткой (до сценария спринта 8: тот остаётся последним)
+    if [ -f infra/e2e/scenario_words.py ]; then
+      echo; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_words.py || rc=1
+    fi
     # сценарий спринта 8 — со свежей bootstrap-учёткой и пэйволом (lessons перезапускается с BILLING_ENFORCED=true)
     if [ -f infra/e2e/scenario_money.py ]; then
       echo; reset_admin; E2E_BILLING_ENFORCED=true up; cd "$ROOT"
@@ -581,6 +597,7 @@ case "${1:-up}" in
   memory) shift; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_memory.py "$@" ;;  # уборка — в шаге M00
   game) shift; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_game.py "$@" ;;  # спринт 6
   social) shift; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_social.py "$@" ;;  # спринт 7
+  words) shift; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_words.py "$@" ;;  # спринт 9; уборка — W00
   money) shift; export E2E_BILLING_ENFORCED=true; reset_admin; up; cd "$ROOT"
     uv run --quiet python infra/e2e/scenario_money.py "$@" ;;  # спринт 8; выключенные флаги — шаг M16 (reconfig)
   reconfig) reconfig ;;
@@ -588,6 +605,6 @@ case "${1:-up}" in
   stop|down) shift; if [ -n "${1:-}" ]; then stop_one "$1"; else stop; fi ;;
   restart) shift; if [ -n "${1:-}" ]; then stop_one "$1"; else stop; fi; up ;;
   status) status ;;
-  *) echo "usage: $0 up|test [аргументы scenario.py]|admin [аргументы scenario_admin.py]|content [аргументы]|lessons [аргументы]|memory [аргументы]|game [аргументы]|social [аргументы]|money [аргументы]|reconfig|ui [tg_id]|status|stop [name]|restart [name]"
+  *) echo "usage: $0 up|test [аргументы scenario.py]|admin [аргументы scenario_admin.py]|content [аргументы]|lessons [аргументы]|memory [аргументы]|game [аргументы]|social [аргументы]|words [аргументы]|money [аргументы]|reconfig|ui [tg_id]|status|stop [name]|restart [name]"
      exit 2 ;;
 esac

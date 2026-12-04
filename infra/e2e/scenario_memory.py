@@ -958,11 +958,22 @@ def s_review_later(c: s2.Ctx) -> None:
     log2: list[dict[str, Any]] = []
     plan2 = iter(["wrong", "reveal"])
     acted: dict[str, str] = {}
+    # две карточки, выбранные верно ещё в R1, — снова верно (второй hard → в R3 воспроизведение). Новые карточки урока
+    # создаются одной транзакцией, и какие из них попадут в R1, решает порядок card_id (спринт 9: первый урок — A0,
+    # слов меньше, карточка ошибки чаще среди новых R1) — без этого «неверно»/«Не помню» могли достаться им же
+    r1_hard = {e["task"]["card_id"] for e in c.data["review_log"]["R1"]
+               if e["task"]["type"] in ("meaning_choice", "listen_choice") and e["act"] == "right"}
+    keep: set[str] = set()
 
     def policy2(task: dict[str, Any], n: int) -> str:
         card = card_info(la, task["card_id"], cache) if task["card_id"] else None
         check_task_shape(task, card)
         t = task["type"]
+        if t in ("meaning_choice", "listen_choice") and task["card_id"] in r1_hard and task["card_id"] not in acted \
+                and len(keep) < 2:
+            keep.add(task["card_id"])
+            acted[task["card_id"]] = "right"
+            return "right"
         if t in ("meaning_choice", "listen_choice") and task["card_id"] not in acted:
             act = next(plan2, "right")
             acted[task["card_id"]] = act

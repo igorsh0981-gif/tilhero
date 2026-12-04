@@ -26,7 +26,9 @@
    с уровнем ученика (`level_gap`) и выбора старта используется он вместо полос диагностики во всех областях
    (рекомендация диагностики не берётся, «слабые области» — тоже); уровень зажимается в диапазон курса. Уроки ниже
    рабочего уровня и уроки уровней, засчитанных «Проверкой уровня» (`covered_bands`), — «можно пропустить»
-   (`covered`): в обязательные и дополнительные не входят. Урок «повторить» (пройден без зачёта) не прячется: стоит
+   (`covered`): в обязательные и дополнительные не входят. Выше верхнего уровня core-уроков аудитории ученика
+   рабочий уровень не поднимается, засчитанный верхний уровень аудитории его уроки не прячет (`plan_working`: иначе
+   план пуст). Урок «повторить» (пройден без зачёта) не прячется: стоит
    на своём месте, если он после старта, а урок ниже рабочего уровня — первым в дополнительных (план всё равно
    начинается с рабочего уровня). «С нуля» (onboarding, A0) — то же правило от A0.
 
@@ -90,6 +92,28 @@ def clamp_band(band: str, low: str, high: str) -> str:
         return low
     rank = min(max(_RANK[band], _RANK.get(low, 0)), _RANK.get(high, len(BANDS) - 1))
     return BANDS[rank]
+
+
+def audience_top(snapshot: CourseSnapshot, audience: str) -> str | None:
+    """Верхний уровень core-уроков аудитории в курсе (детям в en-core — A1): выше него планировать нечего."""
+    ranks = [_RANK[lesson.level] for lesson in snapshot.lessons
+             if lesson.kind == "core" and audience in lesson.audience and lesson.level in _RANK]
+    return BANDS[max(ranks)] if ranks else None
+
+
+def plan_working(snapshot: CourseSnapshot, working: WorkingLevel | None, audience: str) -> WorkingLevel | None:
+    """Рабочий уровень, как его видит планировщик (спринт 9): в диапазоне курса и не выше верхнего уровня уроков
+    аудитории ученика; засчитанный верхний уровень аудитории его уроки не прячет — иначе план пуст (ревью спринта 9:
+    ребёнок, сдавший проверку последнего детского уровня, или выбранный уровень без детских уроков)."""
+    if working is None:
+        return None
+    band = clamp_band(working.band, snapshot.level_start, snapshot.level_end)
+    top = audience_top(snapshot, audience)
+    if top is None:
+        return WorkingLevel(band, working.source, working.covered_bands)
+    if _RANK[band] > _RANK[top]:
+        band = top
+    return WorkingLevel(band, working.source, frozenset(b for b in working.covered_bands if b != top))
 
 
 @dataclass(frozen=True)
@@ -197,11 +221,9 @@ class _Planner:
         self.eligible = [lesson for lesson in course_order(snapshot) if learner.audience in lesson.audience]
         self.index = {lesson.lesson_id: i for i, lesson in enumerate(self.eligible)}
         self.core = [lesson for lesson in self.eligible if lesson.kind == "core"]
-        # спринт 9: рабочий уровень — в диапазоне курса; задан — полосы и «слабые области» диагностики не берутся
-        w = learner.working
-        self.working: WorkingLevel | None = (
-            WorkingLevel(clamp_band(w.band, snapshot.level_start, snapshot.level_end), w.source, w.covered_bands)
-            if w is not None else None)
+        # спринт 9: рабочий уровень — в диапазоне курса и уроков аудитории (plan_working); задан — полосы и «слабые
+        # области» диагностики не берутся
+        self.working: WorkingLevel | None = plan_working(snapshot, learner.working, learner.audience)
         self.weak = (learner.diagnostic.weak_areas()
                      if learner.diagnostic is not None and self.working is None else frozenset())
         self.mandatory: list[Planned] = []

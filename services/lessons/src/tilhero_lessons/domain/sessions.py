@@ -102,8 +102,7 @@ class Ctx:
     now: datetime
     learner: Learner
     seed_factory: SeedFactory = default_seed
-    # спринт 9: формат новых сессий урока — micro (короткий); classic — только тестовый крючок app.state.lesson_format
-    # (сессии, начатые до выкладки, R4)
+    # спринт 9: формат новых сессий урока — micro (короткий) или classic (настройка LESSON_FORMAT: окно выкладки, R4)
     lesson_format: str = micro.FORMAT
 
 
@@ -288,9 +287,16 @@ async def card(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None) -> dict
         "roleplay_mode": None if not lesson.get("scenario_id") else await _ai_mode(ctx, audience),
         "available": reason is None, "unavailable_reason": reason,
         "active_session_id": str(active) if active else None,
-        # спринт 9: короткий формат — три части с минутами (оценка по числу шагов)
-        "format": micro.FORMAT, "parts": micro.parts_minutes(lesson, scenario[1] if scenario else None),
+        # спринт 9: короткий формат — три части с минутами (оценка по числу шагов); LESSON_FORMAT=classic — частей нет
+        "format": micro.FORMAT, "parts": _parts(ctx, lesson, scenario),
     }
+
+
+def _parts(ctx: Ctx, lesson: dict[str, Any], scenario: tuple[int, dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """Части новой сессии урока; новые сессии — classic (LESSON_FORMAT) — [] (Mini App показывает этапы урока)."""
+    if ctx.lesson_format != micro.FORMAT:
+        return []
+    return micro.parts_minutes(lesson, scenario[1] if scenario else None)
 
 
 async def lesson_parts(ctx: Ctx, lesson_ids: list[str], pair_id: str) -> dict[str, Any]:
@@ -310,7 +316,7 @@ async def lesson_parts(ctx: Ctx, lesson_ids: list[str], pair_id: str) -> dict[st
         scenario = await ctx.catalog.published("scenario", lesson["scenario_id"]) if lesson.get("scenario_id") \
             else None
         items.append({"lesson_id": lesson_id, "version": version, "format": micro.FORMAT,
-                      "parts": micro.parts_minutes(lesson, scenario[1] if scenario else None)})
+                      "parts": _parts(ctx, lesson, scenario)})
     return {"items": items}
 
 

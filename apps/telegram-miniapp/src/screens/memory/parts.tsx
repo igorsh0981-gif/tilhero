@@ -59,7 +59,9 @@ export function GlossSourceNote({ source, unreviewed }: { source: GlossarySource
  * «Озвучить»: server speech (tg/tts.ts — MP3 of the BFF, iOS unlock in the tap, the device voice as a fallback). The
  * phrase is fetched when the button shows, so the first tap plays at once. Children hear it slower.
  */
-export function SpeakButton(props: { text: string; voice?: EnVariant; label?: string; kid?: boolean; testId?: string; big?: boolean; className?: string }) {
+/** `ariaLabel` — the name for the screen reader when there are many buttons on a screen («Послушать: go»); it keeps the
+ *  visible label in it. */
+export function SpeakButton(props: { text: string; voice?: EnVariant; label?: string; ariaLabel?: string; kid?: boolean; testId?: string; big?: boolean; className?: string }) {
   const { t, fmt } = useI18n();
   const [phase, setPhase] = useState<"idle" | "waiting" | "playing">("idle");
   const loading = useDelayedFlag(phase === "waiting");
@@ -99,7 +101,7 @@ export function SpeakButton(props: { text: string; voice?: EnVariant; label?: st
         onClick={play}
         disabled={phase !== "idle"}
         aria-busy={phase === "waiting"}
-        aria-label={label}
+        aria-label={props.ariaLabel ?? label}
         data-testid={props.testId ?? "speak"}
       >
         <Icon name={phase === "playing" ? "volume" : "play"} size={34} />
@@ -107,7 +109,7 @@ export function SpeakButton(props: { text: string; voice?: EnVariant; label?: st
     );
   }
   return (
-    <button type="button" className={cx("lnk speak", props.className)} onClick={play} disabled={phase !== "idle"} aria-busy={phase === "waiting"} data-testid={props.testId ?? "speak"}>
+    <button type="button" className={cx("lnk speak", props.className)} onClick={play} disabled={phase !== "idle"} aria-busy={phase === "waiting"} aria-label={props.ariaLabel} data-testid={props.testId ?? "speak"}>
       <Icon name="volume" size={18} />
       {loading ? t("sp.loading") : label}
     </button>

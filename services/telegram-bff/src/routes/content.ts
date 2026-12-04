@@ -267,7 +267,9 @@ export function contentRoutes(app: App, ctx: BffContext): void {
       schema: {
         tags: ["plan"],
         summary: "«Мой уровень: … · Изменить» — рабочий уровень выбран учеником → новый план (уроки ниже — «можно пропустить»)",
-        description: "Тот же уровень — та же ревизия. 422 LEVEL_NOT_IN_COURSE {band, level_start, level_end}; 409 PAIR_NOT_AVAILABLE.",
+        description:
+          "Тот же уровень — та же ревизия. 422 LEVEL_NOT_IN_COURSE {band, level_start, level_end}; 409 PAIR_NOT_AVAILABLE. " +
+          "429 RATE_LIMITED (tg.plan.level, 20 в час на ученика: каждая смена — строка истории, ревизия траектории и событие).",
         security: BEARER,
         querystring: PairQuerySchema,
         body: PlanLevelRequestSchema,
@@ -276,6 +278,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     },
     async (req) => {
       const auth = authOf(req);
+      await ctx.limiter.enforce("tg.plan.level", auth.learnerId);
       const audience = await ctx.audience.of(ctx, auth);
       const res = await learningPlan.put("/internal/v1/plan/level", {
         subject: asLearner(auth),

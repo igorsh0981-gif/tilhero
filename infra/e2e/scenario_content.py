@@ -1342,7 +1342,9 @@ def s_scenarios(c: s2.Ctx) -> None:
     ids = [x["scenario_id"] for x in page["items"]]
     check(page["next_cursor"] is None and len(ids) == len(set(ids)) and set(ids) == adult,
           f"каталог взрослого: {len(ids)} (ожидали {len(adult)})")
-    check(20 <= len(ids) <= 30, f"сценариев {len(ids)} — нужно 20–30 (AT-37)")
+    # AT-37 — каталог спринта 3 (A1+); спринт 9 добавил ролевые игры уроков A0 (модуль m0-start) — считаем их отдельно
+    a0 = {k for k in adult if scen[k]["level"] == "A0"}
+    check(20 <= len(ids) - len(a0) <= 30, f"сценариев {len(ids)} (A0 {len(a0)}) — нужно 20–30 A1+ (AT-37)")
     for x in page["items"]:
         check(x["title"]["ru"] and x["task"]["ru"] and x["task"]["uz"] and x["level"] in BANDS
               and 1 <= x["difficulty"] <= 5 and x["characters"] and x["access"] == "free" and x["goals"],

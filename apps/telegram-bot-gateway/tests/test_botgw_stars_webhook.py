@@ -371,9 +371,9 @@ async def test_paysupport_and_support(gw, link_gw, command: str) -> None:
 async def test_terms(gw) -> None:
     ru = (await gw.webhook(gw.message("/terms"))).json()
     assert ru["text"] == texts.TEXTS["ru"]["terms"]
-    assert button(ru) == {"text": "Открыть оферту", "url": "https://app.tilhero.test/legal/offer"}
+    assert button(ru) == {"text": "Открыть правила", "url": "https://app.tilhero.test/legal/offer"}
     uz = (await gw.webhook(gw.message("/terms", lang="uz"))).json()
-    assert button(uz) == {"text": "Ofertani ochish", "url": "https://app.tilhero.test/legal/offer"}
+    assert button(uz) == {"text": "Qoidalarni ochish", "url": "https://app.tilhero.test/legal/offer"}
 
 
 def test_terms_url_only_on_mini_app_domain() -> None:

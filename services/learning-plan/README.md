@@ -197,9 +197,14 @@ catalog недоступен (сеть, 5xx, circuit breaker, ответ не п
 - **Дерево курса**: уровни (только с уроками аудитории ученика) → модули (порядок курса) → уроки; статус — `passed`
   (последняя сессия с зачётом) > `next` > `repeat` > `in_plan` > `covered` (ниже рабочего уровня, засчитан или навык
   освоен) > `new`; `levels[].covered` — ниже рабочего уровня или засчитан. Строится из той же траектории (чтение
-  может создать ревизию). `level_check` — lessons `GET /internal/v1/level-checks/status?band=` (subject — ученик,
-  параллельно по уровням, таймаут `LESSONS_TIMEOUT_SECONDS`); `LESSONS_URL` пуст, lessons недоступен или ответ не по
-  форме — `{available: true, next_attempt_at: null}`.
+  может создать ревизию). `level_check` — lessons `GET /internal/v1/level-checks/status?band=&pair_id=&audience=`
+  (subject — ученик, аудитория — та же, что у дерева; параллельно по уровням, таймаут `LESSONS_TIMEOUT_SECONDS`);
+  `LESSONS_URL` пуст, lessons недоступен или ответ не по форме — `{available: true, next_attempt_at: null}`. Уровень,
+  выше которого у аудитории ученика нет core-уроков (детям — A1, взрослым — A2), — `{available: false,
+  next_attempt_at: null}` без вызова lessons: засчитывать некуда (ревью спринта 9).
+- **Верхний уровень аудитории** (`curriculum.plan_working`): рабочий уровень для плана не выше верхнего уровня
+  core-уроков аудитории ученика (ребёнок с выбранным A2 или засчитанным A1 учится по A1), засчитанный верхний уровень
+  его уроки не прячет — план не пустеет; `working_band` дерева и объяснения — тот же уровень.
 
 ## plan:tick (n8n `plan-tick`, каждые 5 мин)
 Вход: `Authorization: Bearer <SCHEDULER_TOKEN>` (сравнение за постоянное время). Пустой `SCHEDULER_TOKEN` выключает

@@ -278,6 +278,17 @@
       "description": "«Учить 5 / 10» из набора слов (POST /v1/memory/word-sets/*/learn) — на ученика в час (спринт 9)"
     },
     {
+      "policy": "tg.plan.level",
+      "service": "telegram-bff",
+      "subject": "user",
+      "limit": 20,
+      "window_s": 3600,
+      "burst": null,
+      "fail": "open",
+      "env": null,
+      "description": "Смена рабочего уровня в «Все уроки» (PUT /v1/plan/level) — на ученика в час (спринт 9)"
+    },
+    {
       "policy": "web.auth_ip",
       "service": "telegram-bff",
       "subject": "ip",

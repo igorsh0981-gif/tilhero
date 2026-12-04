@@ -602,7 +602,7 @@ function PushedScreen({ p }: { p: Pushed }) {
     case "languages":
       return <MyLanguages />;
     case "lessonCard":
-      return <LessonCardScreen key={p.id} id={p.id} />;
+      return <LessonCardScreen key={p.id} id={p.id} replaces={p.replaces} />;
     case "player":
       return <LessonPlayer key={p.sessionId} sessionId={p.sessionId} duelId={p.duelId} />;
     case "lessonSummary":

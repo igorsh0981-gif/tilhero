@@ -38,7 +38,7 @@ export function WordIntroView({ api, step, kid, top, error }: StepProps<Extract<
           <li className="card wi-word" key={w.word_id} data-testid={`pl-word-${w.word_id}`}>
             <div className="wi-head">
               <b className="wi-en" lang="en">{w.en}</b>
-              <SpeakButton text={w.speech_text} kid={kid} label={t("mc.listen")} testId={`pl-speak-${w.word_id}`} />
+              <SpeakButton text={w.speech_text} kid={kid} label={t("mc.listen")} ariaLabel={t("mc.listenWord", { w: w.en })} testId={`pl-speak-${w.word_id}`} />
             </div>
             <span className="wi-gloss">{l(w.gloss)}</span>
             {w.example_en ? (
@@ -236,9 +236,9 @@ export function PairsBoard(props: {
               <button
                 type="button"
                 key={i}
-                className={cx("pair-btn", p && "paired", bad && "bad", checked && p && !bad && "good")}
-                aria-pressed={!!p}
-                disabled={locked || (state.pick === null && !p)}
+                className={cx("pair-btn", state.pickR === i && "pick", p && "paired", bad && "bad", checked && p && !bad && "good")}
+                aria-pressed={state.pickR === i || !!p}
+                disabled={locked}
                 onClick={() => tap("right", i)}
                 data-testid={`pl-pair-r-${i}`}
               >
@@ -249,7 +249,9 @@ export function PairsBoard(props: {
           })}
         </div>
       </div>
-      {state.pick !== null && !locked ? <p className="sub small" role="status">{t("mc.pairs.picked", { w: pairs.left[state.pick] ?? "" })}</p> : null}
+      {(state.pick !== null || state.pickR !== null) && !locked ? (
+        <p className="sub small" role="status" data-testid="pl-pairs-picked">{t("mc.pairs.picked", { w: state.pick !== null ? (pairs.left[state.pick] ?? "") : (pairs.right[state.pickR ?? 0] ?? "") })}</p>
+      ) : null}
       {wrong.size ? (
         <ul className="list" data-testid="pl-pairs-right">
           {[...wrong.entries()].map(([i, g]) => (

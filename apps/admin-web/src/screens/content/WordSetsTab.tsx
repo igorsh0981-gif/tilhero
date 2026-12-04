@@ -4,8 +4,10 @@
  * and the number of words; the set opens in the shared Workspace (versions and the life cycle as lessons: draft → check
  * → submit → review by another methodist → publication (step-up) → archive / rollback). Route #/content/wordsets[/<key>].
  *
- * The catalog list rows (admin.ts ContentRow) carry no category: the meta of each row comes from its latest version
- * (one request per set, at most 4 at a time, cached by key and version — a set changes only by a new version).
+ * The meta of a row (category, part of speech or topic, number of words — of the latest version, a draft too): from the row
+ * itself when admin-bff gives it (`word_set`, optional), otherwise from its latest version (one request per set, at most
+ * 4 at a time). The cache is keyed by key, version and `updated_at`: a draft is saved in place (the same version number),
+ * so a saved draft must not keep its old meta (F9-11) — the Workspace of the set also drops it on every change.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ContentRow } from "@tilhero/contracts/admin";
@@ -23,13 +25,26 @@ import { metaOf, type WordSetMeta } from "./wordSets";
 import { STATUS_TONE, Workspace } from "./Workspace";
 
 const KIND = "word_set" as const;
-/** meta of «key@latest_version» (null — the version could not be read: the row stays, without its category) */
+/** A row of the list; `word_set` (admin.ts WordSetRowInfo) — the meta of the latest version from admin-bff, optional
+ *  (absent with a catalog before the review fix F9-11). */
+export type WordSetRow = ContentRow;
+/** meta of «key@latest_version@updated_at» (null — the version could not be read: the row stays, without its category) */
 const META = new Map<string, WordSetMeta | null>();
 const PARALLEL = 4;
-const metaId = (r: ContentRow) => `${r.key}@${r.latest_version}`;
+const metaId = (r: ContentRow) => `${r.key}@${r.latest_version}@${r.updated_at}`;
+/** The meta the row carries itself (admin-bff), or null — read the version. */
+export function rowMeta(r: WordSetRow): WordSetMeta | null {
+  const w = r.word_set;
+  if (!w || (w.category !== "pos" && w.category !== "topic")) return null;
+  return { category: w.category, part_of_speech: w.part_of_speech ?? null, topic: w.topic ?? null, icon: "verb", words: Math.max(0, w.words_count | 0) };
+}
+/** Forget the cached meta of a set (its draft was saved, submitted, published, archived or rolled back). */
+export function forgetWordSetMeta(key: string): void {
+  for (const id of [...META.keys()]) if (id.startsWith(`${key}@`)) META.delete(id);
+}
 
 /** Loads the meta of the rows not cached yet (≤ 4 requests at a time); re-renders as they arrive. */
-export function useWordSetMeta(rows: readonly ContentRow[] | null): { meta: (r: ContentRow) => WordSetMeta | null | undefined; pending: number } {
+export function useWordSetMeta(rows: readonly WordSetRow[] | null): { meta: (r: ContentRow) => WordSetMeta | null | undefined; pending: number } {
   const [, bump] = useState(0);
   const inflight = useRef(new Set<string>());
   const mounted = useRef(true);
@@ -43,7 +58,7 @@ export function useWordSetMeta(rows: readonly ContentRow[] | null): { meta: (r: 
     if (!rows) return;
     // a newer list stops this queue; the requests already sent still fill the cache and re-render
     let live = true;
-    const queue = [...rows];
+    const queue = rows.filter((r) => !rowMeta(r));
     const next = async (): Promise<void> => {
       let r = queue.shift();
       while (r && (META.has(metaId(r)) || inflight.current.has(metaId(r)))) r = queue.shift();
@@ -67,7 +82,7 @@ export function useWordSetMeta(rows: readonly ContentRow[] | null): { meta: (r: 
     };
   }, [rows]);
   const id = metaId;
-  return { meta: (r) => META.get(id(r)), pending: rows ? rows.filter((r) => !META.has(id(r))).length : 0 };
+  return { meta: (r) => rowMeta(r) ?? META.get(id(r)), pending: rows ? rows.filter((r) => !rowMeta(r) && !META.has(id(r))).length : 0 };
 }
 
 export function WordSetsTab({ routeKey }: { routeKey: string | null }) {
@@ -87,7 +102,17 @@ export function WordSetsTab({ routeKey }: { routeKey: string | null }) {
         {mode === "new" ? (
           <Workspace key="new-word_set" spec={SPECS.word_set} entityKey={null} onOpen={(k) => (setTick((n) => n + 1), open(k))} onChanged={() => setTick((n) => n + 1)} onCancelNew={() => setMode("open")} />
         ) : routeKey ? (
-          <Workspace key={`word_set/${routeKey}`} spec={SPECS.word_set} entityKey={routeKey} onOpen={open} onChanged={() => setTick((n) => n + 1)} />
+          <Workspace
+            key={`word_set/${routeKey}`}
+            spec={SPECS.word_set}
+            entityKey={routeKey}
+            onOpen={open}
+            onChanged={() => {
+              // the category and the words of a saved draft: re-read in the list (F9-11)
+              forgetWordSetMeta(routeKey);
+              setTick((n) => n + 1);
+            }}
+          />
         ) : (
           <section className="panel">
             <Empty icon="template" title={t("ct.pick.word_set")} text={t("ws.pickM")} testId="ct-pick" />

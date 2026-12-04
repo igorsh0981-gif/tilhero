@@ -49,7 +49,9 @@ Ref = tuple[str, str]
 
 LOCALES: Final = ("ru", "uz")
 _CYRILLIC: Final = re.compile("[Ѐ-ӿ]")
-_BAD_OKINA: Final = re.compile("[oOgG]['‘’`]")
+# oʻ / gʻ — U+02BB, а не апостроф; исключение — английское o'clock внутри узбекского текста (ревью M9-4: пишется
+# ASCII ' или ’, как в ключах заданий; U+02BC в нём ученик перепишет и получит «неверно»)
+_BAD_OKINA: Final = re.compile(r"[oOgG]['‘’`](?!clock\b)")
 _EXTERNAL_ORIGINS: Final = ("licensed", "platform_embed")
 _LINK: Final = re.compile(r"(https?://|www\.|\b[a-z0-9-]+\.(com|ru|uz|org|net|io|me)\b)", re.IGNORECASE)
 # поля, которые ученик не видит (номер договора и т. п.): ссылки в них детям не показываются

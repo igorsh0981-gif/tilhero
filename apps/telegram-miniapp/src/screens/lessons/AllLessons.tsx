@@ -8,17 +8,12 @@ import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { haptic } from "../../tg";
 import { Icon } from "../../ui/Icon";
-import { Btn, ErrorLine, NoBreakHyphens, Opt, Pill, Skeleton } from "../../ui/kit";
+import { Btn, ErrorLine, NoBreakHyphens, Pill, RadioOpts, Skeleton } from "../../ui/kit";
 import { Sheet, showToast } from "../../ui/overlays";
 import { useStartSession } from "./startSession";
+import { useParts } from "./useParts";
 
-/** Minutes of the lessons by their parts (GET /v1/lessons/parts) — a decoration: a failure keeps duration_min. */
-export function useParts(ids: readonly string[]): Map<string, LessonPartsInfo> {
-  const { bff } = useApp();
-  const key = ids.join(",");
-  const parts = useLoad(() => (ids.length ? bff.lessonParts(ids).catch(() => ({ items: [] })) : Promise.resolve({ items: [] })), [key]);
-  return useMemo(() => new Map((parts.data?.items ?? []).map((p) => [p.lesson_id, p])), [parts.data]);
-}
+export { useParts } from "./useParts";
 
 /**
  * «Все уроки» (sprint 9, К12, AT-109, AT-110): the levels of the course → modules → lessons with their status (пройден,
@@ -108,7 +103,7 @@ function LevelSection(props: {
         </Btn>
       ) : chk.kind === "wait" ? (
         <p className="sub small" data-testid={`al-check-wait-${lv.band}`}>
-          <Icon name="clock" size={14} /> {chk.at ? t("lv.wait", { date: props.fmtDate(chk.at) }) : t("lv.check")}
+          <Icon name="clock" size={14} /> {t("lv.wait", { date: props.fmtDate(chk.at) })}
         </p>
       ) : null}
       {lv.modules.map((m) => (
@@ -163,11 +158,12 @@ function LevelPicker({ tree, onClose, onSaved }: { tree: CourseTree; onClose: ()
   return (
     <Sheet title={t("al.pick.title")} onClose={onClose} testId="al-pick">
       <p className="sub ink">{t("al.pick.text")}</p>
-      <div className="opts" role="radiogroup" aria-label={t("al.pick.title")}>
-        {levelChoices(tree).map((b) => (
-          <Opt key={b} on={band === b} title={`${b} — ${t(`band.${b}` as MessageKey)}`} onClick={() => setBand(b)} testId={`al-pick-${b}`} />
-        ))}
-      </div>
+      <RadioOpts<Band>
+        label={t("al.pick.title")}
+        value={band}
+        onChange={setBand}
+        options={levelChoices(tree).map((b) => ({ value: b, title: `${b} — ${t(`band.${b}` as MessageKey)}`, testId: `al-pick-${b}` }))}
+      />
       {band && band !== tree.working_band ? <p className="sub ink" role="status" data-testid="al-pick-confirm">{t("al.pick.confirm", { band })}</p> : null}
       <ErrorLine text={error} />
       <Btn busy={busy} disabled={!band || band === tree.working_band} onClick={() => void save()} data-testid="al-pick-save">{t("al.pick.save")}</Btn>

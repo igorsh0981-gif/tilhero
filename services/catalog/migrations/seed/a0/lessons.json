@@ -75,6 +75,22 @@
     ],
     "key_words": [
       {
+        "en": "A, B, C",
+        "gloss": {
+          "ru": "эй, би, си — первые буквы",
+          "uz": "ey, bi, si — birinchi harflar"
+        },
+        "example_en": "A, B, C — three letters."
+      },
+      {
+        "en": "A, E, I, O, U",
+        "gloss": {
+          "ru": "эй, и, ай, оу, ю — гласные буквы",
+          "uz": "ey, i, ay, ou, yu — unli harflar"
+        },
+        "example_en": "A, E, I, O, U are letters."
+      },
+      {
         "en": "Hello!",
         "gloss": {
           "ru": "Привет! / Здравствуйте!",
@@ -282,12 +298,12 @@
     "course_id": "en-core",
     "module_id": "m0-start",
     "title": {
-      "ru": "Числа от 0 до 20",
-      "uz": "0 dan 20 gacha sonlar"
+      "ru": "Числа от 1 до 10",
+      "uz": "1 dan 10 gacha sonlar"
     },
     "goal": {
-      "ru": "Считать до двадцати, спросить «сколько?» и сказать свой возраст",
-      "uz": "Yigirmagacha sanash, «nechta?» deb soʻrash va yoshingizni aytish"
+      "ru": "Считать до десяти, спросить «сколько?» и сказать свой возраст",
+      "uz": "Oʻngacha sanash, «nechta?» deb soʻrash va yoshingizni aytish"
     },
     "level": "A0",
     "kind": "core",
@@ -322,8 +338,8 @@
         "type": "explanation",
         "minutes": 3,
         "instructions": {
-          "ru": "Числа от 1 до 10 просто запоминаем: one, two, three, four, five, six, seven, eight, nine, ten. Числа от 13 до 19 заканчиваются на -teen: thirteen, fifteen, nineteen, а 20 — twenty. Чтобы спросить «сколько?», говорят How many, а возраст спрашивают так: How old are you?",
-          "uz": "1 dan 10 gacha sonlarni yodlab olamiz: one, two, three, four, five, six, seven, eight, nine, ten. 13 dan 19 gacha sonlar -teen bilan tugaydi: thirteen, fifteen, nineteen, 20 esa — twenty. «Nechta?» deb soʻrash uchun How many deyiladi, yoshni esa shunday soʻrashadi: How old are you?"
+          "ru": "Числа от 1 до 10 просто запоминаем: one, two, three, four, five, six, seven, eight, nine, ten. Чтобы спросить «сколько?», говорят How many, а возраст спрашивают так: How old are you? Ответить можно одним числом: Ten. Другие числа — ноль, двадцать и дальше — в наборе слов «Числа» в «Словаре».",
+          "uz": "1 dan 10 gacha sonlarni yodlab olamiz: one, two, three, four, five, six, seven, eight, nine, ten. «Nechta?» deb soʻrash uchun How many deyiladi, yoshni esa shunday soʻrashadi: How old are you? Bitta son bilan javob berish mumkin: Ten. Boshqa sonlar — nol, yigirma va undan keyingilari — «Lugʻat»dagi «Sonlar» toʻplamida."
         }
       },
       {
@@ -353,14 +369,6 @@
     ],
     "key_words": [
       {
-        "en": "zero",
-        "gloss": {
-          "ru": "ноль",
-          "uz": "nol"
-        },
-        "example_en": "Zero is a number."
-      },
-      {
         "en": "one",
         "gloss": {
           "ru": "один",
@@ -385,6 +393,14 @@
         "example_en": "How many? — Three."
       },
       {
+        "en": "four",
+        "gloss": {
+          "ru": "четыре",
+          "uz": "toʻrt"
+        },
+        "example_en": "Four letters: L-O-L-A."
+      },
+      {
         "en": "five",
         "gloss": {
           "ru": "пять",
@@ -393,44 +409,44 @@
         "example_en": "How many letters? — Five."
       },
       {
+        "en": "six",
+        "gloss": {
+          "ru": "шесть",
+          "uz": "olti"
+        },
+        "example_en": "How old are you? — Six."
+      },
+      {
+        "en": "seven",
+        "gloss": {
+          "ru": "семь",
+          "uz": "yetti"
+        },
+        "example_en": "Five, six, seven!"
+      },
+      {
+        "en": "eight",
+        "gloss": {
+          "ru": "восемь",
+          "uz": "sakkiz"
+        },
+        "example_en": "How many? — Eight."
+      },
+      {
+        "en": "nine",
+        "gloss": {
+          "ru": "девять",
+          "uz": "toʻqqiz"
+        },
+        "example_en": "Seven, eight, nine, ten!"
+      },
+      {
         "en": "ten",
         "gloss": {
           "ru": "десять",
           "uz": "oʻn"
         },
         "example_en": "How old are you? — Ten."
-      },
-      {
-        "en": "twenty",
-        "gloss": {
-          "ru": "двадцать",
-          "uz": "yigirma"
-        },
-        "example_en": "My number is twenty."
-      },
-      {
-        "en": "number",
-        "gloss": {
-          "ru": "число, номер",
-          "uz": "son, raqam"
-        },
-        "example_en": "What's your number? — Five."
-      },
-      {
-        "en": "How many?",
-        "gloss": {
-          "ru": "Сколько?",
-          "uz": "Nechta?"
-        },
-        "example_en": "How many letters? — Three."
-      },
-      {
-        "en": "How old are you?",
-        "gloss": {
-          "ru": "Сколько вам лет?",
-          "uz": "Necha yoshdasiz?"
-        },
-        "example_en": "Hello, Tom! How old are you?"
       }
     ],
     "examples": [
@@ -456,17 +472,17 @@
         }
       },
       {
-        "en": "What's your number? — Twenty.",
+        "en": "Four letters: L-O-L-A.",
         "gloss": {
-          "ru": "Какой у тебя номер? — Двадцать.",
-          "uz": "Raqaming qaysi? — Yigirma."
+          "ru": "Четыре буквы: L-O-L-A.",
+          "uz": "Toʻrtta harf: L-O-L-A."
         }
       },
       {
-        "en": "Zero is a number.",
+        "en": "Six, seven, eight, nine, ten!",
         "gloss": {
-          "ru": "Ноль — это число.",
-          "uz": "Nol — bu son."
+          "ru": "Шесть, семь, восемь, девять, десять!",
+          "uz": "Olti, yetti, sakkiz, toʻqqiz, oʻn!"
         }
       }
     ],
@@ -531,14 +547,14 @@
         "type": "translate_choice",
         "skill_id": "en.voc.numbers",
         "instruction": {
-          "ru": "Как сказать по-английски: «двадцать»?",
-          "uz": "Inglizcha qanday aytiladi: «yigirma»?"
+          "ru": "Как сказать по-английски: «восемь»?",
+          "uz": "Inglizcha qanday aytiladi: «sakkiz»?"
         },
-        "prompt_en": "Five, ten, …",
+        "prompt_en": "Six, seven, …",
         "options": [
-          "twenty",
-          "two",
-          "zero"
+          "eight",
+          "nine",
+          "four"
         ],
         "answer": 0
       },
@@ -561,8 +577,8 @@
     ],
     "hints": [
       {
-        "ru": "Числа 13–19 заканчиваются на -teen: thirteen, fifteen.",
-        "uz": "13–19 sonlari -teen bilan tugaydi: thirteen, fifteen."
+        "ru": "Считайте на пальцах: one, two, three, four, five.",
+        "uz": "Barmoqlaringizda sanang: one, two, three, four, five."
       },
       {
         "ru": "На вопрос How old are you? можно ответить одним числом: Ten.",
@@ -1492,8 +1508,8 @@
         "type": "explanation",
         "minutes": 3,
         "instructions": {
-          "ru": "Что вам нравится, скажите так: I like apples — я люблю яблоки. Если не нравится, добавьте don't: I don't like milk. Спросить друга можно так: Do you like tea? Ответ: Yes, I do или No, I don't.",
-          "uz": "Nimani yoqtirishingizni shunday ayting: I like apples — men olmani yaxshi koʻraman. Yoqmasa, don't qoʻshing: I don't like milk. Doʻstingizdan shunday soʻrash mumkin: Do you like tea? Javob: Yes, I do yoki No, I don't."
+          "ru": "Что вам нравится, скажите так: I like apples — я люблю яблоки, а про другого человека — likes: My grandma likes tea. Если не нравится, добавьте don't: I don't like milk. Спросить друга можно так: Do you like tea? Ответ: Yes, I do или No, I don't.",
+          "uz": "Nimani yoqtirishingizni shunday ayting: I like apples — men olmani yaxshi koʻraman, boshqa odam haqida esa likes deyiladi: My grandma likes tea. Yoqmasa, don't qoʻshing: I don't like milk. Doʻstingizdan shunday soʻrash mumkin: Do you like tea? Javob: Yes, I do yoki No, I don't."
         }
       },
       {
@@ -1568,7 +1584,7 @@
           "ru": "чай",
           "uz": "choy"
         },
-        "example_en": "My grandma likes tea."
+        "example_en": "I like tea."
       },
       {
         "en": "ice cream",
@@ -1738,6 +1754,10 @@
       {
         "ru": "На вопрос Do you like …? коротко отвечают: Yes, I do. или No, I don't.",
         "uz": "Do you like …? savoliga qisqa javob beriladi: Yes, I do. yoki No, I don't."
+      },
+      {
+        "ru": "Про другого человека — likes: My grandma likes tea.",
+        "uz": "Boshqa odam haqida — likes: My grandma likes tea."
       }
     ]
   },
@@ -1751,7 +1771,7 @@
     },
     "goal": {
       "ru": "Назвать день недели и время: Today is Monday. It's five o'clock.",
-      "uz": "Hafta kuni va vaqtni aytish: Today is Monday. It's five oʼclock."
+      "uz": "Hafta kuni va vaqtni aytish: Today is Monday. It's five o'clock."
     },
     "level": "A0",
     "kind": "core",
@@ -1787,7 +1807,7 @@
         "minutes": 3,
         "instructions": {
           "ru": "Дни недели пишутся с большой буквы: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday. Сегодня — today: Today is Monday. Время спрашивают What time is it, а отвечают It's five o'clock — пять часов.",
-          "uz": "Hafta kunlari bosh harf bilan yoziladi: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday. Bugun — today: Today is Monday. Vaqtni What time is it deb soʻrashadi, javob esa It's five oʼclock — soat besh."
+          "uz": "Hafta kunlari bosh harf bilan yoziladi: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday. Bugun — today: Today is Monday. Vaqtni What time is it deb soʻrashadi, javob esa It's five o'clock — soat besh."
         }
       },
       {
@@ -1811,7 +1831,7 @@
         "minutes": 2,
         "instructions": {
           "ru": "Скажите вслух, какой сегодня день: Today is … — и который час: It's … o'clock.",
-          "uz": "Bugun qaysi kun ekanini ayting: Today is … — va soat nechaligini: It's … oʼclock."
+          "uz": "Bugun qaysi kun ekanini ayting: Today is … — va soat nechaligini: It's … o'clock."
         }
       }
     ],
@@ -2030,7 +2050,7 @@
       },
       {
         "ru": "o'clock — только для ровного часа: It's ten o'clock.",
-        "uz": "oʼclock — faqat butun soat uchun: It's ten oʼclock."
+        "uz": "o'clock — faqat butun soat uchun: It's ten o'clock."
       }
     ]
   },

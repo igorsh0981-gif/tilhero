@@ -112,10 +112,23 @@ def gloss(entry: dict[str, Any], locale: str) -> str:
     return str(g.get(locale) or g.get("ru") or "")
 
 
+# Названия букв для озвучки (ревью M9-2): синтез (piper / espeak) читает одиночное «A» как артикль, поэтому ключевое
+# «слово» из одних букв («A, E, I, O, U», «T-O-M») озвучивается названиями букв
+LETTER_NAMES: dict[str, str] = {
+    "A": "ay", "B": "bee", "C": "see", "D": "dee", "E": "ee", "F": "ef", "G": "jee", "H": "aitch", "I": "eye",
+    "J": "jay", "K": "kay", "L": "el", "M": "em", "N": "en", "O": "oh", "P": "pee", "Q": "cue", "R": "ar", "S": "ess",
+    "T": "tee", "U": "you", "V": "vee", "W": "double you", "X": "ex", "Y": "why", "Z": "zed",
+}
+_LETTERS_ONLY = re.compile(r"^[A-Z](?:\s*[,\-–—]\s*[A-Z])+[.!?…]*$")
+
+
 def speech_text(en: str) -> str:
-    """Что озвучить: без многоточий-заполнителей («My name is …»), варианты через запятую («Goodbye! / Bye!»)."""
+    """Что озвучить: без многоточий-заполнителей («My name is …»), варианты через запятую («Goodbye! / Bye!»);
+    буквы по одной («A, E, I», «T-O-M») — названиями букв («ay, ee, eye»)."""
     text = _ELLIPSIS.sub(" ", en).replace(" / ", ", ").replace("/", ", ")
     text = " ".join(text.split()).strip(" ,")
+    if _LETTERS_ONLY.match(text):
+        return ", ".join(LETTER_NAMES[c] for c in text if c in LETTER_NAMES)
     return text[:400] if _LATIN.search(text) else en[:400]
 
 
@@ -333,6 +346,17 @@ def _first(text: str) -> str:
     return (text.strip() or "?")[0]
 
 
+def _prefix(correct: str, options: list[str]) -> str:
+    """Начало верного варианта, которого нет у остальных вариантов задания (ревью F9-9: «t» не различает two / ten /
+    three — подсказка «thr»). Всё слово не раскрывается: не различить короче слова — первая буква, как раньше."""
+    c = correct.strip()
+    others = [o.strip().casefold() for o in options if _norm(o) != _norm(c)]
+    for k in range(1, len(c)):
+        if not any(o.startswith(c[:k].casefold()) for o in others):
+            return c[:k]
+    return _first(c)
+
+
 def _match_case(form: str, like: str) -> str:
     """Регистр первой буквы варианта пропуска — как у пропущенного слова (иначе вариант угадывается по регистру)."""
     if not form or not like:
@@ -371,7 +395,8 @@ def make_item(lesson: dict[str, Any], unit: dict[str, Any], *, seed: str, salt: 
                 view = item_view(f"ec-{word_id(i)}", "en_choice",
                                  loc(f"Как сказать по-английски: «{g_ru}»?", f"Inglizcha qanday aytiladi: «{g_uz}»?"),
                                  "", options)
-                hint = loc(f"Слово начинается на «{_first(en)}».", f"Soʻz «{_first(en)}» harfi bilan boshlanadi.")
+                head = _prefix(en, options)
+                hint = loc(f"Слово начинается на «{head}».", f"Soʻz «{head}» bilan boshlanadi.")
             else:
                 view = item_view(f"lc-{word_id(i)}", "listen_choice", LISTEN_INSTRUCTION, "", options)
                 extra["speech_text"] = speech_text(en)

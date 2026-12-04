@@ -40,12 +40,12 @@
     "course_id": "en-core",
     "area": "vocabulary",
     "title": {
-      "ru": "Числа от 0 до 20",
-      "uz": "0 dan 20 gacha sonlar"
+      "ru": "Числа от 1 до 10",
+      "uz": "1 dan 10 gacha sonlar"
     },
     "description": {
-      "ru": "Считать до двадцати, спросить «сколько?» и назвать возраст",
-      "uz": "Yigirmagacha sanash, «nechta?» deb soʻrash va yoshni aytish"
+      "ru": "Считать до десяти, спросить «сколько?» и назвать возраст",
+      "uz": "Oʻngacha sanash, «nechta?» deb soʻrash va yoshni aytish"
     },
     "level": "A0",
     "prerequisites": [],
@@ -186,7 +186,7 @@
     },
     "description": {
       "ru": "Спросить время и ответить: It's five o'clock",
-      "uz": "Vaqtni soʻrash va javob berish: It's five oʼclock"
+      "uz": "Vaqtni soʻrash va javob berish: It's five o'clock"
     },
     "level": "A0",
     "prerequisites": [

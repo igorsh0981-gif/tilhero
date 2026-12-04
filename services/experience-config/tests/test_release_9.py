@@ -156,10 +156,10 @@ async def test_release_notes_published_at_deploy(env) -> None:
     adapt = by_title["Подстраивается под вас"]["ru"]
     assert "Две ошибки подряд" in adapt and "«Слишком сложно»" in adapt and "план" in adapt
     sets = by_title["Наборы слов"]
-    assert "24 набора от A0 до A2" in sets["ru"] and "неправильные глаголы" in sets["ru"]
+    assert "27 наборов от A0 до A2" in sets["ru"] and "неправильные глаголы" in sets["ru"]
     assert "по 5 или 10 слов" in sets["ru"] and "«Повторение дня»" in sets["ru"]
     # названия экранов — как в Mini App: «Повторение дня» / «Kunlik takrorlash» (mem.card.cap), тутуқ — U+02BC
-    assert "«Kunlik takrorlash»" in sets["uz"] and "24 ta toʻplam" in sets["uz"] and sets["uz"].startswith("Feʼllar")
+    assert "«Kunlik takrorlash»" in sets["uz"] and "27 ta toʻplam" in sets["uz"] and sets["uz"].startswith("Feʼllar")
     free = by_title["Все уроки и свой уровень"]
     assert "Любой урок можно открыть самому" in free["ru"] and "«Все уроки»" in free["ru"]
     assert "«Проверить уровень» — 10 заданий" in free["ru"]

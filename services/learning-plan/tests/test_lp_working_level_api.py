@@ -190,9 +190,10 @@ async def test_level_check_top_band_and_never_lowers(env, user) -> None:
     t = await tree(env, user)
     assert t["working_band"] == "A2" and t["working_source"] == "level_check"
     await level_check(env, user, "A2", passed=True)  # верхняя ступень курса: выше не поднимается
+    # ревью спринта 9: засчитанный последний уровень не опустошает план — его уроки остаются (дальше учить нечего)
     body = await env.trajectory(user, audience="adults")
-    assert mandatory(body) == []
-    assert body["next"] is None or body["next"]["kind"] == "optional"
+    assert mandatory(body) == A2_CORE
+    assert body["next"]["reason_codes"][0] == "level_checked"
     t = await tree(env, user)
     assert t["working_band"] == "A2" and all(lv["covered"] for lv in t["levels"])
     # выбор ученика снимает засчитанные уровни не ниже выбранного
@@ -276,9 +277,14 @@ async def test_course_tree_statuses_audience_and_level_checks(env, user) -> None
     checks = {lv["band"]: lv["level_check"] for lv in t["levels"]}
     assert checks["A1"] == {"available": False, "next_attempt_at": "2026-11-17T08:00:00Z"}
     assert checks["A0"] == {"available": True, "next_attempt_at": None}
+    # A2 — последний уровень уроков взрослого: проверка не предлагается, lessons не спрашивается
+    assert checks["A2"] == {"available": False, "next_attempt_at": None}
+    assert {c["band"] for c in env.lessons.calls} == {"A0", "A1"}
     calls = [c for c in env.lessons.calls if c["band"] == "A1"]
     assert calls and calls[0]["iss"] == "learning-plan" and calls[0]["aud"] == "lessons"
     assert calls[0]["sub"] == str(user)
+    # ревью спринта 9 (🟢 2): аудитория и пара — от дерева (без них lessons без проекции возраста считал бы kids)
+    assert calls[0]["query"] == {"band": "A1", "pair_id": "ru-en", "audience": "adults"}
     # дерево не создаёт лишних ревизий: та же траектория
     revs = len(await env.revisions(user))
     await tree(env, user)
@@ -292,10 +298,41 @@ async def test_course_tree_kids_and_lessons_unavailable(env, user) -> None:
     t = await tree(env, user, audience="adults")  # детский сегмент «липкий»
     st = statuses(t)
     assert set(st) == set(KIDS_CORE) | {"l-song", "l-cafe"}  # дополнительные для всех и детские
-    assert all(lv["level_check"] == {"available": True, "next_attempt_at": None} for lv in t["levels"])
+    # lessons недоступен — «можно» без срока; последний детский уровень (A1) — проверки нет (засчитывать некуда)
+    checks = {lv["band"]: lv["level_check"] for lv in t["levels"]}
+    assert checks == {"A0": {"available": True, "next_attempt_at": None},
+                      "A1": {"available": False, "next_attempt_at": None}}
     assert t["working_band"] is None and t["working_source"] is None
     assert all(not lv["covered"] for lv in t["levels"])
     assert st["l-greet"] == "next" and st["l-song"] == "new"
+
+
+async def test_kid_last_kids_level_keeps_plan(env, user) -> None:
+    """Гипотеза ревью фронтенда спринта 9: ребёнку нельзя попасть в пустой план. Проверка A0 — к урокам A1 (детские
+    A1 есть); проверка последнего детского уровня (A1) не предлагается, а если засчитана (или выбран уровень без
+    детских уроков) — рабочий уровень не выше A1 и уроки A1 остаются в плане."""
+    await env.profile(user, kind="child", age_band="10-13")
+    await env.flush()
+    kids_a1 = [lid for lid in KIDS_CORE if LEVEL[lid] == "A1"]
+    await level_check(env, user, "A0", passed=True)
+    body = await env.trajectory(user, audience="kids")
+    assert mandatory(body) == kids_a1 and body["next"]["reason_codes"][0] == "level_checked"
+    assert "A1" in body["next"]["explanation"]["ru"]
+    t = await tree(env, user, audience="kids")
+    assert t["working_band"] == "A1"
+    assert {lv["band"]: lv["level_check"]["available"] for lv in t["levels"]} == {"A0": True, "A1": False}
+    # засчитан и последний детский уровень (старый клиент, прямой вызов): план не пуст, уровень — A1, не A2
+    await level_check(env, user, "A1", passed=True)
+    body = await env.trajectory(user, audience="kids")
+    assert mandatory(body) == kids_a1
+    assert "A2" not in body["next"]["explanation"]["ru"]
+    t = await tree(env, user, audience="kids")
+    assert t["working_band"] == "A1" and [lv["band"] for lv in t["levels"]] == ["A0", "A1"]
+    assert statuses(t)[kids_a1[0]] == "next"
+    # выбор уровня A2 (детских уроков A2 нет) — план с уроков A1, не пустой
+    chosen = await put_level(env, user, "A2", audience="kids")
+    assert mandatory(chosen) == kids_a1
+    assert (await tree(env, user, audience="kids"))["working_band"] == "A1"
 
 
 async def test_deletion_removes_working_level(env, user) -> None:

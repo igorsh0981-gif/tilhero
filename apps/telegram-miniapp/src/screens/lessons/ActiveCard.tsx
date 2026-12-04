@@ -5,8 +5,13 @@ import { useApp } from "../../state/app";
 import { Icon } from "../../ui/Icon";
 import { Btn, Margin, NoBreakHyphens } from "../../ui/kit";
 
+/** The button of the card by the kind of the session: a lesson — «Продолжить урок», «Проверить уровень» — «Продолжить
+ *  проверку», the rest — «Продолжить». */
+export const continueKey = (kind: LessonSession["kind"]): MessageKey => (kind === "lesson" ? "ls.continue" : kind === "level_check" ? "ls.continueCheck" : "ls.continueOther");
+
 // sprint 9: its own module — Home (start chunk) shows the card, the «Уроки» tab is a lazy chunk
-/** «Продолжить урок»: an unfinished session of the learner (ready / in progress / paused up to 72 h). */
+/** «Продолжить урок»: an unfinished session of the learner (ready / in progress / paused up to 72 h); the kind of the
+ *  session in words (ls.kind.* — every LearnerSessionKind, «Проверка уровня» included). */
 export function ActiveCard({ session, compact }: { session: LessonSession | null; compact?: boolean }) {
   const { nav } = useApp();
   const { t, l, fmt } = useI18n();
@@ -22,7 +27,7 @@ export function ActiveCard({ session, compact }: { session: LessonSession | null
         </p>
         <Btn onClick={() => nav.push({ name: "player", sessionId: session.session_id })} data-testid="active-continue">
           <Icon name="play" size={18} />
-          {t("ls.continue")}
+          {t(continueKey(session.kind))}
         </Btn>
       </section>
     </Margin>

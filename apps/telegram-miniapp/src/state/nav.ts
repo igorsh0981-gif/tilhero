@@ -34,7 +34,9 @@ export type Pushed =
   | { name: "mediaRequests" }
   | { name: "languages" }
   // sprint 4
-  | { name: "lessonCard"; id: string }
+  /** replaces (sprint 9, «Слишком сложно» → урок попроще): the session of the hard lesson — «Начать урок» closes it
+   *  instead of asking «Есть незавершённое занятие» */
+  | { name: "lessonCard"; id: string; replaces?: string }
   /** duelId (sprint 7) — the tasks of a duel: the end of the player leads back to the duel, not to a lesson summary */
   | { name: "player"; sessionId: string; duelId?: string }
   /** fresh — just finished in the player (sprint 6: the rewards of the game are shown and polled only then) */
@@ -167,7 +169,9 @@ export function routeTarget(r: AppRoute, cur: NavState): NavState {
 
 export function useNav(initial: NavState = { tab: "home", stack: [] }): Nav {
   const [state, setState] = useState<NavState>(initial);
-  const push = useCallback((p: Pushed) => setState((s) => ({ ...s, stack: [...s.stack, p] })), []);
+  // a section opened by a route is used once: a screen pushed above the tab root ends it, so «Назад» returns to the view
+  // the learner chose there (F9-5: «Все уроки» from «Что нового» → «Мой план» → a lesson → back — still «Мой план»)
+  const push = useCallback((p: Pushed) => setState((s) => ({ tab: s.tab, stack: [...s.stack, p] })), []);
   const replace = useCallback((p: Pushed) => setState((s) => ({ ...s, stack: [...s.stack.slice(0, -1), p] })), []);
   const back = useCallback(() => setState((s) => (s.stack.length ? { ...s, stack: s.stack.slice(0, -1) } : s.tab !== "home" ? { tab: "home", stack: [] } : s)), []);
   const goTab = useCallback((t: Tab) => setState({ tab: t, stack: [] }), []);

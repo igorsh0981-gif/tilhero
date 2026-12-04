@@ -5062,10 +5062,10 @@
           "ru": "живот",
           "uz": "qorin"
         },
-        "example_en": "Don't swim on a full stomach.",
+        "example_en": "Touch your stomach.",
         "example_gloss": {
-          "ru": "Не плавай на полный живот.",
-          "uz": "Toʻq qorin bilan suzma."
+          "ru": "Дотронься до живота.",
+          "uz": "Qorningni ushla."
         }
       }
     ]
@@ -7988,6 +7988,813 @@
         "example_gloss": {
           "ru": "Завтра у меня выходной.",
           "uz": "Ertaga mening dam olish kunim."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "ws-topic-shopping-a1",
+    "course_id": "en-core",
+    "title": {
+      "ru": "Покупки",
+      "uz": "Xaridlar"
+    },
+    "description": {
+      "ru": "Магазин и касса: цена, скидка, сдача, чек, примерочная, «Сколько это стоит?»",
+      "uz": "Doʻkon va kassa: narx, chegirma, qaytim, chek, kiyib koʻrish xonasi, «Bu qancha turadi?»"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "shopping",
+    "level": "A1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "shopping",
+    "order": 3,
+    "words": [
+      {
+        "word_id": "price",
+        "en": "price",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "цена",
+          "uz": "narx"
+        },
+        "example_en": "What is the price of this bag?",
+        "example_gloss": {
+          "ru": "Какая цена у этой сумки?",
+          "uz": "Bu sumkaning narxi qancha?"
+        }
+      },
+      {
+        "word_id": "cheap",
+        "en": "cheap",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "дешёвый",
+          "uz": "arzon"
+        },
+        "example_en": "These apples are cheap.",
+        "example_gloss": {
+          "ru": "Эти яблоки дешёвые.",
+          "uz": "Bu olmalar arzon."
+        }
+      },
+      {
+        "word_id": "expensive",
+        "en": "expensive",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "дорогой",
+          "uz": "qimmat"
+        },
+        "example_en": "This phone is very expensive.",
+        "example_gloss": {
+          "ru": "Этот телефон очень дорогой.",
+          "uz": "Bu telefon juda qimmat."
+        }
+      },
+      {
+        "word_id": "money",
+        "en": "money",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "деньги",
+          "uz": "pul"
+        },
+        "example_en": "I don't have much money.",
+        "example_gloss": {
+          "ru": "У меня мало денег.",
+          "uz": "Pulim koʻp emas."
+        }
+      },
+      {
+        "word_id": "cash",
+        "en": "cash",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "наличные",
+          "uz": "naqd pul"
+        },
+        "example_en": "Do you have cash?",
+        "example_gloss": {
+          "ru": "У вас есть наличные?",
+          "uz": "Naqd pulingiz bormi?"
+        }
+      },
+      {
+        "word_id": "card",
+        "en": "card",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "карта (банковская)",
+          "uz": "bank kartasi"
+        },
+        "example_en": "Can I pay by card?",
+        "example_gloss": {
+          "ru": "Можно оплатить картой?",
+          "uz": "Karta bilan toʻlasam boʻladimi?"
+        }
+      },
+      {
+        "word_id": "change",
+        "en": "change",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сдача",
+          "uz": "qaytim"
+        },
+        "example_en": "Here is your change.",
+        "example_gloss": {
+          "ru": "Вот ваша сдача.",
+          "uz": "Mana qaytimingiz."
+        }
+      },
+      {
+        "word_id": "receipt",
+        "en": "receipt",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "чек",
+          "uz": "chek"
+        },
+        "example_en": "Can I have a receipt, please?",
+        "example_gloss": {
+          "ru": "Можно чек, пожалуйста?",
+          "uz": "Chek bera olasizmi, iltimos?"
+        }
+      },
+      {
+        "word_id": "cashier",
+        "en": "cashier",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "кассир",
+          "uz": "kassir"
+        },
+        "example_en": "Please pay the cashier.",
+        "example_gloss": {
+          "ru": "Заплатите, пожалуйста, кассиру.",
+          "uz": "Iltimos, kassirga toʻlang."
+        }
+      },
+      {
+        "word_id": "bag",
+        "en": "bag",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "пакет, сумка",
+          "uz": "paket, sumka"
+        },
+        "example_en": "Do you need a bag?",
+        "example_gloss": {
+          "ru": "Вам нужен пакет?",
+          "uz": "Sizga paket kerakmi?"
+        }
+      },
+      {
+        "word_id": "size",
+        "en": "size",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "размер",
+          "uz": "oʻlcham"
+        },
+        "example_en": "What size do you need?",
+        "example_gloss": {
+          "ru": "Какой размер вам нужен?",
+          "uz": "Sizga qaysi oʻlcham kerak?"
+        }
+      },
+      {
+        "word_id": "sale",
+        "en": "sale",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "распродажа",
+          "uz": "chegirmali savdo"
+        },
+        "example_en": "These shoes are on sale.",
+        "example_gloss": {
+          "ru": "Эти туфли — на распродаже.",
+          "uz": "Bu tuflilar chegirmali savdoda."
+        }
+      },
+      {
+        "word_id": "discount",
+        "en": "discount",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "скидка",
+          "uz": "chegirma"
+        },
+        "example_en": "Is there a discount for students?",
+        "example_gloss": {
+          "ru": "Для студентов есть скидка?",
+          "uz": "Talabalar uchun chegirma bormi?"
+        }
+      },
+      {
+        "word_id": "shop-assistant",
+        "en": "shop assistant",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "продавец",
+          "uz": "sotuvchi"
+        },
+        "example_en": "Ask the shop assistant.",
+        "example_gloss": {
+          "ru": "Спросите продавца.",
+          "uz": "Sotuvchidan soʻrang."
+        }
+      },
+      {
+        "word_id": "fitting-room",
+        "en": "fitting room",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "примерочная",
+          "uz": "kiyib koʻrish xonasi"
+        },
+        "example_en": "Where is the fitting room?",
+        "example_gloss": {
+          "ru": "Где примерочная?",
+          "uz": "Kiyib koʻrish xonasi qayerda?"
+        }
+      },
+      {
+        "word_id": "how-much-is-it",
+        "en": "How much is it?",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "Сколько это стоит?",
+          "uz": "Bu qancha turadi?"
+        },
+        "example_en": "Excuse me, how much is it?",
+        "example_gloss": {
+          "ru": "Извините, сколько это стоит?",
+          "uz": "Kechirasiz, bu qancha turadi?"
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "ws-topic-health-a1",
+    "course_id": "en-core",
+    "title": {
+      "ru": "Здоровье",
+      "uz": "Salomatlik"
+    },
+    "description": {
+      "ru": "У врача и в аптеке: что болит, температура, лекарство, таблетки",
+      "uz": "Shifokor qabulida va dorixonada: nima ogʻriyapti, harorat, dori, tabletka"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "health",
+    "level": "A1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "health",
+    "order": 4,
+    "words": [
+      {
+        "word_id": "doctor",
+        "en": "doctor",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "врач",
+          "uz": "shifokor"
+        },
+        "example_en": "I need to see a doctor.",
+        "example_gloss": {
+          "ru": "Мне нужно к врачу.",
+          "uz": "Shifokorga borishim kerak."
+        }
+      },
+      {
+        "word_id": "nurse",
+        "en": "nurse",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "медсестра, медбрат",
+          "uz": "hamshira"
+        },
+        "example_en": "The nurse is very kind.",
+        "example_gloss": {
+          "ru": "Медсестра очень добрая.",
+          "uz": "Hamshira juda mehribon."
+        }
+      },
+      {
+        "word_id": "appointment",
+        "en": "appointment",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "запись (к врачу)",
+          "uz": "qabulga yozilish"
+        },
+        "example_en": "I have an appointment at ten.",
+        "example_gloss": {
+          "ru": "У меня запись к врачу на десять.",
+          "uz": "Soat oʻnda shifokor qabuliga yozilganman."
+        }
+      },
+      {
+        "word_id": "pill",
+        "en": "pill",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "таблетка",
+          "uz": "tabletka"
+        },
+        "example_en": "Take one pill a day.",
+        "example_gloss": {
+          "ru": "Принимайте одну таблетку в день.",
+          "uz": "Kuniga bitta tabletka iching."
+        }
+      },
+      {
+        "word_id": "medicine",
+        "en": "medicine",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "лекарство",
+          "uz": "dori"
+        },
+        "example_en": "Take this medicine after meals.",
+        "example_gloss": {
+          "ru": "Принимайте это лекарство после еды.",
+          "uz": "Bu dorini ovqatdan keyin iching."
+        }
+      },
+      {
+        "word_id": "headache",
+        "en": "headache",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "головная боль",
+          "uz": "bosh ogʻrigʻi"
+        },
+        "example_en": "I have a headache.",
+        "example_gloss": {
+          "ru": "У меня болит голова.",
+          "uz": "Boshim ogʻriyapti."
+        }
+      },
+      {
+        "word_id": "fever",
+        "en": "fever",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "жар",
+          "uz": "isitma"
+        },
+        "example_en": "She has a fever.",
+        "example_gloss": {
+          "ru": "У неё жар.",
+          "uz": "Uning isitmasi bor."
+        }
+      },
+      {
+        "word_id": "temperature",
+        "en": "temperature",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "температура",
+          "uz": "harorat"
+        },
+        "example_en": "Let me take your temperature.",
+        "example_gloss": {
+          "ru": "Давайте измерим температуру.",
+          "uz": "Haroratingizni oʻlchab koʻray."
+        }
+      },
+      {
+        "word_id": "cough",
+        "en": "cough",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "кашель",
+          "uz": "yoʻtal"
+        },
+        "example_en": "I have a bad cough.",
+        "example_gloss": {
+          "ru": "У меня сильный кашель.",
+          "uz": "Yoʻtalim qattiq."
+        }
+      },
+      {
+        "word_id": "pain",
+        "en": "pain",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "боль",
+          "uz": "ogʻriq"
+        },
+        "example_en": "I have a pain in my back.",
+        "example_gloss": {
+          "ru": "У меня болит спина.",
+          "uz": "Belimda ogʻriq bor."
+        }
+      },
+      {
+        "word_id": "sick",
+        "en": "sick",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "больной",
+          "uz": "kasal"
+        },
+        "example_en": "My son is sick today.",
+        "example_gloss": {
+          "ru": "Мой сын сегодня болеет.",
+          "uz": "Oʻgʻlim bugun kasal."
+        }
+      },
+      {
+        "word_id": "healthy",
+        "en": "healthy",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "здоровый, полезный",
+          "uz": "sogʻlom, foydali"
+        },
+        "example_en": "Fruit is healthy food.",
+        "example_gloss": {
+          "ru": "Фрукты — полезная еда.",
+          "uz": "Meva — foydali ovqat."
+        }
+      },
+      {
+        "word_id": "allergy",
+        "en": "allergy",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "аллергия",
+          "uz": "allergiya"
+        },
+        "example_en": "I have an allergy to nuts.",
+        "example_gloss": {
+          "ru": "У меня аллергия на орехи.",
+          "uz": "Yongʻoqqa allergiyam bor."
+        }
+      },
+      {
+        "word_id": "feel-better",
+        "en": "feel better",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "чувствовать себя лучше",
+          "uz": "oʻzini yaxshiroq his qilmoq"
+        },
+        "example_en": "I feel better today.",
+        "example_gloss": {
+          "ru": "Сегодня мне лучше.",
+          "uz": "Bugun oʻzimni yaxshiroq his qilyapman."
+        }
+      },
+      {
+        "word_id": "whats-the-matter",
+        "en": "What's the matter?",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "Что случилось?",
+          "uz": "Nima boʻldi?"
+        },
+        "example_en": "What's the matter? — My leg hurts.",
+        "example_gloss": {
+          "ru": "Что случилось? — У меня болит нога.",
+          "uz": "Nima boʻldi? — Oyogʻim ogʻriyapti."
+        }
+      },
+      {
+        "word_id": "ambulance",
+        "en": "ambulance",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "скорая помощь",
+          "uz": "tez yordam"
+        },
+        "example_en": "Call an ambulance, please!",
+        "example_gloss": {
+          "ru": "Вызовите скорую, пожалуйста!",
+          "uz": "Iltimos, tez yordam chaqiring!"
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "ws-topic-travel-a2",
+    "course_id": "en-core",
+    "title": {
+      "ru": "Путешествия",
+      "uz": "Sayohat"
+    },
+    "description": {
+      "ru": "Аэропорт, гостиница и экскурсии: паспорт, багаж, рейс, бронь, сувенир",
+      "uz": "Aeroport, mehmonxona va sayr: pasport, bagaj, reys, bron, esdalik sovgʻasi"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "travel",
+    "level": "A2",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "travel",
+    "order": 2,
+    "words": [
+      {
+        "word_id": "trip",
+        "en": "trip",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "поездка",
+          "uz": "safar"
+        },
+        "example_en": "Have a nice trip!",
+        "example_gloss": {
+          "ru": "Хорошей поездки!",
+          "uz": "Safaringiz yaxshi oʻtsin!"
+        }
+      },
+      {
+        "word_id": "passport",
+        "en": "passport",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "паспорт",
+          "uz": "pasport"
+        },
+        "example_en": "Don't forget your passport.",
+        "example_gloss": {
+          "ru": "Не забудьте паспорт.",
+          "uz": "Pasportingizni unutmang."
+        }
+      },
+      {
+        "word_id": "visa",
+        "en": "visa",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "виза",
+          "uz": "viza"
+        },
+        "example_en": "Do I need a visa?",
+        "example_gloss": {
+          "ru": "Мне нужна виза?",
+          "uz": "Menga viza kerakmi?"
+        }
+      },
+      {
+        "word_id": "luggage",
+        "en": "luggage",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "багаж",
+          "uz": "bagaj"
+        },
+        "example_en": "My luggage is very heavy.",
+        "example_gloss": {
+          "ru": "Мой багаж очень тяжёлый.",
+          "uz": "Bagajim juda ogʻir."
+        }
+      },
+      {
+        "word_id": "suitcase",
+        "en": "suitcase",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "чемодан",
+          "uz": "chamadon"
+        },
+        "example_en": "I can't close my suitcase.",
+        "example_gloss": {
+          "ru": "Не могу закрыть чемодан.",
+          "uz": "Chamadonimni yopa olmayapman."
+        }
+      },
+      {
+        "word_id": "flight",
+        "en": "flight",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "рейс, полёт",
+          "uz": "reys, parvoz"
+        },
+        "example_en": "Our flight is at seven.",
+        "example_gloss": {
+          "ru": "Наш рейс в семь.",
+          "uz": "Reysimiz soat yettida."
+        }
+      },
+      {
+        "word_id": "backpack",
+        "en": "backpack",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "рюкзак",
+          "uz": "ryukzak"
+        },
+        "example_en": "My backpack is small and light.",
+        "example_gloss": {
+          "ru": "Мой рюкзак маленький и лёгкий.",
+          "uz": "Ryukzagim kichkina va yengil."
+        }
+      },
+      {
+        "word_id": "boarding-pass",
+        "en": "boarding pass",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "посадочный талон",
+          "uz": "bortga chiqish taloni"
+        },
+        "example_en": "Show your boarding pass, please.",
+        "example_gloss": {
+          "ru": "Покажите посадочный талон, пожалуйста.",
+          "uz": "Bortga chiqish talonini koʻrsating, iltimos."
+        }
+      },
+      {
+        "word_id": "delay",
+        "en": "delay",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "задержка",
+          "uz": "kechikish"
+        },
+        "example_en": "There is a two-hour delay.",
+        "example_gloss": {
+          "ru": "Задержка — два часа.",
+          "uz": "Ikki soatlik kechikish bor."
+        }
+      },
+      {
+        "word_id": "hotel",
+        "en": "hotel",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "гостиница",
+          "uz": "mehmonxona"
+        },
+        "example_en": "Our hotel is near the sea.",
+        "example_gloss": {
+          "ru": "Наша гостиница у моря.",
+          "uz": "Mehmonxonamiz dengiz yonida."
+        }
+      },
+      {
+        "word_id": "reservation",
+        "en": "reservation",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "бронь",
+          "uz": "bron, band qilish"
+        },
+        "example_en": "I have a reservation for two nights.",
+        "example_gloss": {
+          "ru": "У меня бронь на две ночи.",
+          "uz": "Ikki kechaga xona band qilganman."
+        }
+      },
+      {
+        "word_id": "check-in",
+        "en": "check in",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "заселиться, зарегистрироваться",
+          "uz": "joylashmoq, roʻyxatdan oʻtmoq"
+        },
+        "example_en": "You can check in after two o'clock.",
+        "example_gloss": {
+          "ru": "Заселиться можно после двух часов.",
+          "uz": "Soat ikkidan keyin joylashishingiz mumkin."
+        }
+      },
+      {
+        "word_id": "abroad",
+        "en": "abroad",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "за границей, за границу",
+          "uz": "chet elda, chet elga"
+        },
+        "example_en": "I want to travel abroad.",
+        "example_gloss": {
+          "ru": "Я хочу поехать за границу.",
+          "uz": "Chet elga sayohat qilmoqchiman."
+        }
+      },
+      {
+        "word_id": "tourist",
+        "en": "tourist",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "турист",
+          "uz": "sayyoh"
+        },
+        "example_en": "I'm a tourist here.",
+        "example_gloss": {
+          "ru": "Я здесь турист.",
+          "uz": "Men bu yerda sayyohman."
+        }
+      },
+      {
+        "word_id": "sightseeing",
+        "en": "sightseeing",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "осмотр достопримечательностей",
+          "uz": "diqqatga sazovor joylarni koʻrish"
+        },
+        "example_en": "We went sightseeing in Samarkand.",
+        "example_gloss": {
+          "ru": "Мы осматривали достопримечательности Самарканда.",
+          "uz": "Samarqandda diqqatga sazovor joylarni koʻrdik."
+        }
+      },
+      {
+        "word_id": "souvenir",
+        "en": "souvenir",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сувенир",
+          "uz": "esdalik sovgʻasi"
+        },
+        "example_en": "I bought a souvenir for my mum.",
+        "example_gloss": {
+          "ru": "Я купил сувенир для мамы.",
+          "uz": "Onamga esdalik sovgʻasi oldim."
+        }
+      },
+      {
+        "word_id": "guide",
+        "en": "guide",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "гид, экскурсовод",
+          "uz": "gid"
+        },
+        "example_en": "Our guide speaks English.",
+        "example_gloss": {
+          "ru": "Наш гид говорит по-английски.",
+          "uz": "Gidimiz inglizcha gapiradi."
         }
       }
     ]

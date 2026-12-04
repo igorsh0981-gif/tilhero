@@ -338,8 +338,8 @@
           "uz": "Necha yoshdasan?"
         },
         "hint": {
-          "ru": "Скажите свой возраст: Ten. или Twenty.",
-          "uz": "Yoshingizni ayting: Ten. yoki Twenty."
+          "ru": "Скажите свой возраст числом: Seven. или Ten.",
+          "uz": "Yoshingizni son bilan ayting: Seven. yoki Ten."
         },
         "recovery_point": false,
         "event": null,
@@ -351,8 +351,8 @@
               "uz": "Necha yoshda ekaningizni ayting"
             },
             "examples_en": [
-              "Ten.",
-              "Twenty."
+              "Seven.",
+              "Ten."
             ],
             "to": "count"
           },
@@ -363,8 +363,8 @@
               "uz": "Yoshingizni ayting va Maksdan soʻrang"
             },
             "examples_en": [
-              "Ten. How old are you?",
-              "Twenty. How old are you?"
+              "Seven. How old are you?",
+              "Ten. How old are you?"
             ],
             "to": "count"
           }
@@ -1530,7 +1530,7 @@
         },
         "hint": {
           "ru": "Скажите: It's … o'clock.",
-          "uz": "Ayting: It's … oʼclock."
+          "uz": "Ayting: It's … o'clock."
         },
         "recovery_point": false,
         "event": null,
@@ -1571,7 +1571,7 @@
         },
         "hint": {
           "ru": "Согласитесь: Yes! Saturday, ten o'clock. — или предложите Sunday.",
-          "uz": "Rozi boʻling: Yes! Saturday, ten oʼclock. — yoki Sunday ni taklif qiling."
+          "uz": "Rozi boʻling: Yes! Saturday, ten o'clock. — yoki Sunday ni taklif qiling."
         },
         "recovery_point": true,
         "event": null,
@@ -1612,7 +1612,7 @@
         },
         "hint": {
           "ru": "Назовите время: Ten o'clock.",
-          "uz": "Vaqtni ayting: Ten oʼclock."
+          "uz": "Vaqtni ayting: Ten o'clock."
         },
         "recovery_point": false,
         "event": null,
@@ -1667,7 +1667,7 @@
     "completion": {
       "criteria": {
         "ru": "Ученик назвал день недели и время (It's … o'clock) и договорился о дне встречи.",
-        "uz": "Oʻquvchi hafta kuni va vaqtni (It's … oʼclock) aytdi va uchrashuv kunini kelishib oldi."
+        "uz": "Oʻquvchi hafta kuni va vaqtni (It's … o'clock) aytdi va uchrashuv kunini kelishib oldi."
       }
     },
     "skill_ids": [

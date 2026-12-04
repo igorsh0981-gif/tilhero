@@ -10,9 +10,10 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from conftest import Env
+from conftest import Env, make_settings
 from ls_testkit import A0_DATA, SEED_DATA, all_lessons, assert_no_keys
 from micro_kit import play, solve, spoil
+from pydantic import ValidationError
 
 from tilhero_lessons.domain import micro
 from tilhero_lessons.domain.content import distance_to_end
@@ -269,6 +270,102 @@ async def test_classic_sessions_continue_after_rollout(micro_env: Env, user: uui
     nxt = await env.lesson(user, "l-02-where-from")
     assert nxt["format"] == "micro"
     assert (await env.current(user, nxt["session_id"]))["stage"] in ("retrieval", "words")
+
+
+@pytest.mark.parametrize("lesson_id", sorted(LESSONS))
+def test_en_choice_easy_hint_tells_options_apart(lesson_id: str) -> None:
+    """Ревью F9-9: подсказка лёгкого режима у en_choice — начало слова, которого нет у других вариантов задания
+    (не «t» среди two / ten / three); всё слово не раскрывается."""
+    lesson = LESSONS[lesson_id]
+    plan = micro.build_plan(lesson, seed="seed-x", retrieval=[], has_scenario=True, assessment=[])
+    checked = 0
+    for view, ref in _items(lesson, plan, easy=True):
+        if view["item_type"] != "en_choice":
+            continue
+        correct = view["options"][ref["correct"]]
+        start = re.fullmatch(r"Слово начинается на «(.+)»\.", view["auto_hint"]["ru"])
+        assert start is not None, view["auto_hint"]
+        p = start.group(1)
+        assert correct.startswith(p) and (len(p) < len(correct) or len(correct) == 1)
+        assert view["auto_hint"]["uz"] == f"Soʻz «{p}» bilan boshlanadi."
+        others = [o.casefold() for o in view["options"] if o.casefold() != correct.casefold()]
+        # различает варианты; иначе (верное слово — начало другого варианта) — первая буква, как раньше
+        assert not any(o.startswith(p.casefold()) for o in others) or len(p) == 1, (p, view["options"])
+        checked += 1
+    assert checked >= 1
+
+
+def test_en_choice_prefix_examples() -> None:
+    assert micro._prefix("three", ["ten", "two", "three", "one"]) == "th"
+    assert micro._prefix("two", ["two", "twenty", "ten"]) == "t"  # «two» — начало «twenty»
+    assert micro._prefix("How many?", ["How old are you?", "How many?", "number"]) == "How m"
+    assert micro._prefix("one", ["one", "two"]) == "o"
+
+
+def test_letters_spoken_by_their_names() -> None:
+    """Ревью M9-2: «Буквы и звуки» — ключевые «слова»-буквы с озвучкой; синтез читает одиночное «A» как артикль,
+    поэтому буквы по одной озвучиваются названиями («ay, ee, eye»), обычные слова и «I like» — как есть."""
+    assert micro.speech_text("A, E, I, O, U") == "ay, ee, eye, oh, you"
+    assert micro.speech_text("T-O-M.") == "tee, oh, em"
+    assert micro.speech_text("I like tea.") == "I like tea." and micro.speech_text("A") == "A"
+    letters = LESSONS["l-a0-01-letters"]
+    plan = micro.build_plan(letters, seed="s", retrieval=[], has_scenario=True, assessment=[])
+    first = next(u for u in plan[1]["units"] if u["t"] == "word_intro")
+    spoken = [w["speech_text"] for w in micro.intro_payload(letters, first)["words"]]
+    assert spoken[:2] == ["ay, bee, see", "ay, ee, eye, oh, you"]
+
+
+def test_lesson_format_setting_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """LESSON_FORMAT: micro по умолчанию, classic — окно выкладки (DEPLOYMENT §15); другое значение — ошибка старта."""
+    monkeypatch.delenv("LESSON_FORMAT", raising=False)
+    assert make_settings().lesson_format == "micro"
+    monkeypatch.setenv("LESSON_FORMAT", "classic")
+    assert make_settings().lesson_format == "classic"
+    monkeypatch.setenv("LESSON_FORMAT", "mini")
+    with pytest.raises(ValidationError):
+        make_settings()
+
+
+async def test_lesson_format_classic_setting(env: Env, user: uuid.UUID) -> None:
+    """LESSON_FORMAT=classic: новые сессии урока — classic, карточка и части для списков — без частей (Mini App
+    показывает этапы урока); «Проверка уровня» не затронута."""
+    assert env.settings.lesson_format == "classic"
+    card = (await env.c.get("/internal/v1/lessons/l-01-greetings/card", headers=env.h(user))).json()
+    assert card["format"] == "micro" and card["parts"] == [] and len(card["stages_detail"]) == 5
+    r = await env.c.get("/internal/v1/lessons/parts", params={"ids": "l-01-greetings"},
+                        headers=env.h(user, issuer="telegram-bff"))
+    assert r.status_code == 200 and r.json()["items"][0]["parts"] == []
+    s = await env.lesson(user)
+    assert s["format"] == "classic" and s["part"] is None and s["easy_mode"] is False
+    first = await env.current(user, s["session_id"])
+    assert first["type"] not in ("word_intro", "tip", "part_done") and first["stage"] in ("retrieval", "explanation")
+    await env.c.post(f"/internal/v1/sessions/{s['session_id']}/cancel", headers=env.h(user))
+    lc = await env.c.post("/internal/v1/level-checks", json={"band": "A1"},
+                          headers={**env.h(user), "Idempotency-Key": "lc-classic-0001"})
+    assert lc.status_code == 201, lc.text
+    assert lc.json()["kind"] == "level_check" and lc.json()["level_band"] == "A1"
+
+
+async def test_lesson_format_micro_setting_and_switch(micro_env: Env, user: uuid.UUID) -> None:
+    """LESSON_FORMAT=micro: новые сессии — короткие; переключение на classic (откат) не трогает начатую короткую
+    сессию — она доигрывается частями, новые — classic."""
+    env = micro_env
+    assert env.settings.lesson_format == "micro"
+    s = await env.lesson(user)
+    assert s["format"] == "micro" and s["part"] == {"code": "words", "index": 1, "total": 3}
+    env.settings.lesson_format = "classic"  # перезапуск с LESSON_FORMAT=classic
+    try:
+        card = (await env.c.get("/internal/v1/lessons/l-02-where-from/card", headers=env.h(user))).json()
+        assert card["parts"] == []
+        again = (await env.c.get(f"/internal/v1/sessions/{s['session_id']}", headers=env.h(user))).json()
+        assert again["format"] == "micro"
+        step = await env.current(user, s["session_id"])
+        assert step["stage"] in ("retrieval", "words")
+        await env.c.post(f"/internal/v1/sessions/{s['session_id']}/cancel", headers=env.h(user))
+        nxt = await env.lesson(user, "l-02-where-from")
+        assert nxt["format"] == "classic" and nxt["part"] is None
+    finally:
+        env.settings.lesson_format = "micro"
 
 
 async def test_simpler_on_tip_step(micro_env: Env, user: uuid.UUID) -> None:

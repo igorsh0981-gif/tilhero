@@ -40,6 +40,7 @@ import type { BffContext } from "../context.js";
 import { BEARER, authOf, errorResponses, idempotencyKey, type App } from "../http.js";
 import { MEMORY, memoryCall } from "../memoryApi.js";
 import {
+  ActiveReviewSessionDomainSchema,
   ActiveReviewSessionSchema,
   AddCardRequestSchema,
   CardsQuerySchema,
@@ -55,6 +56,7 @@ import {
   ReviewAnswerSchema,
   ReviewHintRequestSchema,
   ReviewHintSchema,
+  ReviewSessionDomainSchema,
   ReviewSessionSchema,
   ReviewSummarySchema,
   ReviewTaskParamsSchema,
@@ -105,6 +107,27 @@ export function checkTask(ctx: BffContext, raw: unknown, what = "review_task"): 
     }
   }
   return t;
+}
+
+/** Сессия повторения от memory: у memory до спринта 9 (окно выкладки) нет mode и word_set_id. */
+export type DomainReviewSession = Omit<C.ReviewSession, "mode" | "word_set_id"> & Partial<Pick<C.ReviewSession, "mode" | "word_set_id">>;
+
+/** Сессия повторения для Mini App — только поля контракта; memory до спринта 9 — «Повторение дня» (review, без набора). */
+export function reviewSessionView(s: DomainReviewSession): C.ReviewSession {
+  return {
+    session_id: s.session_id,
+    status: s.status,
+    total_tasks: s.total_tasks,
+    done_tasks: s.done_tasks,
+    cards: s.cards,
+    new_cards: s.new_cards,
+    checks: s.checks,
+    started_at: s.started_at,
+    finished_at: s.finished_at,
+    minutes: s.minutes,
+    mode: s.mode ?? "review",
+    word_set_id: s.word_set_id ?? null,
+  };
 }
 
 /** Задание для Mini App — только поля контракта, явно; у проверки удержания подсказок нет. */
@@ -352,7 +375,7 @@ export function memoryRoutes(app: App, ctx: BffContext): void {
       const key = idempotencyKey(req, true)!;
       const { ro } = await memoryCall(ctx, authOf(req), req);
       const res = await memory.jsonWithStatus("POST", "/internal/v1/review-sessions", { ...ro, idempotencyKey: key });
-      return reply.code(res.status === 201 ? 201 : 200).send(expectShape(log, MEMORY, "review_session", ReviewSessionSchema, res.body));
+      return reply.code(res.status === 201 ? 201 : 200).send(reviewSessionView(expectShape(log, MEMORY, "review_session", ReviewSessionDomainSchema, res.body)));
     },
   );
 
@@ -369,7 +392,8 @@ export function memoryRoutes(app: App, ctx: BffContext): void {
     },
     async (req) => {
       const { ro } = await memoryCall(ctx, authOf(req), req);
-      return expectShape(log, MEMORY, "active_review_session", ActiveReviewSessionSchema, await memory.json("GET", "/internal/v1/review-sessions/active", ro));
+      const res = expectShape(log, MEMORY, "active_review_session", ActiveReviewSessionDomainSchema, await memory.json("GET", "/internal/v1/review-sessions/active", ro));
+      return { session: res.session ? reviewSessionView(res.session) : null };
     },
   );
 
@@ -388,7 +412,7 @@ export function memoryRoutes(app: App, ctx: BffContext): void {
     },
     async (req) => {
       const { ro } = await memoryCall(ctx, authOf(req), req);
-      return expectShape(log, MEMORY, "review_session", ReviewSessionSchema, await memory.json("GET", rs(req.params.id), ro));
+      return reviewSessionView(expectShape(log, MEMORY, "review_session", ReviewSessionDomainSchema, await memory.json("GET", rs(req.params.id), ro)));
     },
   );
 
@@ -532,7 +556,7 @@ export function memoryRoutes(app: App, ctx: BffContext): void {
     },
     async (req) => {
       const { ro } = await memoryCall(ctx, authOf(req), req);
-      return expectShape(log, MEMORY, "review_session", ReviewSessionSchema, await memory.json("POST", `${rs(req.params.id)}/cancel`, ro));
+      return reviewSessionView(expectShape(log, MEMORY, "review_session", ReviewSessionDomainSchema, await memory.json("POST", `${rs(req.params.id)}/cancel`, ro)));
     },
   );
 
@@ -606,7 +630,7 @@ export function memoryRoutes(app: App, ctx: BffContext): void {
       await ctx.limiter.enforce("tg.memory.learn", auth.learnerId);
       const { ro } = await memoryCall(ctx, auth, req);
       const res = await memory.jsonWithStatus("POST", `${ws(req.params.id)}/learn`, { ...ro, idempotencyKey: key, body: { batch: req.body.batch } });
-      return reply.code(res.status === 201 ? 201 : 200).send(expectShape(log, MEMORY, "review_session", ReviewSessionSchema, res.body));
+      return reply.code(res.status === 201 ? 201 : 200).send(reviewSessionView(expectShape(log, MEMORY, "review_session", ReviewSessionDomainSchema, res.body)));
     },
   );
 

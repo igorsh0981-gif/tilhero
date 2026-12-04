@@ -7,7 +7,8 @@ migrations/seed/word_sets.json, миграция 0006_seed_a0_words).
   собираются непустыми — 6–10 ключевых слов с разными переводами, 4–6 примеров с ключевым словом, ≥ 4 контрольных
   заданий всех четырёх типов, сценарий 5–6 узлов с вариантами ответа, подсказка из первых предложений explanation.
 - Наборы слов (§1.1): валидацией catalog, когда вид word_set появится (поток B); пока его нет — правилами §1.1 из
-  этого файла; состав K11 (24 набора, части речи и темы, детские наборы).
+  этого файла; состав K11 (27 наборов: 24 сида спринта 9 + «Покупки», «Здоровье», «Путешествия» по ревью M9-6; части
+  речи и темы, детские наборы).
 - Миграция 0006 на живой БД (роли как в prod): публикация от seed, курс v2 с m0-start первым, снимок курса, словарь
   курса и события, откат и повторный подъём.
 """
@@ -262,13 +263,14 @@ def test_word_sets_seed_rules() -> None:
 
 
 def test_word_sets_composition_k11() -> None:
-    """K11: 24 набора ≈ 450 слов; части речи — 4 набора глаголов по уровням (A0, A1, A1, A2), 2 — неправильных глаголов
-    (A1, A2; forms = [V2, V3]), 2 — прилагательных, предлоги, наречия частоты, местоимения; темы — 13 разных; детские
-    (kids) — только A0, части речи или темы из детского списка; все A0-наборы детских тем — с kids."""
+    """K11: 27 наборов ≈ 530 слов; части речи — 4 набора глаголов по уровням (A0, A1, A1, A2), 2 — неправильных
+    глаголов (A1, A2; forms = [V2, V3]), 2 — прилагательных, предлоги, наречия частоты, местоимения; темы — 16 разных,
+    все темы К11 (ревью M9-6: путешествия, здоровье, покупки — 14+, A1–A2); детские (kids) — только A0, части речи или
+    темы из детского списка; все A0-наборы детских тем — с kids."""
     sets = word_sets()
-    assert len(sets) == 24 and len({s["set_id"] for s in sets}) == 24
+    assert len(sets) == 27 and len({s["set_id"] for s in sets}) == 27
     total = sum(len(s["words"]) for s in sets)
-    assert 420 <= total <= 500 and all(15 <= len(s["words"]) <= 25 for s in sets), total
+    assert 500 <= total <= 560 and all(15 <= len(s["words"]) <= 25 for s in sets), total
     pos = [s for s in sets if s["category"] == "pos"]
     verbs = sorted(s["level"] for s in pos if s["part_of_speech"] == "verb" and s["icon"] == "verb")
     irregular = [s for s in pos if s["icon"] == "irregular"]
@@ -279,7 +281,13 @@ def test_word_sets_composition_k11() -> None:
     assert Counter(s["part_of_speech"] for s in pos) == {"verb": 6, "adjective": 2, "preposition": 1, "adverb": 1,
                                                           "pronoun": 1}
     topics = [s for s in sets if s["category"] == "topic"]
-    assert len(topics) == 13 and len({s["topic"] for s in topics}) == 13
+    assert len(topics) == 16 and len({s["topic"] for s in topics}) == 16
+    k11 = {"numbers", "colors", "family", "body", "clothes", "food", "house", "city", "travel", "work", "weather",
+           "time", "feelings", "sport", "health", "shopping"}
+    assert {s["topic"] for s in topics} == k11
+    for topic in ("travel", "health", "shopping"):
+        s = next(x for x in topics if x["topic"] == topic)
+        assert s["audience"] == ["teens", "adults"] and s["level"] in ("A1", "A2") and s["icon"] == topic, topic
     for s in sets:
         kid_topic = s["category"] == "pos" or s["topic"] in KIDS_TOPICS
         if "kids" in s["audience"]:
@@ -289,6 +297,56 @@ def test_word_sets_composition_k11() -> None:
     for key in {(s["category"], s["level"]) for s in sets}:
         orders = sorted(s["order"] for s in sets if (s["category"], s["level"]) == key)
         assert orders == list(range(1, len(orders) + 1)), key
+
+
+# ---------------------------------------------------------------- UZ: апострофы (ревью M9-4, CONVENTIONS)
+
+_APOS = "'’ʻʼ"
+_TOKEN = re.compile(r"[A-Za-zʻʼ'’]+")
+_EN_CONTRACTION = re.compile(r"^[A-Za-z]+['’ʻʼ](s|t|m|re|ve|ll|d|clock)$", re.I)
+
+
+def uz_apostrophe_issues(text: str) -> list[str]:
+    """oʻ / gʻ — U+02BB; тутук (feʼl) — U+02BC; английское слово внутри узбекского текста (o'clock, It's, don't) —
+    ASCII ' или ’, иначе ученик перепишет «oʼclock» и получит «неверно» (ключи принимают o'clock / o’clock)."""
+    out: list[str] = []
+    for m in _TOKEN.finditer(text):
+        core = m.group(0).strip(_APOS)
+        if not any(c in _APOS for c in core):
+            continue
+        uz_letter = re.search(r"[oOgG]ʻ", core) is not None  # soʻm, Oʻt — узбекские слова
+        if _EN_CONTRACTION.match(core) and not uz_letter:
+            if any(c in "ʻʼ" for c in core):
+                out.append(f"английское слово с узбекским апострофом: {core}")
+            continue
+        for i, c in enumerate(core):
+            if c not in _APOS:
+                continue
+            prev = core[i - 1].lower() if i else ""
+            if prev in ("o", "g") and c not in "ʻʼ":  # oʻ / gʻ; тутук после o — moʼjiza
+                out.append(f"oʻ/gʻ не через U+02BB: {core}")
+            elif prev not in ("o", "g") and c != "ʼ":
+                out.append(f"тутук не через U+02BC: {core}")
+    return out
+
+
+def _uz_strings(value: Any, path: str, uz: bool = False) -> list[tuple[str, str]]:
+    if isinstance(value, dict):
+        return [x for k, v in value.items() for x in _uz_strings(v, f"{path}.{k}", uz or k == "uz")]
+    if isinstance(value, list):
+        return [x for i, v in enumerate(value) for x in _uz_strings(v, f"{path}[{i}]", uz)]
+    return [(path, value)] if uz and isinstance(value, str) else []
+
+
+def test_uz_apostrophes_in_whole_seed() -> None:
+    assert uz_apostrophe_issues("It's five oʼclock") == ["английское слово с узбекским апострофом: oʼclock"]
+    assert uz_apostrophe_issues("It's five o'clock. Soʻm, feʼl, Oʻt, gʻisht, moʼjiza") == []
+    assert uz_apostrophe_issues("o'zbek") and uz_apostrophe_issues("feʻl")
+    problems = []
+    for file in sorted(REAL_SEED.rglob("*.json")):
+        for path, text in _uz_strings(json.loads(file.read_text(encoding="utf-8")), file.name):
+            problems += [f"{path}: {x}" for x in uz_apostrophe_issues(text)]
+    assert problems == [], "\n".join(problems[:40])
 
 
 # ---------------------------------------------------------------- миграция 0006 на живой БД

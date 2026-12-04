@@ -1077,6 +1077,13 @@ export const LessonCardDetailSchema = Type.Object({
   parts: Type.Array(LessonPartMinutesSchema),
 });
 assertSame<Same<Static<typeof LessonCardDetailSchema>, C.LessonCardDetail>>();
+/** Карточка от lessons: у lessons до спринта 9 (и при LESSON_FORMAT=classic — parts []) частей нет — BFF отдаёт
+ *  parts [] (Mini App тогда показывает прежние этапы урока). */
+export const LessonCardDetailDomainSchema = Type.Object({
+  ...LessonCardDetailSchema.properties,
+  format: Type.Optional(Type.Literal("micro")),
+  parts: Type.Optional(Type.Array(LessonPartMinutesSchema)),
+});
 
 /** Спринт 9: части урока для карточек списков (GET /v1/lessons/parts → lessons GET /internal/v1/lessons/parts). */
 export const LessonPartsInfoSchema = Type.Object({
@@ -1127,11 +1134,17 @@ export const LessonSessionSchema = Type.Object({
   ai_minutes_left: Nullable(Type.Integer({ minimum: 0 })),
 });
 assertSame<Same<Static<typeof LessonSessionSchema>, C.LessonSession>>();
-/** Сессия от lessons: поля пэйвола приходят после потока C — до этого их нет (BFF отдаёт null, sessionView). */
+/** Сессия от lessons: поля пэйвола приходят после потока C — до этого их нет (BFF отдаёт null, sessionView).
+ *  Спринт 9 (ревью бэкенда, 🟡 1 — окно выкладки): поля короткого урока у lessons до спринта 9 нет — BFF подставляет
+ *  прежнее поведение (classic, без части, без лёгкого режима, без уровня проверки). */
 export const LessonSessionDomainSchema = Type.Object({
   ...LESSON_SESSION_PROPS,
   ai_locked: Type.Optional(Nullable(AiLockSchema)),
   ai_minutes_left: Type.Optional(Nullable(Type.Integer({ minimum: 0 }))),
+  format: Type.Optional(LessonFormat),
+  part: Type.Optional(LESSON_SESSION_PROPS.part),
+  easy_mode: Type.Optional(Type.Boolean()),
+  level_band: Type.Optional(Nullable(Band)),
 });
 export const ActiveSessionSchema = Type.Object({ session: Nullable(LessonSessionSchema) });
 assertSame<Same<Static<typeof ActiveSessionSchema>, { session: C.LessonSession | null }>>();
@@ -1158,6 +1171,15 @@ export const StepItemSchema = Type.Object({
   practice: Type.Boolean(),
 });
 assertSame<Same<Static<typeof StepItemSchema>, C.StepItem>>();
+/** Задание от lessons: поля спринта 9 у lessons до спринта 9 нет — BFF подставляет null / false (itemView). */
+export const StepItemDomainSchema = Type.Object({
+  ...StepItemSchema.properties,
+  speech_text: Type.Optional(StepItemSchema.properties.speech_text),
+  pairs: Type.Optional(StepItemSchema.properties.pairs),
+  easy: Type.Optional(Type.Boolean()),
+  auto_hint: Type.Optional(Nullable(Localized)),
+  practice: Type.Optional(Type.Boolean()),
+});
 
 const stepBase = {
   step_id: StepId,
@@ -1200,6 +1222,10 @@ export const RoleplayStepSchema = Type.Object({
   // спринт 9 (К5): сначала варианты, свободный ответ — кнопкой «Ответить своими словами»
   choices_first: Type.Boolean(),
 });
+/** Шаги от lessons (спринт 9, окно выкладки): у lessons до спринта 9 нет полей задания спринта 9 и choices_first —
+ *  BFF подставляет прежнее поведение (stepView / itemView). Ответ Mini App — по строгим схемам выше. */
+export const ItemStepDomainSchema = Type.Object({ ...ItemStepSchema.properties, item: StepItemDomainSchema });
+export const RoleplayStepDomainSchema = Type.Object({ ...RoleplayStepSchema.properties, choices_first: Type.Optional(Type.Boolean()) });
 export const RoleplayEndStepSchema = Type.Object({ ...stepBase, type: Type.Literal("roleplay_end"), outcome: Outcome, summary: Localized, can_retry: Type.Boolean() });
 export const ListenStepSchema = Type.Object({
   ...stepBase,
@@ -1278,12 +1304,13 @@ export const ReadingDetailDomainSchema = Type.Object({
 });
 export const ReadingStepSchema = Type.Object({ ...stepBase, type: Type.Literal("reading"), reading: ReadingViewSchema });
 
-/** Схема шага по дискриминатору `type` — проверка ответа lessons начинается с неё. */
+/** Схема шага от lessons по дискриминатору `type` — проверка ответа lessons начинается с неё (item и roleplay —
+ *  доменные схемы: поля спринта 9 необязательны, см. ItemStepDomainSchema). */
 export const STEP_SCHEMAS = {
   notice: NoticeStepSchema,
   explanation: ExplanationStepSchema,
-  item: ItemStepSchema,
-  roleplay: RoleplayStepSchema,
+  item: ItemStepDomainSchema,
+  roleplay: RoleplayStepDomainSchema,
   roleplay_end: RoleplayEndStepSchema,
   listen: ListenStepSchema,
   open_answer: OpenAnswerStepSchema,
@@ -1641,6 +1668,14 @@ export const ReviewSessionSchema = Type.Object({
 assertSame<Same<Static<typeof ReviewSessionSchema>, C.ReviewSession>>();
 export const ActiveReviewSessionSchema = Type.Object({ session: Nullable(ReviewSessionSchema) });
 assertSame<Same<Static<typeof ActiveReviewSessionSchema>, { session: C.ReviewSession | null }>>();
+/** Сессия от memory (спринт 9, окно выкладки): у memory до спринта 9 нет mode и word_set_id — BFF отдаёт «Повторение
+ *  дня» (mode review, word_set_id null; reviewSessionView). */
+export const ReviewSessionDomainSchema = Type.Object({
+  ...ReviewSessionSchema.properties,
+  mode: Type.Optional(ReviewSessionSchema.properties.mode),
+  word_set_id: Type.Optional(ReviewSessionSchema.properties.word_set_id),
+});
+export const ActiveReviewSessionDomainSchema = Type.Object({ session: Nullable(ReviewSessionDomainSchema) });
 
 /** Задание: СТРОГО на всех уровнях — ключа ответа быть не может (поле вне контракта → 503). */
 export const ReviewPromptSchema = Type.Object(

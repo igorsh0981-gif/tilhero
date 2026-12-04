@@ -81,12 +81,13 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
     nav.back();
     showToast(t("mc.later.toast", { n: next }));
   };
-  /** «Слишком сложно» → a simpler lesson: this one waits (pause), the card of the other replaces the player. */
+  /** «Слишком сложно» → a simpler lesson: this one waits (pause) while the card of the other replaces the player;
+   *  «Начать урок» on that card closes this session and starts the simpler lesson at once (F9-3). */
   const openSimpler = async (lessonId: string) => {
     setTooHard(false);
     if (st.session && isOpen(st.session) && st.phase !== "paused") await api.pause();
     playerMarker.clear();
-    nav.replace({ name: "lessonCard", id: lessonId });
+    nav.replace({ name: "lessonCard", id: lessonId, replaces: sessionId });
   };
   const pause = async () => {
     setMenu(false);
@@ -104,6 +105,15 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
     else nav.replace({ name: "lessonSummary", sessionId, summary, fresh: true });
   };
 
+  const easyOn = !!st.session?.easy_mode;
+  const easyPlaque: MessageKey | null =
+    step?.type === "roleplay" && easyOn
+      ? step.choices_first
+        ? "mc.easyRp"
+        : "mc.easyNext"
+      : step?.type === "item" && easyOn && !step.item.easy && !step.graded_later
+        ? "mc.easyNext"
+        : null;
   const top = (
     <>
       {duel ? (
@@ -124,12 +134,13 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
           <p className="sub ink">{t("pl.degraded")}</p>
         </div>
       ) : null}
-      {/* sprint 9: the easy mode (two mistakes in a row or «Слишком сложно») — fewer options and the translation at once */}
-      {/* the flag of the session is re-read on a pause / «Слишком сложно»; an item in the easy mode says it itself */}
-      {(st.session?.easy_mode || (step?.type === "item" && step.item.easy)) && step && (step.type === "item" || step.type === "roleplay") && !(step.type === "item" && step.graded_later) ? (
+      {/* sprint 9: the easy mode (two mistakes in a row or «Слишком сложно»). An easy item says it itself in one block with
+          its hint (ItemView); here — the dialogue (the replies to choose) and an item on screen that was built before the
+          easy mode was switched on («Слишком сложно» re-reads the session, the step stays): easier from the next one */}
+      {easyPlaque ? (
         <div className="card pen notice" role="note" data-testid="pl-easy">
           <Icon name="spark" size={20} />
-          <p className="sub ink">{t("mc.easy")}</p>
+          <p className="sub ink">{t(easyPlaque)}</p>
         </div>
       ) : null}
     </>

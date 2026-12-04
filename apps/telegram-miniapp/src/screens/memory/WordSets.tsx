@@ -189,32 +189,35 @@ export function WordSetScreen({ id }: { id: string }) {
               <p className="sub">{l(s.description)}</p>
               <div className="pills" data-testid="ws-counts">
                 <Pill tone="mute">{s.level}</Pill>
-                <Pill tone="ok"><Icon name="check" size={14} stroke={3} />{t("ws.progress", { k: s.known, n: s.total })}</Pill>
+                {/* ✓ only when something is known (F9-10: no tick on «знаю 0 из 8») */}
+                <Pill tone={s.known > 0 ? "ok" : "mute"}>{s.known > 0 ? <Icon name="check" size={14} stroke={3} /> : null}{t("ws.progress", { k: s.known, n: s.total })}</Pill>
                 {s.new ? <Pill tone="mute">{t("ws.newN", { n: s.new })}</Pill> : null}
                 {s.due ? <Pill tone="warn">{t("ws.dueN", { n: s.due })}</Pill> : null}
               </div>
             </div>
-            <ul className="pad list ws-words" data-testid="ws-words">
-              {s.words.map((w) => (
-                <li className="row ws-word" key={w.word_id} data-testid={`ws-word-${w.word_id}`} data-status={w.status}>
-                  <span className="t">
-                    <b lang="en">{w.en}</b>
-                    {w.forms.length ? <small lang="en">{t("ws.forms", { f: w.forms.join(", ") })}</small> : null}
-                    <span>{l(w.gloss)}</span>
-                    <small lang="en" className="ws-ex">{w.example_en}</small>
-                    <span className="pills">
-                      <Pill tone={STATUS_TONE[w.status]}>{t(`ws.status.${w.status}` as MessageKey)}</Pill>
-                      {canMarkKnown(w.status) ? (
-                        <Btn variant="link" className="ws-known" busy={knowing === w.word_id} disabled={!!knowing} onClick={() => void known(w)} data-testid={`ws-known-${w.word_id}`}>
-                          {t("ws.known")}
-                        </Btn>
-                      ) : null}
+            <div className="pad">
+              <ul className="list ws-words" data-testid="ws-words">
+                {s.words.map((w) => (
+                  <li className="row ws-word" key={w.word_id} data-testid={`ws-word-${w.word_id}`} data-status={w.status}>
+                    <span className="t">
+                      <b lang="en">{w.en}</b>
+                      {w.forms.length ? <small lang="en">{t("ws.forms", { f: w.forms.join(", ") })}</small> : null}
+                      <span>{l(w.gloss)}</span>
+                      <small lang="en" className="ws-ex">{w.example_en}</small>
+                      <span className="pills">
+                        <Pill tone={STATUS_TONE[w.status]}>{t(`ws.status.${w.status}` as MessageKey)}</Pill>
+                        {canMarkKnown(w.status) ? (
+                          <Btn variant="link" className="ws-known" busy={knowing === w.word_id} disabled={!!knowing} onClick={() => void known(w)} aria-label={t("ws.knownWord", { w: w.en })} data-testid={`ws-known-${w.word_id}`}>
+                            {t("ws.known")}
+                          </Btn>
+                        ) : null}
+                      </span>
                     </span>
-                  </span>
-                  <SpeakButton text={w.en} kid={kid} label={t("mc.listen")} testId={`ws-speak-${w.word_id}`} className={cx("ws-speak")} />
-                </li>
-              ))}
-            </ul>
+                    <SpeakButton text={w.en} kid={kid} label={t("mc.listen")} ariaLabel={t("mc.listenWord", { w: w.en })} testId={`ws-speak-${w.word_id}`} className={cx("ws-speak")} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         ) : null}
       </main>

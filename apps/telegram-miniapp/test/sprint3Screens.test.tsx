@@ -369,6 +369,9 @@ describe("listening item (ItemView)", () => {
 });
 
 describe("result", () => {
+  // даты повтора в тестах — «3 декабря 2026»: часы закреплены, чтобы тесты не устаревали с календарём
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+  afterEach(() => { vi.useRealTimers(); });
   it("not_assessed with the reason, follow-up only for needs_followup within 24 h, retake date, start of the course without a lesson", async () => {
     const onFollowup = vi.fn();
     mount(<ResultView result={result()} nextAllowedAt="2026-12-03T08:00:00Z" actions onFollowup={onFollowup} onRetake={() => undefined} />);
@@ -514,6 +517,9 @@ describe("media — listening only with the licence", () => {
 });
 
 describe("409 DIAGNOSTIC_TOO_SOON — две причины (спринт 9: details.reason домена, D3-04)", () => {
+  // даты повтора в тестах — «3 декабря 2026»: часы закреплены, чтобы тесты не устаревали с календарём
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+  afterEach(() => { vi.useRealTimers(); });
   it("too_many_unfinished — «слишком много незаконченных»; too_soon и неизвестная — дата повтора; без даты — «позже»", () => {
     const date = "2026-12-03T08:00:00Z";
     expect(tooSoonKey("too_soon", date)).toBe("dxr.retakeAt");

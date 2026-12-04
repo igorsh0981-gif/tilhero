@@ -16,6 +16,27 @@
   .app[data-learner="child"] .wi-en { font-size: 28px; }
 
   /* ---------- the practice items ---------- */
+  /* after the check (F9-1): the right option ✓ «верно», the chosen wrong one ✗ «неверно» (dashed) — the others stay dim */
+  .opt.good, .opt.bad, .opt.good:disabled, .opt.bad:disabled { opacity: 1; }
+  .opt.good { border-color: var(--ok); background: var(--ok-soft); }
+  .opt.bad { border-color: var(--warn); background: var(--warn-soft); border-style: dashed; }
+  .opt.good .mark { background: var(--ok); border-color: var(--ok); color: var(--pen-ink); }
+  .opt.bad .mark { background: var(--warn); border-color: var(--warn); color: var(--pen-ink); }
+  .opt-verdict { flex-shrink: 0; font-size: var(--fs-sm); font-weight: 700; }
+  .opt.good .opt-verdict { color: var(--ok); }
+  .opt.bad .opt-verdict { color: var(--warn); }
+  /* the verdict pinned above «Дальше»: seen at once on any height of the screen */
+  .lp-verdict {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-bottom: 4px; border-radius: var(--r-btn);
+    border: 1.5px solid var(--ok); background: var(--ok-soft); color: var(--ink);
+  }
+  .lp-verdict.no { border-color: var(--warn); background: var(--warn-soft); }
+  .lp-verdict svg { flex-shrink: 0; margin-top: 1px; color: var(--ok); }
+  .lp-verdict.no svg { color: var(--warn); }
+  .lp-verdict p { margin: 0; font-size: var(--fs-md); line-height: 1.35; overflow-wrap: anywhere; }
+  /* the easy mode of an item: one block — what is easier and its hint */
+  .lp-easy { align-items: flex-start; }
+  .lp-easy-t { font-size: var(--fs-sm); font-weight: 600; color: var(--ink2); }
   .lp-qrow { align-items: center; gap: 10px; flex-wrap: wrap; }
   .lp-qrow .lp-q { flex: 1; min-width: 0; }
   .tip-card { display: flex; flex-direction: column; gap: 6px; }
@@ -29,7 +50,8 @@
     border: 1.5px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink);
     font: 600 15px var(--font-body); text-align: left; overflow-wrap: anywhere; cursor: pointer;
   }
-  .pair-btn:disabled { cursor: not-allowed; opacity: .6; }
+  /* locked only after the check (the pairs stay readable: ≥ 4.5:1 in both themes, F9-8) */
+  .pair-btn:disabled { cursor: default; }
   .pair-btn.pick { border-color: var(--pen); background: var(--pen-soft); outline: 3px solid var(--pen-soft); }
   .pair-btn.paired { border-color: var(--pen); }
   .pair-btn.paired:disabled, .pair-btn.good:disabled, .pair-btn.bad:disabled { opacity: 1; }

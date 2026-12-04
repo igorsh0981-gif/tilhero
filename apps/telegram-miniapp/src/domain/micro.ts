@@ -78,28 +78,33 @@ export function practiceKind(item: Pick<StepItem, "item_type" | "options">): Pra
   }
 }
 
-/** «Соедините пары»: the left word picked first (tap), then its translation; a pair is undone by a tap on either side. */
+/** «Соедините пары»: a word picked on either side (tap), then its match on the other side closes the pair (F9-8: the
+ *  translations are not locked until a word is picked); a pair is undone by a tap on either side. */
 export interface PairsState {
   /** the left word waiting for its translation */
   pick: number | null;
+  /** the translation waiting for its word (picked first on the right) */
+  pickR: number | null;
   /** [left, right] in the order they were made */
   pairs: Array<[number, number]>;
 }
-export const pairsStart = (): PairsState => ({ pick: null, pairs: [] });
+export const pairsStart = (): PairsState => ({ pick: null, pickR: null, pairs: [] });
 
 export const pairOfLeft = (s: PairsState, l: number): [number, number] | undefined => s.pairs.find((p) => p[0] === l);
 export const pairOfRight = (s: PairsState, r: number): [number, number] | undefined => s.pairs.find((p) => p[1] === r);
 
-/** A tap on a column: left — pick (or unpick / undo its pair); right — pair it with the picked left word (or undo). */
+/** A tap on a column: on a word of a pair — undo the pair; with a word picked on the other side — close the pair;
+ *  otherwise — pick this word (a second tap unpicks it). */
 export function pairsTap(s: PairsState, side: "left" | "right", i: number): PairsState {
+  const pickR = s.pickR ?? null;
   if (side === "left") {
-    if (pairOfLeft(s, i)) return { pick: null, pairs: s.pairs.filter((p) => p[0] !== i) };
-    return { ...s, pick: s.pick === i ? null : i };
+    if (pairOfLeft(s, i)) return { pick: null, pickR, pairs: s.pairs.filter((p) => p[0] !== i) };
+    if (pickR !== null) return { pick: null, pickR: null, pairs: [...s.pairs, [i, pickR]] };
+    return { pick: s.pick === i ? null : i, pickR, pairs: s.pairs };
   }
-  const taken = pairOfRight(s, i);
-  if (taken) return { pick: s.pick, pairs: s.pairs.filter((p) => p[1] !== i) };
-  if (s.pick === null) return s;
-  return { pick: null, pairs: [...s.pairs, [s.pick, i]] };
+  if (pairOfRight(s, i)) return { pick: s.pick, pickR: null, pairs: s.pairs.filter((p) => p[1] !== i) };
+  if (s.pick !== null) return { pick: null, pickR: null, pairs: [...s.pairs, [s.pick, i]] };
+  return { pick: s.pick, pickR: pickR === i ? null : i, pairs: s.pairs };
 }
 
 /** All pairs made: the answer {pairs} (left → right), sorted by the left index. */
@@ -120,6 +125,30 @@ export function pairsCorrection(correct: string | null, left: readonly string[])
     const i = left.findIndex((x) => x.trim().toLowerCase() === en.toLowerCase());
     if (i >= 0 && !out.has(i)) out.set(i, part.slice(at + 3).trim());
   }
+  return out;
+}
+
+/**
+ * The options of a checked choice (sprint 9, F9-1): the right one — «right», the chosen wrong one — «wrong», the others —
+ * nothing. The right option is found by its text (StepResult.feedback.correct_answer — the text of the right option;
+ * case and spaces aside); a right answer marks the chosen option. «Не знаю» (nothing chosen) marks only the right one.
+ */
+export function optionVerdicts(
+  options: readonly string[],
+  chosen: number | null,
+  feedback: { correct: boolean; correct_answer: string | null } | null,
+): Array<"right" | "wrong" | null> {
+  const out: Array<"right" | "wrong" | null> = options.map(() => null);
+  if (!feedback) return out;
+  const pick = chosen !== null && chosen >= 0 && chosen < options.length ? chosen : null;
+  if (feedback.correct) {
+    if (pick !== null) out[pick] = "right";
+    return out;
+  }
+  const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
+  const right = feedback.correct_answer ? options.findIndex((o) => norm(o) === norm(feedback.correct_answer!)) : -1;
+  if (right >= 0) out[right] = "right";
+  if (pick !== null && pick !== right) out[pick] = "wrong";
   return out;
 }
 
@@ -174,11 +203,13 @@ export function levelChoices(t: Pick<CourseTree, "levels"> | null): Band[] {
   return t ? t.levels.map((l) => l.band) : [];
 }
 
-/** «Проверить уровень» for a level: not for a level already counted; when the attempt was less than a day ago — the time. */
-export type CheckState = { kind: "hidden" } | { kind: "available" } | { kind: "wait"; at: string | null };
+/** «Проверить уровень» for a level: not for a level already counted; when the attempt was less than a day ago — the time;
+ *  not offered at all without a time (the last level of the learner's audience: learning-plan, available false). */
+export type CheckState = { kind: "hidden" } | { kind: "available" } | { kind: "wait"; at: string };
 export function levelCheckState(l: Pick<CourseTreeLevel, "covered" | "level_check">): CheckState {
   if (l.covered) return { kind: "hidden" };
-  return l.level_check.available ? { kind: "available" } : { kind: "wait", at: l.level_check.next_attempt_at };
+  if (l.level_check.available) return { kind: "available" };
+  return l.level_check.next_attempt_at ? { kind: "wait", at: l.level_check.next_attempt_at } : { kind: "hidden" };
 }
 
 /** «8 из 10» — a level is counted at 80 % (lessons decides; the client only explains). */

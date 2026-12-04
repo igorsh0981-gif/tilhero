@@ -34,10 +34,13 @@ export function LessonsTab() {
   const { t, l, fmt } = useI18n();
   const me = session.learner.learner_id;
   if (memory.learner !== me) Object.assign(memory, { learner: me, view: "plan" });
-  // a route «Все уроки» («Что нового», a notification) opens the tab in that mode
-  if (nav.section === "all_lessons") memory.view = "all";
-  const [view, setViewState] = useState<LessonsView>(memory.view);
+  // a route «Все уроки» («Что нового», a notification) opens the tab in that mode — once: the learner's own choice after it
+  // is kept (the section ends with the next pushed screen, state/nav.ts)
+  const [view, setViewState] = useState<LessonsView>(() => (nav.section === "all_lessons" ? (memory.view = "all") : memory.view));
   const setView = (v: LessonsView) => setViewState((memory.view = v));
+  useEffect(() => {
+    if (nav.section === "all_lessons") setViewState((memory.view = "all"));
+  }, [nav.section]);
   const [planVersion, setPlanVersion] = useState(0);
   const active = useLoad(() => bff.activeSession(true), [me]);
   const tr = useLoad(() => bff.trajectory(true), [me, plan?.version, planVersion]);

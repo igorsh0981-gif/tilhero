@@ -18,9 +18,11 @@ from tilhero_learning_plan.domain.curriculum import (
     Diagnostic,
     Learner,
     WorkingLevel,
+    audience_top,
     clamp_band,
     explain,
     plan_trajectory,
+    plan_working,
 )
 from tilhero_learning_plan.domain.snapshot import CourseSnapshot
 
@@ -65,10 +67,22 @@ def test_level_check_raises_and_credited_band_is_covered() -> None:
                                          working=WorkingLevel("A2", "level_check", frozenset({"A1"}))))
     assert ids(plan.mandatory) == A2_CORE
     assert plan.next is not None and plan.next.reason_codes[0] == "level_checked"
-    # верхняя ступень курса засчитана: обязательных уроков не осталось
+    # верхняя ступень уроков аудитории засчитана: её уроки не прячутся — иначе план пуст (ревью спринта 9)
     top = plan_trajectory(SNAP, Learner(audience="adults", working=WorkingLevel("A2", "level_check",
                                                                                frozenset({"A1", "A2"}))))
-    assert top.mandatory == ()
+    assert ids(top.mandatory) == A2_CORE
+
+
+def test_working_level_not_above_audience_lessons() -> None:
+    """Детям в курсе нет core-уроков A2: рабочий уровень A2 (выбор, засчитанная A1) планируется как A1, засчитанный
+    A1 его уроки не прячет; A0 ниже — «можно пропустить»."""
+    kids_a1 = [lid for lid in KIDS_CORE if LEVEL[lid] == "A1"]
+    for covered in (frozenset(), frozenset({"A0", "A1"})):
+        plan = plan_trajectory(SNAP, Learner(audience="kids", working=WorkingLevel("A2", "level_check", covered)))
+        assert ids(plan.mandatory) == kids_a1, covered
+    assert audience_top(SNAP, "kids") == "A1" and audience_top(SNAP, "adults") == "A2"
+    w = plan_working(SNAP, WorkingLevel("A2", "learner", frozenset({"A0", "A1"})), "kids")
+    assert w == WorkingLevel("A1", "learner", frozenset({"A0"}))
 
 
 def test_repeat_below_working_level_is_not_hidden() -> None:

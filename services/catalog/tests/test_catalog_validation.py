@@ -103,6 +103,17 @@ def test_locale_missing_and_script() -> None:
     assert ("LOCALE_SCRIPT", "payload.key_words[0].gloss.uz") in found
 
 
+def test_uz_okina_rule_allows_english_oclock() -> None:
+    """Ревью M9-4: английское o'clock в узбекском тексте — с ASCII ' или ’ (как в ключах заданий), узбекские oʻ/gʻ
+    по-прежнему только с U+02BB."""
+    p = lesson("l-x")
+    p["goal"]["uz"] = "Soat nechada? — It's five o'clock (yoki o’clock)."
+    assert ("LOCALE_SCRIPT", "payload.goal.uz") not in issues("lesson", p)
+    for bad in ("o'zbek tili", "Soat o'clock'da o'qiymiz", "g'isht", "O`zbek"):
+        p["goal"]["uz"] = bad
+        assert ("LOCALE_SCRIPT", "payload.goal.uz") in issues("lesson", p), bad
+
+
 def test_locale_state_of_draft() -> None:
     p = lesson("l-x")
     model, _ = parse_schema("lesson", p)

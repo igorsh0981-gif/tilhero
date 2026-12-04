@@ -614,5 +614,20 @@ def payload_level(kind: str, payload: dict[str, Any]) -> str | None:
     return value if isinstance(value, str) and value in BANDS else None
 
 
+def payload_word_set(kind: str, payload: dict[str, Any]) -> dict[str, Any] | None:
+    """Спринт 9 (ревью F9-11): строка списка набора слов — категория и число слов ПОСЛЕДНЕЙ версии (черновик тоже,
+    правится на месте), чтобы фильтр «Категория» и счётчик в админке не устаревали. У остальных видов — null."""
+    if kind != "word_set":
+        return None
+    words = payload.get("words")
+    category = payload.get("category")
+    if category not in ("pos", "topic"):  # схема версии это исключает; защитно — без сводки
+        return None
+    return {"category": category,
+            "part_of_speech": payload.get("part_of_speech") if isinstance(payload.get("part_of_speech"), str) else None,
+            "topic": payload.get("topic") if isinstance(payload.get("topic"), str) else None,
+            "words_count": len(words) if isinstance(words, list) else 0}
+
+
 def band_rank(band: str | None) -> int:
     return BANDS.index(band) if band in BANDS else len(BANDS)

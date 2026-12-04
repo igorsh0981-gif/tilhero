@@ -457,3 +457,213 @@ for (const vp of WIDTHS) {
     expect(learn.y + learn.height).toBeLessThanOrEqual(vp.height + 0.5);
   });
 }
+
+/* ================================================================ the fixes of the review (sprint 9, F9-1…F9-10) */
+
+const FIX_SHOTS = process.env.S9_FIX_SHOTS ?? "/tmp/s9-fix-shots";
+const SCHEMES = ["light", "dark"] as const;
+
+async function fixShot(page: Page, name: string) {
+  await settle(page);
+  await page.screenshot({ path: `${FIX_SHOTS}/${name}.png` });
+}
+
+/** After a wrong answer: the chosen option ✗ «неверно», the right one ✓ «верно» (in view), the verdict above «Дальше». */
+async function expectWrongMarked(page: Page, chosen: number, right: RegExp) {
+  await expect(page.getByTestId("pl-feedback")).toContainText("Пока неверно");
+  await expect(page.getByTestId("pl-feedback")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("pl-next")).toBeInViewport({ ratio: 1 });
+  const mine = page.getByTestId(`pl-opt-${chosen}`);
+  await expect(mine).toHaveAttribute("data-verdict", "wrong");
+  await expect(mine).toContainText("неверно");
+  await expect(mine).not.toHaveClass(/\bon\b/);
+  const good = page.locator('[data-testid^=pl-opt-][data-verdict="right"]');
+  await expect(good).toHaveCount(1);
+  await expect(good).toContainText(right);
+  await expect(good).toContainText("верно");
+  await expect(good).toBeInViewport();
+  // the verdict is pinned: it sits right above «Дальше», inside the window
+  const fb = (await page.getByTestId("pl-feedback").boundingBox())!;
+  const next = (await page.getByTestId("pl-next").boundingBox())!;
+  expect(fb.y + fb.height).toBeLessThanOrEqual(next.y + 0.5);
+}
+
+test.describe("исправления ревью s9", () => {
+  for (const scheme of SCHEMES) {
+    test(`F9-1 @ 360×560 ${scheme}: неверный ответ — ✗ у выбранного, ✓ у верного, разбор над «Дальше» без прокрутки (выбор, «Послушай и выбери», лёгкий режим); F9-8 пары`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 560 });
+      await page.emulateMedia({ colorScheme: scheme });
+      await start(page);
+      await startMicro(page);
+      await expect(page.getByTestId("pl-word-intro")).not.toContainText("Нажмите на слово");
+      await expect(page.getByTestId("pl-speak-kw-1")).toHaveAccessibleName(/^Послушать: /);
+      await page.getByTestId("pl-next").click();
+      // the meaning: «два» instead of «один»
+      await choose(page, "meaning_choice", 0);
+      await expectWrongMarked(page, 0, /один/);
+      await expect(page.getByTestId("pl-right-answer")).toContainText("Правильно: один");
+      await fixShot(page, `${scheme}_f91_meaning_wrong_560`);
+      await page.getByTestId("pl-next").click();
+      // «Послушай и выбери»: the reviewer's case — the verdict was entirely below the window
+      await choose(page, "listen_choice", 0);
+      await expectWrongMarked(page, 0, /two/);
+      await fixShot(page, `${scheme}_f91_listen_wrong_560`);
+      await page.getByTestId("pl-next").click();
+      // the easy mode: one block (what is easier + its hint), no pill, no «с переводом» (F9-9)
+      await expect(page.getByTestId("pl-item-en_choice")).toBeVisible();
+      await expect(page.getByTestId("pl-easy")).toHaveCount(1);
+      await expect(page.getByTestId("pl-easy").getByTestId("pl-auto-hint")).toBeVisible();
+      await expect(page.locator(".app")).not.toContainText("лёгкий режим");
+      await expect(page.locator(".app")).not.toContainText("с переводом");
+      await fixShot(page, `${scheme}_f99_easy_block_560`);
+      await page.getByRole("button", { name: /^ten/ }).click();
+      await page.getByTestId("pl-answer").click();
+      await expect(page.getByTestId("pl-feedback")).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-testid^=pl-opt-][data-verdict="right"]')).toContainText("three");
+      await fixShot(page, `${scheme}_f91_easy_wrong_560`);
+      await page.getByTestId("pl-next").click();
+      // F9-8: the translations are not dim and answer a tap before a word is picked
+      await expect(page.getByTestId("pl-pairs")).toBeVisible();
+      const r0 = page.getByTestId("pl-pair-r-0");
+      await expect(r0).toBeEnabled();
+      expect(await r0.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+      await fixShot(page, `${scheme}_f98_pairs_initial_560`);
+      await r0.click();
+      await expect(r0).toHaveAttribute("aria-pressed", "true");
+      await page.getByTestId("pl-pair-l-2").click();
+      await expect(page.getByTestId("pl-pair-l-2").locator(".pair-n")).toHaveText("1");
+    });
+  }
+
+  for (const scheme of SCHEMES) {
+    test(`F9-2 ${scheme}: незаконченная «Проверка уровня» на карточке «Продолжить» — словами и «Продолжить проверку»`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.emulateMedia({ colorScheme: scheme });
+      await start(page);
+      await toAllLessons(page);
+      await page.getByTestId("al-check-A1").click();
+      await page.getByTestId("lv-go").click();
+      await expect(page.getByTestId("pl-graded")).toBeVisible();
+      await page.getByTestId("pl-menu").click();
+      await page.getByTestId("pl-exit").click();
+      await toTab(page, "lessons");
+      const card = page.getByTestId("active-card");
+      await expect(card).toContainText("Занятие не закончено · Проверка уровня");
+      await expect(card).not.toContainText("ls.kind");
+      await expect(page.getByTestId("active-continue")).toHaveText("Продолжить проверку");
+      await fixShot(page, `${scheme}_f92_active_level_check`);
+      await page.getByTestId("active-continue").click();
+      await expect(page.getByTestId("pl-graded")).toBeVisible();
+      await expect(page.getByTestId("pl-stage")).toHaveText("Проверить уровень A1");
+    });
+  }
+
+  for (const scheme of SCHEMES) {
+    test(`F9-3 / F9-6 ${scheme}: «Слишком сложно» → «Открыть этот урок» → «Начать урок» — сразу урок попроще, трудный закрыт`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.emulateMedia({ colorScheme: scheme });
+      const bff = await start(page);
+      await page.getByTestId("start-lesson").click();
+      await page.getByTestId("lc-start").click();
+      await expect(page.getByTestId("pl-header")).toBeVisible();
+      await page.getByTestId("pl-menu").click();
+      await page.getByTestId("pl-too-hard").click();
+      await page.getByTestId("th-go").click();
+      await expect(page.getByTestId("th-suggested")).toContainText("Буквы и звуки");
+      // F9-6: the minutes by the parts — the same as in «Все уроки» (the mock: 15, not the card's 20)
+      await expect(page.getByTestId("th-suggested-meta")).toHaveText("Урок попроще · A0 · 15 мин");
+      await fixShot(page, `${scheme}_f96_too_hard_suggested`);
+      await page.getByTestId("th-open").click();
+      await expect(page.getByTestId("lesson-card")).toBeVisible();
+      await expect(page.getByTestId("lc-replaces")).toHaveText("Прошлый урок закроем — его можно пройти позже в «Все уроки».");
+      await fixShot(page, `${scheme}_f93_simpler_card`);
+      await page.getByTestId("lc-start").click();
+      await expect(page.getByTestId("pl-header").getByRole("heading", { level: 1 })).toHaveText("Буквы и звуки");
+      await expect(page.getByTestId("active-session-sheet")).toHaveCount(0);
+      expect(bff.calls("POST", /\/sessions\/[^/]+\/cancel$/)).toHaveLength(1);
+      // back: the hard lesson is not waiting any more — the card «Продолжить» leads to the simpler one
+      await page.getByTestId("pl-menu").click();
+      await page.getByTestId("pl-exit").click();
+      await toTab(page, "lessons");
+      await expect(page.getByTestId("active-card")).toContainText("Буквы и звуки");
+    });
+  }
+
+  test("F9-5: «Что нового» → «Все уроки» → «Мой план» → урок → назад — остаётся «Мой план»", async ({ page }) => {
+    const note: F.NoteSeed = {
+      id: "11111111-aaaa-4bbb-8ccc-000000000092",
+      slug: "2026.12-s9-fix",
+      audience: "existing",
+      age: ["teens", "adults"],
+      illustration: "s9-words",
+      published_at: "2026-12-08T06:00:00Z",
+      title: { ru: "Короткие уроки и наборы слов", uz: "Qisqa darslar va soʻzlar toʻplamlari" },
+      items: [{ title: { ru: "Все уроки", uz: "Barcha darslar" }, text: { ru: "Откройте любой урок курса.", uz: "Kursning istalgan darsini oching." }, link: "all_lessons", icon: "book" }],
+    };
+    await start(page, { workingBand: "A1" }, { notes: [F.WELCOME, F.UPDATE_1, F.UPDATE_2, note] });
+    await page.getByTestId("whats-new-updates").getByTestId("wn-more").first().click();
+    await expect(page.getByTestId("all-lessons")).toBeVisible();
+    await page.getByTestId("ls-view").getByRole("button", { name: "Мой план" }).click();
+    await page.getByTestId("ls-next-open").click();
+    await expect(page.getByTestId("lesson-card")).toBeVisible();
+    await page.getByTestId("bar-back").first().click();
+    await expect(page.getByTestId("ls-next")).toBeVisible();
+    await expect(page.getByTestId("all-lessons")).toHaveCount(0);
+  });
+
+  for (const scheme of SCHEMES) {
+    test(`F9-4 ${scheme}: итоги урока на первом уровне — «Сложно» без «Снизить уровень», вместо него «Наборы слов»`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.emulateMedia({ colorScheme: scheme });
+      const bff = await start(page, { workingBand: "A0" });
+      await startMicro(page);
+      await partWords(page);
+      await page.getByTestId("pl-next").click();
+      await page.getByTestId("pl-next").click(); // the tip
+      for (const i of [1, 2, 0]) await page.getByTestId(`pl-tile-${i}`).click();
+      await page.getByTestId("pl-answer").click();
+      await page.getByTestId("pl-next").click();
+      await choose(page, "gap_fill", 1);
+      await page.getByTestId("pl-next").click();
+      await page.getByTestId("pl-next").click();
+      await page.getByTestId("rp-choice-c-two").click();
+      await page.getByTestId("pl-next").click();
+      await page.getByTestId("pl-opt-0").click();
+      await page.getByTestId("pl-answer").click();
+      await page.getByTestId("pl-finish").click();
+      await expect(page.getByTestId("summary")).toBeVisible();
+      await page.getByTestId("rate-hard").click();
+      await expect(page.getByTestId("rate-first")).toContainText("Уровень уже самый первый. Пройдите урок ещё раз или поучите слова в «Наборах слов».");
+      await expect(page.getByTestId("rate-offer")).toHaveCount(0);
+      await expect(page.getByTestId("rate-lesson")).not.toContainText("Продолжим урок");
+      await page.getByTestId("rate-lesson").scrollIntoViewIfNeeded();
+      await fixShot(page, `${scheme}_f94_rate_first_level`);
+      expect(bff.calls("POST", /\/too-hard$/)).toHaveLength(0);
+      await page.getByTestId("rate-to-sets").click();
+      await expect(page.getByTestId("word-sets")).toBeVisible();
+    });
+  }
+
+  for (const scheme of SCHEMES) {
+    test(`F9-7 / F9-10 ${scheme}: набор слов — список в полях, без ✓ у «знаю 0 из», подписи с названием слова`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.emulateMedia({ colorScheme: scheme });
+      await start(page);
+      await toTab(page, "review");
+      await page.getByTestId("ws-ws-verbs-a0").click();
+      await expect(page.getByTestId("ws-learn-5")).toBeVisible();
+      const list = (await page.getByTestId("ws-words").boundingBox())!;
+      expect(list.x).toBeGreaterThanOrEqual(12);
+      expect(list.x + list.width).toBeLessThanOrEqual(360 - 12);
+      await expect(page.getByTestId("ws-counts").locator(".pill", { hasText: "знаю 0 из" }).locator("svg")).toHaveCount(0);
+      const first = (await page.locator("[data-testid^=ws-word-]").first().getAttribute("data-testid"))!.replace("ws-word-", "");
+      await expect(page.getByTestId(`ws-speak-${first}`)).toHaveAccessibleName(/^Послушать: \w/);
+      await expect(page.getByTestId(`ws-known-${first}`)).toHaveAccessibleName(/^Знаю это: \w/);
+      await fixShot(page, `${scheme}_f910_word_set`);
+      // «Мой уровень» — a radio group
+      await toAllLessons(page);
+      await page.getByTestId("al-change").click();
+      await expect(page.getByRole("radiogroup", { name: "Мой уровень" }).getByRole("radio")).not.toHaveCount(0);
+    });
+  }
+});

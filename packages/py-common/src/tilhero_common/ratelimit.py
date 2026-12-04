@@ -167,6 +167,8 @@ POLICIES: dict[str, Policy] = {p.policy: p for p in (
        "«Проверить уровень» (POST /v1/level-checks) — на ученика в час (спринт 9)"),
     _p("tg.memory.learn", "telegram-bff", "user", 30, 3600, "open", None,
        "«Учить 5 / 10» из набора слов (POST /v1/memory/word-sets/*/learn) — на ученика в час (спринт 9)"),
+    _p("tg.plan.level", "telegram-bff", "user", 20, 3600, "open", None,
+       "Смена рабочего уровня в «Все уроки» (PUT /v1/plan/level) — на ученика в час (спринт 9)"),
     _p("web.auth_ip", "telegram-bff", "ip", 20, 60, "closed", None,
        "Сайт оплаты: вход через Telegram и выход (/web/v1/auth/*) — с одного IP в минуту (спринт 8)"),
     _p("web.read", "telegram-bff", "user", 120, 60, "open", None,

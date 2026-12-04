@@ -5,7 +5,8 @@
 
 Спринт 8 (продажи за Telegram Stars; требование Telegram — payments-stars): `/paysupport` и `/support` — вопросы по
 оплате в поддержке TilHero (кнопка на раздел «Поддержка» Mini App) и пояснение, что поддержка Telegram с покупками в
-боте не помогает; `/terms` — оферта на домене Mini App; тексты отказа `pre_checkout_query`.
+боте не помогает; `/terms` — правила использования на домене Mini App (`/legal/offer`, без реквизитов юрлица — решение
+владельца 04.12.2026); тексты отказа `pre_checkout_query`.
 **Анти-стиринг (решение В1):** ни один текст не упоминает сайт оплаты, ссылок на него, другие способы оплаты, названия
 фиатных провайдеров и цены в сумах (тест test_botgw_stars_webhook). Тексты `/paysupport` и `/terms` — черновики до
 вычитки юристом (О6).
@@ -45,9 +46,9 @@ TEXTS: dict[Lang, dict[str, str]] = {
         "→ «Поддержка», опишите вопрос — ответ придёт в этот чат.\n\nПоддержка Telegram не помогает с покупками в "
         "ботах и мини-приложениях — пишите нам.",
         "support_button": "Написать в поддержку",
-        "terms": "Условия покупки подписки TilHero Плюс и тилов — в публичной оферте TilHero. Перед оплатой приложение "
-        "показывает условия и просит согласия с ними.",
-        "terms_button": "Открыть оферту",
+        "terms": "Условия подписки TilHero Плюс, тилов и возврата — в правилах использования TilHero. Перед оплатой "
+        "приложение показывает правила и просит согласия с ними.",
+        "terms_button": "Открыть правила",
     },
     "uz": {
         "hello": "Salom, {name}! Butun taʼlim TilHero mini-ilovasida: mashgʻulotlar, jadval va eslatmalar. "
@@ -61,9 +62,9 @@ TEXTS: dict[Lang, dict[str, str]] = {
         "hal qiladi. Ilovani oching → «Qoʻllab-quvvatlash», savolingizni yozing — javob shu chatga keladi.\n\nTelegram "
         "qoʻllab-quvvatlash xizmati botlar va mini-ilovalardagi xaridlar boʻyicha yordam bermaydi — bizga yozing.",
         "support_button": "Qoʻllab-quvvatlashga yozish",
-        "terms": "TilHero Plus obunasi va tillarni xarid qilish shartlari — TilHero ommaviy ofertasida. Toʻlovdan "
-        "oldin ilova shartlarni koʻrsatadi va ularga roziligingizni soʻraydi.",
-        "terms_button": "Ofertani ochish",
+        "terms": "TilHero Plus obunasi, tillar va qaytarish shartlari — TilHero foydalanish qoidalarida. Toʻlovdan "
+        "oldin ilova qoidalarni koʻrsatadi va ularga roziligingizni soʻraydi.",
+        "terms_button": "Qoidalarni ochish",
     },
 }
 

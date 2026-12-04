@@ -13,15 +13,17 @@ export const uzWords: Record<keyof typeof ruWords, string> = {
   "mc.partsAria": "Tayyor qismlar: {m} tadan {done}. Hozir: {part}",
   "mc.minutes": "{n} daq",
   "mc.partsLine": "Soʻzlar {a} · Iboralar {b} · Dialog {c} daq",
-  "mc.easy": "Oson rejim: variantlar kamroq va tarjima bilan yordam",
-  "mc.easyPill": "oson rejim",
+  "mc.easy": "Oson rejim: variantlar kamroq va yordam bor",
+  "mc.easyRp": "Oson rejim: tayyor javobni tanlash mumkin",
+  "mc.easyNext": "Oson rejim yoqildi — keyingisi osonroq boʻladi",
   "mc.autoHint": "Yordam",
   // word introduction
   "mc.intro.cap": "Yangi soʻzlar · {m} tadan {n}",
   "mc.intro.capOne": "Yangi soʻzlar",
-  "mc.intro.note": "Tinglash uchun soʻzni bosing. Misol — pastda.",
+  "mc.intro.note": "Soʻzni eshitish uchun «Tinglash»ni bosing.",
   "mc.intro.next": "Tushunarli, keyingisi",
   "mc.listen": "Tinglash",
+  "mc.listenWord": "Tinglash: {w}",
   // practice items
   "mc.choice.meaning": "Bu nimani anglatadi?",
   "mc.listen.instr": "Tinglang va soʻzni tanlang",
@@ -34,6 +36,10 @@ export const uzWords: Record<keyof typeof ruWords, string> = {
   "mc.pairs.wrong": "notoʻgʻri",
   "mc.pairs.rightIs": "{en} — {gloss}",
   "mc.check": "Tekshirish",
+  // after the check: the marks of the options (with ✓ / ✗)
+  "mc.opt.right": "toʻgʻri",
+  "mc.opt.wrong": "notoʻgʻri",
+  "mc.opt.wrongKid": "bu emas",
   "mc.assemble.line": "Sizning iborangiz",
   // tip
   "mc.tip.cap": "Yordam",
@@ -55,7 +61,7 @@ export const uzWords: Record<keyof typeof ruWords, string> = {
   // ---- «Juda qiyin» ----
   "th.menu": "Juda qiyin",
   "th.title": "Juda qiyinmi?",
-  "th.text": "Darsni osonlashtiramiz: variantlar kamroq, tarjima bilan yordam, suhbatda — tayyor javoblar. Keyingi darslar osonroq boʻladi.",
+  "th.text": "Darsni osonlashtiramiz: variantlar kamroq, yordam bor, suhbatda — tayyor javoblar. Keyingi darslar osonroq boʻladi.",
   "th.textKid": "Darsni osonlashtiramiz: yordam boʻladi va variantlar kamroq.",
   "th.why": "Nima qiyin boʻldi? (ixtiyoriy)",
   "th.reason.words": "Soʻzlar",
@@ -83,6 +89,9 @@ export const uzWords: Record<keyof typeof ruWords, string> = {
   "rt.offer": "Darajani pasaytiraymi? Keyingi darslar osonroq boʻladi.",
   "rt.lower": "Darajani pasaytirish",
   "rt.noThanks": "Yoʻq, rahmat",
+  "rt.first": "Bu eng birinchi daraja. Darsni yana oʻting yoki «Soʻzlar toʻplamlari»da soʻz oʻrganing.",
+  "rt.firstKid": "Bu eng birinchi daraja. Darsni yana oʻt yoki «Soʻzlar toʻplamlari»da soʻz oʻrgan.",
+  "rt.sameLevel": "Darajangiz allaqachon {band} — reja undan boshlanadi.",
 
   // ---- «Darslar»: «Mening rejam» / «Barcha darslar» ----
   "al.view": "Nimani koʻrsatish",
@@ -111,6 +120,9 @@ export const uzWords: Record<keyof typeof ruWords, string> = {
   "al.pick.saved": "{band} darajasi saqlandi — reja yangilandi",
   // «Darajani tekshirish»
   "lv.check": "Darajani tekshirish",
+  "ls.kind.level_check": "Darajani tekshirish",
+  "ls.continueCheck": "Tekshiruvni davom ettirish",
+  "ls.continueOther": "Davom ettirish",
   "lv.checkBand": "{band} darajasini tekshirish",
   "lv.wait": "Yana tekshirish mumkin: {date}",
   "lv.intro.title": "{band} darajasini tekshirish",
@@ -152,6 +164,7 @@ export const uzWords: Record<keyof typeof ruWords, string> = {
   "ws.status.due": "takrorlash",
   "ws.status.known": "bilaman",
   "ws.known": "Buni bilaman",
+  "ws.knownWord": "Buni bilaman: {w}",
   "ws.knownDone": "«{w}» — bilaman",
   "ws.learn5": "5 tasini oʻrganish",
   "ws.learn10": "10 tasini oʻrganish",
@@ -169,6 +182,7 @@ export const uzWords: Record<keyof typeof ruWords, string> = {
   "lc.partHint.phrases": "qisqa yordam, iboralar tuzish, tushib qolgan soʻz",
   "lc.partHint.dialogue": "qahramon bilan suhbat va yordamsiz vazifalar",
   "lc.partsNote": "Qismlar orasida pauza qilib, keyinroq qaytish mumkin.",
+  "lc.replacesNote": "Oldingi darsni yopamiz — uni keyinroq «Barcha darslar»da oʻtish mumkin.",
 
   // ---- errors (sprint 9) ----
   "err.LEVEL_CHECK_TOO_SOON": "Bu tekshiruv bugun oʻtilgan — ertaga urinib koʻring.",

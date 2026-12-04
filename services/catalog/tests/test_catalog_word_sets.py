@@ -396,6 +396,33 @@ async def test_word_set_permissions_and_admin_views(env) -> None:
     assert summary["by_kind"]["word_set"] == {"published": 1, "drafts": 0, "in_review": 0}
 
 
+async def test_word_set_row_shows_latest_category_and_words(env) -> None:
+    """Ревью F9-11: строка списка набора — категория и число слов ПОСЛЕДНЕЙ версии; черновик правится на месте —
+    строка меняется вместе с ним (админка не держит устаревшую категорию). У других видов — null."""
+    await env.published_new("word_set", word_set("ws-row"))
+    r = await env.new_version("word_set", "ws-row", 1)
+    assert r.status_code == 201, r.text
+    draft = r.json()
+
+    async def row() -> dict[str, Any]:
+        rows = (await env.c.get("/admin/v1/content/word_set", params={"q": "ws-row"},
+                                headers=env.h(READER))).json()["items"]
+        assert [x["key"] for x in rows] == ["ws-row"]
+        return dict(rows[0])
+
+    first = await row()
+    assert set(first) == set(ts.fields("admin.ts", "ContentRow")) | {"updated_by"}
+    assert first["word_set"] == {"category": "pos", "part_of_speech": "verb", "topic": None, "words_count": 8}
+    changed = topic_set("ws-row", n=10)
+    r = await env.put("word_set", "ws-row", draft["version"], changed, draft["payload_hash"])
+    assert r.status_code == 200, r.text
+    after = await row()
+    assert after["latest_version"] == draft["version"] and after["published_version"] == 1
+    assert after["word_set"] == {"category": "topic", "part_of_speech": None, "topic": "food", "words_count": 10}
+    lessons = (await env.c.get("/admin/v1/content/lesson", params={"limit": 1}, headers=env.h(READER))).json()
+    assert lessons["items"][0]["word_set"] is None
+
+
 # ---------------------------------------------------------------- маршруты для memory и telegram-bff (§1.2)
 
 

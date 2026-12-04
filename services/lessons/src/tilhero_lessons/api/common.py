@@ -67,9 +67,9 @@ def current_learner(principal: Principal = Depends(client_auth)) -> Learner:
 
 def make_ctx(request: Request, learner: Learner) -> Ctx:
     seed = cast(SeedFactory, getattr(request.app.state, "seed_factory", None) or default_seed)
-    # спринт 9: формат новых сессий урока — micro; тесты подменяют app.state.lesson_format = "classic" (сессии,
-    # начатые до выкладки, R4)
-    fmt = str(getattr(request.app.state, "lesson_format", None) or "micro")
+    # спринт 9: формат новых сессий урока — настройка LESSON_FORMAT (micro по умолчанию; classic — окно выкладки, R4);
+    # тесты могут подменить на ходу app.state.lesson_format (выкладка посреди сессии)
+    fmt = str(getattr(request.app.state, "lesson_format", None) or settings_of(request).lesson_format)
     return Ctx(rt=request.app.state.runtime, catalog=catalog_of(request), settings=settings_of(request),
                now=clock_of(request)(), learner=learner, seed_factory=seed, lesson_format=fmt)
 

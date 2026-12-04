@@ -878,6 +878,19 @@ def s_heroes(c: s2.Ctx) -> None:
 # ---------------------------------------------------------------- AT-66/67 пропуск дня с заморозкой
 
 
+def sleep_keep_staff(c: s2.Ctx, until: datetime, what: str) -> None:
+    """Ожидание полночи бывает до часа (в полном `run_local.sh test` plan:tick только что прошёл — окна нет), а
+    сессия админки истекает после 30 мин бездействия (SESSION_IDLE_SECONDS) — каждые 10 мин сотрудники делают
+    запрос (как открытая вкладка админки), иначе шаги после ожидания получают 401."""
+    left = (until - datetime.now(UTC)).total_seconds()
+    if left > 0:
+        print(f"      … ждём {what}: {left:.0f} с", flush=True)
+    while (left := (until - datetime.now(UTC)).total_seconds()) > 0:
+        time.sleep(min(left, 600))
+        for st in c.staff.values():
+            st.browser.get("/admin/v1/me")  # продлевает простой сессии; итог не проверяем (сессия могла кончиться)
+
+
 def freeze_zone() -> tuple[str, datetime, bool]:
     """Пояс плана, где местная полночь — между прошлым plan:tick и сейчас (пропуск вчерашнего дня выпустит ближайший
     tick); если такого нет — ближайшая будущая полночь (ждём её). → (пояс, полночь UTC, ждать ли)."""
@@ -928,7 +941,7 @@ def s_freeze(c: s2.Ctx) -> None:
                   f"schedule_set_at = schedule_set_at - interval '3 days' WHERE user_id IN ({ids}) RETURNING user_id",
                   "график LF/LG −3 дня")
     if wait:
-        s1.sleep_until(midnight + timedelta(seconds=3), f"местную полночь в {z}")
+        sleep_keep_staff(c, midnight + timedelta(seconds=3), f"местную полночь в {z}")
     seq = s1.tg_last_seq()
     res = s1.plan_tick()
     marks = s1._psql("SELECT coalesce(string_agg(user_id || ':' || kind, ','), '') FROM learning_plan.slot_marks "

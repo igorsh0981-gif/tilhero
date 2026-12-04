@@ -95,7 +95,7 @@ export const INTENT_RE = /^[a-z][a-z0-9_]{0,39}$/;
 // eslint-disable-next-line no-control-regex
 export const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
 const CYRILLIC = /[\u0400-\u04ff]/;
-const BAD_OKINA = /[oOgG]['\u2018\u2019`]/;
+const BAD_OKINA = /[oOgG]['\u2018\u2019`](?!clock\b)/;
 
 /* ---------------------------------------------------------------- issues */
 

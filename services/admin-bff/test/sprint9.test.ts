@@ -16,6 +16,7 @@ import {
   SESSION_ID,
   browser,
   closeRedis,
+  contentRowDomain,
   contentVersion,
   domainError,
   glossaryDetailDomain,
@@ -190,6 +191,32 @@ describe("наборы слов: общий API контента, строгая
     expect((await archive()).statusCode).toBe(200);
     const { s: comms } = await loginAs(h, "communications");
     expect((await get(comms, WS)).json()).toMatchObject({ code: "PERMISSION_DENIED", details: { permission: "content.read" } });
+  });
+
+  it("ревью F9-11: строка списка набора — категория и число слов последней версии; null / нет поля — без word_set; не по форме — 503", async () => {
+    const { s } = await loginAs(h, "methodist");
+    const info = { category: "topic", part_of_speech: null, topic: "food", words_count: 21 };
+    h.fake.on("catalog", "GET", WS, () =>
+      json(200, {
+        items: [
+          contentRowDomain({ kind: "word_set", key: "ws-topic-food-a0", word_set: { ...info, secret: "x" } }),
+          contentRowDomain({ kind: "word_set", key: "ws-verbs-a0", word_set: null }),
+          contentRowDomain({ kind: "word_set", key: "ws-verbs-a1" }),
+        ],
+        next_cursor: null,
+      }),
+    );
+    const res = await get(s, WS);
+    expect(res.statusCode, res.body).toBe(200);
+    const items = res.json().items as Array<Record<string, unknown>>;
+    expect(items[0]!.word_set).toEqual(info);
+    expect(items[1]).not.toHaveProperty("word_set");
+    expect(items[2]).not.toHaveProperty("word_set");
+    expect(items[0]).not.toHaveProperty("updated_by");
+    h.fake.on("catalog", "GET", WS, () =>
+      json(200, { items: [contentRowDomain({ kind: "word_set", key: "ws-x", word_set: { ...info, category: "verbs" } })], next_cursor: null }),
+    );
+    expect((await get(s, WS)).statusCode).toBe(503);
   });
 
   it("сводка контента: by_kind с word_set; без word_set (catalog прошлой версии) → 503; словарь курса — ссылки word_set", async () => {

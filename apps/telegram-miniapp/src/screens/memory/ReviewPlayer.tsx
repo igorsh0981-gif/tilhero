@@ -19,10 +19,11 @@ import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { haptic, useBackButton } from "../../tg";
 import { Icon } from "../../ui/Icon";
+import { optionVerdicts } from "../../domain/micro";
 import { Btn, cx, ErrorLine, HERO, Hero, Opt, Pill, Skeleton } from "../../ui/kit";
 import { Sheet, showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
-import { StepFrame } from "../lessons/steps";
+import { reducedMotion, StepFrame } from "../lessons/steps";
 import { SpeakButton, TileBoard } from "./parts";
 import { useReview, type ReviewApi } from "./useReview";
 
@@ -269,7 +270,7 @@ function ReviewErrorLine({ api }: { api: ReviewApi }) {
 /* ================================================================ tasks */
 
 function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask; kid: boolean; error: ReactNode }) {
-  const { t, l } = useI18n();
+  const { t, l, lang } = useI18n();
   const [choice, setChoice] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [tiles, setTiles] = useState<Tiles>(tilesStart);
@@ -303,16 +304,26 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
       setAsking(null);
     }
   };
+  const optsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (feedback) haptic.notify(feedback.result === "correct" ? "success" : "warning");
+    if (!feedback) return;
+    haptic.notify(feedback.result === "correct" ? "success" : "warning");
+    // the verdict is pinned above «Дальше»; the right option comes into view too (F9-1)
+    optsRef.current?.querySelector<HTMLElement>('[data-verdict="right"]')?.scrollIntoView?.({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
   }, [feedback]);
+  const verdicts = task.answer_kind === "choice" ? optionVerdicts(task.options, choice, feedback ? { correct: feedback.result === "correct", correct_answer: feedback.correct_answer } : null) : [];
 
   const canFirst = !check && task.hints.includes("first_letter") && !st.firstLetter && !task.hints_used.includes("first_letter");
   const canReveal = !check && task.hints.includes("reveal") && !st.revealed && !task.hints_used.includes("reveal");
 
   let foot: ReactNode;
   if (feedback) {
-    foot = <Btn onClick={api.advance} data-testid="rv-next" autoFocus>{t("rv.next")}</Btn>;
+    foot = (
+      <>
+        <Feedback r={feedback} kid={kid} />
+        <Btn onClick={api.advance} data-testid="rv-next" autoFocus>{t("rv.next")}</Btn>
+      </>
+    );
   } else if (task.answer_kind === "none") {
     foot = (
       <div className="duo">
@@ -355,10 +366,12 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
         <Prompt task={task} kid={kid} />
 
         {task.answer_kind === "choice" ? (
-          <div className="opts" role="group" aria-label={t("rv.options")} lang={task.type === "meaning_choice" ? undefined : "en"}>
-            {task.options.map((o, i) => (
-              <Opt key={i} on={choice === i} title={o} onClick={() => setChoice(i)} disabled={locked} testId={`rv-opt-${i}`} />
-            ))}
+          <div ref={optsRef} className="opts" role="group" aria-label={t("rv.options")} lang={task.type === "meaning_choice" ? undefined : "en"}>
+            {task.options.map((o, i) => {
+              const v = verdicts[i];
+              const label = v === "right" ? t("mc.opt.right") : t(kid ? "mc.opt.wrongKid" : "mc.opt.wrong");
+              return <Opt key={i} on={choice === i} title={o} onClick={() => setChoice(i)} disabled={locked} verdict={v ? { kind: v, label, lang } : null} testId={`rv-opt-${i}`} />;
+            })}
           </div>
         ) : null}
 
@@ -410,7 +423,6 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
         </Btn>
       ) : null}
 
-      {feedback ? <Feedback r={feedback} kid={kid} /> : null}
     </StepFrame>
   );
 }
@@ -511,16 +523,22 @@ function Feedback({ r, kid }: { r: ReviewTaskResult; kid: boolean }) {
   const res = r.result ?? "incorrect";
   const ok = res === "correct";
   const head = ok ? t(kid ? "rv.fb.correct.kid" : "rv.fb.correct") : res === "almost" ? t(kid ? "rv.fb.almost.kid" : "rv.fb.almost") : t(kid ? "rv.fb.incorrect.kid" : "rv.fb.incorrect");
+  // pinned above «Дальше» (F9-1): the verdict is seen at once on any height of the screen
   return (
-    <div className={cx("card lp-feedback", ok ? "ok" : "warn no")} role="status" data-testid="rv-feedback" data-result={res}>
+    <div className={cx("lp-verdict", ok ? "ok" : "no")} role="status" data-testid="rv-feedback" data-result={res}>
       <Icon name={ok ? "check" : res === "almost" ? "spark" : "info"} size={20} />
       <div className="stack tight">
-        <b>{head}</b>
-        {!ok && r.correct_answer ? (
-          <span className="sub ink" data-testid="rv-right">
-            {t("rv.fb.right")} <b lang="en">{r.correct_answer}</b>
-          </span>
-        ) : null}
+        <p>
+          <b>{head}</b>
+          {!ok && r.correct_answer ? (
+            <>
+              {" · "}
+              <span data-testid="rv-right">
+                {t("rv.fb.right")} <b lang="en">{r.correct_answer}</b>
+              </span>
+            </>
+          ) : null}
+        </p>
         {r.requeued ? (
           <span className="sub small" data-testid="rv-requeued">{t(kid ? "rv.fb.requeued.kid" : "rv.fb.requeued")}</span>
         ) : r.next_review_in_days !== null ? (

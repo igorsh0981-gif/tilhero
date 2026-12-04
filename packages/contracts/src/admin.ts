@@ -41,6 +41,7 @@
 import type {
   ContentKind, GlossaryEntry, GlossaryRef, GlossaryReviewStatus, GlossarySource, Language, LanguagePair, LocaleCheck,
   MediaRequestStatus, PartOfSpeech, ScenarioTestRun, VersionStatus, Localized as ContentLocalized, Band, SkillArea,
+  TopicCode, WordSetCategory, WordTopicExtra,
 } from "./content.js";
 import type {
   BillingFeature, BillingOrderStatus, BillingProductKind, MinuteEntryKind, MinuteRefKind, StarsMode,
@@ -1104,6 +1105,16 @@ export interface ContentRow {
   updated_by_name: string | null;
   /** media_asset: истекает ли лицензия в ≤ 14 дней / уже приостановлен */
   rights_warning: "expiring" | "expired" | null;
+  /** спринт 9 (ревью F9-11): только kind word_set — категория и число слов ПОСЛЕДНЕЙ версии (черновик правится на
+   *  месте — значение меняется вместе с ним); у остальных видов и у catalog до этой правки поля нет (catalog шлёт null,
+   *  admin-bff его не передаёт) — admin-web тогда читает последнюю версию */
+  word_set?: WordSetRowInfo;
+}
+export interface WordSetRowInfo {
+  category: WordSetCategory;
+  part_of_speech: PartOfSpeech | null;
+  topic: TopicCode | WordTopicExtra | null;
+  words_count: number;
 }
 
 export interface ContentVersionMeta {

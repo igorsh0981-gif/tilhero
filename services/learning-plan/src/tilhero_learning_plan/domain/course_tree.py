@@ -8,9 +8,13 @@
 без зачёта (не прячется «можно пропустить»); in_plan — в обязательных или дополнительных; covered — «можно
 пропустить» (ниже рабочего уровня, уровень засчитан проверкой или основной навык освоен); new — остальные.
 
-«Проверить уровень» по каждому уровню — lessons `GET /internal/v1/level-checks/status?band=` (ученик — sub токена);
-lessons не настроен, недоступен или ответил не по контракту — `{available: true, next_attempt_at: null}` (попытка
-всё равно проверяется при старте — 409 LEVEL_CHECK_TOO_SOON).
+«Проверить уровень» по каждому уровню — lessons `GET /internal/v1/level-checks/status?band=&pair_id=&audience=`
+(ученик — sub токена; аудитория — та же, что у дерева: без неё lessons считает её по своей проекции профиля, а без
+проекции — kids, и взрослому показал бы «недоступно»); lessons не настроен, недоступен или ответил не по контракту —
+`{available: true, next_attempt_at: null}` (попытка всё равно проверяется при старте — 409 LEVEL_CHECK_TOO_SOON).
+Уровень, выше которого у аудитории ученика нет core-уроков (детям — A1, взрослым — A2), проверка не предлагается
+(`{available: false, next_attempt_at: null}`, lessons не вызывается): засчитанный последний уровень не дал бы плана
+«со следующего уровня» (ревью спринта 9).
 """
 
 from __future__ import annotations
@@ -23,7 +27,7 @@ from typing import Any, cast
 
 from tilhero_common.app import Runtime
 from tilhero_learning_plan.domain import trajectory
-from tilhero_learning_plan.domain.curriculum import MASTERED, course_order
+from tilhero_learning_plan.domain.curriculum import MASTERED, audience_top, course_order
 from tilhero_learning_plan.domain.snapshot import BANDS
 from tilhero_learning_plan.settings import Settings
 
@@ -33,6 +37,8 @@ LESSONS = "lessons"
 LEVEL_CHECK_STATUS = "/internal/v1/level-checks/status"
 _RANK: dict[str, int] = {b: i for i, b in enumerate(BANDS)}
 UNKNOWN_CHECK: dict[str, Any] = {"available": True, "next_attempt_at": None}
+# уровень без следующего для аудитории ученика: проверку не предлагать (Mini App прячет кнопку)
+NO_NEXT_LEVEL: dict[str, Any] = {"available": False, "next_attempt_at": None}
 
 
 def _check_of(data: Any) -> dict[str, Any]:
@@ -50,7 +56,8 @@ def _check_of(data: Any) -> dict[str, Any]:
     return {"available": data["available"], "next_attempt_at": nxt[:40] if nxt else None}
 
 
-async def level_checks(rt: Runtime, user_id: uuid.UUID, bands: list[str]) -> dict[str, dict[str, Any]]:
+async def level_checks(rt: Runtime, user_id: uuid.UUID, bands: list[str], *, pair_id: str,
+                       audience: str) -> dict[str, dict[str, Any]]:
     settings = cast(Settings, rt.settings)
     if not settings.lessons_url.strip() or not bands:
         return {b: dict(UNKNOWN_CHECK) for b in bands}
@@ -59,7 +66,8 @@ async def level_checks(rt: Runtime, user_id: uuid.UUID, bands: list[str]) -> dic
     async def one(band: str) -> dict[str, Any]:
         try:
             async with asyncio.timeout(settings.lessons_timeout_seconds):
-                data = await client.get(LEVEL_CHECK_STATUS, params={"band": band}, subject=str(user_id))
+                data = await client.get(LEVEL_CHECK_STATUS, params={"band": band, "pair_id": pair_id,
+                                                                    "audience": audience}, subject=str(user_id))
         except Exception as exc:  # сеть, таймаут, 4xx/5xx — уровень показывается без срока
             log.info("lessons level-check status unavailable",
                      extra={"error_type": type(exc).__name__, "status": getattr(exc, "status", None)})
@@ -108,7 +116,11 @@ async def course_tree(rt: Runtime, *, user_id: uuid.UUID, pair_id: str, audience
         by_band.setdefault(lesson.level, {}).setdefault(lesson.module_id, []).append(
             {**lesson.card(), "status": status})
     bands = sorted(by_band, key=lambda b: _RANK.get(b, len(BANDS)))
-    checks = await level_checks(rt, user_id, bands)
+    # проверка — только уровня, за которым у аудитории ученика есть core-уроки (иначе засчитывать некуда)
+    top = audience_top(snapshot, learner.audience)
+    checkable = [b for b in bands if top is not None and b in _RANK and _RANK[b] < _RANK[top]]
+    checks = {b: dict(NO_NEXT_LEVEL) for b in bands}
+    checks.update(await level_checks(rt, user_id, checkable, pair_id=pair_id, audience=learner.audience))
     levels_out: list[dict[str, Any]] = []
     for b in bands:
         mods = []

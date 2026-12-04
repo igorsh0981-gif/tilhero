@@ -341,6 +341,15 @@ describe("«Все уроки» и рабочий уровень (AT-109, AT-110
     // траектория «Мой план» после выбора уровня — с нового уровня
     expect((await get("/v1/plan/trajectory")).json().next.reason_codes).toEqual(["working_level_learner"]);
   });
+
+  it("лимит tg.plan.level — 429 {policy}, learning-plan не вызывается (каждая смена — история, ревизия и событие)", async () => {
+    await limitTo("tg.plan.level", 2);
+    expect((await put("/v1/plan/level", { band: "A0" })).statusCode).toBe(200);
+    expect((await put("/v1/plan/level", { band: "A2" })).statusCode).toBe(200);
+    const third = await put("/v1/plan/level", { band: "A0" });
+    expect([third.statusCode, third.json().code, third.json().details.policy]).toEqual([429, "RATE_LIMITED", "tg.plan.level"]);
+    expect(h.fake.callsTo("learningPlan", "PUT", "/internal/v1/plan/level")).toHaveLength(2);
+  });
 });
 
 describe("наборы слов (AT-112)", () => {

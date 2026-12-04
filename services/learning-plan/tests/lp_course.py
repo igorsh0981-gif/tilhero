@@ -178,7 +178,7 @@ class FakeLessons:
         claims = jwt.decode(request.headers["x-internal-token"], options={"verify_signature": False})
         band = request.url.params.get("band")
         self.calls.append({"path": request.url.path, "band": band, "iss": claims["iss"], "aud": claims["aud"],
-                           "sub": claims.get("sub")})
+                           "sub": claims.get("sub"), "query": dict(request.url.params)})
         if self.down:
             return httpx.Response(503, json={"code": "UNAVAILABLE", "message": "x", "trace_id": "t", "details": {}})
         if request.url.path != LEVEL_CHECK_STATUS or band is None:

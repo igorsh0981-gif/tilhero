@@ -130,6 +130,8 @@ test("AT-113/114 a new word set: table of words, checks at the fields → create
 test("AT-113 a draft with problems: catalog codes at the fields, the strict form of admin-bff at the word id, forms of irregular verbs; preview", async ({ page }) => {
   const bff = await openAs(page, "methodist@tilhero.local", "#/content/wordsets/ws-irregular-a1");
   await expect(ws(page)).toHaveAttribute("data-status", "draft");
+  // F9-11: the row of the list shows the words of the draft (and refreshes after «Сохранить», the same version number)
+  await expect(page.getByTestId("row-ws-irregular-a1")).toContainText("7 слов");
   await page.getByTestId("ws-validate").click();
   await expect(page.getByTestId("ws-issues")).toBeVisible();
   for (const code of ["WORDS_COUNT", "FORMS_INVALID", "EXAMPLE_NO_WORD", "LOCALE_MISSING"]) await expect(page.getByTestId(`issue-${code}`).first()).toBeVisible();
@@ -161,6 +163,7 @@ test("AT-113 a draft with problems: catalog codes at the fields, the strict form
   await page.getByTestId("wse-exgl-7").fill("Men xat oldim.");
   await page.getByTestId("ws-save").click();
   await expect(page.getByTestId("toasts")).toContainText("Сохранено: v1");
+  await expect(page.getByTestId("row-ws-irregular-a1")).toContainText("8 слов");
   const put = bff.calls("PUT", "/content/word_set/ws-irregular-a1/versions/1").at(-1)!;
   expect(put.body).toMatchObject({ payload: { words: [{ word_id: "see" }, { word_id: "take", forms: ["took", "taken"] }, {}, {}, {}, {}, {}, { word_id: "get", forms: ["got", "got"] }] } });
   await page.getByTestId("ws-submit").click();

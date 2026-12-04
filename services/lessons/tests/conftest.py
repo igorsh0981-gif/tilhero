@@ -348,11 +348,12 @@ class Env:
 @asynccontextmanager
 async def make_env(*, lesson_format: str = "classic", with_a0: bool = False,
                    **settings_kw: Any) -> AsyncIterator[Env]:
-    """lesson_format — формат новых сессий урока (app.state.lesson_format): тесты спринтов 4–8 проверяют классический
-    урок (сессии, начатые до выкладки спринта 9, доигрываются по-старому — R4); micro — короткий урок спринта 9."""
+    """lesson_format — формат новых сессий урока (настройка LESSON_FORMAT): тесты спринтов 4–8 проверяют классический
+    урок (сессии, начатые до выкладки спринта 9, доигрываются по-старому — R4); micro — короткий урок спринта 9.
+    Сменить формат посреди теста (выкладка) — app.state.lesson_format."""
     schema = unique_schema("ls")
     await create_schema(schema)
-    settings = make_settings(database_url=TEST_ADMIN_URL, db_schema=schema, **settings_kw)
+    settings = make_settings(database_url=TEST_ADMIN_URL, db_schema=schema, lesson_format=lesson_format, **settings_kw)
     await migrate(SERVICE_DIR, settings)
     bus = InMemoryBus()
     runtime = Runtime(settings, bus=bus)
@@ -373,7 +374,6 @@ async def make_env(*, lesson_format: str = "classic", with_a0: bool = False,
     try:
         async with app.router.lifespan_context(app):
             client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://lessons")
-            app.state.lesson_format = lesson_format
             e = Env(settings, client, runtime, bus, app, catalog, ai, assessment, plan, diagnostics, social,
                     identity, billing)
             await e.flush()

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -124,6 +125,13 @@ class Settings(ServiceSettings):
     billing_url: str = "http://127.0.0.1:8118"
     billing_enforced: bool = False
     billing_timeout_seconds: float = Field(default=2.0, gt=0, le=10)
+
+    # ---------------------------------------------------------------- спринт 9: короткий урок (INTERNAL_API §2.1)
+    # LESSON_FORMAT — формат НОВЫХ сессий урока: micro — короткий урок из трёх частей; classic — урок спринта 4 (окно
+    # выкладки, DEPLOYMENT §15: classic, пока telegram-bff и Mini App спринта 9 не выложены; откат). Начатые сессии
+    # доигрываются в своём формате (R4), «Проверка уровня» от настройки не зависит; при classic карточка урока и
+    # GET /lessons/parts отдают parts [] (Mini App показывает прежние этапы урока)
+    lesson_format: Literal["micro", "classic"] = "micro"
 
     @field_validator("member_id_key", mode="before")
     @classmethod

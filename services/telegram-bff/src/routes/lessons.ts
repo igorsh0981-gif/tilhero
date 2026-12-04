@@ -70,6 +70,7 @@ import {
   HistoryQuerySchema,
   IdParamsSchema,
   IdempotencyHeadersSchema,
+  LessonCardDetailDomainSchema,
   LessonCardDetailSchema,
   LessonHistoryItemSchema,
   LessonHistoryPageSchema,
@@ -113,21 +114,34 @@ export { localeOf } from "../http.js";
 
 // ---------------------------------------------------------------- проверка и сборка ответов
 
+/** Поля задания спринта 9: у lessons до спринта 9 их нет (окно выкладки) — itemView подставляет null / false. */
+type Item9 = "speech_text" | "pairs" | "easy" | "auto_hint" | "practice";
+export type DomainStepItem = Omit<C.StepItem, Item9> & Partial<Pick<C.StepItem, Item9>>;
+type ItemStep = Extract<C.LessonStep, { type: "item" }>;
+type RoleplayStep = Extract<C.LessonStep, { type: "roleplay" }>;
+/** Шаг от lessons: у задания поля спринта 9 и у ролевой игры `choices_first` необязательны (lessons до спринта 9). */
+export type DomainLessonStep =
+  | Exclude<C.LessonStep, ItemStep | RoleplayStep>
+  | (Omit<ItemStep, "item"> & { item: DomainStepItem })
+  | (Omit<RoleplayStep, "choices_first"> & Partial<Pick<RoleplayStep, "choices_first">>);
+
 /** Шаг урока из ответа lessons: схема — по дискриминатору `type`; неизвестный тип или поле не по контракту → 503. */
-export function checkStep(log: FastifyBaseLogger, raw: unknown, what = "lesson_step"): C.LessonStep {
+export function checkStep(log: FastifyBaseLogger, raw: unknown, what = "lesson_step"): DomainLessonStep {
   const type = raw && typeof raw === "object" ? (raw as { type?: unknown }).type : undefined;
   if (typeof type !== "string" || !Object.hasOwn(STEP_SCHEMAS, type)) {
     log.warn({ upstream: LESSONS, check: what, path: "/type", rule: "discriminator", upstream_code: "UPSTREAM_BAD_RESPONSE" }, "domain response does not match the contract");
     throw upstreamUnavailable(LESSONS);
   }
-  return expectShape(log, LESSONS, `${what}.${type}`, STEP_SCHEMAS[type as keyof typeof STEP_SCHEMAS], raw) as C.LessonStep;
+  return expectShape(log, LESSONS, `${what}.${type}`, STEP_SCHEMAS[type as keyof typeof STEP_SCHEMAS], raw) as DomainLessonStep;
 }
 
 /**
  * Шаг для Mini App — только поля контракта, явно: ключ ответа задания (`answer`, `correct_index` и т. п. домена)
  * не может попасть к ученику ни при каком сбое. Ребёнку — без свободного текста; на проверке без подсказок — без подсказки.
+ * Спринт 9: у lessons до спринта 9 нет полей короткого урока — шаг собирается с прежним поведением (не учебное задание,
+ * без лёгкого режима, `choices_first` false).
  */
-export function stepView(s: C.LessonStep, kids: boolean): C.LessonStep {
+export function stepView(s: DomainLessonStep, kids: boolean): C.LessonStep {
   const base = { step_id: s.step_id, stage: s.stage, position: s.position, stage_total: s.stage_total };
   const examples = (xs: Array<{ en: string; gloss: Localized }>) => xs.map((e) => ({ en: e.en, gloss: loc(e.gloss) }));
   switch (s.type) {
@@ -158,8 +172,8 @@ export function stepView(s: C.LessonStep, kids: boolean): C.LessonStep {
         hints_used: s.hints_used,
         history: s.history.map((h) => ({ turn_id: h.turn_id, speaker: h.speaker, text_en: h.text_en, character_id: h.character_id })),
         unclear_attempts: s.unclear_attempts,
-        // спринт 9 (К5): ребёнку — всегда варианты (свободного ответа нет)
-        choices_first: kids ? true : s.choices_first,
+        // спринт 9 (К5): ребёнку — всегда варианты (свободного ответа нет); lessons до спринта 9 — false
+        choices_first: kids ? true : (s.choices_first ?? false),
       };
     case "roleplay_end":
       return { ...base, type: "roleplay_end", outcome: s.outcome, summary: loc(s.summary), can_retry: s.can_retry };
@@ -200,17 +214,18 @@ export function stepView(s: C.LessonStep, kids: boolean): C.LessonStep {
  * ответ), пары — только у «соедините пары», подсказка лёгкого режима — только у учебного задания; на проверке без
  * подсказок (graded_later) её нет никогда, даже если домен прислал.
  */
-export function itemView(i: C.StepItem, graded: boolean): C.StepItem {
-  const practice = !graded && i.practice;
+export function itemView(i: DomainStepItem, graded: boolean): C.StepItem {
+  // lessons до спринта 9 (окно выкладки): полей нет — не учебное задание, без озвучки, пар и лёгкого режима
+  const practice = !graded && (i.practice ?? false);
   return {
     item_id: i.item_id,
     item_type: i.item_type,
     instruction: loc(i.instruction),
     prompt_en: i.prompt_en,
     options: [...i.options],
-    speech_text: i.item_type === "listen_choice" ? i.speech_text : null,
+    speech_text: i.item_type === "listen_choice" ? (i.speech_text ?? null) : null,
     pairs: i.item_type === "match_pairs" && i.pairs ? { left: [...i.pairs.left], right: [...i.pairs.right] } : null,
-    easy: practice && i.easy,
+    easy: practice && (i.easy ?? false),
     auto_hint: practice && i.auto_hint ? loc(i.auto_hint) : null,
     practice,
   };
@@ -248,9 +263,10 @@ export async function lessonsCall(ctx: BffContext, auth: AccessClaims, req?: Loc
 }
 
 /** Сессия домена lessons: поля пэйвола спринта 8 (ai_locked, ai_minutes_left) приходят от lessons после потока C —
- *  до этого их нет, ответ Mini App — null. */
-export type DomainLessonSession = Omit<C.LessonSession, "ai_locked" | "ai_minutes_left"> &
-  Partial<Pick<C.LessonSession, "ai_locked" | "ai_minutes_left">>;
+ *  до этого их нет, ответ Mini App — null. Спринт 9 (окно выкладки): format, part, easy_mode, level_band у lessons до
+ *  спринта 9 нет — ответ Mini App: classic, null, false, null. */
+type Session89 = "ai_locked" | "ai_minutes_left" | "format" | "part" | "easy_mode" | "level_band";
+export type DomainLessonSession = Omit<C.LessonSession, Session89> & Partial<Pick<C.LessonSession, Session89>>;
 
 export function sessionView(s: DomainLessonSession, kids: boolean): C.LessonSession {
   return {
@@ -273,11 +289,11 @@ export function sessionView(s: DomainLessonSession, kids: boolean): C.LessonSess
     minutes: s.minutes,
     ai_locked: s.ai_locked ? { reason: s.ai_locked.reason } : null,
     ai_minutes_left: s.ai_minutes_left ?? null,
-    // спринт 9
-    format: s.format,
+    // спринт 9 (lessons до спринта 9 — прежний урок: classic, без частей и лёгкого режима)
+    format: s.format ?? "classic",
     part: s.part ? { code: s.part.code, index: s.part.index, total: s.part.total } : null,
-    easy_mode: s.easy_mode,
-    level_band: s.level_band,
+    easy_mode: s.easy_mode ?? false,
+    level_band: s.level_band ?? null,
   };
 }
 
@@ -455,8 +471,9 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
     async (req) => {
       const { kids, ro } = await asLearnerOf(authOf(req), req);
       const res = await lessons.json("GET", `/internal/v1/lessons/${enc(req.params.lesson_id)}/card`, ro);
-      const c = expectShape(log, LESSONS, "lesson_card", LessonCardDetailSchema, res);
-      return { ...c, roleplay_mode: kids && c.roleplay_mode ? "choices" : c.roleplay_mode };
+      const c = expectShape(log, LESSONS, "lesson_card", LessonCardDetailDomainSchema, res);
+      // спринт 9: частей нет (lessons до спринта 9, LESSON_FORMAT=classic) — parts [], Mini App показывает этапы урока
+      return { ...c, roleplay_mode: kids && c.roleplay_mode ? "choices" : c.roleplay_mode, format: "micro" as const, parts: c.parts ?? [] };
     },
   );
 

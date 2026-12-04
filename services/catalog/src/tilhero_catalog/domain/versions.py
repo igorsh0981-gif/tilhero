@@ -28,7 +28,14 @@ from sqlalchemy import and_, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tilhero_catalog.content import COURSE_KINDS, KEY_FIELDS, Band, payload_level, payload_title
+from tilhero_catalog.content import (
+    COURSE_KINDS,
+    KEY_FIELDS,
+    Band,
+    payload_level,
+    payload_title,
+    payload_word_set,
+)
 from tilhero_catalog.domain.common import (
     VERSION_PUBLISHED,
     as_uuid_or_none,
@@ -275,6 +282,8 @@ def row_view(kind: str, key: str, latest: ContentVersion, published_version: int
         "updated_by": latest.updated_by,
         "updated_by_name": None,
         "rights_warning": rights_warning(kind, published_payload, has_suspended, today, warning_days),
+        # спринт 9 (F9-11): набор слов — категория и число слов последней версии; другие виды — null
+        "word_set": payload_word_set(kind, latest.payload),
     }
 
 

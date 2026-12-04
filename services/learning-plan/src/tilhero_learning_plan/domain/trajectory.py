@@ -45,9 +45,9 @@ from tilhero_learning_plan.domain.curriculum import (
     Learner,
     Planned,
     TrajectoryPlan,
-    clamp_band,
     explain,
     plan_trajectory,
+    plan_working,
 )
 from tilhero_learning_plan.domain.lessons import LessonResult, latest_results, results_hash
 from tilhero_learning_plan.domain.plans import lock_user, user_deleted
@@ -320,9 +320,9 @@ def completed_of(snapshot: CourseSnapshot, results: list[LessonResult]) -> list[
 
 
 def working_band(snapshot: CourseSnapshot, learner: Learner) -> str | None:
-    """Рабочий уровень в диапазоне курса (как его видит планировщик) — для объяснения и дерева курса."""
-    w = learner.working
-    return clamp_band(w.band, snapshot.level_start, snapshot.level_end) if w is not None else None
+    """Рабочий уровень в диапазоне курса и уроков аудитории (как его видит планировщик) — для объяснения и дерева."""
+    w = plan_working(snapshot, learner.working, learner.audience)
+    return w.band if w is not None else None
 
 
 def items_of(plan: TrajectoryPlan, learner: Learner,

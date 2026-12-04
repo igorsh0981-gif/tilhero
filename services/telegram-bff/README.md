@@ -315,6 +315,13 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 `part_done`, `choices_first`, `speech_text`, `pairs`, `easy`, `auto_hint`, `practice`, ответ `pairs`) проходят через общие
 маршруты сессий с явной сборкой полей.
 
+**Окно выкладки (ревью бэкенда спринта 9, 🟡 1).** Доменные схемы ответов lessons и memory (`LessonSessionDomainSchema`,
+`LessonCardDetailDomainSchema`, `StepItemDomainSchema` / `ItemStepDomainSchema`, `RoleplayStepDomainSchema`,
+`ReviewSessionDomainSchema`) принимают ответы доменов до спринта 9: нет полей спринта 9 — BFF отдаёт прежнее поведение
+(`format: classic`, `part: null`, `easy_mode: false`, `level_band: null`; у задания `speech_text`/`pairs`/`auto_hint` —
+`null`, `easy`/`practice` — `false`; `choices_first` — `false`, ребёнку `true`; карточка урока — `parts: []`; сессия
+повторения — `mode: review`, `word_set_id: null`). Контракт Mini App не меняется. Порядок выкладки — `docs/DEPLOYMENT.md` §15.
+
 | Метод | Путь | Домен | Ответ, коды, лимит (на ученика) |
 |---|---|---|---|
 | GET | `/v1/lessons/parts?ids=a,b` | lessons `/internal/v1/lessons/parts` | `{items: LessonPartsInfo[]}` (≤ 50 id); элемент не по контракту отбрасывается; ошибки lessons — как есть (Mini App тогда показывает `duration_min`) |
@@ -322,7 +329,7 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 | POST | `/v1/sessions/{id}/difficulty` | lessons `/difficulty` | `{rating}` → 204; 409 `SESSION_STATE` / `DIFFICULTY_ALREADY_SET {rating}` |
 | POST | `/v1/level-checks` | lessons `/internal/v1/level-checks` | `Idempotency-Key` обязателен, `{band}` → 201 / 200 `LessonSession` (kind `level_check`); итог — `POST /v1/sessions/{id}/finish` → `LevelCheckResult`; 409 `LEVEL_CHECK_TOO_SOON {band, next_attempt_at}` / `LEVEL_CHECK_NOT_AVAILABLE` / `SESSION_ACTIVE`; 429 `tg.lessons.level_check` (5 / ч) |
 | GET | `/v1/plan/course?pair_id=` | learning-plan `/internal/v1/plan/course` (`audience`) | `CourseTree` — уровни → модули → уроки со статусами, рабочий уровень, доступность проверки |
-| PUT | `/v1/plan/level` | learning-plan `/internal/v1/plan/level` | `{band}` → `Trajectory` (BFF ставит `source: learner`); 422 `LEVEL_NOT_IN_COURSE` |
+| PUT | `/v1/plan/level` | learning-plan `/internal/v1/plan/level` | `{band}` → `Trajectory` (BFF ставит `source: learner`); 422 `LEVEL_NOT_IN_COURSE`; 429 `tg.plan.level` (20 / ч) |
 | GET | `/v1/memory/word-sets?category=&level=` | memory `/internal/v1/word-sets` | `{items: WordSetProgress[]}` (элемент не по контракту отбрасывается); ребёнку — детские наборы (memory по `age_band`) |
 | GET | `/v1/memory/word-sets/{id}` | memory `/word-sets/{id}` | `WordSetDetail`; 404 `WORD_SET_NOT_FOUND` |
 | POST | `/v1/memory/word-sets/{id}/learn` | memory `/word-sets/{id}/learn` | `Idempotency-Key` обязателен, `{batch: 5 \| 10}` → 201 / 200 `ReviewSession` (`mode: learn`); 409 `NOTHING_NEW {due}` / `REVIEW_ACTIVE`; 429 `tg.memory.learn` (30 / ч) |

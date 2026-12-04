@@ -5,8 +5,8 @@
  * statuses and the working level, «Проверить уровень», the word sets (filters, statuses, «Знаю это», «Учить 5», 409
  * NOTHING_NEW), the routes of «Что нового» — pure logic and the screens on the fake BFF built on the Playwright mocks.
  */
-import type { CourseTreeLevel, LearningPlan, LessonSession, LessonSummary, LevelCheckResult, SessionResponse, WordSetProgress } from "@tilhero/contracts/bff";
-import { cleanup as cleanupRender, render, screen, waitFor, within } from "@testing-library/react";
+import type { CourseTreeLevel, LearnerSessionKind, LearningPlan, LessonPartsInfo, LessonSession, LessonSummary, LevelCheckResult, SessionResponse, WordSetProgress } from "@tilhero/contracts/bff";
+import { act, cleanup as cleanupRender, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +26,7 @@ import {
   levelCheckPct,
   levelCheckState,
   lowerBand,
+  optionVerdicts,
   pairsAnswer,
   pairsCorrection,
   pairsStart,
@@ -49,7 +50,9 @@ import { Dictionary } from "../src/screens/memory/Dictionary";
 import { ReviewPlayer } from "../src/screens/memory/ReviewPlayer";
 import { WordSetScreen } from "../src/screens/memory/WordSets";
 import { AppProvider, type AppCtx } from "../src/state/app";
-import { routeTarget, useNav, type Nav, type Pushed, type Tab } from "../src/state/nav";
+import { routeTarget, useNav, type Nav, type Pushed, type Tab, type TabSection } from "../src/state/nav";
+import { continueKey } from "../src/screens/lessons/ActiveCard";
+import { isFirstLevel } from "../src/screens/lessons/TooHard";
 import { PopupHost, ToastHost } from "../src/ui/overlays";
 
 // «Послушай и выбери» plays the word by itself once: the player of the speech is watched, nothing is played in jsdom
@@ -112,16 +115,23 @@ describe("practice items and «Соедините пары»", () => {
     expect(practiceKind({ item_type: "assemble", options: [] })).toBe("assemble");
     expect(practiceKind({ item_type: "single_choice", options: [] })).toBeNull();
   });
-  it("tap-tap: the left word, then its translation; a tap on a pair undoes it; the right column alone does nothing", () => {
+  it("tap-tap: a word on either side, then its match on the other; a tap on a pair undoes it (F9-8)", () => {
     let s = pairsStart();
+    // the translation first: it waits for its word, a second tap unpicks it
     s = pairsTap(s, "right", 0);
+    expect(s).toEqual({ pick: null, pickR: 0, pairs: [] });
+    s = pairsTap(s, "right", 0);
+    expect(s).toEqual(pairsStart());
+    s = pairsTap(pairsTap(s, "right", 1), "left", 0);
+    expect(s).toEqual({ pick: null, pickR: null, pairs: [[0, 1]] });
+    s = pairsTap(s, "left", 0); // undo
     expect(s).toEqual(pairsStart());
     s = pairsTap(s, "left", 0);
     expect(s.pick).toBe(0);
     s = pairsTap(s, "left", 0); // unpick
     expect(s.pick).toBeNull();
     s = pairsTap(pairsTap(s, "left", 2), "right", 1);
-    expect(s).toEqual({ pick: null, pairs: [[2, 1]] });
+    expect(s).toEqual({ pick: null, pickR: null, pairs: [[2, 1]] });
     s = pairsTap(pairsTap(s, "left", 0), "right", 2);
     expect(pairsAnswer(s, 3)).toBeNull(); // not every word has its pair yet
     s = pairsTap(pairsTap(s, "left", 1), "right", 0);
@@ -129,6 +139,15 @@ describe("practice items and «Соедините пары»", () => {
     // undo by the left or by the right word
     expect(pairsTap(s, "left", 2).pairs).toHaveLength(2);
     expect(pairsTap(s, "right", 2).pairs.find((p) => p[0] === 0)).toBeUndefined();
+  });
+  it("the marks of a checked choice (F9-1): the right option, the chosen wrong one; «Не знаю» — only the right one", () => {
+    const opts = ["два", "один", "три", "десять"];
+    expect(optionVerdicts(opts, 0, { correct: false, correct_answer: "один" })).toEqual(["wrong", "right", null, null]);
+    expect(optionVerdicts(opts, 1, { correct: true, correct_answer: null })).toEqual([null, "right", null, null]);
+    expect(optionVerdicts(opts, null, { correct: false, correct_answer: "  ОДИН " })).toEqual([null, "right", null, null]);
+    // the right text not among the options (a gap with another case or form): only the chosen one is marked wrong
+    expect(optionVerdicts(["go", "went"], 0, { correct: false, correct_answer: "gone" })).toEqual(["wrong", null]);
+    expect(optionVerdicts(opts, 2, null)).toEqual([null, null, null, null]);
   });
   it("the right pairs of a wrong answer → the wrong words and their translation", () => {
     const m = pairsCorrection("one — один; three — три", ["one", "two", "three"]);
@@ -162,6 +181,26 @@ describe("«Слишком сложно», «Как вам урок?», «Про
     expect(levelCheckState(lv({ covered: true }))).toEqual({ kind: "hidden" });
     expect(levelCheckState(lv({}))).toEqual({ kind: "available" });
     expect(levelCheckState(lv({ level_check: { available: false, next_attempt_at: "2026-11-30T10:00:00Z" } }))).toEqual({ kind: "wait", at: "2026-11-30T10:00:00Z" });
+    // the last level of the learner's audience (learning-plan): not offered, no «Проверить уровень» without a date
+    expect(levelCheckState(lv({ level_check: { available: false, next_attempt_at: null } }))).toEqual({ kind: "hidden" });
+  });
+  it("«Как вам урок?» on the first level: nothing to lower (F9-4)", () => {
+    const lvl = (band: "A0" | "A1"): CourseTreeLevel => ({ band, covered: false, level_check: { available: true, next_attempt_at: null }, modules: [] });
+    expect(isFirstLevel({ working_band: "A0", levels: [lvl("A0"), lvl("A1")] })).toBe(true);
+    expect(isFirstLevel({ working_band: "A1", levels: [lvl("A0"), lvl("A1")] })).toBe(false);
+    expect(isFirstLevel({ working_band: null, levels: [lvl("A0")] })).toBe(false);
+    expect(isFirstLevel({ working_band: "A0", levels: [] })).toBe(false);
+  });
+  it("the card «Продолжить» names every kind of session in RU and UZ; the button by the kind (F9-2)", () => {
+    const kinds: Record<LearnerSessionKind, true> = { lesson: true, scenario: true, media: true, review: true, reading: true, duel: true, level_check: true };
+    for (const k of Object.keys(kinds).filter((x) => x !== "duel")) {
+      for (const lang of ["ru", "uz"] as const) expect(translate(lang, `ls.kind.${k}` as never)).not.toBe(`ls.kind.${k}`);
+    }
+    expect(translate("ru", "ls.kind.level_check")).toBe("Проверка уровня");
+    expect(translate("uz", "ls.kind.level_check")).toBe("Darajani tekshirish");
+    expect(translate("ru", continueKey("level_check"))).toBe("Продолжить проверку");
+    expect(translate("ru", continueKey("lesson"))).toBe("Продолжить урок");
+    expect(translate("ru", continueKey("review"))).toBe("Продолжить");
   });
   it("the rating given on this device is remembered per session", () => {
     ratings.set("s-1", "hard");
@@ -194,6 +233,15 @@ describe("the routes of «Что нового» (s9)", () => {
   it("all_lessons → «Уроки» in the mode «Все уроки»; word_sets → «Словарь», the section «Наборы слов»", () => {
     expect(routeTarget("all_lessons", { tab: "home", stack: [{ name: "news" } as Pushed] })).toEqual({ tab: "lessons", stack: [], section: "all_lessons" });
     expect(routeTarget("word_sets", { tab: "home", stack: [] })).toEqual({ tab: "review", stack: [], section: "word_sets" });
+  });
+  it("a section of a route is used once: the next pushed screen ends it (F9-5)", () => {
+    const { result } = renderHook(() => useNav({ tab: "lessons", stack: [], section: "all_lessons" }));
+    expect(result.current.section).toBe("all_lessons");
+    act(() => result.current.push({ name: "lessonCard", id: "l-1" }));
+    expect(result.current.section).toBeUndefined();
+    act(() => result.current.back());
+    expect(result.current).toMatchObject({ tab: "lessons", stack: [] });
+    expect(result.current.section).toBeUndefined();
   });
   it("the names of the note s9 in Uzbek", () => {
     expect(translate("uz", "al.all")).toBe("Barcha darslar");
@@ -256,9 +304,9 @@ function appSession(kid: boolean): SessionResponse {
 }
 
 let navRef: Nav | null = null;
-function Shell({ server, kid, tab, stack }: { server: Server; kid?: boolean; tab?: Tab; stack?: Pushed[] }) {
+function Shell({ server, kid, tab, stack, section }: { server: Server; kid?: boolean; tab?: Tab; stack?: Pushed[]; section?: TabSection }) {
   const [plan, setPlan] = useState<LearningPlan>(PLAN);
-  const nav = useNav({ tab: tab ?? "lessons", stack: stack ?? [] });
+  const nav = useNav({ tab: tab ?? "lessons", stack: stack ?? [], section });
   navRef = nav;
   const ctx: AppCtx = {
     bff: server.bff, session: appSession(!!kid), applySession: async () => undefined, syncProfile: () => undefined, patchSession: () => undefined,
@@ -270,7 +318,7 @@ function Shell({ server, kid, tab, stack }: { server: Server; kid?: boolean; tab
   if (!p) body = nav.tab === "review" ? <Dictionary /> : <LessonsTab />;
   else if (p.name === "player") body = <LessonPlayer key={p.sessionId} sessionId={p.sessionId} />;
   else if (p.name === "lessonSummary") body = <LessonSummaryScreen key={p.sessionId} sessionId={p.sessionId} initial={p.summary} fresh={!!p.fresh} />;
-  else if (p.name === "lessonCard") body = <LessonCardScreen key={p.id} id={p.id} />;
+  else if (p.name === "lessonCard") body = <LessonCardScreen key={p.id} id={p.id} replaces={p.replaces} />;
   else if (p.name === "levelResult") body = <LevelResultScreen result={p.result} />;
   else if (p.name === "wordSet") body = <WordSetScreen key={p.id} id={p.id} />;
   else if (p.name === "review") body = <ReviewPlayer key={p.sessionId ?? "daily"} autostart={p.autostart} sessionId={p.sessionId} />;
@@ -285,11 +333,11 @@ function Shell({ server, kid, tab, stack }: { server: Server; kid?: boolean; tab
     </AppProvider>
   );
 }
-function mount(o: { kid?: boolean; lessons?: LessonsScenario; tab?: Tab; stack?: Pushed[]; lang?: "ru" | "uz"; server?: Server } = {}) {
+function mount(o: { kid?: boolean; lessons?: LessonsScenario; tab?: Tab; stack?: Pushed[]; lang?: "ru" | "uz"; server?: Server; section?: TabSection } = {}) {
   const server = o.server ?? fakeServer(o);
   render(
     <I18nProvider initial={o.lang ?? "ru"}>
-      <Shell server={server} kid={o.kid} tab={o.tab} stack={o.stack} />
+      <Shell server={server} kid={o.kid} tab={o.tab} stack={o.stack} section={o.section} />
     </I18nProvider>,
   );
   return server;
@@ -353,6 +401,17 @@ describe("the short lesson in the player", () => {
     await userEvent.click(screen.getByTestId("pl-answer"));
     expect(await screen.findByTestId("pl-feedback")).toHaveTextContent("Пока неверно");
     expect(screen.getByTestId("pl-right-answer")).toHaveTextContent("один");
+    // F9-1: the marks on the options — the chosen wrong one ✗ «неверно» (no tick of the choice), the right one «верно»
+    const mine = screen.getByTestId("pl-opt-0");
+    expect(mine).toHaveAttribute("data-verdict", "wrong");
+    expect(mine).toHaveTextContent("неверно");
+    expect(mine).not.toHaveClass("on");
+    const right = screen.getAllByTestId(/^pl-opt-\d$/).find((b) => b.getAttribute("data-verdict") === "right")!;
+    expect(right).toHaveTextContent("один");
+    expect(right).toHaveTextContent("верно");
+    expect(screen.getAllByTestId(/^pl-opt-\d$/).filter((b) => b.hasAttribute("data-verdict"))).toHaveLength(2);
+    // the verdict is pinned in the foot, next to «Дальше» (seen without scrolling)
+    expect(screen.getByTestId("pl-feedback").closest(".foot")).not.toBeNull();
     await userEvent.click(screen.getByTestId("pl-next"));
     // 3. «Послушай и выбери»: the word plays once by itself, the button plays it again; the second mistake in a row
     expect(await screen.findByTestId("pl-item-listen_choice")).toBeInTheDocument();
@@ -363,19 +422,26 @@ describe("the short lesson in the player", () => {
     expect(await screen.findByTestId("pl-feedback")).toHaveTextContent("Пока неверно");
     expect(speech.played).toEqual(["two"]); // not again on a re-render
     await userEvent.click(screen.getByTestId("pl-next"));
-    // 4. the easy mode after two mistakes: 3 options, the translation-hint at once, the plaque
+    // 4. the easy mode after two mistakes: 3 options and the hint at once — one block (F9-9), not a plaque, a pill and a card
     expect(await screen.findByTestId("pl-item-en_choice")).toBeInTheDocument();
-    expect(screen.getByTestId("pl-auto-hint")).toHaveTextContent("Слово начинается на «t»");
-    expect(screen.getByText("лёгкий режим")).toBeInTheDocument();
+    expect(screen.getAllByTestId("pl-easy")).toHaveLength(1);
+    expect(screen.getByTestId("pl-easy")).toHaveTextContent("Лёгкий режим: меньше вариантов и подсказка");
+    expect(within(screen.getByTestId("pl-easy")).getByTestId("pl-auto-hint")).toHaveTextContent("Слово начинается на «t»");
+    expect(screen.queryByText("лёгкий режим")).toBeNull();
+    expect(screen.queryByText(/с переводом/)).toBeNull();
     expect(screen.getAllByTestId(/^pl-opt-\d$/)).toHaveLength(3);
-    await waitFor(() => expect(screen.getByTestId("pl-easy")).toHaveTextContent("Лёгкий режим"));
     await userEvent.click(screen.getByText("three"));
     await userEvent.click(screen.getByTestId("pl-answer"));
     expect(await screen.findByTestId("pl-feedback")).toHaveTextContent("Верно");
     await userEvent.click(screen.getByTestId("pl-next"));
     // 5. «Соедините пары»: tap-tap; «Ответить» only when every word has its pair; the wrong pairs are shown right
     expect(await screen.findByTestId("pl-pairs")).toBeInTheDocument();
-    expect(screen.getByTestId("pl-pair-r-0")).toBeDisabled(); // pick an English word first
+    // F9-8: the translations are not locked (a pick on the right waits for its word); a second tap unpicks it
+    expect(screen.getByTestId("pl-pair-r-0")).toBeEnabled();
+    await userEvent.click(screen.getByTestId("pl-pair-r-0"));
+    expect(screen.getByTestId("pl-pair-r-0")).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByTestId("pl-pair-r-0"));
+    expect(screen.getByTestId("pl-pair-r-0")).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(screen.getByTestId("pl-pair-l-0"));
     expect(screen.getByText("Выбрано: one")).toBeInTheDocument();
     await userEvent.click(screen.getByTestId("pl-pair-r-0")); // one — три (wrong)
@@ -512,9 +578,29 @@ describe("«Слишком сложно»", () => {
     // the session is re-read: the easy mode is on
     await waitFor(() => expect(server.callsTo(`GET /v1/sessions/${id}`).length).toBeGreaterThan(0));
     await userEvent.click(screen.getByTestId("th-open"));
-    await waitFor(() => expect(navRef!.top).toEqual({ name: "lessonCard", id: "l-a0-01-letters" }));
+    await waitFor(() => expect(navRef!.top).toEqual({ name: "lessonCard", id: "l-a0-01-letters", replaces: id }));
     expect(server.lessons.runs.get(id)!.view.status).toBe("paused");
     expect(server.lessons.runs.get(id)!.view.easy_mode).toBe(true);
+    // F9-3: «Начать урок» closes the hard lesson and starts the simpler one — no «Есть незавершённое занятие»
+    expect(await screen.findByTestId("lc-replaces")).toHaveTextContent("Прошлый урок закроем");
+    await userEvent.click(screen.getByTestId("lc-start"));
+    await waitFor(() => expect(navRef!.top?.name).toBe("player"));
+    expect(screen.queryByTestId("active-session-sheet")).toBeNull();
+    expect(server.callsTo(`POST /v1/sessions/${id}/cancel`)).toHaveLength(1);
+    expect(server.lessons.runs.get(id)!.view.status).toBe("cancelled");
+    const next = (navRef!.top as { sessionId: string }).sessionId;
+    expect(next).not.toBe(id);
+    expect(server.lessons.runs.get(next)!.view.lesson_id).toBe("l-a0-01-letters");
+  });
+
+  it("the card of the simpler lesson asks as before when another session is in the way", async () => {
+    const server = fakeServer();
+    const other = start(server, "l-a1-04-shop");
+    mount({ server, stack: [{ name: "lessonCard", id: "l-a0-01-letters", replaces: "00000000-0000-4000-8000-00000000dead" }] });
+    await userEvent.click(await screen.findByTestId("lc-start"));
+    expect(await screen.findByTestId("active-session-sheet")).toBeInTheDocument();
+    expect(server.callsTo(/\/cancel$/)).toHaveLength(0);
+    expect(server.lessons.runs.get(other)!.view.status).not.toBe("cancelled");
   });
 
   it("on A0 only the easy mode: no simpler lesson; «Продолжить» goes on with the lesson in the easy mode", async () => {
@@ -569,7 +655,7 @@ describe("«Как вам урок?»", () => {
     expect(screen.queryByTestId("rate-hard")).toBeNull();
   });
 
-  it("«Легко» — thanks, no offer; a child is asked «Как тебе урок?»; «Нет, спасибо» hides the offer", async () => {
+  it("«Легко» — thanks, no offer; a child is asked «Как тебе урок?»; on the first level — no «Снизить уровень»", async () => {
     const server = fakeServer();
     const id = start(server, MICRO_LESSON);
     const summary = finishOnEngine(server, id);
@@ -578,16 +664,44 @@ describe("«Как вам урок?»", () => {
     expect(await screen.findByTestId("rate-thanks")).toBeInTheDocument();
     expect(screen.queryByTestId("rate-offer")).toBeNull();
     cleanupRender();
-    const kidServer = fakeServer({ kid: true });
+    const kidServer = fakeServer({ kid: true, lessons: { workingBand: "A0" } });
     const kidId = start(kidServer, MICRO_LESSON, true);
     const kidSummary = finishOnEngine(kidServer, kidId, true);
     window.sessionStorage.clear(); // the same session id in the other fake server
     mount({ server: kidServer, kid: true, stack: [{ name: "lessonSummary", sessionId: kidId, summary: kidSummary }] });
     expect(await screen.findByTestId("rate-lesson")).toHaveTextContent("Как тебе урок?");
+    // F9-4: a child on A0 — nothing to lower: no «Снизить уровень», a repeat or «Наборы слов» instead
     await userEvent.click(screen.getByTestId("rate-hard"));
+    expect(await screen.findByTestId("rate-first")).toHaveTextContent("Это самый первый уровень. Пройди урок ещё раз или поучи слова в «Наборах слов».");
+    expect(screen.queryByTestId("rate-offer")).toBeNull();
+    expect(screen.getByTestId("rate-lesson")).not.toHaveTextContent("Продолжим урок");
+    await userEvent.click(screen.getByTestId("rate-to-sets"));
+    await waitFor(() => expect(navRef!.tab).toBe("review"));
+    expect(navRef!.section).toBe("word_sets");
+    expect(kidServer.callsTo(/\/too-hard$/)).toHaveLength(0);
+  });
+
+  it("«Нет, спасибо» hides the offer; a rating saved before (409 DIFFICULTY_ALREADY_SET) — «Спасибо», not an error", async () => {
+    const server = fakeServer();
+    const id = start(server, "l-a1-03-cafe");
+    const summary = finishOnEngine(server, id);
+    mount({ server, stack: [{ name: "lessonSummary", sessionId: id, summary }] });
+    await userEvent.click(await screen.findByTestId("rate-hard"));
     await userEvent.click(await screen.findByTestId("rate-no"));
     expect(screen.queryByTestId("rate-offer")).toBeNull();
-    expect(kidServer.callsTo(/\/too-hard$/)).toHaveLength(0);
+    expect(server.callsTo(/\/too-hard$/)).toHaveLength(0);
+    // another device rated «Нормально»; this one forgot it (the app was reopened)
+    cleanupRender();
+    const other = fakeServer();
+    const id2 = start(other, "l-a1-03-cafe");
+    const summary2 = finishOnEngine(other, id2);
+    other.lessons.handle("POST", `/v1/sessions/${id2}/difficulty`, new URLSearchParams(), { rating: "ok" }, {}, { owner: ME, kids: false });
+    window.sessionStorage.clear();
+    mount({ server: other, stack: [{ name: "lessonSummary", sessionId: id2, summary: summary2 }] });
+    await userEvent.click(await screen.findByTestId("rate-hard"));
+    expect(await screen.findByTestId("rate-thanks")).toHaveTextContent("Спасибо");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByTestId("rate-offer")).toBeNull();
   });
 });
 
@@ -859,5 +973,114 @@ describe("the AllLessons screen alone", () => {
     expect(await screen.findByTestId("al-error")).toHaveTextContent("Не удалось загрузить уроки");
     await userEvent.click(within(screen.getByTestId("al-error")).getByRole("button"));
     expect(await screen.findByTestId("all-lessons")).toBeInTheDocument();
+  });
+});
+
+/* ================================================================ the fixes of the review (sprint 9, F9-1…F9-10) */
+
+describe("the fixes of the review", () => {
+  it("F9-2: an unfinished «Проверить уровень» on the card «Продолжить» — its kind in words and «Продолжить проверку»", async () => {
+    const server = fakeServer();
+    server.lessons.handle("POST", "/v1/level-checks", new URLSearchParams(), { band: "A1" }, { "idempotency-key": "k-lv" }, { owner: ME, kids: false });
+    mount({ server, stack: [] });
+    const card = await screen.findByTestId("active-card");
+    expect(card).toHaveTextContent("Занятие не закончено · Проверка уровня");
+    expect(card).not.toHaveTextContent("ls.kind");
+    expect(screen.getByTestId("active-continue")).toHaveTextContent("Продолжить проверку");
+  });
+
+  it("F9-5: «Все уроки» from «Что нового» → «Мой план» → a lesson → back — still «Мой план»", async () => {
+    mount({ tab: "lessons", stack: [], section: "all_lessons", lessons: { workingBand: "A1" } });
+    expect(await screen.findByTestId("all-lessons")).toBeInTheDocument();
+    await userEvent.click(within(screen.getByTestId("ls-view")).getByText("Мой план"));
+    await userEvent.click(await screen.findByTestId("ls-next-open"));
+    await waitFor(() => expect(navRef!.top?.name).toBe("lessonCard"));
+    act(() => navRef!.back());
+    expect(await screen.findByTestId("ls-next")).toBeInTheDocument();
+    expect(screen.queryByTestId("all-lessons")).toBeNull();
+  });
+
+  it("F9-6: the simpler lesson of «Слишком сложно» — the minutes by its parts, as in «Все уроки»", async () => {
+    const server = fakeServer();
+    const id = start(server, "l-a1-03-cafe");
+    const parts = server.lessons.handle("GET", "/v1/lessons/parts", new URLSearchParams({ ids: "l-a0-01-letters" }), {}, {}, { owner: ME, kids: false })!.body as { items: LessonPartsInfo[] };
+    const minutes = parts.items[0]!.parts.reduce((n, p) => n + p.minutes, 0);
+    mount({ server, stack: [{ name: "player", sessionId: id }] });
+    await screen.findByTestId("pl-header");
+    await userEvent.click(screen.getByTestId("pl-menu"));
+    await userEvent.click(await screen.findByTestId("pl-too-hard"));
+    await userEvent.click(await screen.findByTestId("th-go"));
+    await waitFor(() => expect(screen.getByTestId("th-suggested-meta")).toHaveTextContent(`A0 · ${minutes} мин`));
+  });
+
+  it("F9-7 / F9-10: a set — the names of «Послушать» / «Знаю это» with the word; no tick on «знаю 0 из N»; the list in the margins", async () => {
+    mount({ tab: "review", stack: [{ name: "wordSet", id: "ws-verbs-a0" }] });
+    const first = (await screen.findAllByTestId(/^ws-word-/))[0]!;
+    const wordId = first.getAttribute("data-testid")!.replace("ws-word-", "");
+    const en = within(first).getByText((_, el) => el?.tagName === "B").textContent!;
+    expect(screen.getByTestId(`ws-speak-${wordId}`)).toHaveAccessibleName(`Послушать: ${en}`);
+    expect(screen.getByTestId(`ws-known-${wordId}`)).toHaveAccessibleName(`Знаю это: ${en}`);
+    const counts = screen.getByTestId("ws-counts");
+    const known = within(counts).getByText(/знаю 0 из/);
+    expect(known.querySelector("svg")).toBeNull();
+    expect(screen.getByTestId("ws-words").parentElement).toHaveClass("pad");
+    expect(screen.getByTestId("ws-words")).not.toHaveClass("pad");
+    await userEvent.click(screen.getByTestId(`ws-known-${wordId}`));
+    await waitFor(() => expect(within(screen.getByTestId("ws-counts")).getByText(/знаю 1 из/).querySelector("svg")).not.toBeNull());
+  });
+
+  it("F9-7: the word introduction — «Послушать: go» for each word, no «нажмите на слово»", async () => {
+    const server = fakeServer();
+    const id = start(server, MICRO_LESSON);
+    mount({ server, stack: [{ name: "player", sessionId: id }] });
+    await screen.findByTestId("pl-word-intro");
+    expect(screen.getByTestId("pl-word-intro")).not.toHaveTextContent("Нажмите на слово");
+    expect(screen.getByTestId("pl-speak-kw-2")).toHaveAccessibleName(/^Послушать: \S/);
+  });
+
+  it("F9-7: «Мой уровень» — a radio group (role radio, aria-checked, the arrows move the choice)", async () => {
+    mount({ stack: [], lessons: { workingBand: "A1" } });
+    await userEvent.click(within(await screen.findByTestId("ls-view")).getByText("Все уроки"));
+    await userEvent.click(await screen.findByTestId("al-change"));
+    const group = screen.getByRole("radiogroup", { name: "Мой уровень" });
+    const radios = within(group).getAllByRole("radio");
+    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(radios.map((r) => String(r.getAttribute("data-testid") === "al-pick-A1")));
+    expect(radios.filter((r) => r.tabIndex === 0)).toHaveLength(1);
+    screen.getByTestId("al-pick-A1").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByTestId("al-pick-A2")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("al-pick-A2")).toHaveFocus();
+    expect(screen.getByTestId("al-pick-confirm")).toHaveTextContent("План начнётся с уроков A2");
+  });
+
+  it("F9-1 in «Новые слова» of a set: the marks on the options, the verdict pinned above «Дальше»", async () => {
+    const server = fakeServer();
+    mount({ server, tab: "review", stack: [{ name: "wordSet", id: "ws-verbs-a0" }] });
+    await userEvent.click(await screen.findByTestId("ws-learn-5"));
+    expect(await screen.findByTestId("rv-title")).toHaveTextContent("Новые слова");
+    let checkedChoice = false;
+    for (let i = 0; i < 20 && !checkedChoice; i++) {
+      const intro = screen.queryByTestId("rv-got");
+      if (intro) {
+        await userEvent.click(intro);
+        await waitFor(() => expect(screen.queryByTestId("rv-got") ?? screen.queryByTestId("rv-opt-0")).not.toBeNull());
+        continue;
+      }
+      await userEvent.click(await screen.findByTestId("rv-opt-0"));
+      await userEvent.click(screen.getByTestId("rv-answer"));
+      const fb = await screen.findByTestId("rv-feedback");
+      expect(fb.closest(".foot")).not.toBeNull();
+      const opts = screen.getAllByTestId(/^rv-opt-\d$/);
+      if (fb.getAttribute("data-result") === "correct") {
+        expect(opts[0]).toHaveAttribute("data-verdict", "right");
+        expect(opts.filter((o) => o.hasAttribute("data-verdict"))).toHaveLength(1);
+      } else {
+        expect(opts[0]).toHaveAttribute("data-verdict", "wrong");
+        expect(opts[0]).toHaveTextContent("неверно");
+        expect(opts.filter((o) => o.getAttribute("data-verdict") === "right")).toHaveLength(1);
+      }
+      checkedChoice = true;
+    }
+    expect(checkedChoice).toBe(true);
   });
 });

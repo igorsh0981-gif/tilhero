@@ -29,6 +29,7 @@ import type {
   LanguagePair,
   PairCard,
   Period,
+  WordSetRowInfo,
 } from "@tilhero/contracts/admin";
 import type {
   AudienceSegment,
@@ -118,6 +119,14 @@ const HASH = C.id(/^[0-9a-f]{64}$/, 64);
 
 // ---------------------------------------------------------------- версии контента (catalog)
 
+/** Спринт 9 (ревью F9-11): сводка набора слов в строке списка — категория и число слов последней версии. */
+const WORD_SET_ROW: Codec<WordSetRowInfo> = C.obj<WordSetRowInfo>({
+  category: C.oneOf(WS_CATEGORIES),
+  part_of_speech: C.nullable(C.oneOf(PARTS_OF_SPEECH)),
+  topic: C.nullable(C.oneOf<TopicCode | WordTopicExtra>([...TOPIC_CODES, ...WS_TOPICS])),
+  words_count: COUNT,
+});
+
 const ROW_PROPS = {
   kind: KIND,
   key: KEY,
@@ -129,15 +138,17 @@ const ROW_PROPS = {
   updated_at: C.time,
   updated_by_name: C.name,
   rights_warning: C.nullable(C.oneOf(["expiring", "expired"] as const)),
+  // спринт 9: необязательное — у других видов и у catalog до правки F9-11 поля нет (null → ключа нет)
+  word_set: WORD_SET_ROW,
 };
 /** Строка списка — admin.ts ContentRow (без `updated_by`). */
-export const CONTENT_ROW: Codec<ContentRow> = C.obj<ContentRow>(ROW_PROPS);
+export const CONTENT_ROW: Codec<ContentRow> = C.obj<ContentRow>(ROW_PROPS, "word_set");
 /**
  * Строка от catalog: + `updated_by` (id сотрудника, «seed», «system»), по которому admin-bff подставляет
  * `updated_by_name`; в ответ клиенту `updated_by` не уходит (`publicRow`).
  */
 export type ContentRowDomain = ContentRow & { updated_by: string | null };
-export const CONTENT_ROW_DOMAIN: Codec<ContentRowDomain> = C.obj<ContentRowDomain>({ ...ROW_PROPS, updated_by: C.fallback(N_ID64, null) });
+export const CONTENT_ROW_DOMAIN: Codec<ContentRowDomain> = C.obj<ContentRowDomain>({ ...ROW_PROPS, updated_by: C.fallback(N_ID64, null) }, "word_set");
 
 const META_PROPS = {
   version: VERSION_NO,

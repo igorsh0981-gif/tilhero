@@ -53,7 +53,7 @@ E = GlossaryEntryRow
 SENTENCE_MAX: Final = 300
 HISTORY_LIMIT: Final = 100
 _CYRILLIC: Final = re.compile("[Ѐ-ӿ]")
-_BAD_OKINA: Final = re.compile("[oOgG]['‘’`]")
+_BAD_OKINA: Final = re.compile(r"[oOgG]['‘’`](?!clock\b)")
 REJECTED_REPLACED: Final = "Отклонённый перевод ИИ заменён статьёй методиста"
 AI_CREATED: Final = "Перевод ИИ (gloss_word) для слова из контента"
 

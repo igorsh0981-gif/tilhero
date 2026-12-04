@@ -1,4 +1,4 @@
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
 /* Notebook components (prototype Main.dc.html). Every control has a visible label, a focus ring (ui-tokens) and a
@@ -33,17 +33,92 @@ export function Btn({ busy, variant = "primary", className, children, disabled, 
   );
 }
 
-/** Single choice card (opt). */
-export function Opt(props: { on: boolean; title: string; note?: string; onClick: () => void; disabled?: boolean; aside?: ReactNode; testId?: string }) {
+/** After a check: the right option and the chosen wrong one — a word and a mark, never colour alone. */
+export interface OptVerdict {
+  kind: "right" | "wrong";
+  /** «верно» / «неверно» — shown next to the option and read by the screen reader */
+  label: string;
+  /** the language of the interface (the options themselves may be English) */
+  lang?: string;
+}
+
+/**
+ * Single choice card (opt). `verdict` (sprint 9) — the option after the check: the right one ✓ «верно», the chosen wrong
+ * one ✗ «неверно» (no ✓ of the choice on it). `radio` — an option of a `radiogroup` (role radio, aria-checked).
+ */
+export function Opt(props: {
+  on: boolean;
+  title: string;
+  note?: string;
+  onClick: () => void;
+  disabled?: boolean;
+  aside?: ReactNode;
+  testId?: string;
+  verdict?: OptVerdict | null;
+  radio?: boolean;
+  tabIndex?: number;
+  onKeyDown?: (e: KeyboardEvent<HTMLButtonElement>) => void;
+}) {
+  const v = props.verdict ?? null;
+  const state = props.radio ? { role: "radio", "aria-checked": props.on } : { "aria-pressed": props.on };
   return (
-    <button type="button" className={cx("opt", props.on && "on")} aria-pressed={props.on} onClick={props.onClick} disabled={props.disabled} data-testid={props.testId}>
+    <button
+      type="button"
+      className={cx("opt", props.on && !v && "on", v?.kind === "right" && "good", v?.kind === "wrong" && "bad")}
+      {...state}
+      onClick={props.onClick}
+      onKeyDown={props.onKeyDown}
+      tabIndex={props.tabIndex}
+      disabled={props.disabled}
+      data-testid={props.testId}
+      data-verdict={v?.kind}
+    >
       <span className="t">
         <b>{props.title}</b>
         {props.note ? <span>{props.note}</span> : null}
       </span>
       {props.aside}
-      <span className="mark" aria-hidden="true">{props.on ? <Icon name="check" size={14} stroke={3} /> : null}</span>
+      {v ? <span className="opt-verdict" lang={v.lang}>{v.label}</span> : null}
+      <span className="mark" aria-hidden="true">
+        {v ? <Icon name={v.kind === "right" ? "check" : "close"} size={14} stroke={3} /> : props.on ? <Icon name="check" size={14} stroke={3} /> : null}
+      </span>
     </button>
+  );
+}
+
+/**
+ * Options of a single choice as a radio group (sprint 9, «Мой уровень»): role radiogroup / radio with aria-checked, one
+ * tab stop (the checked option or the first), the arrows move the choice — as the ARIA radio group pattern.
+ */
+export function RadioOpts<T extends string>(props: { label: string; value: T | null; options: ReadonlyArray<{ value: T; title: string; note?: string; testId?: string }>; onChange: (v: T) => void }) {
+  const focusAt = (el: HTMLElement, i: number) => {
+    const all = el.closest('[role="radiogroup"]')?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+    all?.[i]?.focus();
+  };
+  const current = props.options.findIndex((o) => o.value === props.value);
+  return (
+    <div className="opts" role="radiogroup" aria-label={props.label}>
+      {props.options.map((o, i) => (
+        <Opt
+          key={o.value}
+          radio
+          on={o.value === props.value}
+          title={o.title}
+          note={o.note}
+          tabIndex={i === (current < 0 ? 0 : current) ? 0 : -1}
+          onClick={() => props.onChange(o.value)}
+          onKeyDown={(e) => {
+            const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+            if (!step) return;
+            e.preventDefault();
+            const n = (i + step + props.options.length) % props.options.length;
+            props.onChange(props.options[n]!.value);
+            focusAt(e.currentTarget, n);
+          }}
+          testId={o.testId}
+        />
+      ))}
+    </div>
   );
 }
 
