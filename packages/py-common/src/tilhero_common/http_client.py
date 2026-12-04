@@ -1,6 +1,6 @@
 """HTTP-клиент для вызовов сервис → сервис.
 
-- внутренний JWT (aud = целевой сервис, sub/actor — по месту вызова);
+- внутренний JWT (aud = целевой сервис, sub/actor и дополнительные claims ученика — по месту вызова);
 - проброс trace/correlation id;
 - таймауты, retry с экспоненциальной задержкой только для идемпотентных запросов и сетевых сбоев/5xx;
 - простой circuit breaker: после N подряд неудач — «открыт» на cooldown секунд;
@@ -18,7 +18,7 @@ import httpx
 
 from tilhero_common import context
 from tilhero_common.errors import ApiError
-from tilhero_common.internal_auth import HEADER, Actor, issue_token, keyring_for
+from tilhero_common.internal_auth import HEADER, Actor, call_claims, issue_token, keyring_for
 from tilhero_common.settings import ServiceSettings
 
 log = logging.getLogger("tilhero.http")
@@ -90,7 +90,8 @@ class ServiceClient:
     async def aclose(self) -> None:
         await self._client.aclose()
 
-    def _headers(self, subject: str | None, actor: Actor | None, idempotency_key: str | None) -> dict[str, str]:
+    def _headers(self, subject: str | None, actor: Actor | None, idempotency_key: str | None,
+                 claims: dict[str, str] | None = None) -> dict[str, str]:
         headers = context.outgoing_headers()
         headers[HEADER] = issue_token(
             keyring_for(self.settings),
@@ -99,6 +100,7 @@ class ServiceClient:
             subject=subject,
             actor=actor,
             ttl_seconds=self.settings.internal_jwt_ttl_seconds,
+            extra=call_claims(claims) or None,
         )
         if idempotency_key:
             headers["idempotency-key"] = idempotency_key
@@ -117,11 +119,15 @@ class ServiceClient:
         headers: dict[str, str] | None = None,
         raw: bool = False,
         content: bytes | None = None,
+        claims: dict[str, str] | None = None,
     ) -> Any:
         """raw=True → вернуть httpx.Response (2xx/3xx) без разбора тела: нужен для ETag/304.
-        content — сырое тело (например audio/wav, спринт 5); вместе с json нельзя, Content-Type — в headers."""
+        content — сырое тело (например audio/wav, спринт 5); вместе с json нельзя, Content-Type — в headers.
+        claims — дополнительные claims внутреннего JWT (спринт 9: ученик — `seg`, `lrn`, `age_band`); служебные имена
+        (iss, aud, sub, …) — ValueError."""
         if content is not None and json is not None:
             raise ValueError("content и json взаимоисключающие")
+        call_claims(claims)  # служебное имя — ошибка программы до первой попытки
         method = method.upper()
         if not self.breaker.allow():
             raise CircuitOpen(503, "UPSTREAM_UNAVAILABLE", f"{self.target} временно недоступен",
@@ -133,7 +139,7 @@ class ServiceClient:
             try:
                 resp = await self._client.request(
                     method, path, json=json, params=params, content=content,
-                    headers={**(headers or {}), **self._headers(subject, actor, idempotency_key)},
+                    headers={**(headers or {}), **self._headers(subject, actor, idempotency_key, claims)},
                 )
             except httpx.TransportError as exc:
                 last_exc = exc

@@ -9,6 +9,11 @@
 видит ученик (без ключей), ref — служебная ссылка (ключ проверки понимания, соответствие вариантов реплик).
 Положение — sessions.state: {"cursor": {stage, unit}, "turns": n, "rp": {...}, "simpler": n, "ai_off": stage|"all"}.
 
+Спринт 9 (короткий урок, plan.format = micro — domain/micro.py): единицы word_intro | practice (учебное задание,
+правильность сразу) | requeue (повтор слов с ошибкой в конце части; единица остаётся текущей, пока есть слова) |
+tip | part_done; подстройка — state.adapt. Проверка уровня (kind level_check): item {src: level_check} — проверка по
+ключу версии урока кодом, правильность не показывается.
+
 Ролевая ситуация: узел графа → шаг roleplay (варианты = examples_en[0] переходов, перемешаны по seed сессии);
 выбор → переход графа; свободный текст (ai_mode full, не ребёнок) → conversation_partner относит его к переходу
 (или unclear/off_topic → уточнение, после 2 подряд — только варианты); ИИ недоступен → «Давайте выберем ответ»
@@ -28,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_common.errors import ApiError, conflict
 from tilhero_lessons.clients import AgentResult
+from tilhero_lessons.domain import micro
 from tilhero_lessons.domain.common import (
     Localized,
     answer_invalid,
@@ -114,7 +120,27 @@ def ai_off(s: Session, stage: str) -> bool:
 
 
 def text_allowed(s: Session, unclear: int) -> bool:
-    return s.ai_mode == "full" and s.audience != "kids" and not ai_off(s, "roleplay") and unclear < UNCLEAR_LIMIT
+    """Свободный ответ: ИИ (full), не ребёнок, ИИ не выключен на этапе, < 2 непонятных подряд; спринт 9 — не после
+    «Слишком сложно» (state.choices_only: ролевая игра только вариантами)."""
+    return (s.ai_mode == "full" and s.audience != "kids" and not ai_off(s, "roleplay") and unclear < UNCLEAR_LIMIT
+            and not st(s).get("choices_only"))
+
+
+def is_micro(s: Session) -> bool:
+    return micro.is_micro(s.plan)
+
+
+def adapt(s: Session) -> dict[str, Any]:
+    return micro.adapt_of(st(s))
+
+
+def put_adapt(s: Session, value: dict[str, Any]) -> None:
+    put(s, adapt=value)
+
+
+def choices_first(s: Session) -> bool:
+    """К5: короткий урок A0–A1, детский профиль или «Слишком сложно» — сначала варианты, свой ответ — кнопкой."""
+    return is_micro(s) and (s.level in ("A0", "A1") or s.audience == "kids" or bool(adapt(s)["forced"]))
 
 
 def stage_views(s: Session) -> list[dict[str, Any]]:
@@ -213,6 +239,55 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
         return await enter_node(db, s, b, str(b.scenario["start_node"]), now)
     if t == "notice":
         return _add_step(db, s, stype, "notice", {**base, "text": unit.get("text") or NOTICE_NOTHING}, {}, now)
+    if t == "word_intro":
+        assert b.lesson is not None
+        return _add_step(db, s, stype, "word_intro", {**base, **micro.intro_payload(b.lesson, unit)},
+                         {"words": [micro.word_id(i) for i in unit["words"]]}, now)
+    if t == "tip":
+        assert b.lesson is not None
+        return _add_step(db, s, stype, "tip", {**base, **micro.tip_payload(b.lesson, bool(lesson_examples(b)))}, {},
+                         now)
+    if t == "practice":
+        assert b.lesson is not None
+        a = adapt(s)
+        if micro.should_skip(a, unit):  # 5 верных подряд без подсказок — оставшиеся задания группы пропускаются
+            view, ref = micro.make_item(b.lesson, unit, seed=s.seed, salt=str(s.step_index + 1), locale=s.locale,
+                                        easy=False)
+            step = _add_step(db, s, stype, "item", {**base, "item": view, "hint_available": False,
+                                                    "graded_later": False},
+                             {**ref, "skip_reason": "mastered"}, now)
+            mark_answered(step, None, "skipped", {"feedback": None, "reply": None, "next_seq": step.seq + 1,
+                                                  "skip_reason": "mastered"}, now)
+            put_adapt(s, {**a, "skipped": [*a["skipped"], step.step_id]})
+            return await advance(db, s, b, now)
+        view, ref = micro.make_item(b.lesson, unit, seed=s.seed, salt=str(s.step_index + 1), locale=s.locale,
+                                    easy=bool(a["easy"]))
+        return _add_step(db, s, stype, "item", {**base, "item": view, "hint_available": True, "graded_later": False},
+                         ref, now)
+    if t == "requeue":
+        assert b.lesson is not None
+        a = adapt(s)
+        pending = micro.pending_requeue(a, str(unit.get("part") or "words"))
+        if not pending:
+            return await advance(db, s, b, now)
+        wid = pending[0]
+        i = micro.word_index(wid)
+        assert i is not None
+        kind = str((a["rq_kind"].get(wid) or {}).get("kind") or "meaning_choice")
+        rq_unit = {"t": "practice", "kind": kind, "word": i, "part": unit.get("part") or "words"}
+        view, ref = micro.make_item(b.lesson, rq_unit, seed=s.seed, salt=str(s.step_index + 1), locale=s.locale,
+                                    easy=bool(a["easy"]), repeat=True)
+        put_adapt(s, {**a, "requeue": [w for w in a["requeue"] if w != wid], "repeated": [*a["repeated"], wid]})
+        return _add_step(db, s, stype, "item", {**base, "item": view, "hint_available": True, "graded_later": False},
+                         ref, now)
+    if t == "part_done":
+        part = str(unit.get("part") or "words")
+        correct, total = await part_score(db, s, part)
+        idx = micro.PARTS.index(part)
+        done: dict[str, Any] = {**base, "part": part, "part_index": idx + 1, "parts_total": len(micro.PARTS),
+                                "next_part": micro.PARTS[idx + 1] if idx + 1 < len(micro.PARTS) else None,
+                                "correct": correct, "total": total}
+        return _add_step(db, s, stype, "part_done", done, {"part": part}, now)
     if t == "explanation":
         assert b.lesson is not None
         payload = {**base, "instructions": _lesson_stage(b, "explanation")["instructions"],
@@ -235,9 +310,11 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
             lesson = b.retrieval[(unit["key"], int(unit["version"]))]
             item = find_control_item(lesson, unit["item_id"])
             assert item is not None
+            view = control_item_view(item, s.seed)
+            if is_micro(s):  # короткий урок: повторение — тоже правильность сразу (StepItem.practice)
+                view = {**view, **micro.ITEM_DEFAULTS, "practice": True}
             return _add_step(db, s, stype, "item",
-                             {**base, "item": control_item_view(item, s.seed), "hint_available": True,
-                              "graded_later": False},
+                             {**base, "item": view, "hint_available": True, "graded_later": False},
                              {"src": "retrieval", "key": unit["key"], "version": int(unit["version"]),
                               "item_id": unit["item_id"], "skill_id": item.get("skill_id"),
                               "review_item_id": unit.get("review_item_id")}, now)
@@ -249,6 +326,17 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
         return _add_step(db, s, stype, "item",
                          {**base, "item": control_item_view(item, s.seed), "hint_available": False,
                           "graded_later": True}, ref, now)
+    if t == "check_item":
+        # «Проверить уровень» (спринт 9): контрольное задание урока уровня — без подсказок и ИИ, правильность не
+        # показывается; проверка — кодом по ключу версии урока (b.retrieval)
+        lesson = b.retrieval[(unit["key"], int(unit["version"]))]
+        item = find_control_item(lesson, unit["item_id"])
+        assert item is not None
+        return _add_step(db, s, stype, "item",
+                         {**base, "item": {**control_item_view(item, s.seed), **micro.ITEM_DEFAULTS},
+                          "hint_available": False, "graded_later": True},
+                         {"src": "level_check", "key": unit["key"], "version": int(unit["version"]),
+                          "item_id": unit["item_id"]}, now)
     if t == "duel_item":
         # задание дуэли (спринт 7): без подсказок и ИИ, правильность не показывается; варианты перемешаны по seed
         # набора — у обоих участников одинаково
@@ -315,6 +403,12 @@ def next_position(s: Session) -> tuple[int, int] | None:
 
 
 async def advance(db: AsyncSession, s: Session, b: Bundle, now: datetime) -> Step:
+    stage_i, unit_i = cursor(s)
+    plan = stages(s)
+    if stage_i < len(plan) and unit_i < len(plan[stage_i]["units"]):
+        unit = plan[stage_i]["units"][unit_i]
+        if unit.get("t") == "requeue" and micro.pending_requeue(adapt(s), str(unit.get("part") or "words")):
+            return await enter_unit(db, s, b, stage_i, unit_i, now)  # следующее слово с ошибкой — та же единица
     pos = next_position(s)
     if pos is None:  # после «done» шагов нет — защищено проверками выше
         raise session_state(s.status)
@@ -340,12 +434,20 @@ async def render(db: AsyncSession, s: Session, step: Step) -> dict[str, Any]:
     elif step.type == "explanation":
         out.update({k: p[k] for k in ("instructions", "examples", "key_words", "can_simplify")})
     elif step.type == "item":
-        out.update({"item": p["item"], "hint_available": p["hint_available"], "hints_used": step.hints,
-                    "graded_later": p["graded_later"]})
+        # StepItem спринта 9: поля учебных заданий; у шагов, показанных до выкладки, — значения по умолчанию
+        out.update({"item": {**micro.ITEM_DEFAULTS, **p["item"]}, "hint_available": p["hint_available"],
+                    "hints_used": step.hints, "graded_later": p["graded_later"]})
+    elif step.type == "word_intro":
+        out.update({k: p[k] for k in ("group", "groups", "words")})
+    elif step.type == "tip":
+        out.update({k: p[k] for k in ("text", "examples", "can_simplify")})
+    elif step.type == "part_done":
+        out.update({k: p[k] for k in ("part", "part_index", "parts_total", "next_part", "correct", "total")})
     elif step.type == "roleplay":
         out.update({k: p[k] for k in ("node_id", "character", "line_en", "gloss", "choices", "free_text_allowed",
                                       "hint_available", "unclear_attempts")})
         out["hints_used"] = step.hints
+        out["choices_first"] = bool(p.get("choices_first", False))
         out["history"] = await history(db, s, int(p["attempt"]), int(p["turn_mark"]), HISTORY_IN_STEP)
     elif step.type == "roleplay_end":
         out.update({k: p[k] for k in ("outcome", "summary", "can_retry")})
@@ -412,7 +514,8 @@ async def enter_node(db: AsyncSession, s: Session, b: Bundle, node_id: str, now:
     payload = {"position": count, "stage_total": count + distance_to_end(scn, node_id), "node_id": node_id,
                "character": character(scn, node["speaker"]), "line_en": node["line_en"], "gloss": node["gloss"],
                "choices": choices, "free_text_allowed": text_allowed(s, unclear), "hint_available": True,
-               "unclear_attempts": unclear, "turn_mark": turn_mark, "attempt": int(state.get("attempt", 1))}
+               "unclear_attempts": unclear, "turn_mark": turn_mark, "attempt": int(state.get("attempt", 1)),
+               "choices_first": choices_first(s)}
     ref = {"node_id": node_id, "choices": {f"c{i + 1}": str(t["intent"]) for i, t in enumerate(ordered)}}
     return _add_step(db, s, "roleplay", "roleplay", payload, ref, now)
 
@@ -559,10 +662,26 @@ async def queue_review(db: AsyncSession, s: Session, *, lesson_id: str, version:
 
 
 async def answer_item(db: AsyncSession, s: Session, b: Bundle, step: Step, answer: Any, dont_know: bool,
-                      now: datetime, settings: Settings) -> tuple[str | None, dict[str, Any] | None, dict[str, Any]]:
-    """→ (result, feedback, сохраняемый ответ). Повторение и проверка понимания — проверка сразу; проверка без
-    подсказок и упражнения — правильность не показывается (оценивает assessment)."""
+                      now: datetime, settings: Settings,
+                      pairs: Any = None) -> tuple[str | None, dict[str, Any] | None, dict[str, Any]]:
+    """→ (result, feedback, сохраняемый ответ). Повторение, проверка понимания и учебные задания короткого урока —
+    проверка сразу; проверка без подсказок и упражнения — правильность не показывается (оценивает assessment);
+    проверка уровня — кодом по ключу, правильность не показывается."""
     view = step.payload["item"]
+    if step.ref.get("src") == "practice":
+        assert b.lesson is not None
+        value = micro.validate(view, answer, pairs, dont_know)
+        stored: dict[str, Any] = {"answer": None if view["item_type"] == "match_pairs" else value,
+                                  "dont_know": dont_know}
+        if view["item_type"] == "match_pairs" and not dont_know:
+            stored["pairs"] = value
+        correct, right, wrong = micro.grade(view, step.ref, b.lesson, s.locale, value)
+        result = "skipped" if dont_know else ("correct" if correct else "incorrect")
+        put_adapt(s, micro.on_result(adapt(s), step_id=step.step_id, ref=step.ref, correct=correct,
+                                     hinted=step.hints > 0, wrong_words=wrong, stage=step.stage))
+        return result, {"correct": correct, "correct_answer": None if correct else right}, stored
+    if pairs is not None:
+        raise answer_invalid("pairs", "Пары — только для задания «Соедините пары»")
     value = validate_answer(view["item_type"], view["options"], answer, dont_know)
     stored = {"answer": value, "dont_know": dont_know}
     src = step.ref.get("src")
@@ -582,7 +701,16 @@ async def answer_item(db: AsyncSession, s: Session, b: Bundle, step: Step, answe
             await queue_review(db, s, lesson_id=step.ref["key"], version=int(step.ref["version"]),
                                item_id=step.ref["item_id"], skill_id=str(item.get("skill_id") or ""),
                                reason="wrong" if not correct else "hinted", now=now, settings=settings)
+        if is_micro(s):  # повторение в части «Слова» тоже двигает счётчики подстройки
+            put_adapt(s, micro.on_result(adapt(s), step_id=step.step_id, ref=step.ref, correct=correct,
+                                         hinted=hinted, wrong_words=[], stage=step.stage))
         return result, {"correct": correct, "correct_answer": None if correct else correct_text(item)}, stored
+    if src == "level_check":  # без обратной связи — разбор ошибок в итогах проверки
+        lesson = b.retrieval[(step.ref["key"], int(step.ref["version"]))]
+        item = find_control_item(lesson, step.ref["item_id"])
+        assert item is not None
+        correct = grade_control_item(item, value)
+        return ("skipped" if dont_know else ("correct" if correct else "incorrect")), None, stored
     if src == "duel":  # проверка по ключу снимка набора; ученику — без обратной связи (счёт — после дуэли)
         correct = grade_control_item(b.duel[int(step.ref["n"])]["item"], value)
         return ("skipped" if dont_know else ("correct" if correct else "incorrect")), None, stored
@@ -609,7 +737,10 @@ async def hint(db: AsyncSession, s: Session, b: Bundle, step: Step) -> Localized
     n = step.hints + 1
     text: Localized
     if step.type == "item" and step.payload.get("hint_available"):
-        if step.ref.get("src") == "retrieval":
+        if step.ref.get("src") == "practice":
+            assert b.lesson is not None
+            text = micro.hint(b.lesson, step.ref, n)
+        elif step.ref.get("src") == "retrieval":
             lesson = b.retrieval[(step.ref["key"], int(step.ref["version"]))]
             item = find_control_item(lesson, step.ref["item_id"])
             assert item is not None
@@ -647,3 +778,14 @@ async def answered_count(db: AsyncSession, s: Session) -> int:
     return int((await db.execute(
         select(func.count()).select_from(Step).where(Step.session_id == s.session_id, Step.answered_at.is_not(None))
     )).scalar_one())
+
+
+async def part_score(db: AsyncSession, s: Session, part: str) -> tuple[int, int]:
+    """part_done: верных / всего среди учебных заданий и повторения части (пропущенные «освоено» — не считаются)."""
+    rows = (await db.execute(select(Step).where(
+        Step.session_id == s.session_id, Step.stage.in_(micro.PART_STAGES[part]), Step.type == "item"))
+    ).scalars().all()
+    # отвеченные и задание, ответ на которое сейчас записывается (текущее, результат уже известен)
+    counted = [r for r in rows if (r.answered_at is not None or r.seq == s.step_index) and r.result is not None
+               and not (r.ref or {}).get("skip_reason")]
+    return sum(1 for r in counted if r.result == "correct"), len(counted)

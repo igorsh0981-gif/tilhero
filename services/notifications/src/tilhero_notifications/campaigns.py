@@ -65,6 +65,8 @@ ROUTES = (
     "friends", "leagues", "duels", "referrals",
     # спринт 8: «Подписка» и «Купить тилы» (release-notes.json routes)
     "subscription", "til_shop",
+    # спринт 9: «Все уроки» и «Наборы слов» (заметка s9, release-notes.json routes)
+    "all_lessons", "word_sets",
 )
 UI_LANGS = ("ru", "uz")
 AGES = ("teens", "adults")

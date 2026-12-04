@@ -1,0 +1,2334 @@
+[
+  {
+    "lesson_id": "l-a0-01-letters",
+    "course_id": "en-core",
+    "module_id": "m0-start",
+    "title": {
+      "ru": "Буквы и звуки",
+      "uz": "Harflar va tovushlar"
+    },
+    "goal": {
+      "ru": "Назвать своё имя, спросить имя и сказать его по буквам",
+      "uz": "Ismingizni aytish, suhbatdoshning ismini soʻrash va uni harflab aytish"
+    },
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "primary_skill_id": "en.voc.alphabet",
+    "secondary_skill_ids": [
+      "en.func.spell-name"
+    ],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Это первый урок — вспоминать пока нечего. Послушайте буквы A, E, I, O, U и повторите их вслух.",
+          "uz": "Bu birinchi dars — hozircha eslaydigan narsa yoʻq. A, E, I, O, U harflarini tinglang va ovoz chiqarib takrorlang."
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Английские буквы называются не так, как звучат в словах: A — «эй», E — «и», I — «ай». Чтобы узнать, как пишется имя, спросите: How do you spell it? В ответ называют буквы по одной: T-O-M.",
+          "uz": "Ingliz harflarining nomi soʻz ichidagi tovushidan farq qiladi: A — «ey», E — «i», I — «ay». Ism qanday yozilishini bilish uchun soʻrang: How do you spell it? Javobda harflar birma-bir aytiladi: T-O-M."
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы пришли в английский клуб. Учительница Эмма пишет имена на карточках. Назовите своё имя и скажите его по буквам.",
+          "uz": "Rolli oʻyin: siz ingliz tili klubiga keldingiz. Oʻqituvchi Emma kartochkalarga ismlarni yozyapti. Ismingizni ayting va uni harflab ayting."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: пять коротких заданий — выберите ответ, впишите слово, соберите фразу. Не спешите.",
+          "uz": "Yordamsiz tekshiruv: beshta qisqa topshiriq — javobni tanlang, soʻzni yozing, gap tuzing. Shoshilmang."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: My name is … — и назовите своё имя по буквам.",
+          "uz": "Ovoz chiqarib ayting: My name is … — va ismingizni harflab ayting."
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "A, B, C",
+        "gloss": {
+          "ru": "эй, би, си — первые буквы",
+          "uz": "ey, bi, si — birinchi harflar"
+        },
+        "example_en": "A, B, C — three letters."
+      },
+      {
+        "en": "A, E, I, O, U",
+        "gloss": {
+          "ru": "эй, и, ай, оу, ю — гласные буквы",
+          "uz": "ey, i, ay, ou, yu — unli harflar"
+        },
+        "example_en": "A, E, I, O, U are letters."
+      },
+      {
+        "en": "Hello!",
+        "gloss": {
+          "ru": "Привет! / Здравствуйте!",
+          "uz": "Salom!"
+        },
+        "example_en": "Hello, Anna!"
+      },
+      {
+        "en": "Goodbye!",
+        "gloss": {
+          "ru": "До свидания!",
+          "uz": "Xayr!"
+        },
+        "example_en": "Goodbye, Tom!"
+      },
+      {
+        "en": "My name is …",
+        "gloss": {
+          "ru": "Меня зовут …",
+          "uz": "Mening ismim …"
+        },
+        "example_en": "My name is Aziz."
+      },
+      {
+        "en": "What's your name?",
+        "gloss": {
+          "ru": "Как вас зовут?",
+          "uz": "Ismingiz nima?"
+        },
+        "example_en": "Hello! What's your name?"
+      },
+      {
+        "en": "How do you spell it?",
+        "gloss": {
+          "ru": "Как это пишется?",
+          "uz": "Bu qanday yoziladi?"
+        },
+        "example_en": "Malika? How do you spell it?"
+      },
+      {
+        "en": "letter",
+        "gloss": {
+          "ru": "буква",
+          "uz": "harf"
+        },
+        "example_en": "A is a letter."
+      },
+      {
+        "en": "yes",
+        "gloss": {
+          "ru": "да",
+          "uz": "ha"
+        },
+        "example_en": "Is it Tom? — Yes."
+      },
+      {
+        "en": "no",
+        "gloss": {
+          "ru": "нет",
+          "uz": "yoʻq"
+        },
+        "example_en": "Is it Ella? — No."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Hello! My name is Anna.",
+        "gloss": {
+          "ru": "Привет! Меня зовут Анна.",
+          "uz": "Salom! Mening ismim Anna."
+        }
+      },
+      {
+        "en": "What's your name? — My name is Tom.",
+        "gloss": {
+          "ru": "Как вас зовут? — Меня зовут Том.",
+          "uz": "Ismingiz nima? — Mening ismim Tom."
+        }
+      },
+      {
+        "en": "How do you spell it? — T-O-M.",
+        "gloss": {
+          "ru": "Как это пишется? — T-O-M.",
+          "uz": "Bu qanday yoziladi? — T-O-M."
+        }
+      },
+      {
+        "en": "Is it Ella? — No, Anna. A-N-N-A.",
+        "gloss": {
+          "ru": "Это Элла? — Нет, Анна. A-N-N-A.",
+          "uz": "Bu Ellami? — Yoʻq, Anna. A-N-N-A."
+        }
+      },
+      {
+        "en": "Goodbye, Anna! — Goodbye!",
+        "gloss": {
+          "ru": "До свидания, Анна! — До свидания!",
+          "uz": "Xayr, Anna! — Xayr!"
+        }
+      }
+    ],
+    "scenario_id": "sc-a0-letters",
+    "rubric_id": "r-kids",
+    "control_items": [
+      {
+        "item_id": "l-a0-01-c1",
+        "type": "single_choice",
+        "skill_id": "en.func.spell-name",
+        "instruction": {
+          "ru": "Выберите подходящий ответ.",
+          "uz": "Mos javobni tanlang."
+        },
+        "prompt_en": "Emma: What's your name?",
+        "options": [
+          "My name is Anna.",
+          "Goodbye!",
+          "A is a letter."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-01-c2",
+        "type": "gap_fill",
+        "skill_id": "en.func.spell-name",
+        "instruction": {
+          "ru": "Впишите пропущенное слово.",
+          "uz": "Tushib qolgan soʻzni yozing."
+        },
+        "prompt_en": "My name ___ Tom.",
+        "options": [],
+        "answer": [
+          "is"
+        ]
+      },
+      {
+        "item_id": "l-a0-01-c3",
+        "type": "order_words",
+        "skill_id": "en.voc.alphabet",
+        "instruction": {
+          "ru": "Соберите вопрос из слов.",
+          "uz": "Soʻzlardan savol tuzing."
+        },
+        "prompt_en": "Emma: My name is Emma.",
+        "options": [
+          "spell",
+          "it?",
+          "How",
+          "you",
+          "do"
+        ],
+        "answer": [
+          "How",
+          "do",
+          "you",
+          "spell",
+          "it?"
+        ]
+      },
+      {
+        "item_id": "l-a0-01-c4",
+        "type": "translate_choice",
+        "skill_id": "en.voc.alphabet",
+        "instruction": {
+          "ru": "Как сказать по-английски: «буква»?",
+          "uz": "Inglizcha qanday aytiladi: «harf»?"
+        },
+        "prompt_en": "A, B, C…",
+        "options": [
+          "letter",
+          "name",
+          "yes"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-01-c5",
+        "type": "single_choice",
+        "skill_id": "en.voc.alphabet",
+        "instruction": {
+          "ru": "Выберите подходящий ответ.",
+          "uz": "Mos javobni tanlang."
+        },
+        "prompt_en": "Emma: How do you spell it?",
+        "options": [
+          "T-O-M.",
+          "Yes.",
+          "Hello!"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Буквы A, E, I по-английски звучат как «эй», «и», «ай».",
+        "uz": "A, E, I harflari inglizcha «ey», «i», «ay» deb aytiladi."
+      },
+      {
+        "ru": "Называйте буквы по одной, с маленькой паузой: A-N-N-A.",
+        "uz": "Harflarni birma-bir, kichik tanaffus bilan ayting: A-N-N-A."
+      }
+    ]
+  },
+  {
+    "lesson_id": "l-a0-02-numbers",
+    "course_id": "en-core",
+    "module_id": "m0-start",
+    "title": {
+      "ru": "Числа от 1 до 10",
+      "uz": "1 dan 10 gacha sonlar"
+    },
+    "goal": {
+      "ru": "Считать до десяти, спросить «сколько?» и сказать свой возраст",
+      "uz": "Oʻngacha sanash, «nechta?» deb soʻrash va yoshingizni aytish"
+    },
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "primary_skill_id": "en.voc.numbers-20",
+    "secondary_skill_ids": [
+      "en.voc.numbers"
+    ],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите вслух My name is … и своё имя по буквам.",
+          "uz": "Oʻtgan darsni eslang: My name is … deb ayting va ismingizni harflab ayting."
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Числа от 1 до 10 просто запоминаем: one, two, three, four, five, six, seven, eight, nine, ten. Чтобы спросить «сколько?», говорят How many, а возраст спрашивают так: How old are you? Ответить можно одним числом: Ten. Другие числа — ноль, двадцать и дальше — в наборе слов «Числа» в «Словаре».",
+          "uz": "1 dan 10 gacha sonlarni yodlab olamiz: one, two, three, four, five, six, seven, eight, nine, ten. «Nechta?» deb soʻrash uchun How many deyiladi, yoshni esa shunday soʻrashadi: How old are you? Bitta son bilan javob berish mumkin: Ten. Boshqa sonlar — nol, yigirma va undan keyingilari — «Lugʻat»dagi «Sonlar» toʻplamida."
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: в клубе с вами знакомится Макс. Назовите своё имя и возраст и посчитайте буквы вместе с ним.",
+          "uz": "Rolli oʻyin: klubda Maks siz bilan tanishmoqda. Ismingiz va yoshingizni ayting, u bilan birga harflarni sanang."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: пять коротких заданий — выберите ответ, впишите слово, соберите фразу. Не спешите.",
+          "uz": "Yordamsiz tekshiruv: beshta qisqa topshiriq — javobni tanlang, soʻzni yozing, gap tuzing. Shoshilmang."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Посчитайте вслух от одного до десяти и скажите свой возраст: How old are you? — …",
+          "uz": "Birdan oʻngacha ovoz chiqarib sanang va yoshingizni ayting: How old are you? — …"
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "one",
+        "gloss": {
+          "ru": "один",
+          "uz": "bir"
+        },
+        "example_en": "One, two, three!"
+      },
+      {
+        "en": "two",
+        "gloss": {
+          "ru": "два",
+          "uz": "ikki"
+        },
+        "example_en": "Two letters: A, B."
+      },
+      {
+        "en": "three",
+        "gloss": {
+          "ru": "три",
+          "uz": "uch"
+        },
+        "example_en": "How many? — Three."
+      },
+      {
+        "en": "four",
+        "gloss": {
+          "ru": "четыре",
+          "uz": "toʻrt"
+        },
+        "example_en": "Four letters: L-O-L-A."
+      },
+      {
+        "en": "five",
+        "gloss": {
+          "ru": "пять",
+          "uz": "besh"
+        },
+        "example_en": "How many letters? — Five."
+      },
+      {
+        "en": "six",
+        "gloss": {
+          "ru": "шесть",
+          "uz": "olti"
+        },
+        "example_en": "How old are you? — Six."
+      },
+      {
+        "en": "seven",
+        "gloss": {
+          "ru": "семь",
+          "uz": "yetti"
+        },
+        "example_en": "Five, six, seven!"
+      },
+      {
+        "en": "eight",
+        "gloss": {
+          "ru": "восемь",
+          "uz": "sakkiz"
+        },
+        "example_en": "How many? — Eight."
+      },
+      {
+        "en": "nine",
+        "gloss": {
+          "ru": "девять",
+          "uz": "toʻqqiz"
+        },
+        "example_en": "Seven, eight, nine, ten!"
+      },
+      {
+        "en": "ten",
+        "gloss": {
+          "ru": "десять",
+          "uz": "oʻn"
+        },
+        "example_en": "How old are you? — Ten."
+      }
+    ],
+    "examples": [
+      {
+        "en": "One, two, three!",
+        "gloss": {
+          "ru": "Раз, два, три!",
+          "uz": "Bir, ikki, uch!"
+        }
+      },
+      {
+        "en": "How many letters? — Five.",
+        "gloss": {
+          "ru": "Сколько букв? — Пять.",
+          "uz": "Nechta harf? — Beshta."
+        }
+      },
+      {
+        "en": "How old are you? — Ten.",
+        "gloss": {
+          "ru": "Сколько тебе лет? — Десять.",
+          "uz": "Necha yoshdasan? — Oʻn yoshdaman."
+        }
+      },
+      {
+        "en": "Four letters: L-O-L-A.",
+        "gloss": {
+          "ru": "Четыре буквы: L-O-L-A.",
+          "uz": "Toʻrtta harf: L-O-L-A."
+        }
+      },
+      {
+        "en": "Six, seven, eight, nine, ten!",
+        "gloss": {
+          "ru": "Шесть, семь, восемь, девять, десять!",
+          "uz": "Olti, yetti, sakkiz, toʻqqiz, oʻn!"
+        }
+      }
+    ],
+    "scenario_id": "sc-a0-numbers",
+    "rubric_id": "r-kids",
+    "control_items": [
+      {
+        "item_id": "l-a0-02-c1",
+        "type": "single_choice",
+        "skill_id": "en.voc.numbers-20",
+        "instruction": {
+          "ru": "Выберите правильный ответ.",
+          "uz": "Toʻgʻri javobni tanlang."
+        },
+        "prompt_en": "How many letters: A, B, C?",
+        "options": [
+          "Three.",
+          "Five.",
+          "Ten."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-02-c2",
+        "type": "gap_fill",
+        "skill_id": "en.voc.numbers-20",
+        "instruction": {
+          "ru": "Впишите пропущенное число.",
+          "uz": "Tushib qolgan sonni yozing."
+        },
+        "prompt_en": "One, two, ___!",
+        "options": [],
+        "answer": [
+          "three",
+          "3"
+        ]
+      },
+      {
+        "item_id": "l-a0-02-c3",
+        "type": "order_words",
+        "skill_id": "en.voc.numbers",
+        "instruction": {
+          "ru": "Соберите вопрос из слов.",
+          "uz": "Soʻzlardan savol tuzing."
+        },
+        "prompt_en": "… — Ten.",
+        "options": [
+          "old",
+          "you?",
+          "How",
+          "are"
+        ],
+        "answer": [
+          "How",
+          "old",
+          "are",
+          "you?"
+        ]
+      },
+      {
+        "item_id": "l-a0-02-c4",
+        "type": "translate_choice",
+        "skill_id": "en.voc.numbers",
+        "instruction": {
+          "ru": "Как сказать по-английски: «восемь»?",
+          "uz": "Inglizcha qanday aytiladi: «sakkiz»?"
+        },
+        "prompt_en": "Six, seven, …",
+        "options": [
+          "eight",
+          "nine",
+          "four"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-02-c5",
+        "type": "single_choice",
+        "skill_id": "en.voc.numbers-20",
+        "instruction": {
+          "ru": "Выберите правильный ответ.",
+          "uz": "Toʻgʻri javobni tanlang."
+        },
+        "prompt_en": "Two + three = ?",
+        "options": [
+          "five",
+          "ten",
+          "one"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Считайте на пальцах: one, two, three, four, five.",
+        "uz": "Barmoqlaringizda sanang: one, two, three, four, five."
+      },
+      {
+        "ru": "На вопрос How old are you? можно ответить одним числом: Ten.",
+        "uz": "How old are you? savoliga bitta son bilan javob berish mumkin: Ten."
+      }
+    ]
+  },
+  {
+    "lesson_id": "l-a0-03-colors",
+    "course_id": "en-core",
+    "module_id": "m0-start",
+    "title": {
+      "ru": "Цвета и предметы",
+      "uz": "Ranglar va narsalar"
+    },
+    "goal": {
+      "ru": "Назвать цвет и предмет: What's this? — It's a red pen.",
+      "uz": "Rang va narsani aytish: What's this? — It's a red pen."
+    },
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "primary_skill_id": "en.voc.colors-things",
+    "secondary_skill_ids": [
+      "en.gram.this-it"
+    ],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните числа: посчитайте вслух от одного до пяти.",
+          "uz": "Sonlarni eslang: birdan beshgacha ovoz chiqarib sanang."
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Цвет ставится перед предметом: a red pen — красная ручка, a blue book — синяя книга. Сказать «это …» помогают It's a … и This is a …: It's a pen. Чтобы спросить о предмете, скажите: What's this?",
+          "uz": "Rang narsadan oldin keladi: a red pen — qizil ruchka, a blue book — koʻk kitob. «Bu …» deyish uchun It's a … va This is a … ishlatiladi: It's a pen. Narsa haqida soʻrash uchun ayting: What's this?"
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы с другом Сэмом показываете друг другу свои вещи. Скажите, какого цвета ваша сумка, ручка и книга.",
+          "uz": "Rolli oʻyin: siz doʻstingiz Sem bilan bir-biringizga narsalaringizni koʻrsatyapsiz. Sumkangiz, ruchkangiz va kitobingiz qanday rangda ekanini ayting."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: пять коротких заданий — выберите ответ, впишите слово, соберите фразу. Не спешите.",
+          "uz": "Yordamsiz tekshiruv: beshta qisqa topshiriq — javobni tanlang, soʻzni yozing, gap tuzing. Shoshilmang."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Возьмите любой предмет рядом и скажите: It's a … — и назовите его цвет.",
+          "uz": "Yoningizdagi biror narsani oling va ayting: It's a … — va uning rangini ayting."
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "red",
+        "gloss": {
+          "ru": "красный",
+          "uz": "qizil"
+        },
+        "example_en": "My bag is red."
+      },
+      {
+        "en": "blue",
+        "gloss": {
+          "ru": "синий",
+          "uz": "koʻk"
+        },
+        "example_en": "It's a blue pen."
+      },
+      {
+        "en": "green",
+        "gloss": {
+          "ru": "зелёный",
+          "uz": "yashil"
+        },
+        "example_en": "Is it green? — Yes."
+      },
+      {
+        "en": "yellow",
+        "gloss": {
+          "ru": "жёлтый",
+          "uz": "sariq"
+        },
+        "example_en": "This is a yellow book."
+      },
+      {
+        "en": "black",
+        "gloss": {
+          "ru": "чёрный",
+          "uz": "qora"
+        },
+        "example_en": "My pen is black."
+      },
+      {
+        "en": "pen",
+        "gloss": {
+          "ru": "ручка",
+          "uz": "ruchka"
+        },
+        "example_en": "What's this? — It's a pen."
+      },
+      {
+        "en": "book",
+        "gloss": {
+          "ru": "книга",
+          "uz": "kitob"
+        },
+        "example_en": "This is my book."
+      },
+      {
+        "en": "bag",
+        "gloss": {
+          "ru": "сумка",
+          "uz": "sumka"
+        },
+        "example_en": "Is it your bag?"
+      },
+      {
+        "en": "What's this?",
+        "gloss": {
+          "ru": "Что это?",
+          "uz": "Bu nima?"
+        },
+        "example_en": "What's this? — It's a bag."
+      },
+      {
+        "en": "It's …",
+        "gloss": {
+          "ru": "Это …",
+          "uz": "Bu …"
+        },
+        "example_en": "It's a red book."
+      }
+    ],
+    "examples": [
+      {
+        "en": "What's this? — It's a pen.",
+        "gloss": {
+          "ru": "Что это? — Это ручка.",
+          "uz": "Bu nima? — Bu ruchka."
+        }
+      },
+      {
+        "en": "This is my bag. It's red.",
+        "gloss": {
+          "ru": "Это моя сумка. Она красная.",
+          "uz": "Bu mening sumkam. U qizil."
+        }
+      },
+      {
+        "en": "My book is blue.",
+        "gloss": {
+          "ru": "Моя книга синяя.",
+          "uz": "Mening kitobim koʻk."
+        }
+      },
+      {
+        "en": "Is it green? — No, it's yellow.",
+        "gloss": {
+          "ru": "Он зелёный? — Нет, жёлтый.",
+          "uz": "U yashilmi? — Yoʻq, sariq."
+        }
+      },
+      {
+        "en": "A black pen and a green bag.",
+        "gloss": {
+          "ru": "Чёрная ручка и зелёная сумка.",
+          "uz": "Qora ruchka va yashil sumka."
+        }
+      }
+    ],
+    "scenario_id": "sc-a0-colors",
+    "rubric_id": "r-kids",
+    "control_items": [
+      {
+        "item_id": "l-a0-03-c1",
+        "type": "single_choice",
+        "skill_id": "en.gram.this-it",
+        "instruction": {
+          "ru": "Выберите подходящий ответ.",
+          "uz": "Mos javobni tanlang."
+        },
+        "prompt_en": "Sam: What's this?",
+        "options": [
+          "It's a book.",
+          "My name is Sam.",
+          "Five."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-03-c2",
+        "type": "gap_fill",
+        "skill_id": "en.gram.this-it",
+        "instruction": {
+          "ru": "Впишите пропущенное слово.",
+          "uz": "Tushib qolgan soʻzni yozing."
+        },
+        "prompt_en": "What's ___? — It's a pen.",
+        "options": [],
+        "answer": [
+          "this"
+        ]
+      },
+      {
+        "item_id": "l-a0-03-c3",
+        "type": "order_words",
+        "skill_id": "en.gram.this-it",
+        "instruction": {
+          "ru": "Соберите ответ из слов.",
+          "uz": "Soʻzlardan javob tuzing."
+        },
+        "prompt_en": "Sam: What's this?",
+        "options": [
+          "bag.",
+          "my",
+          "This",
+          "is"
+        ],
+        "answer": [
+          "This",
+          "is",
+          "my",
+          "bag."
+        ]
+      },
+      {
+        "item_id": "l-a0-03-c4",
+        "type": "translate_choice",
+        "skill_id": "en.voc.colors-things",
+        "instruction": {
+          "ru": "Как сказать по-английски: «зелёный»?",
+          "uz": "Inglizcha qanday aytiladi: «yashil»?"
+        },
+        "prompt_en": "My bag is …",
+        "options": [
+          "green",
+          "yellow",
+          "black"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-03-c5",
+        "type": "single_choice",
+        "skill_id": "en.voc.colors-things",
+        "instruction": {
+          "ru": "Выберите подходящее слово.",
+          "uz": "Mos soʻzni tanlang."
+        },
+        "prompt_en": "A ___ pen.",
+        "options": [
+          "blue",
+          "book",
+          "bag"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Цвет — перед предметом: a red bag, а не a bag red.",
+        "uz": "Rang narsadan oldin: a red bag, a bag red emas."
+      },
+      {
+        "ru": "It's — это короткое it is.",
+        "uz": "It's — bu it is ning qisqa shakli."
+      }
+    ]
+  },
+  {
+    "lesson_id": "l-a0-04-to-be",
+    "course_id": "en-core",
+    "module_id": "m0-start",
+    "title": {
+      "ru": "Я, ты, он, она",
+      "uz": "Men, sen, u"
+    },
+    "goal": {
+      "ru": "Сказать, кто вы и кто другие: I am…, you are…, he is…, she is…",
+      "uz": "Kim ekaningizni va boshqalar kimligini aytish: I am…, you are…, he is…, she is…"
+    },
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "primary_skill_id": "en.gram.subject-pronouns",
+    "secondary_skill_ids": [
+      "en.gram.to-be"
+    ],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните цвета: назовите вслух три цвета вокруг вас.",
+          "uz": "Ranglarni eslang: atrofingizdagi uchta rangni ovoz chiqarib ayting."
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "После I говорят am, после you — are, после he и she — is: I am a student, she is a teacher. В речи их сокращают: I'm, you're, he's, she's. О человеке спрашивают так: Who is she?",
+          "uz": "I dan keyin am, you dan keyin are, he va she dan keyin is aytiladi: I am a student, she is a teacher. Nutqda ular qisqartiriladi: I'm, you're, he's, she's. Odam haqida shunday soʻrashadi: Who is she?"
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: Лола показывает вам фото из клуба. Скажите, кто вы, и узнайте, кто на фото.",
+          "uz": "Rolli oʻyin: Lola sizga klubdan rasm koʻrsatyapti. Kim ekaningizni ayting va rasmda kimlar borligini bilib oling."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: пять коротких заданий — выберите ответ, впишите слово, соберите фразу. Не спешите.",
+          "uz": "Yordamsiz tekshiruv: beshta qisqa topshiriq — javobni tanlang, soʻzni yozing, gap tuzing. Shoshilmang."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух три фразы: I am …, you are …, she is …",
+          "uz": "Uchta gapni ovoz chiqarib ayting: I am …, you are …, she is …"
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "I am",
+        "gloss": {
+          "ru": "я …",
+          "uz": "men …man"
+        },
+        "example_en": "I am Anna. I am ten."
+      },
+      {
+        "en": "you are",
+        "gloss": {
+          "ru": "ты … / вы …",
+          "uz": "sen …san / siz …siz"
+        },
+        "example_en": "You are my friend."
+      },
+      {
+        "en": "he is",
+        "gloss": {
+          "ru": "он …",
+          "uz": "u … (oʻgʻil bola, erkak)"
+        },
+        "example_en": "He is Tom. He is a boy."
+      },
+      {
+        "en": "she is",
+        "gloss": {
+          "ru": "она …",
+          "uz": "u … (qiz bola, ayol)"
+        },
+        "example_en": "She is my teacher."
+      },
+      {
+        "en": "boy",
+        "gloss": {
+          "ru": "мальчик",
+          "uz": "oʻgʻil bola"
+        },
+        "example_en": "Tom is a boy."
+      },
+      {
+        "en": "girl",
+        "gloss": {
+          "ru": "девочка",
+          "uz": "qiz bola"
+        },
+        "example_en": "Anna is a girl."
+      },
+      {
+        "en": "teacher",
+        "gloss": {
+          "ru": "учитель",
+          "uz": "oʻqituvchi"
+        },
+        "example_en": "Emma is a teacher."
+      },
+      {
+        "en": "student",
+        "gloss": {
+          "ru": "ученик, студент",
+          "uz": "oʻquvchi, talaba"
+        },
+        "example_en": "I am a student."
+      },
+      {
+        "en": "friend",
+        "gloss": {
+          "ru": "друг, подруга",
+          "uz": "doʻst"
+        },
+        "example_en": "Max is my friend."
+      },
+      {
+        "en": "Who is she?",
+        "gloss": {
+          "ru": "Кто она?",
+          "uz": "U kim? (qiz, ayol)"
+        },
+        "example_en": "Who is she? — She is Lola."
+      }
+    ],
+    "examples": [
+      {
+        "en": "I am Anna. I am a student.",
+        "gloss": {
+          "ru": "Я Анна. Я ученица.",
+          "uz": "Men Annaman. Men oʻquvchiman."
+        }
+      },
+      {
+        "en": "You are my friend.",
+        "gloss": {
+          "ru": "Ты мой друг.",
+          "uz": "Sen mening doʻstimsan."
+        }
+      },
+      {
+        "en": "Who is she? — She is my teacher.",
+        "gloss": {
+          "ru": "Кто она? — Она моя учительница.",
+          "uz": "U kim? — U mening oʻqituvchim."
+        }
+      },
+      {
+        "en": "He is Tom. He is ten.",
+        "gloss": {
+          "ru": "Это Том. Ему десять лет.",
+          "uz": "U — Tom. U oʻn yoshda."
+        }
+      },
+      {
+        "en": "Are you a student? — Yes, I am.",
+        "gloss": {
+          "ru": "Вы студент? — Да.",
+          "uz": "Siz talabamisiz? — Ha, talabaman."
+        }
+      }
+    ],
+    "scenario_id": "sc-a0-to-be",
+    "rubric_id": "r-kids",
+    "control_items": [
+      {
+        "item_id": "l-a0-04-c1",
+        "type": "gap_fill",
+        "skill_id": "en.gram.to-be",
+        "instruction": {
+          "ru": "Впишите пропущенное слово.",
+          "uz": "Tushib qolgan soʻzni yozing."
+        },
+        "prompt_en": "I ___ a student.",
+        "options": [],
+        "answer": [
+          "am"
+        ]
+      },
+      {
+        "item_id": "l-a0-04-c2",
+        "type": "single_choice",
+        "skill_id": "en.gram.to-be",
+        "instruction": {
+          "ru": "Выберите подходящее слово.",
+          "uz": "Mos soʻzni tanlang."
+        },
+        "prompt_en": "She ___ my friend.",
+        "options": [
+          "is",
+          "am",
+          "are"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-04-c3",
+        "type": "translate_choice",
+        "skill_id": "en.gram.subject-pronouns",
+        "instruction": {
+          "ru": "Как сказать по-английски: «Он учитель»?",
+          "uz": "Inglizcha qanday aytiladi: «U — oʻqituvchi» (erkak)?"
+        },
+        "prompt_en": "Who is he?",
+        "options": [
+          "He is a teacher.",
+          "She is a teacher.",
+          "I am a teacher."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-04-c4",
+        "type": "order_words",
+        "skill_id": "en.gram.subject-pronouns",
+        "instruction": {
+          "ru": "Соберите ответ из слов.",
+          "uz": "Soʻzlardan javob tuzing."
+        },
+        "prompt_en": "Lola: Who is she?",
+        "options": [
+          "my",
+          "is",
+          "friend.",
+          "She"
+        ],
+        "answer": [
+          "She",
+          "is",
+          "my",
+          "friend."
+        ]
+      },
+      {
+        "item_id": "l-a0-04-c5",
+        "type": "single_choice",
+        "skill_id": "en.gram.subject-pronouns",
+        "instruction": {
+          "ru": "Выберите подходящее слово.",
+          "uz": "Mos soʻzni tanlang."
+        },
+        "prompt_en": "Tom is a boy. ___ is ten.",
+        "options": [
+          "He",
+          "She",
+          "I"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "he — о мальчике или мужчине, she — о девочке или женщине.",
+        "uz": "he — oʻgʻil bola yoki erkak haqida, she — qiz bola yoki ayol haqida."
+      },
+      {
+        "ru": "I am = I'm, she is = she's — так короче и привычнее в речи.",
+        "uz": "I am = I'm, she is = she's — bu qisqaroq va nutqda odatiyroq."
+      }
+    ]
+  },
+  {
+    "lesson_id": "l-a0-05-family",
+    "course_id": "en-core",
+    "module_id": "m0-start",
+    "title": {
+      "ru": "Моя семья",
+      "uz": "Mening oilam"
+    },
+    "goal": {
+      "ru": "Показать фото семьи и сказать, кто это: This is my mum. Her name is…",
+      "uz": "Oila rasmini koʻrsatish va kim ekanini aytish: This is my mum. Her name is…"
+    },
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "primary_skill_id": "en.func.show-family",
+    "secondary_skill_ids": [
+      "en.voc.family",
+      "en.gram.pronouns-possessives"
+    ],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите о себе I am …, а о друге — he is … или she is …",
+          "uz": "Oʻtgan darsni eslang: oʻzingiz haqida I am …, doʻstingiz haqida esa he is … yoki she is … deng."
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "О человеке на фото говорят This is my mum — это моя мама. «Его» — his, «её» — her: his name is Aziz, her name is Lola. Спросить можно так: Who is this?",
+          "uz": "Rasmdagi odam haqida This is my mum deyiladi — bu mening onam. Erkak haqida «uning» — his, ayol haqida — her: his name is Aziz, her name is Lola. Shunday soʻrash mumkin: Who is this?"
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: друг Сэм смотрит ваше семейное фото. Расскажите, кто на фото и как их зовут.",
+          "uz": "Rolli oʻyin: doʻstingiz Sem oilaviy rasmingizni koʻryapti. Rasmda kimlar borligini va ularning ismlarini ayting."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: пять коротких заданий — выберите ответ, впишите слово, соберите фразу. Не спешите.",
+          "uz": "Yordamsiz tekshiruv: beshta qisqa topshiriq — javobni tanlang, soʻzni yozing, gap tuzing. Shoshilmang."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Представьте фото своей семьи и скажите: This is my … His name is … / Her name is …",
+          "uz": "Oilangiz rasmini tasavvur qiling va ayting: This is my … His name is … / Her name is …"
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "family",
+        "gloss": {
+          "ru": "семья",
+          "uz": "oila"
+        },
+        "example_en": "This is my family."
+      },
+      {
+        "en": "mum",
+        "gloss": {
+          "ru": "мама",
+          "uz": "ona, oyi"
+        },
+        "example_en": "This is my mum."
+      },
+      {
+        "en": "dad",
+        "gloss": {
+          "ru": "папа",
+          "uz": "dada, ota"
+        },
+        "example_en": "My dad is a teacher."
+      },
+      {
+        "en": "brother",
+        "gloss": {
+          "ru": "брат",
+          "uz": "aka, uka"
+        },
+        "example_en": "My brother is ten."
+      },
+      {
+        "en": "sister",
+        "gloss": {
+          "ru": "сестра",
+          "uz": "opa, singil"
+        },
+        "example_en": "Who is she? — My sister."
+      },
+      {
+        "en": "grandma",
+        "gloss": {
+          "ru": "бабушка",
+          "uz": "buvi"
+        },
+        "example_en": "This is my grandma."
+      },
+      {
+        "en": "grandpa",
+        "gloss": {
+          "ru": "дедушка",
+          "uz": "bobo"
+        },
+        "example_en": "This is my grandpa. His name is Timur."
+      },
+      {
+        "en": "his",
+        "gloss": {
+          "ru": "его",
+          "uz": "uning (erkak)"
+        },
+        "example_en": "This is my dad. His name is Aziz."
+      },
+      {
+        "en": "her",
+        "gloss": {
+          "ru": "её",
+          "uz": "uning (ayol)"
+        },
+        "example_en": "This is my mum. Her name is Nodira."
+      },
+      {
+        "en": "Who is this?",
+        "gloss": {
+          "ru": "Кто это?",
+          "uz": "Bu kim?"
+        },
+        "example_en": "Who is this? — It's my brother."
+      }
+    ],
+    "examples": [
+      {
+        "en": "This is my family.",
+        "gloss": {
+          "ru": "Это моя семья.",
+          "uz": "Bu mening oilam."
+        }
+      },
+      {
+        "en": "Who is this? — It's my mum.",
+        "gloss": {
+          "ru": "Кто это? — Это моя мама.",
+          "uz": "Bu kim? — Bu mening onam."
+        }
+      },
+      {
+        "en": "This is my dad. His name is Aziz.",
+        "gloss": {
+          "ru": "Это мой папа. Его зовут Азиз.",
+          "uz": "Bu mening dadam. Uning ismi Aziz."
+        }
+      },
+      {
+        "en": "She is my sister. Her name is Lola.",
+        "gloss": {
+          "ru": "Это моя сестра. Её зовут Лола.",
+          "uz": "U mening singlim. Uning ismi Lola."
+        }
+      },
+      {
+        "en": "My brother is ten.",
+        "gloss": {
+          "ru": "Моему брату десять лет.",
+          "uz": "Ukam oʻn yoshda."
+        }
+      }
+    ],
+    "scenario_id": "sc-a0-family",
+    "rubric_id": "r-kids",
+    "control_items": [
+      {
+        "item_id": "l-a0-05-c1",
+        "type": "single_choice",
+        "skill_id": "en.gram.pronouns-possessives",
+        "instruction": {
+          "ru": "Выберите подходящее слово.",
+          "uz": "Mos soʻzni tanlang."
+        },
+        "prompt_en": "This is my dad. ___ name is Aziz.",
+        "options": [
+          "His",
+          "Her",
+          "She"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-05-c2",
+        "type": "gap_fill",
+        "skill_id": "en.gram.pronouns-possessives",
+        "instruction": {
+          "ru": "Впишите пропущенное слово.",
+          "uz": "Tushib qolgan soʻzni yozing."
+        },
+        "prompt_en": "This is my sister. ___ name is Lola.",
+        "options": [],
+        "answer": [
+          "her"
+        ]
+      },
+      {
+        "item_id": "l-a0-05-c3",
+        "type": "translate_choice",
+        "skill_id": "en.voc.family",
+        "instruction": {
+          "ru": "Как сказать по-английски: «Это мой брат»?",
+          "uz": "Inglizcha qanday aytiladi: «Bu mening akam»?"
+        },
+        "prompt_en": "Sam: Who is this?",
+        "options": [
+          "This is my brother.",
+          "This is my sister.",
+          "This is my dad."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-05-c4",
+        "type": "order_words",
+        "skill_id": "en.func.show-family",
+        "instruction": {
+          "ru": "Соберите ответ из слов.",
+          "uz": "Soʻzlardan javob tuzing."
+        },
+        "prompt_en": "Sam: Who is this?",
+        "options": [
+          "grandma.",
+          "It's",
+          "my"
+        ],
+        "answer": [
+          "It's",
+          "my",
+          "grandma."
+        ]
+      },
+      {
+        "item_id": "l-a0-05-c5",
+        "type": "single_choice",
+        "skill_id": "en.voc.family",
+        "instruction": {
+          "ru": "Выберите подходящее слово.",
+          "uz": "Mos soʻzni tanlang."
+        },
+        "prompt_en": "Mum, dad, brother, sister — my ___.",
+        "options": [
+          "family",
+          "name",
+          "letter"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "his — о мужчине или мальчике, her — о женщине или девочке.",
+        "uz": "his — erkak yoki oʻgʻil bola haqida, her — ayol yoki qiz bola haqida."
+      },
+      {
+        "ru": "brother — и старший, и младший брат; sister — и старшая, и младшая сестра.",
+        "uz": "brother — ham aka, ham uka; sister — ham opa, ham singil."
+      }
+    ]
+  },
+  {
+    "lesson_id": "l-a0-06-food-like",
+    "course_id": "en-core",
+    "module_id": "m0-start",
+    "title": {
+      "ru": "Еда: люблю и не люблю",
+      "uz": "Taom: yoqtiraman va yoqtirmayman"
+    },
+    "goal": {
+      "ru": "Сказать, что вы любите и что не любите: I like apples. I don't like milk.",
+      "uz": "Nimani yoqtirishingiz va nimani yoqtirmasligingizni aytish: I like apples. I don't like milk."
+    },
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "food",
+      "small_talk"
+    ],
+    "primary_skill_id": "en.func.say-likes",
+    "secondary_skill_ids": [
+      "en.voc.food-basic"
+    ],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните семью: скажите вслух This is my mum и This is my dad.",
+          "uz": "Oilani eslang: ovoz chiqarib This is my mum va This is my dad deng."
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Что вам нравится, скажите так: I like apples — я люблю яблоки, а про другого человека — likes: My grandma likes tea. Если не нравится, добавьте don't: I don't like milk. Спросить друга можно так: Do you like tea? Ответ: Yes, I do или No, I don't.",
+          "uz": "Nimani yoqtirishingizni shunday ayting: I like apples — men olmani yaxshi koʻraman, boshqa odam haqida esa likes deyiladi: My grandma likes tea. Yoqmasa, don't qoʻshing: I don't like milk. Doʻstingizdan shunday soʻrash mumkin: Do you like tea? Javob: Yes, I do yoki No, I don't."
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: подруга Лола угощает вас на пикнике. Скажите, что вы любите, а что нет.",
+          "uz": "Rolli oʻyin: Lola sizni piknikda mehmon qilyapti. Nimani yoqtirishingiz va nimani yoqtirmasligingizni ayting."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: пять коротких заданий — выберите ответ, впишите слово, соберите фразу. Не спешите.",
+          "uz": "Yordamsiz tekshiruv: beshta qisqa topshiriq — javobni tanlang, soʻzni yozing, gap tuzing. Shoshilmang."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: I like … и I don't like … — по одному блюду.",
+          "uz": "Ovoz chiqarib ayting: I like … va I don't like … — bittadan taom."
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "apple",
+        "gloss": {
+          "ru": "яблоко",
+          "uz": "olma"
+        },
+        "example_en": "This is a red apple."
+      },
+      {
+        "en": "banana",
+        "gloss": {
+          "ru": "банан",
+          "uz": "banan"
+        },
+        "example_en": "It's a yellow banana."
+      },
+      {
+        "en": "bread",
+        "gloss": {
+          "ru": "хлеб",
+          "uz": "non"
+        },
+        "example_en": "I like bread."
+      },
+      {
+        "en": "milk",
+        "gloss": {
+          "ru": "молоко",
+          "uz": "sut"
+        },
+        "example_en": "I don't like milk."
+      },
+      {
+        "en": "water",
+        "gloss": {
+          "ru": "вода",
+          "uz": "suv"
+        },
+        "example_en": "Do you like water?"
+      },
+      {
+        "en": "tea",
+        "gloss": {
+          "ru": "чай",
+          "uz": "choy"
+        },
+        "example_en": "I like tea."
+      },
+      {
+        "en": "ice cream",
+        "gloss": {
+          "ru": "мороженое",
+          "uz": "muzqaymoq"
+        },
+        "example_en": "Do you like ice cream?"
+      },
+      {
+        "en": "I like …",
+        "gloss": {
+          "ru": "Я люблю … / Мне нравится …",
+          "uz": "Men … yaxshi koʻraman"
+        },
+        "example_en": "I like bananas."
+      },
+      {
+        "en": "I don't like …",
+        "gloss": {
+          "ru": "Я не люблю …",
+          "uz": "Men … yoqtirmayman"
+        },
+        "example_en": "I don't like tea."
+      },
+      {
+        "en": "Do you like …?",
+        "gloss": {
+          "ru": "Ты любишь …? / Вам нравится …?",
+          "uz": "… yaxshi koʻrasizmi?"
+        },
+        "example_en": "Do you like apples?"
+      }
+    ],
+    "examples": [
+      {
+        "en": "I like apples.",
+        "gloss": {
+          "ru": "Я люблю яблоки.",
+          "uz": "Men olmani yaxshi koʻraman."
+        }
+      },
+      {
+        "en": "I don't like milk.",
+        "gloss": {
+          "ru": "Я не люблю молоко.",
+          "uz": "Men sutni yoqtirmayman."
+        }
+      },
+      {
+        "en": "Do you like ice cream? — Yes, I do.",
+        "gloss": {
+          "ru": "Ты любишь мороженое? — Да.",
+          "uz": "Muzqaymoqni yaxshi koʻrasanmi? — Ha."
+        }
+      },
+      {
+        "en": "Do you like bananas? — No, I don't.",
+        "gloss": {
+          "ru": "Ты любишь бананы? — Нет.",
+          "uz": "Bananni yaxshi koʻrasanmi? — Yoʻq."
+        }
+      },
+      {
+        "en": "My grandma likes tea and bread.",
+        "gloss": {
+          "ru": "Моя бабушка любит чай и хлеб.",
+          "uz": "Buvim choy va nonni yaxshi koʻradi."
+        }
+      }
+    ],
+    "scenario_id": "sc-a0-food-like",
+    "rubric_id": "r-kids",
+    "control_items": [
+      {
+        "item_id": "l-a0-06-c1",
+        "type": "gap_fill",
+        "skill_id": "en.func.say-likes",
+        "instruction": {
+          "ru": "Впишите пропущенное слово.",
+          "uz": "Tushib qolgan soʻzni yozing."
+        },
+        "prompt_en": "No! I ___ like milk.",
+        "options": [],
+        "answer": [
+          "don't",
+          "don’t",
+          "do not"
+        ]
+      },
+      {
+        "item_id": "l-a0-06-c2",
+        "type": "single_choice",
+        "skill_id": "en.func.say-likes",
+        "instruction": {
+          "ru": "Выберите подходящий ответ.",
+          "uz": "Mos javobni tanlang."
+        },
+        "prompt_en": "Lola: Do you like apples?",
+        "options": [
+          "Yes, I do.",
+          "Yes, I am.",
+          "It's a pen."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-06-c3",
+        "type": "translate_choice",
+        "skill_id": "en.func.say-likes",
+        "instruction": {
+          "ru": "Как сказать по-английски: «Я люблю чай»?",
+          "uz": "Inglizcha qanday aytiladi: «Men choyni yaxshi koʻraman»?"
+        },
+        "prompt_en": "Lola: Do you like tea?",
+        "options": [
+          "I like tea.",
+          "I don't like tea.",
+          "Do you like tea?"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-06-c4",
+        "type": "order_words",
+        "skill_id": "en.func.say-likes",
+        "instruction": {
+          "ru": "Соберите вопрос из слов.",
+          "uz": "Soʻzlardan savol tuzing."
+        },
+        "prompt_en": "… — Yes, I do.",
+        "options": [
+          "like",
+          "bananas?",
+          "Do",
+          "you"
+        ],
+        "answer": [
+          "Do",
+          "you",
+          "like",
+          "bananas?"
+        ]
+      },
+      {
+        "item_id": "l-a0-06-c5",
+        "type": "single_choice",
+        "skill_id": "en.voc.food-basic",
+        "instruction": {
+          "ru": "Выберите подходящее слово.",
+          "uz": "Mos soʻzni tanlang."
+        },
+        "prompt_en": "A ___ is yellow.",
+        "options": [
+          "banana",
+          "milk",
+          "tea"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Нравится — I like, не нравится — I don't like.",
+        "uz": "Yoqadi — I like, yoqmaydi — I don't like."
+      },
+      {
+        "ru": "На вопрос Do you like …? коротко отвечают: Yes, I do. или No, I don't.",
+        "uz": "Do you like …? savoliga qisqa javob beriladi: Yes, I do. yoki No, I don't."
+      },
+      {
+        "ru": "Про другого человека — likes: My grandma likes tea.",
+        "uz": "Boshqa odam haqida — likes: My grandma likes tea."
+      }
+    ]
+  },
+  {
+    "lesson_id": "l-a0-07-days-time",
+    "course_id": "en-core",
+    "module_id": "m0-start",
+    "title": {
+      "ru": "Дни недели и время",
+      "uz": "Hafta kunlari va vaqt"
+    },
+    "goal": {
+      "ru": "Назвать день недели и время: Today is Monday. It's five o'clock.",
+      "uz": "Hafta kuni va vaqtni aytish: Today is Monday. It's five o'clock."
+    },
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "primary_skill_id": "en.voc.days-time",
+    "secondary_skill_ids": [
+      "en.func.ask-time"
+    ],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите, что вы любите: I like …",
+          "uz": "Oʻtgan darsni eslang: nimani yoqtirishingizni ayting: I like …"
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Дни недели пишутся с большой буквы: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday. Сегодня — today: Today is Monday. Время спрашивают What time is it, а отвечают It's five o'clock — пять часов.",
+          "uz": "Hafta kunlari bosh harf bilan yoziladi: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday. Bugun — today: Today is Monday. Vaqtni What time is it deb soʻrashadi, javob esa It's five o'clock — soat besh."
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: друг Макс хочет встретиться. Скажите, какой сегодня день и который час, и договоритесь о дне встречи.",
+          "uz": "Rolli oʻyin: doʻstingiz Maks uchrashmoqchi. Bugun qaysi kun va soat necha ekanini ayting, uchrashuv kunini kelishib oling."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: пять коротких заданий — выберите ответ, впишите слово, соберите фразу. Не спешите.",
+          "uz": "Yordamsiz tekshiruv: beshta qisqa topshiriq — javobni tanlang, soʻzni yozing, gap tuzing. Shoshilmang."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух, какой сегодня день: Today is … — и который час: It's … o'clock.",
+          "uz": "Bugun qaysi kun ekanini ayting: Today is … — va soat nechaligini: It's … o'clock."
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "Monday",
+        "gloss": {
+          "ru": "понедельник",
+          "uz": "dushanba"
+        },
+        "example_en": "Today is Monday."
+      },
+      {
+        "en": "Tuesday",
+        "gloss": {
+          "ru": "вторник",
+          "uz": "seshanba"
+        },
+        "example_en": "Is it Tuesday today?"
+      },
+      {
+        "en": "Wednesday",
+        "gloss": {
+          "ru": "среда",
+          "uz": "chorshanba"
+        },
+        "example_en": "Today is Wednesday."
+      },
+      {
+        "en": "Thursday",
+        "gloss": {
+          "ru": "четверг",
+          "uz": "payshanba"
+        },
+        "example_en": "It's Thursday today."
+      },
+      {
+        "en": "Friday",
+        "gloss": {
+          "ru": "пятница",
+          "uz": "juma"
+        },
+        "example_en": "I like Friday!"
+      },
+      {
+        "en": "Saturday",
+        "gloss": {
+          "ru": "суббота",
+          "uz": "shanba"
+        },
+        "example_en": "Saturday and Sunday!"
+      },
+      {
+        "en": "Sunday",
+        "gloss": {
+          "ru": "воскресенье",
+          "uz": "yakshanba"
+        },
+        "example_en": "Do you like Sunday?"
+      },
+      {
+        "en": "today",
+        "gloss": {
+          "ru": "сегодня",
+          "uz": "bugun"
+        },
+        "example_en": "Today is Friday."
+      },
+      {
+        "en": "What time is it?",
+        "gloss": {
+          "ru": "Который час?",
+          "uz": "Soat necha?"
+        },
+        "example_en": "What time is it? — It's ten o'clock."
+      },
+      {
+        "en": "o'clock",
+        "gloss": {
+          "ru": "… часов (ровно)",
+          "uz": "soat … (roppa-rosa)"
+        },
+        "example_en": "It's five o'clock."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Today is Monday.",
+        "gloss": {
+          "ru": "Сегодня понедельник.",
+          "uz": "Bugun dushanba."
+        }
+      },
+      {
+        "en": "What time is it? — It's five o'clock.",
+        "gloss": {
+          "ru": "Который час? — Пять часов.",
+          "uz": "Soat necha? — Soat besh."
+        }
+      },
+      {
+        "en": "Is it Friday today? — No, it's Thursday.",
+        "gloss": {
+          "ru": "Сегодня пятница? — Нет, четверг.",
+          "uz": "Bugun jumami? — Yoʻq, payshanba."
+        }
+      },
+      {
+        "en": "I like Saturday and Sunday.",
+        "gloss": {
+          "ru": "Я люблю субботу и воскресенье.",
+          "uz": "Men shanba va yakshanbani yaxshi koʻraman."
+        }
+      },
+      {
+        "en": "Today is Wednesday. It's three o'clock.",
+        "gloss": {
+          "ru": "Сегодня среда. Три часа.",
+          "uz": "Bugun chorshanba. Soat uch."
+        }
+      }
+    ],
+    "scenario_id": "sc-a0-days-time",
+    "rubric_id": "r-kids",
+    "control_items": [
+      {
+        "item_id": "l-a0-07-c1",
+        "type": "single_choice",
+        "skill_id": "en.voc.days-time",
+        "instruction": {
+          "ru": "Выберите следующий день.",
+          "uz": "Keyingi kunni tanlang."
+        },
+        "prompt_en": "Monday, Tuesday, ___",
+        "options": [
+          "Wednesday",
+          "Friday",
+          "Sunday"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-07-c2",
+        "type": "gap_fill",
+        "skill_id": "en.func.ask-time",
+        "instruction": {
+          "ru": "Впишите пропущенное слово.",
+          "uz": "Tushib qolgan soʻzni yozing."
+        },
+        "prompt_en": "It's three ___.",
+        "options": [],
+        "answer": [
+          "o'clock",
+          "o’clock"
+        ]
+      },
+      {
+        "item_id": "l-a0-07-c3",
+        "type": "translate_choice",
+        "skill_id": "en.voc.days-time",
+        "instruction": {
+          "ru": "Как сказать по-английски: «Сегодня суббота»?",
+          "uz": "Inglizcha qanday aytiladi: «Bugun shanba»?"
+        },
+        "prompt_en": "Max: Is it Friday today?",
+        "options": [
+          "Today is Saturday.",
+          "Today is Sunday.",
+          "It's Saturday o'clock."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-07-c4",
+        "type": "order_words",
+        "skill_id": "en.func.ask-time",
+        "instruction": {
+          "ru": "Соберите вопрос из слов.",
+          "uz": "Soʻzlardan savol tuzing."
+        },
+        "prompt_en": "… — It's ten o'clock.",
+        "options": [
+          "is",
+          "time",
+          "What",
+          "it?"
+        ],
+        "answer": [
+          "What",
+          "time",
+          "is",
+          "it?"
+        ]
+      },
+      {
+        "item_id": "l-a0-07-c5",
+        "type": "single_choice",
+        "skill_id": "en.func.ask-time",
+        "instruction": {
+          "ru": "Выберите подходящий ответ.",
+          "uz": "Mos javobni tanlang."
+        },
+        "prompt_en": "Max: What time is it?",
+        "options": [
+          "It's five o'clock.",
+          "It's Monday.",
+          "Yes, I do."
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Дни недели всегда с большой буквы: Monday, Friday.",
+        "uz": "Hafta kunlari doim bosh harf bilan: Monday, Friday."
+      },
+      {
+        "ru": "o'clock — только для ровного часа: It's ten o'clock.",
+        "uz": "o'clock — faqat butun soat uchun: It's ten o'clock."
+      }
+    ]
+  },
+  {
+    "lesson_id": "l-a0-08-polite",
+    "course_id": "en-core",
+    "module_id": "m0-start",
+    "title": {
+      "ru": "Вежливые слова",
+      "uz": "Xushmuomala soʻzlar"
+    },
+    "goal": {
+      "ru": "Вежливо попросить, поблагодарить и извиниться: please, thank you, sorry, excuse me",
+      "uz": "Muloyimlik bilan soʻrash, rahmat aytish va uzr soʻrash: please, thank you, sorry, excuse me"
+    },
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "kids",
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "food"
+    ],
+    "primary_skill_id": "en.func.polite-words",
+    "secondary_skill_ids": [],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите, какой сегодня день и который час.",
+          "uz": "Oʻtgan darsni eslang: bugun qaysi kun va soat necha ekanini ayting."
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Просьбу делает вежливой слово please: Can I have water, please? Спасибо — thank you, а в ответ говорят You're welcome. Sorry — это извинение, а excuse me говорят, когда хотят обратиться к человеку.",
+          "uz": "Iltimosni please soʻzi muloyim qiladi: Can I have water, please? Rahmat — thank you, javobiga esa You're welcome deyiladi. Sorry — bu uzr soʻrash, excuse me esa biror kishiga murojaat qilmoqchi boʻlganda aytiladi."
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы в школьном буфете. Вежливо попросите воду или чай, поблагодарите, а потом ответьте мальчику, который случайно вас толкнул.",
+          "uz": "Rolli oʻyin: siz maktab bufetidasiz. Muloyimlik bilan suv yoki choy soʻrang, rahmat ayting, keyin sizni bilmasdan turtib yuborgan bolaga javob bering."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: пять коротких заданий — выберите ответ, впишите слово, соберите фразу. Не спешите.",
+          "uz": "Yordamsiz tekshiruv: beshta qisqa topshiriq — javobni tanlang, soʻzni yozing, gap tuzing. Shoshilmang."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух четыре вежливых слова: please, thank you, sorry, excuse me.",
+          "uz": "Toʻrtta xushmuomala soʻzni ovoz chiqarib ayting: please, thank you, sorry, excuse me."
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "please",
+        "gloss": {
+          "ru": "пожалуйста (в просьбе)",
+          "uz": "iltimos"
+        },
+        "example_en": "Water, please."
+      },
+      {
+        "en": "thank you",
+        "gloss": {
+          "ru": "спасибо",
+          "uz": "rahmat"
+        },
+        "example_en": "Thank you, Emma!"
+      },
+      {
+        "en": "You're welcome.",
+        "gloss": {
+          "ru": "Не за что.",
+          "uz": "Arzimaydi."
+        },
+        "example_en": "Thank you! — You're welcome."
+      },
+      {
+        "en": "sorry",
+        "gloss": {
+          "ru": "простите (извинение)",
+          "uz": "uzr"
+        },
+        "example_en": "Sorry, Tom!"
+      },
+      {
+        "en": "excuse me",
+        "gloss": {
+          "ru": "извините (обращение)",
+          "uz": "kechirasiz"
+        },
+        "example_en": "Excuse me, what time is it?"
+      },
+      {
+        "en": "Here you are.",
+        "gloss": {
+          "ru": "Вот, держите.",
+          "uz": "Mana, oling."
+        },
+        "example_en": "A pen, please. — Here you are."
+      },
+      {
+        "en": "Can I have …?",
+        "gloss": {
+          "ru": "Можно мне …?",
+          "uz": "Menga … bera olasizmi?"
+        },
+        "example_en": "Can I have a banana, please?"
+      },
+      {
+        "en": "That's OK.",
+        "gloss": {
+          "ru": "Ничего страшного.",
+          "uz": "Hechqisi yoʻq."
+        },
+        "example_en": "Sorry! — That's OK."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Can I have water, please? — Here you are.",
+        "gloss": {
+          "ru": "Можно мне воды, пожалуйста? — Вот, держите.",
+          "uz": "Menga suv bera olasizmi, iltimos? — Mana, oling."
+        }
+      },
+      {
+        "en": "Thank you! — You're welcome.",
+        "gloss": {
+          "ru": "Спасибо! — Не за что.",
+          "uz": "Rahmat! — Arzimaydi."
+        }
+      },
+      {
+        "en": "Excuse me, is it your bag?",
+        "gloss": {
+          "ru": "Извините, это ваша сумка?",
+          "uz": "Kechirasiz, bu sizning sumkangizmi?"
+        }
+      },
+      {
+        "en": "Sorry! — That's OK.",
+        "gloss": {
+          "ru": "Простите! — Ничего страшного.",
+          "uz": "Uzr! — Hechqisi yoʻq."
+        }
+      },
+      {
+        "en": "A banana, please. Thank you!",
+        "gloss": {
+          "ru": "Банан, пожалуйста. Спасибо!",
+          "uz": "Banan, iltimos. Rahmat!"
+        }
+      }
+    ],
+    "scenario_id": "sc-a0-polite",
+    "rubric_id": "r-kids",
+    "control_items": [
+      {
+        "item_id": "l-a0-08-c1",
+        "type": "single_choice",
+        "skill_id": "en.func.polite-words",
+        "instruction": {
+          "ru": "Выберите подходящий ответ.",
+          "uz": "Mos javobni tanlang."
+        },
+        "prompt_en": "Emma: Thank you!",
+        "options": [
+          "You're welcome.",
+          "Sorry!",
+          "Excuse me."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-08-c2",
+        "type": "gap_fill",
+        "skill_id": "en.func.polite-words",
+        "instruction": {
+          "ru": "Впишите пропущенное слово.",
+          "uz": "Tushib qolgan soʻzni yozing."
+        },
+        "prompt_en": "Can I have water, ___?",
+        "options": [],
+        "answer": [
+          "please"
+        ]
+      },
+      {
+        "item_id": "l-a0-08-c3",
+        "type": "translate_choice",
+        "skill_id": "en.func.polite-words",
+        "instruction": {
+          "ru": "Как сказать по-английски «Вот, держите», когда вы что-то даёте?",
+          "uz": "Biror narsa berayotganda inglizcha «Mana, oling» qanday aytiladi?"
+        },
+        "prompt_en": "Tom: Can I have a pen, please?",
+        "options": [
+          "Here you are.",
+          "You're welcome.",
+          "Excuse me."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "l-a0-08-c4",
+        "type": "order_words",
+        "skill_id": "en.func.polite-words",
+        "instruction": {
+          "ru": "Соберите вопрос из слов.",
+          "uz": "Soʻzlardan savol tuzing."
+        },
+        "prompt_en": "Emma: Hello!",
+        "options": [
+          "have",
+          "Can",
+          "please?",
+          "tea,",
+          "I"
+        ],
+        "answer": [
+          "Can",
+          "I",
+          "have",
+          "tea,",
+          "please?"
+        ]
+      },
+      {
+        "item_id": "l-a0-08-c5",
+        "type": "single_choice",
+        "skill_id": "en.func.polite-words",
+        "instruction": {
+          "ru": "Выберите подходящий ответ.",
+          "uz": "Mos javobni tanlang."
+        },
+        "prompt_en": "Tom: Sorry!",
+        "options": [
+          "That's OK.",
+          "Here you are.",
+          "Please."
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "please — в просьбе, You're welcome — в ответ на thank you.",
+        "uz": "please — iltimos qilganda, You're welcome — thank you ga javoban."
+      },
+      {
+        "ru": "sorry — когда извиняетесь, excuse me — когда обращаетесь к человеку.",
+        "uz": "sorry — uzr soʻraganda, excuse me — biror kishiga murojaat qilganda."
+      }
+    ]
+  }
+]

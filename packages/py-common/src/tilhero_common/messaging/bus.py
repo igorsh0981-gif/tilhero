@@ -31,7 +31,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from tilhero_common import context
-from tilhero_common.errors import TransientError
+from tilhero_common.errors import PermanentError, TransientError
 from tilhero_common.messaging.envelope import SUBJECT_PREFIX, Envelope
 
 log = logging.getLogger("tilhero.bus")
@@ -108,13 +108,14 @@ def replay_subject(durable: str) -> str:
 
 
 def dlq_reason(exc: BaseException | None = None, *, transient: bool = False, bad_envelope: bool = False) -> str:
-    """Причина без текста: `handler_error:<ExceptionClass>` | `transient_exhausted` | `bad_envelope`."""
+    """Причина без текста: `handler_error:<ExceptionClass>` | `rejected:<ExceptionClass>` (PermanentError — сразу,
+    без повторов) | `transient_exhausted` | `bad_envelope`."""
     if bad_envelope:
         return "bad_envelope"
     if transient:
         return "transient_exhausted"
     name = _CLASS_RE.sub("", type(exc).__name__ if exc is not None else "Exception")[:64] or "Exception"
-    return f"handler_error:{name}"
+    return f"{'rejected' if isinstance(exc, PermanentError) else 'handler_error'}:{name}"
 
 
 class EventBus(Protocol):
@@ -356,6 +357,14 @@ class NatsBus:
                                "error_type": type(exc).__name__})
             await msg.nak(delay=transient_delay(attempt, exc))
             return
+        except PermanentError as exc:
+            # повтор не поможет (спринт 9, R3-02: недоверенный издатель) — сразу в DLQ, без max_deliver попыток
+            log.error("handler rejected message, sent to DLQ",
+                      extra={"consumer": spec.durable, "event_type": envelope.event_type, "attempt": attempt,
+                             "error_type": type(exc).__name__})
+            await self._to_dlq(spec, msg, envelope, dlq_reason(exc), attempt)
+            await msg.ack()
+            return
         except Exception as exc:
             if attempt >= delivery_limit(spec):
                 log.error(
@@ -410,6 +419,9 @@ class InMemoryBus:
                     except TransientError:
                         if attempt == limit:
                             self.transient.append((spec.durable, envelope))  # в NATS — повтор без DLQ
+                    except PermanentError:
+                        self.dlq.append((spec.durable, envelope))  # как в NATS: сразу, без повторов
+                        break
                     except Exception:
                         if attempt == limit:
                             self.dlq.append((spec.durable, envelope))

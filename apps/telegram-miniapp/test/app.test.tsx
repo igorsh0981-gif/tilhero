@@ -1,9 +1,14 @@
 import type { LearningPlan, SessionResponse } from "@tilhero/contracts/bff";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { App } from "../src/App";
 import { I18nProvider } from "../src/i18n";
+import { preloadScreens } from "../src/ui/lazy";
+
+// the shell flows are tested here; the screens are lazy chunks (sprint 9) — loaded up front, so every test renders them
+// synchronously whatever runs first. Lazy loading itself: test/lazy.test.tsx and e2e/chunks.spec.ts.
+beforeAll(preloadScreens);
 
 const ME = "6f1c2b3a-1111-4a2b-9c3d-000000000001";
 const INVITE = "33333333-aaaa-4bbb-8ccc-0000000000aa";

@@ -24,6 +24,7 @@ from typing import Any, Final
 from tilhero_assessment.domain.common import EVALUATOR_AGENT
 from tilhero_common.app import Runtime
 from tilhero_common.http_client import UpstreamError
+from tilhero_common.internal_auth import audience_claims
 
 log = logging.getLogger("tilhero.assessment.evaluator")
 
@@ -97,8 +98,10 @@ class EvaluatorGateway:
                 "user_id": str(user_id), "audience": audience, "locale": locale, "context": context,
                 "deadline_ms": self.deadline_ms}
         try:
+            # спринт 9: сегмент ученика — и в токене (claim seg): ai-gateway берёт детский режим из него
             data = await self.runtime.client(AI_GATEWAY).post(f"/internal/v1/agents/{EVALUATOR_AGENT}/invoke",
-                                                              json=body, subject=str(user_id))
+                                                              json=body, subject=str(user_id),
+                                                              claims=audience_claims(audience))
         except UpstreamError as exc:
             if exc.status == 409 and exc.code == "IDEMPOTENCY_IN_PROGRESS":
                 log.info("evaluator call in progress elsewhere", extra={"status": exc.status})

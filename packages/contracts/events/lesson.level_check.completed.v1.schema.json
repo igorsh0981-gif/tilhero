@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lesson.level_check.completed.v1.schema.json",
+  "title": "lesson.level_check.completed.v1",
+  "type": "object",
+  "required": [
+    "user_id",
+    "pair_id",
+    "session_id",
+    "band",
+    "correct",
+    "total",
+    "passed",
+    "finished_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "pair_id": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "session_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "band": {
+      "type": "string",
+      "enum": [
+        "A0",
+        "A1",
+        "A2",
+        "B1",
+        "B2"
+      ]
+    },
+    "correct": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

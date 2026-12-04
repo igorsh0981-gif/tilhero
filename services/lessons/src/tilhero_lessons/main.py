@@ -14,6 +14,7 @@ from fastapi import FastAPI
 
 from tilhero_common.app import Runtime, create_app
 from tilhero_common.messaging import Envelope
+from tilhero_lessons.api.admin import quality_router
 from tilhero_lessons.api.admin import router as admin_router
 from tilhero_lessons.api.client import router as client_router
 from tilhero_lessons.api.internal import router as internal_router
@@ -96,7 +97,7 @@ def build_app(
         rt.on_shutdown(stop_jobs)
 
     app = create_app(settings, routers=[client_router, social_router, internal_router, admin_router,
-                                        rooms_admin_router, scheduler_router], runtime=runtime,
+                                        quality_router, rooms_admin_router, scheduler_router], runtime=runtime,
                      configure=configure, title="TilHero lessons-service")
     # внешний слой: сырое тело WAV до 600 000 байт только для POST /internal/v1/me/pair-rooms/{id}/audio (audio.py)
     app.add_middleware(AudioBodyMiddleware, limit=AUDIO_LIMIT)

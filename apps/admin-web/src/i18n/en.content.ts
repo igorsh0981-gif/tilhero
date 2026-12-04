@@ -626,8 +626,6 @@ export const enContent: Record<keyof typeof ruContent, string> = {
   "rc.pronunciation": "Pronunciation",
   "rc.task": "Task",
   "rc.vocabulary": "Vocabulary",
-  "role.content_manager": "Content manager",
-  "role.desc.content_manager": "media, rights and licences, learner requests; content drafts",
   "route.diagnostics": "Diagnostics",
   "route.languages": "My languages",
   "route.media": "Media library",

@@ -14,8 +14,10 @@ import { Btn, Callout, CopyBtn, cx, Empty, FieldErr, Locked, Pill, Select, Spinn
 import { ConfirmCommand, Drawer, MenuButton, MenuItem } from "../../ui/overlays";
 import { useToast } from "../../ui/toasts";
 import { errText } from "../../ui/errors";
+import { ROLE_CODES } from "../../state/roles";
 
-export const ROLE_CODES: readonly RoleCode[] = ["super_admin", "operations", "communications", "support", "methodist", "content_manager", "qa_analyst", "analyst", "auditor", "read_only"];
+// sprint 9: the list lives in state/roles.ts — the header (start bundle) needs it without this lazy page
+export { ROLE_CODES };
 /**
  * Privileged role (MFA required, granting it is four-eyes): `Role.privileged` of GET /roles — admin-identity decides it
  * by the role's permissions too, so a role that gains a step-up right becomes privileged without a new admin-web

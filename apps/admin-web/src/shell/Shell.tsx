@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RoleCode } from "@tilhero/contracts/admin";
 import { Auth, Support, type SupportStats } from "../api/endpoints";
 import { useI18n, fmtCountdown } from "../i18n";
@@ -19,41 +19,50 @@ import { AccountDrawer } from "./AccountDrawer";
 import { NavCtx } from "./navctx";
 import { RateWaitNotice } from "../ui/RateWait";
 import { Wordmark } from "../ui/Wordmark";
-import { Overview } from "../screens/overview/Overview";
-import { LearnersPage } from "../screens/learners/Learners";
-import { SupportPage } from "../screens/support/Support";
-import { NewsPage } from "../screens/news/News";
-import { ConfigPage } from "../screens/config/Config";
-import { Roles, ROLE_CODES } from "../screens/roles/Roles";
-import { AuditPage } from "../screens/audit/Audit";
+import { ROLE_CODES } from "../state/roles";
 import { Soon } from "../screens/soon/Soon";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
+import { lazyPage } from "./lazyPage";
+import { SECTIONS as ALL_SECTIONS } from "../i18n/sections";
 
-// sprint 3 sections are separate chunks (review T2-5: one 545 kB bundle) — loaded on first visit, same origin (CSP)
-const ContentPage = lazy(() => import("../screens/content/ContentPage").then((m) => ({ default: m.ContentPage })));
-const LangsPage = lazy(() => import("../screens/langs/Langs").then((m) => ({ default: m.LangsPage })));
+// Every section is a chunk of its own with the dictionaries of the sections it uses (sprint 9, stream T; review T2-5 —
+// one 545 kB bundle; sprint 3 began with «Контент»). Loaded on first visit, same origin (CSP). The list of dictionary
+// sections of a page — test/i18nSections.test.ts (every key a page can show is in the core or in these sections).
+// sprint 1–2: overview, learners, support, news, interface configuration, roles, audit
+const Overview = lazyPage(() => import("../screens/overview/Overview").then((m) => m.Overview), ALL_SECTIONS);
+const LearnersPage = lazyPage(() => import("../screens/learners/Learners").then((m) => m.LearnersPage), ["content", "ai", "memory", "game", "social", "money"]);
+const SupportPage = lazyPage(() => import("../screens/support/Support").then((m) => m.SupportPage), []);
+const NewsPage = lazyPage(() => import("../screens/news/News").then((m) => m.NewsPage), ["content", "social"]);
+const ConfigPage = lazyPage(() => import("../screens/config/Config").then((m) => m.ConfigPage), []);
+const Roles = lazyPage(() => import("../screens/roles/Roles").then((m) => m.Roles), ["content", "ai", "memory", "game", "social", "money"]);
+const AuditPage = lazyPage(() => import("../screens/audit/Audit").then((m) => m.AuditPage), []);
+// sprint 3: content, languages
+// sprint 9: + words (word sets, «Сложность» of the lesson card)
+const ContentPage = lazyPage(() => import("../screens/content/ContentPage").then((m) => m.ContentPage), ["content", "ai", "memory", "words"]);
+const LangsPage = lazyPage(() => import("../screens/langs/Langs").then((m) => m.LangsPage), ["content"]);
 // sprint 4 sections — one chunk each (their shared model/parts form a common chunk)
-const AgentsPage = lazy(() => import("../screens/ai/Agents").then((m) => ({ default: m.AgentsPage })));
-const QaPage = lazy(() => import("../screens/ai/Qa").then((m) => ({ default: m.QaPage })));
-const CostsPage = lazy(() => import("../screens/ai/Costs").then((m) => ({ default: m.CostsPage })));
+const AgentsPage = lazyPage(() => import("../screens/ai/Agents").then((m) => m.AgentsPage), ["content", "ai", "memory", "game", "social"]);
+// sprint 9: + words («Проверки уровня», the format of a lesson session)
+const QaPage = lazyPage(() => import("../screens/ai/Qa").then((m) => m.QaPage), ["content", "ai", "memory", "game", "social", "words"]);
+const CostsPage = lazyPage(() => import("../screens/ai/Costs").then((m) => m.CostsPage), ["content", "ai", "memory", "game", "social", "money"]);
 // sprint 5: «Память и повторения»
-const MemoryPage = lazy(() => import("../screens/memory/MemoryPage").then((m) => ({ default: m.MemoryPage })));
+const MemoryPage = lazyPage(() => import("../screens/memory/MemoryPage").then((m) => m.MemoryPage), ["content", "ai", "memory", "game", "social"]);
 // sprint 6: «Герои», «Геймификация», «События и сезоны»
-const HeroesPage = lazy(() => import("../screens/game/HeroesPage").then((m) => ({ default: m.HeroesPage })));
-const GamePage = lazy(() => import("../screens/game/GamePage").then((m) => ({ default: m.GamePage })));
-const EventsPage = lazy(() => import("../screens/game/EventsPage").then((m) => ({ default: m.EventsPage })));
+const HeroesPage = lazyPage(() => import("../screens/game/HeroesPage").then((m) => m.HeroesPage), ["content", "ai", "game"]);
+const GamePage = lazyPage(() => import("../screens/game/GamePage").then((m) => m.GamePage), ["content", "ai", "memory", "game", "social"]);
+const EventsPage = lazyPage(() => import("../screens/game/EventsPage").then((m) => m.EventsPage), ["content", "ai", "game"]);
 // sprint 7: «Сообщество» — friends and complaints, moderation, referral campaigns, leagues and duels, pair rooms
-const FriendsPage = lazy(() => import("../screens/social/FriendsPage").then((m) => ({ default: m.FriendsPage })));
-const ModerationPage = lazy(() => import("../screens/social/ModerationPage").then((m) => ({ default: m.ModerationPage })));
-const ReferralsPage = lazy(() => import("../screens/social/ReferralsPage").then((m) => ({ default: m.ReferralsPage })));
-const LeaguesPage = lazy(() => import("../screens/social/LeaguesPage").then((m) => ({ default: m.LeaguesPage })));
-const PairRoomsPage = lazy(() => import("../screens/social/PairRoomsPage").then((m) => ({ default: m.PairRoomsPage })));
+const FriendsPage = lazyPage(() => import("../screens/social/FriendsPage").then((m) => m.FriendsPage), ["content", "memory", "game", "social"]);
+const ModerationPage = lazyPage(() => import("../screens/social/ModerationPage").then((m) => m.ModerationPage), ["content", "memory", "social"]);
+const ReferralsPage = lazyPage(() => import("../screens/social/ReferralsPage").then((m) => m.ReferralsPage), ["content", "memory", "game", "social"]);
+const LeaguesPage = lazyPage(() => import("../screens/social/LeaguesPage").then((m) => m.LeaguesPage), ["content", "memory", "game", "social"]);
+const PairRoomsPage = lazyPage(() => import("../screens/social/PairRoomsPage").then((m) => m.PairRoomsPage), ["content", "ai", "memory", "game", "social"]);
 // sprint 8: «Деньги» — tariffs and products, orders and payments, adjustments, reconciliation, the financial overview
-const TariffsPage = lazy(() => import("../screens/money/TariffsPage").then((m) => ({ default: m.TariffsPage })));
-const PaymentsPage = lazy(() => import("../screens/money/PaymentsPage").then((m) => ({ default: m.PaymentsPage })));
-const AdjustmentsPage = lazy(() => import("../screens/money/AdjustmentsPage").then((m) => ({ default: m.AdjustmentsPage })));
-const ReconciliationPage = lazy(() => import("../screens/money/ReconciliationPage").then((m) => ({ default: m.ReconciliationPage })));
-const FinancePage = lazy(() => import("../screens/money/FinancePage").then((m) => ({ default: m.FinancePage })));
+const TariffsPage = lazyPage(() => import("../screens/money/TariffsPage").then((m) => m.TariffsPage), ["content", "memory", "social", "money"]);
+const PaymentsPage = lazyPage(() => import("../screens/money/PaymentsPage").then((m) => m.PaymentsPage), ["content", "ai", "memory", "social", "money"]);
+const AdjustmentsPage = lazyPage(() => import("../screens/money/AdjustmentsPage").then((m) => m.AdjustmentsPage), ["content", "memory", "social", "money"]);
+const ReconciliationPage = lazyPage(() => import("../screens/money/ReconciliationPage").then((m) => m.ReconciliationPage), ["content", "memory", "social", "money"]);
+const FinancePage = lazyPage(() => import("../screens/money/FinancePage").then((m) => m.FinancePage), ["content", "ai", "memory", "game", "social", "money"]);
 
 export const APP_VERSION = "admin-web 0.3.0";
 
@@ -369,99 +378,65 @@ export function Shell() {
           <main className="main" tabIndex={-1} ref={mainRef} id="main" data-testid={page ? `page-${page}` : undefined}>
             <RateWaitNotice scope={[]} testId="staff-rate-wait" />
             <ErrorBoundary scope="section" resetKey={`${page}/${route.id ?? ""}`}>
-              {item?.soon ? (
-                <Soon page={item.id} sprint={item.soon} />
-              ) : page === "overview" ? (
-                <Overview />
-              ) : page === "users" ? (
-                <LearnersPage openId={route.id} />
-              ) : page === "support" ? (
-                <SupportPage ticketRef={route.id} onStats={loadStats} />
-              ) : page === "news" ? (
-                <NewsPage routeId={route.id} />
-              ) : page === "config" ? (
-                <ConfigPage />
-              ) : page === "roles" ? (
-                <Roles />
-              ) : page === "audit" ? (
-                <AuditPage />
-              ) : page === "content" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+              {/* sprint 9: every section is lazy; Suspense keyed by the section — another section replaces the previous
+                  one at once (React would otherwise keep the previous page mounted and hidden next to the spinner) */}
+              <Suspense key={page} fallback={<Spinner label={t("common.loading")} />}>
+                {item?.soon ? (
+                  <Soon page={item.id} sprint={item.soon} />
+                ) : page === "overview" ? (
+                  <Overview />
+                ) : page === "users" ? (
+                  <LearnersPage openId={route.id} />
+                ) : page === "support" ? (
+                  <SupportPage ticketRef={route.id} onStats={loadStats} />
+                ) : page === "news" ? (
+                  <NewsPage routeId={route.id} />
+                ) : page === "config" ? (
+                  <ConfigPage />
+                ) : page === "roles" ? (
+                  <Roles />
+                ) : page === "audit" ? (
+                  <AuditPage />
+                ) : page === "content" ? (
                   <ContentPage routeId={route.id} />
-                </Suspense>
-              ) : page === "langs" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "langs" ? (
                   <LangsPage />
-                </Suspense>
-              ) : page === "agents" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "agents" ? (
                   <AgentsPage routeId={route.id} />
-                </Suspense>
-              ) : page === "qa" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "qa" ? (
                   <QaPage routeId={route.id} />
-                </Suspense>
-              ) : page === "costs" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "costs" ? (
                   <CostsPage />
-                </Suspense>
-              ) : page === "memory" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "memory" ? (
                   <MemoryPage routeId={route.id} />
-                </Suspense>
-              ) : page === "heroes" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "heroes" ? (
                   <HeroesPage routeId={route.id} />
-                </Suspense>
-              ) : page === "game" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "game" ? (
                   <GamePage routeId={route.id} />
-                </Suspense>
-              ) : page === "events" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "events" ? (
                   <EventsPage routeId={route.id} />
-                </Suspense>
-              ) : page === "friends" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "friends" ? (
                   <FriendsPage routeId={route.id} />
-                </Suspense>
-              ) : page === "moderation" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "moderation" ? (
                   <ModerationPage routeId={route.id} />
-                </Suspense>
-              ) : page === "referrals" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "referrals" ? (
                   <ReferralsPage routeId={route.id} />
-                </Suspense>
-              ) : page === "leagues" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "leagues" ? (
                   <LeaguesPage routeId={route.id} />
-                </Suspense>
-              ) : page === "pair_rooms" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "pair_rooms" ? (
                   <PairRoomsPage routeId={route.id} />
-                </Suspense>
-              ) : page === "tariffs" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "tariffs" ? (
                   <TariffsPage routeId={route.id} />
-                </Suspense>
-              ) : page === "payments" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "payments" ? (
                   <PaymentsPage routeId={route.id} />
-                </Suspense>
-              ) : page === "adjustments" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "adjustments" ? (
                   <AdjustmentsPage routeId={route.id} />
-                </Suspense>
-              ) : page === "reconciliation" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "reconciliation" ? (
                   <ReconciliationPage />
-                </Suspense>
-              ) : page === "finance" ? (
-                <Suspense fallback={<Spinner label={t("common.loading")} />}>
+                ) : page === "finance" ? (
                   <FinancePage />
-                </Suspense>
-              ) : null}
+                ) : null}
+              </Suspense>
             </ErrorBoundary>
           </main>
         </div>

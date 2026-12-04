@@ -683,3 +683,7 @@ export function lastDays(days: number, now = Date.now()): { from: string; to: st
   const day = (ms: number) => new Date(ms + 5 * 3_600_000).toISOString().slice(0, 10);
   return { from: day(now - (days - 1) * 86_400_000), to: day(now) };
 }
+
+/** A Tashkent day (yyyy-mm-dd) of a date filter → the instant of its start / end with the zone (ISO, Z). */
+export const dayStart = (d: string): string | undefined => (d ? new Date(`${d}T00:00:00+05:00`).toISOString() : undefined);
+export const dayEnd = (d: string): string | undefined => (d ? new Date(`${d}T23:59:59.999+05:00`).toISOString() : undefined);

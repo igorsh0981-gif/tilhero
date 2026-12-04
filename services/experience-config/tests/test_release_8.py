@@ -131,14 +131,16 @@ async def test_kids_note_soft_without_prices_or_purchases() -> None:
 
 
 async def test_drafts_not_shown_to_learners(env) -> None:
-    """Пока продажи не включены, ученик заметку релиза 8 не видит: ни в «Что нового», ни в ленте."""
+    """Пока продажи не включены, ученик заметку релиза 8 не видит: ни в «Что нового», ни в ленте. Опубликованная
+    после неё заметка релиза 9 — видна (черновики не перекрывают следующие релизы)."""
     welcome = (await staff_note(env, WELCOME))["release_note_id"]
     user = uuid.uuid4()
     s7 = await staff_note(env, "s7-social")
     await env.seen(user, [welcome, s7["release_note_id"],
                           (await staff_note(env, "s6-heroes"))["release_note_id"]])
     mode, slugs = await ids_for_me(env, user, onboarded_at="2026-11-20T07:00:00Z")
-    assert ADULT not in slugs and KIDS not in slugs and mode == "none"
+    assert ADULT not in slugs and KIDS not in slugs
+    assert (mode, slugs) == ("updates", ["s9-words"])
     for age in ("adults", "teens", "kids"):
         items = [n["slug"] for n in (await feed(env, age=age)).json()["items"]]
         assert ADULT not in items and KIDS not in items, age
@@ -171,7 +173,8 @@ async def test_staff_publishes_draft_when_sales_enabled(env) -> None:
     [event] = [e for e in env.events(PUBLISHED) if e.payload["slug"] == ADULT]
     assert_event_conforms(event)
     user = uuid.uuid4()
-    for slug in (WELCOME, "s6-heroes", "s7-social"):
+    # ученик уже видел заметки прошлых релизов, включая 9 (продажи включают после его выкладки)
+    for slug in (WELCOME, "s6-heroes", "s7-social", "s9-words"):
         await env.seen(user, [(await staff_note(env, slug))["release_note_id"]])
     mode, slugs = await ids_for_me(env, user, onboarded_at="2026-11-20T07:00:00Z")
     assert (mode, slugs) == ("updates", [ADULT])

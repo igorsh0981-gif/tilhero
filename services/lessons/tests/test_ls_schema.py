@@ -23,7 +23,9 @@ from tilhero_lessons.settings import DEV_MEMBER_ID_KEY, DEV_USER_REF_SECRET, Set
 
 TABLES = ("sessions", "status_history", "steps", "turns", "review_items", "learner_profiles", "deleted_users",
           "outbox", "inbox", "duel_sets", "pair_rooms", "room_participants", "room_events", "room_audio",
-          "community_members", "social_blocks", "social_sanctions")
+          "community_members", "social_blocks", "social_sanctions",
+          # спринт 9
+          "difficulty_reports", "level_check_attempts")
 
 
 async def test_models_match_migrations_and_runtime_role() -> None:

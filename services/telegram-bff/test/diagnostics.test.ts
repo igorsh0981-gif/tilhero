@@ -33,10 +33,24 @@ describe("GET /v1/diagnostics/state", () => {
   it("нет диагностики → status none; от имени ученика, audience=adults по возрасту, лишние поля домена не уходят", async () => {
     const res = await get("/v1/diagnostics/state");
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ pair_id: "ru-en", status: "none", session: null, last_result: null, next_allowed_at: null, audience: "adults" });
+    // спринт 9: diagnostics старой версии не присылает next_allowed_reason — BFF отдаёт null
+    expect(res.json()).toEqual({ pair_id: "ru-en", status: "none", session: null, last_result: null, next_allowed_at: null, next_allowed_reason: null, audience: "adults" });
     const call = h.fake.callsTo("diagnostics", "GET", "/internal/v1/diagnostics/state")[0]!;
     expect(call.subject).toBe(s.userId);
     expect(call.query).toEqual({ pair_id: "ru-en", audience: "adults" });
+  });
+
+  it("спринт 9 (D3-04): причина срока повтора — next_allowed_reason домена как есть; неизвестная — не по контракту (503)", async () => {
+    const state = (reason: unknown) =>
+      h.fake.override("diagnostics", "GET", "/internal/v1/diagnostics/state", () =>
+        json(200, { pair_id: "ru-en", status: "none", session: null, last_result: null, next_allowed_at: "2026-12-03T08:00:00Z", next_allowed_reason: reason, audience: "adults" }),
+      );
+    for (const reason of ["too_soon", "too_many_unfinished"]) {
+      state(reason);
+      expect((await get("/v1/diagnostics/state")).json()).toMatchObject({ next_allowed_at: "2026-12-03T08:00:00Z", next_allowed_reason: reason });
+    }
+    state("because");
+    expect((await get("/v1/diagnostics/state")).statusCode).toBe(503);
   });
 
   it("подросток 14–17 → audience=teens; детский профиль → kids и sub = ребёнок (без запроса возраста к identity)", async () => {
@@ -158,6 +172,15 @@ describe("сессия диагностики целиком", () => {
     const soon = await post("/v1/diagnostics/sessions", {}, idem());
     expect(soon.statusCode).toBe(409);
     expect(soon.json()).toMatchObject({ code: "DIAGNOSTIC_TOO_SOON", details: { next_allowed_at: "2026-12-03T08:00:00Z" } });
+    // спринт 9 (D3-04): причина — details.reason домена, как есть
+    for (const reason of ["too_soon", "too_many_unfinished"] as const) {
+      h.fake.override("diagnostics", "POST", "/internal/v1/diagnostics/sessions", () =>
+        domainError(409, "DIAGNOSTIC_TOO_SOON", { next_allowed_at: "2026-12-03T08:00:00Z", reason }),
+      );
+      const r = await post("/v1/diagnostics/sessions", {}, idem());
+      expect(r.statusCode).toBe(409);
+      expect(r.json().details).toEqual({ next_allowed_at: "2026-12-03T08:00:00Z", reason });
+    }
   });
 
   it("изоляция учеников: чужая сессия → 404 (домен по sub); id не UUID → 422", async () => {

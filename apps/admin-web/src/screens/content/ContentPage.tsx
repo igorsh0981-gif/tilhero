@@ -3,13 +3,15 @@
  * «Медиа» (materials and their exercises), «Заявки учеников», «Проверка» (content.review), «Диагностика». Routes:
  * #/content/<tab>[/<key>] · #/content/review/<kind>/<key> · #/content/requests/<id> · #/content/diagnostics/<test>/<v>.
  * Sprint 5: «Чтение» (#/content/readings[/<key>]) and «Словарь курса» (#/content/glossary[/queue][/<entry_id>]).
+ * Sprint 9: «Наборы слов» (#/content/wordsets[/<key>]) — word sets with the category filter (WordSetsTab.tsx).
  * Each list opens the entity in the shared Workspace (versions and the life cycle); every command is re-checked by
  * admin-bff and the catalog.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ContentRow, Permission } from "@tilhero/contracts/admin";
+import type { AdminCourseTree, ContentRow, Permission } from "@tilhero/contracts/admin";
 import type { Band, ContentKind, VersionStatus } from "@tilhero/contracts/content";
 import { Content } from "../../api/endpoints";
+import { isApiError } from "../../api/errors";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useNav } from "../../shell/navctx";
 import { useSession } from "../../state/session";
@@ -22,11 +24,12 @@ import { GlossaryTab } from "./GlossaryTab";
 import { BANDS, prereqCycle, STATUSES } from "./model";
 import { RefsProvider, useRefs } from "./refs";
 import { RequestsTab } from "./RequestsTab";
+import { WordSetsTab } from "./WordSetsTab";
 import { ReviewTab } from "./ReviewTab";
 import { SPECS } from "./specs";
 import { STATUS_TONE, Workspace } from "./Workspace";
 
-export type ContentTab = "course" | "lessons" | "scenarios" | "rubrics" | "media" | "readings" | "glossary" | "requests" | "review" | "diagnostics";
+export type ContentTab = "course" | "lessons" | "scenarios" | "rubrics" | "media" | "readings" | "wordsets" | "glossary" | "requests" | "review" | "diagnostics";
 /** The tab needs its permission (UX; admin-bff and the catalog re-check): the learners' requests register is
  *  media.rights only (decision of the sprint 3 review) — it holds learners' titles, links and comments. */
 export const CONTENT_TABS: ReadonlyArray<{ v: ContentTab; icon: IconName; perm: "content.read" | "content.review" | "media.rights" }> = [
@@ -37,6 +40,8 @@ export const CONTENT_TABS: ReadonlyArray<{ v: ContentTab; icon: IconName; perm: 
   { v: "media", icon: "play", perm: "content.read" },
   // sprint 5: reading texts (ContentKind reading, the shared content API) and the course dictionary
   { v: "readings", icon: "note", perm: "content.read" },
+  // sprint 9: word sets (ContentKind word_set, the shared content API) — «Слова» of the Mini App dictionary
+  { v: "wordsets", icon: "template", perm: "content.read" },
   { v: "glossary", icon: "layers", perm: "content.read" },
   { v: "requests", icon: "inbox", perm: "media.rights" },
   { v: "review", icon: "userCheck", perm: "content.review" },
@@ -80,6 +85,7 @@ export function ContentPage({ routeId }: { routeId: string | null }) {
         <TabPanel id="ct" value={tab}>
           {tab === "course" && <CourseTab />}
           {(tab === "lessons" || tab === "scenarios" || tab === "rubrics" || tab === "readings") && <KindTab key={tab} tab={tab} kind={TAB_KIND[tab]!} routeKey={r.rest} />}
+          {tab === "wordsets" && <WordSetsTab routeKey={r.rest} />}
           {tab === "glossary" && <GlossaryTab route={r.rest} />}
           {tab === "media" && <MediaTab sub={r.sub} routeKey={r.rest} />}
           {tab === "requests" && <RequestsTab openId={r.rest} />}
@@ -241,35 +247,11 @@ export function KindList({ kind, selected, onSelect, onNew, tick }: { kind: Cont
 
 /* ---------------------------------------------------------------- course: tree and skills */
 
-interface Tree {
-  course: { key: string; payload: { module_ids: string[]; level_start: Band; level_end: Band; title: { ru: string; uz: string } } } | null;
-  modules: Record<string, { lesson_ids: string[]; title: { ru: string; uz: string }; theme: string } | null>;
-  skills: Record<string, { prerequisites: string[]; area: string; level: Band } | null>;
-}
-
-async function latestPayload<P>(kind: ContentKind, row: ContentRow): Promise<P | null> {
-  try {
-    return (await Content.version<P>(kind, row.key, row.latest_version)).payload;
-  } catch {
-    return null;
-  }
-}
-
-/** Runs `fn` over `xs` with at most `n` requests at a time. */
-async function pool<T, R>(xs: readonly T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(xs.length);
-  let i = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(n, xs.length) }, async () => {
-      while (i < xs.length) {
-        const k = i++;
-        out[k] = await fn(xs[k]!);
-      }
-    }),
-  );
-  return out;
-}
-
+/**
+ * The structure of the selected course in one request (sprint 9, tech debt: `GET /content/course/{id}/tree` instead of
+ * a version request per module and skill): the latest versions (any status) of the course, its modules, their lessons
+ * and the skills of the course. A module or lesson key without versions is not in the lists — shown as «missing».
+ */
 function CourseTab() {
   const { t } = useI18n();
   const { navigate } = useNav();
@@ -277,33 +259,45 @@ function CourseTab() {
   const courses = refs.rows.course ?? [];
   const [courseKey, setCourseKey] = useState<string>("");
   const [level, setLevel] = useState<Band | "all">("all");
-  const [tree, setTree] = useState<Tree | null>(null);
+  /** null — loading; "none" — the course has no versions (404) or there is no course yet */
+  const [tree, setTree] = useState<AdminCourseTree | "none" | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [drawer, setDrawer] = useState<{ kind: ContentKind; key: string | null } | null>(null);
   const cur = courseKey || courses[0]?.key || "";
+  const seq = useRef(0);
 
   const build = useCallback(async () => {
-    const crow = courses.find((c) => c.key === cur);
-    const course = crow ? await latestPayload<NonNullable<Tree["course"]>["payload"]>("course", crow) : null;
-    const mrows = refs.rows.module ?? [];
-    const srows = refs.rows.skill ?? [];
-    const mods = await pool(mrows, 6, async (m) => [m.key, await latestPayload<NonNullable<Tree["modules"][string]>>("module", m)] as const);
-    const sks = await pool(srows, 6, async (s) => [s.key, await latestPayload<NonNullable<Tree["skills"][string]>>("skill", s)] as const);
-    setTree({ course: course && crow ? { key: crow.key, payload: course } : null, modules: Object.fromEntries(mods), skills: Object.fromEntries(sks) });
-  }, [courses, cur, refs.rows.module, refs.rows.skill]);
+    const mine = ++seq.current;
+    setError(null);
+    if (!cur) {
+      setTree("none");
+      return;
+    }
+    try {
+      const got = await Content.courseTree(cur);
+      if (mine === seq.current) setTree(got);
+    } catch (e) {
+      if (mine !== seq.current) return;
+      if (isApiError(e) && e.status === 404) setTree("none");
+      else setError(e);
+    }
+  }, [cur]);
   useEffect(() => {
     if (refs.loaded) void build();
   }, [refs.loaded, build]);
 
-  const lessonRow = (k: string) => (refs.rows.lesson ?? []).find((x) => x.key === k);
-  const graph = useMemo(() => Object.fromEntries(Object.entries(tree?.skills ?? {}).map(([k, v]) => [k, v?.prerequisites ?? []])), [tree]);
+  const loaded = tree && tree !== "none" ? tree : null;
+  const modules = useMemo(() => new Map((loaded?.modules ?? []).map((m) => [m.key, m])), [loaded]);
+  const lessons = useMemo(() => new Map((loaded?.lessons ?? []).map((l) => [l.key, l])), [loaded]);
+  const graph = useMemo(() => Object.fromEntries((loaded?.skills ?? []).map((s) => [s.key, s.prerequisites])), [loaded]);
   const cyclic = useMemo(() => new Set(Object.keys(graph).filter((k) => prereqCycle(graph, k, graph[k] ?? []))), [graph]);
   const usedBy = useMemo(() => {
     const m: Record<string, string[]> = {};
     for (const [k, ps] of Object.entries(graph)) for (const p of ps) (m[p] ??= []).push(k);
     return m;
   }, [graph]);
-  const skillRows = (refs.rows.skill ?? []).filter((s) => level === "all" || s.level === level);
-  const known = new Set((refs.rows.skill ?? []).map((s) => s.key));
+  const skillRows = (loaded?.skills ?? []).filter((s) => level === "all" || s.level === level);
+  const known = new Set((loaded?.skills ?? []).map((s) => s.key));
 
   if (!refs.loaded) return <Spinner label={t("common.loading")} />;
   return (
@@ -321,42 +315,45 @@ function CourseTab() {
             <h2 className="h2" id="tree-h">
               {t("ct.tree")}
             </h2>
-            {tree?.course && (
-              <Btn size="xs" icon="edit" label={t("ct.openCourse")} onClick={() => setDrawer({ kind: "course", key: tree.course!.key })} testId="tree-course" />
+            {loaded && (
+              <Btn size="xs" icon="edit" label={t("ct.openCourse")} onClick={() => setDrawer({ kind: "course", key: loaded.course.key })} testId="tree-course" />
             )}
           </div>
-          {!tree ? (
+          {error ? (
+            <LoadError error={error} onRetry={() => void build()} testId="tree-error" />
+          ) : !tree ? (
             <Spinner label={t("common.loading")} />
-          ) : !tree.course ? (
+          ) : !loaded ? (
             <Empty icon="layers" title={t("ct.noCourse")} />
           ) : (
             <ul className="tree" aria-label={t("ct.tree")}>
               <li>
                 <span className="tree-node course">
-                  <Icon name="layers" /> <b>{tree.course.payload.title.ru}</b>
-                  <span className="mono xs muted">{tree.course.key}</span>
-                  <span className="tag">
-                    {tree.course.payload.level_start}–{tree.course.payload.level_end}
-                  </span>
+                  <Icon name="layers" /> <b>{loaded.course.title.ru || loaded.course.key}</b>
+                  <span className="mono xs muted">{loaded.course.key}</span>
+                  {loaded.course.level_start && loaded.course.level_end && (
+                    <span className="tag">
+                      {loaded.course.level_start}–{loaded.course.level_end}
+                    </span>
+                  )}
                 </span>
                 <ul>
-                  {tree.course.payload.module_ids.map((mid, mi) => {
-                    const m = tree.modules[mid];
-                    const mrow = (refs.rows.module ?? []).find((x) => x.key === mid);
-                    const lessons = (m?.lesson_ids ?? []).filter((lid) => level === "all" || lessonRow(lid)?.level === level);
+                  {loaded.course.module_ids.map((mid, mi) => {
+                    const m = modules.get(mid);
+                    const lessonIds = (m?.lesson_ids ?? []).filter((lid) => level === "all" || lessons.get(lid)?.level === level);
                     return (
                       <li key={mid} data-testid={`tree-${mid}`}>
                         <button type="button" className="tree-node module" onClick={() => setDrawer({ kind: "module", key: mid })}>
                           <span className="idx">{mi + 1}</span>
                           <span className="grow">
-                            {m?.title.ru ?? mid}
+                            {m?.title.ru || mid}
                             <span className="mono xs muted block">{mid}</span>
                           </span>
-                          {mrow ? <Pill tone={STATUS_TONE[mrow.latest_status]}>{t(`vst.${mrow.latest_status}` as MessageKey)}</Pill> : <Pill tone="bad">{t("ct.missing")}</Pill>}
+                          {m ? <Pill tone={STATUS_TONE[m.latest_status]}>{t(`vst.${m.latest_status}` as MessageKey)}</Pill> : <Pill tone="bad">{t("ct.missing")}</Pill>}
                         </button>
                         <ul>
-                          {lessons.map((lid, li) => {
-                            const lr = lessonRow(lid);
+                          {lessonIds.map((lid, li) => {
+                            const lr = lessons.get(lid);
                             return (
                               <li key={lid}>
                                 <button type="button" className="tree-node lesson" onClick={() => navigate("content", `lessons/${lid}`)} data-testid={`tree-lesson-${lid}`}>
@@ -364,7 +361,7 @@ function CourseTab() {
                                     {mi + 1}.{li + 1}
                                   </span>
                                   <span className="grow">
-                                    {lr?.title.ru ?? lid}
+                                    {lr?.title.ru || lid}
                                     <span className="mono xs muted block">{lid}</span>
                                   </span>
                                   {lr?.level && <span className="tag">{lr.level}</span>}
@@ -373,7 +370,7 @@ function CourseTab() {
                               </li>
                             );
                           })}
-                          {!lessons.length && <li className="xs muted tree-empty">{t("ct.noLessons")}</li>}
+                          {!lessonIds.length && <li className="xs muted tree-empty">{t("ct.noLessons")}</li>}
                         </ul>
                       </li>
                     );
@@ -388,12 +385,12 @@ function CourseTab() {
             {t("ct.skills", { n: skillRows.length })}
           </h2>
           <p className="xs muted">{t("ct.skillsHint")}</p>
-          {!tree ? (
+          {error ? null : !tree ? (
             <Spinner label={t("common.loading")} />
           ) : (
             <ul className="skill-list">
               {skillRows.map((s) => {
-                const pre = tree.skills[s.key]?.prerequisites ?? [];
+                const pre = s.prerequisites;
                 const by = usedBy[s.key] ?? [];
                 return (
                   <li key={s.key} className={cx("skill-li", cyclic.has(s.key) && "is-bad")} data-testid={`skill-${s.key}`}>
@@ -403,7 +400,7 @@ function CourseTab() {
                     <span className="mono xs muted">{s.key}</span>
                     <span className="row">
                       {s.level && <span className="tag">{s.level}</span>}
-                      {tree.skills[s.key]?.area && <span className="tag plain">{t(`area.${tree.skills[s.key]!.area}` as MessageKey)}</span>}
+                      {s.area && <span className="tag plain">{t(`area.${s.area}` as MessageKey)}</span>}
                       <Pill tone={STATUS_TONE[s.latest_status]}>{t(`vst.${s.latest_status}` as MessageKey)}</Pill>
                       {cyclic.has(s.key) && <Pill tone="bad">{t("ci.PREREQ_CYCLE")}</Pill>}
                     </span>

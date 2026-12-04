@@ -38,6 +38,12 @@ from tilhero_common.settings import ServiceSettings
 ALGORITHM = "EdDSA"
 HEADER = "x-internal-token"
 STAFF_ISSUERS = frozenset({"admin-bff"})
+# Служебные claims: их задают параметры issue_token; дополнительные claims вызова (ServiceClient claims=) их не задают
+RESERVED_CLAIMS = frozenset({"iss", "aud", "sub", "iat", "exp", "nbf", "jti", "actor"})
+# Спринт 9 (бэклог QA спринта 4): сегмент аудитории ученика в токене вызова от его имени (kids | teens | adults) —
+# lessons, assessment и memory кладут его в вызовы ai-gateway, шлюз берёт детский режим из токена, а не из тела
+AUDIENCE_CLAIM = "seg"
+AUDIENCE_SEGMENTS = frozenset({"kids", "teens", "adults"})
 
 
 # ---------------------------------------------------------------- keys
@@ -170,6 +176,26 @@ def issue_token(
     if extra:
         claims.update(extra)
     return jwt.encode(claims, ring.private_key, algorithm=ALGORITHM, headers={"kid": issuer})
+
+
+def call_claims(claims: dict[str, str] | None) -> dict[str, str]:
+    """Дополнительные claims вызова (ученик: `lrn`, `age_band`, сегмент `seg`): только строки, без служебных имён —
+    иначе ValueError (ошибка программы, а не тихая подмена iss/aud/sub)."""
+    out: dict[str, str] = {}
+    for name, value in (claims or {}).items():
+        if name in RESERVED_CLAIMS:
+            raise ValueError(f"internal token: claim {name!r} is reserved")
+        if not isinstance(value, str):
+            raise ValueError(f"internal token: claim {name!r} must be a string")
+        out[name] = value
+    return out
+
+
+def audience_claims(audience: str) -> dict[str, str]:
+    """Claims вызова от имени ученика с его сегментом аудитории (`seg`)."""
+    if audience not in AUDIENCE_SEGMENTS:
+        raise ValueError(f"unknown audience segment {audience!r}")
+    return {AUDIENCE_CLAIM: audience}
 
 
 MAX_TTL_SECONDS = 120  # INTERNAL_JWT_MAX_TTL_SECONDS по умолчанию; выпуск — 60 с

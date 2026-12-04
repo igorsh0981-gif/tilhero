@@ -23,18 +23,22 @@ export type Cast = Map<string, Character>;
  * The roleplay as a chat (AT-43): bubbles of the character (name, role, «Прослушать» — server speech with the device
  * voice as a fallback, translation on tap), the learner's lines, the clarifying question after an unclear answer; the
  * replies as buttons (always), a text field only when free text is allowed (adults and teens, AI available, fewer than
- * two unclear answers on the node; never a child), «Подсказка» marked as counted.
+ * two unclear answers on the node; never a child), «Подсказка» marked as counted. Sprint 9 (К5): «варианты сначала» — a
+ * short lesson of A0–A1, a child, «Слишком сложно»: the replies first, the own answer behind «Ответить своими словами».
  */
 export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<RoleplayStep> & { cast: Cast }) {
   const { t, l } = useI18n();
   const [text, setText] = useState("");
   const [asking, setAsking] = useState(false);
+  /** sprint 9: «Ответить своими словами» opened the text field of a «choices first» node */
+  const [own, setOwn] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const sending = api.st.phase === "sending";
   const pending = sending && api.st.pending?.stepId === step.step_id ? api.st.pending : null;
   const bubbles: Bubble[] = chatBubbles(step, api.st.chat, api.st.reply);
   if (pending) bubbles.push({ id: "pending", who: "learner", text: learnerLine(step, pending.body), gloss: null, characterId: null, pending: true });
-  const typing = canTypeFreeText(step, kid);
+  const canType = canTypeFreeText(step, kid);
+  const typing = canType && (!step.choices_first || own);
   const choicesOnly = !kid && step.free_text_allowed && step.unclear_attempts >= 2;
   const value = text.trim();
 
@@ -105,6 +109,18 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
           ))}
         </div>
       </section>
+      {canType && step.choices_first ? (
+        own ? (
+          <Btn variant="link" disabled={sending} onClick={() => setOwn(false)} data-testid="rp-choices-back">
+            {t("mc.rp.backToChoices")}
+          </Btn>
+        ) : (
+          <Btn variant="secondary" disabled={sending} onClick={() => setOwn(true)} data-testid="rp-own-words">
+            <Icon name="chat" size={18} />
+            {t("mc.rp.ownWords")}
+          </Btn>
+        )
+      ) : null}
       {step.hint_available ? (
         api.st.hint ? (
           <div className="card warn stack tight" data-testid="rp-hint">

@@ -6,12 +6,15 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Value } from "typebox/value";
 import { LearningPlanSchema, TodayPlanSchema } from "../src/schemas.js";
-import { bearer, closeRedis, login, makeHarness, switchTo, type Harness, type LoggedIn } from "./helpers.js";
+import { bearer, closeRedis, login, makeHarness, NO_RATE_LIMITS, switchTo, type Harness, type LoggedIn } from "./helpers.js";
+
+// лимиты здесь не проверяются: вход не зависит от задержек общего Redis (helpers.ts, NO_RATE_LIMITS)
+const harness = (env: Record<string, string> = {}) => makeHarness({ ...NO_RATE_LIMITS, ...env });
 
 let h: Harness;
 let s: LoggedIn;
 beforeEach(async () => {
-  h = await makeHarness();
+  h = await harness();
   s = await login(h);
   h.fake.calls.length = 0;
 });

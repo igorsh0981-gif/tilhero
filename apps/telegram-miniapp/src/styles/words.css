@@ -1,0 +1,101 @@
+/* ==========================================================================
+   Sprint 9 screens in the notebook language: the short lesson (word introduction, the tip, the pause between the parts,
+   the pairs board, the easy mode), «Слишком сложно» and «Как вам урок?», «Все уроки» (levels, statuses, the working
+   level), the result of «Проверить уровень», «Наборы слов» in «Словарь». Tokens only, no colour literals; a state is
+   never shown by colour alone (marks, numbers, words). Big tap targets; children get bigger ones. Same layer as
+   lessons.css / memory.css.
+   ========================================================================== */
+@layer layout {
+  /* ---------- word introduction ---------- */
+  .wi-list { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 0; }
+  .wi-word { display: flex; flex-direction: column; gap: 4px; }
+  .wi-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .wi-en { font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .wi-gloss { font-size: var(--fs-lg); color: var(--ink); }
+  .wi-ex { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-md); color: var(--ink2); }
+  .app[data-learner="child"] .wi-en { font-size: 28px; }
+
+  /* ---------- the practice items ---------- */
+  /* after the check (F9-1): the right option ✓ «верно», the chosen wrong one ✗ «неверно» (dashed) — the others stay dim */
+  .opt.good, .opt.bad, .opt.good:disabled, .opt.bad:disabled { opacity: 1; }
+  .opt.good { border-color: var(--ok); background: var(--ok-soft); }
+  .opt.bad { border-color: var(--warn); background: var(--warn-soft); border-style: dashed; }
+  .opt.good .mark { background: var(--ok); border-color: var(--ok); color: var(--pen-ink); }
+  .opt.bad .mark { background: var(--warn); border-color: var(--warn); color: var(--pen-ink); }
+  .opt-verdict { flex-shrink: 0; font-size: var(--fs-sm); font-weight: 700; }
+  .opt.good .opt-verdict { color: var(--ok); }
+  .opt.bad .opt-verdict { color: var(--warn); }
+  /* the verdict pinned above «Дальше»: seen at once on any height of the screen */
+  .lp-verdict {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-bottom: 4px; border-radius: var(--r-btn);
+    border: 1.5px solid var(--ok); background: var(--ok-soft); color: var(--ink);
+  }
+  .lp-verdict.no { border-color: var(--warn); background: var(--warn-soft); }
+  .lp-verdict svg { flex-shrink: 0; margin-top: 1px; color: var(--ok); }
+  .lp-verdict.no svg { color: var(--warn); }
+  .lp-verdict p { margin: 0; font-size: var(--fs-md); line-height: 1.35; overflow-wrap: anywhere; }
+  /* the easy mode of an item: one block — what is easier and its hint */
+  .lp-easy { align-items: flex-start; }
+  .lp-easy-t { font-size: var(--fs-sm); font-weight: 600; color: var(--ink2); }
+  .lp-qrow { align-items: center; gap: 10px; flex-wrap: wrap; }
+  .lp-qrow .lp-q { flex: 1; min-width: 0; }
+  .tip-card { display: flex; flex-direction: column; gap: 6px; }
+  .tip-card .cap { display: inline-flex; align-items: center; gap: 4px; }
+
+  /* «Соедините пары»: two columns, a pair carries the same number on both sides */
+  .pairs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .pairs-col { display: flex; flex-direction: column; gap: 8px; }
+  .pair-btn {
+    position: relative; display: flex; align-items: center; gap: 8px; min-height: 52px; width: 100%; padding: 8px 12px;
+    border: 1.5px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink);
+    font: 600 15px var(--font-body); text-align: left; overflow-wrap: anywhere; cursor: pointer;
+  }
+  /* locked only after the check (the pairs stay readable: ≥ 4.5:1 in both themes, F9-8) */
+  .pair-btn:disabled { cursor: default; }
+  .pair-btn.pick { border-color: var(--pen); background: var(--pen-soft); outline: 3px solid var(--pen-soft); }
+  .pair-btn.paired { border-color: var(--pen); }
+  .pair-btn.paired:disabled, .pair-btn.good:disabled, .pair-btn.bad:disabled { opacity: 1; }
+  .pair-btn.good { border-color: var(--ok); background: var(--ok-soft); }
+  .pair-btn.bad { border-color: var(--warn); background: var(--warn-soft); border-style: dashed; }
+  .pair-n {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center;
+    background: var(--pen); color: var(--pen-ink); font-size: 12px; font-weight: 700;
+  }
+  .pair-mark { margin-left: auto; color: var(--warn); font-weight: 700; }
+  .app[data-learner="child"] .pair-btn { min-height: 60px; font-size: 17px; }
+
+  /* ---------- the pause between the parts ---------- */
+  .pd-parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .pd-part {
+    display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 12px; border-radius: var(--r-pill);
+    border: 1.5px solid var(--line); font-size: var(--fs-sm); color: var(--ink2);
+  }
+  .pd-part.done { border-color: var(--ok); color: var(--ink); background: var(--ok-soft); }
+  .pd-part.done svg { color: var(--ok); }
+
+  /* ---------- «Как вам урок?» ---------- */
+  .rate-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .rate-row .btn { padding-left: 6px; padding-right: 6px; }
+
+  /* ---------- «Все уроки» ---------- */
+  .al-level .hrow { align-items: center; gap: 8px; }
+  .al-lvl-head { align-items: center; gap: 8px; flex-wrap: wrap; }
+  .al-row .pills .pill { display: inline-flex; align-items: center; gap: 4px; }
+  .lv-prog { width: 100%; max-width: 280px; height: 10px; border-radius: 5px; }
+
+  /* ---------- «Наборы слов» ---------- */
+  .ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+  .ws-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 132px; padding: 12px; }
+  .ws-ic { font-size: 26px; line-height: 1; }
+  .ws-ic.big { font-size: 40px; }
+  .ws-title { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+  .ws-prog { display: block; width: 100%; height: 6px; margin-top: auto; }
+  .ws-prog > span { display: block; height: 100%; background: var(--ok); border-radius: 4px; }
+  .ws-head { align-items: flex-start; }
+  .ws-word { align-items: flex-start; }
+  .ws-word .t > small { display: block; font-size: var(--fs-sm); color: var(--ink2); margin-top: 2px; }
+  .ws-word .pills { align-items: center; }
+  .ws-known { min-height: var(--tap); padding: 0 4px; }
+  .ws-speak { flex-shrink: 0; }
+  .app[data-learner="child"] .ws-card { min-height: 148px; }
+}

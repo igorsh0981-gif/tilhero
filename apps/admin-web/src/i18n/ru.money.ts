@@ -5,8 +5,6 @@
  * EN — en.money.ts, the same keys. Money words: «сум» for the site, «⭐» (Telegram Stars) for the Mini App.
  */
 export const ruMoney = {
-  "role.finance": "Финансы",
-  "role.desc.finance": "тарифы и товары, заказы и платежи, возвраты, сверка, курсы, финансовый обзор; затраты ИИ — чтение",
   "perm.billing.read": "Деньги: каталог, заказы, платежи, подписка и минуты ученика, сверка, отчёты — просмотр",
   "perm.billing.manage": "Деньги: черновик каталога и проверка, курсы USD и Stars, разбор сверки, ручной прогон",
   "perm.billing.publish": "Деньги: активация и откат каталога, массовая выдача пробного (step-up)",
@@ -14,13 +12,7 @@ export const ruMoney = {
   "perm.billing.refund": "Деньги: возврат по заказу (step-up, причина)",
   "perm.subscriptions.override": "Подписки: заявка на корректировку минут, выдачу или отзыв периода (step-up, причина)",
 
-  /* menu */
-  "nav.g.money": "Деньги",
-  "page.tariffs": "Тарифы и товары",
-  "page.payments": "Заказы и платежи",
-  "page.adjustments": "Корректировки",
-  "page.reconciliation": "Сверка",
-  "page.finance": "Финансовый обзор",
+  /* the menu group «Деньги» and its sections — in ru.ts / en.ts (the shell shows them before a section loads) */
 
   /* common money */
   "money.sum": "{n} сум",

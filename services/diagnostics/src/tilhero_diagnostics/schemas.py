@@ -121,6 +121,8 @@ class DiagnosticStateOut(BaseModel):
     session: DiagnosticSessionOut | None
     last_result: DiagnosticResultOut | None
     next_allowed_at: datetime | None
+    # спринт 9 (D3-04): причина срока — как details.reason 409 DIAGNOSTIC_TOO_SOON (bff.ts DiagnosticTooSoonReason)
+    next_allowed_reason: Literal["too_soon", "too_many_unfinished"] | None
     audience: Literal["adults", "kids"]
 
 

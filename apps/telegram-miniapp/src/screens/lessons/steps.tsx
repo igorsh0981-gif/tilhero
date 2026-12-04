@@ -26,9 +26,13 @@ import {
   type EnVariant,
   type PreloadedFile,
 } from "../../tg";
+import { tilesAnswer, tilesStart, type Tiles } from "../../domain/memory";
+import { optionVerdicts, pairsAnswer, pairsStart, practiceKind, type PairsState } from "../../domain/micro";
 import { Icon } from "../../ui/Icon";
 import { Btn, Chip, cx, HERO, Hero, Opt, Pill } from "../../ui/kit";
 import { OrderWords } from "../diagnostics/ItemView";
+import { SpeakButton, TileBoard } from "../memory/parts";
+import { ListenPrompt, PairsBoard } from "./microSteps";
 import type { PlayerApi } from "./usePlayer";
 
 export interface StepProps<S extends LessonStep> {
@@ -164,14 +168,26 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
 }
 
 /* ---------------------------------------------------------------- item */
-export function ItemView({ api, step, top, error }: StepProps<ItemStep>) {
-  const { t, l } = useI18n();
+export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
+  const { t, l, lang } = useI18n();
   const [draft, setDraft] = useState<Draft>(null);
+  const [pairs, setPairs] = useState<PairsState>(pairsStart);
+  const [tiles, setTiles] = useState<Tiles>(tilesStart);
   const [asking, setAsking] = useState(false);
   const it = step.item;
+  // sprint 9: the practice items of a short lesson (choice of the meaning / the English word, «послушай», pairs, assembly)
+  const practice = practiceKind(it);
   const kind = itemKind(it.item_type, it.options);
   const checked = api.st.checked?.stepId === step.step_id ? api.st.checked : null;
-  const body = itemAnswer(draft);
+  const assembled = tilesAnswer(tiles, it.options.length);
+  const body =
+    practice === "pairs"
+      ? pairsAnswer(pairs, it.pairs?.left.length ?? 0)
+      : practice === "assemble"
+        ? assembled?.order
+          ? { answer: assembled.order.map((i) => it.options[i] ?? "") }
+          : null
+        : itemAnswer(draft);
   const locked = !!checked || busy(api);
   const gap = splitGap(it.prompt_en);
   const qId = `pl-q-${step.step_id}`;
@@ -183,12 +199,34 @@ export function ItemView({ api, step, top, error }: StepProps<ItemStep>) {
       setAsking(false);
     }
   };
+  const answerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (checked) haptic.notify(checked.feedback.correct ? "success" : "warning");
+    if (!checked) return;
+    haptic.notify(checked.feedback.correct ? "success" : "warning");
+    // the verdict is pinned above «Дальше»; the right option (or the list of the right pairs) comes into view too
+    const el = answerRef.current?.querySelector<HTMLElement>('[data-verdict="right"], [data-testid="pl-pairs-right"]');
+    el?.scrollIntoView?.({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
   }, [checked]);
+  const chosen = kind === "choice" ? (typeof draft === "number" ? draft : null) : kind === "gapChoice" && typeof draft === "string" ? it.options.indexOf(draft) : null;
+  const verdicts = optionVerdicts(it.options, chosen, checked ? checked.feedback : null);
 
   const foot = checked ? (
-    <Btn onClick={api.advance} data-testid="pl-next">{t("pl.next")}</Btn>
+    <>
+      <div className={cx("lp-verdict", checked.feedback.correct ? "ok" : "no")} role="status" data-testid="pl-feedback">
+        <Icon name={checked.feedback.correct ? "check" : "info"} size={20} />
+        <p>
+          <b>{checked.feedback.correct ? t("pl.item.correct") : t("pl.item.wrong")}</b>
+          {/* pairs: the right pairs are listed under the board */}
+          {!checked.feedback.correct && checked.feedback.correct_answer && practice !== "pairs" ? (
+            <>
+              {" · "}
+              <span data-testid="pl-right-answer">{t("pl.item.rightIs", { a: checked.feedback.correct_answer })}</span>
+            </>
+          ) : null}
+        </p>
+      </div>
+      <Btn onClick={api.advance} data-testid="pl-next">{t("pl.next")}</Btn>
+    </>
   ) : (
     <div className="dx-actions">
       <Btn variant="secondary" disabled={busy(api)} onClick={() => void api.answer({ dont_know: true })} data-testid="pl-dont-know">
@@ -208,23 +246,64 @@ export function ItemView({ api, step, top, error }: StepProps<ItemStep>) {
           <p className="sub ink">{t("pl.item.graded")}</p>
         </div>
       ) : null}
+      {/* sprint 9: the easy mode of this item — one block: what is easier and its hint (shown at once, not counted) */}
+      {it.easy && !step.graded_later ? (
+        <div className="card pen notice lp-easy" role="note" data-testid="pl-easy">
+          <Icon name="spark" size={20} />
+          <div className="stack tight">
+            <b className="lp-easy-t">{t("mc.easy")}</b>
+            {it.auto_hint && !checked ? <p className="sub ink" data-testid="pl-auto-hint">{l(it.auto_hint)}</p> : null}
+          </div>
+        </div>
+      ) : null}
       <p className="lp-instr">{l(it.instruction)}</p>
-      <h2 className="lp-q" id={qId} lang="en" data-testid="pl-prompt">
-        {gap ? (
-          <>
-            {gap[0]}
-            <span className="gap" role="img" aria-label={t("dx.gap")}>…</span>
-            {gap[1]}
-          </>
-        ) : (
-          it.prompt_en
-        )}
-      </h2>
-      {kind === "choice" || kind === "gapChoice" ? (
-        <div className="opts" role="group" aria-labelledby={qId}>
+      {practice === "listen" && it.speech_text ? <ListenPrompt text={it.speech_text} kid={kid} /> : null}
+      {it.prompt_en ? (
+        <div className="hrow lp-qrow">
+          <h2 className="lp-q" id={qId} lang="en" data-testid="pl-prompt">
+            {gap ? (
+              <>
+                {gap[0]}
+                <span className="gap" role="img" aria-label={t("dx.gap")}>…</span>
+                {gap[1]}
+              </>
+            ) : (
+              it.prompt_en
+            )}
+          </h2>
+          {it.item_type === "meaning_choice" && !gap ? <SpeakButton text={it.prompt_en} kid={kid} label={t("mc.listen")} testId="pl-speak-prompt" /> : null}
+        </div>
+      ) : (
+        <span className="sr" id={qId}>{l(it.instruction)}</span>
+      )}
+      {it.auto_hint && !checked && !(it.easy && !step.graded_later) ? (
+        <div className="card pen notice" role="note" data-testid="pl-auto-hint">
+          <Icon name="spark" size={20} />
+          <p className="sub ink">{l(it.auto_hint)}</p>
+        </div>
+      ) : null}
+      {practice === "pairs" && it.pairs ? (
+        <div ref={answerRef}>
+          <PairsBoard pairs={it.pairs} state={pairs} onChange={setPairs} locked={locked} checked={checked ? checked.feedback : null} />
+        </div>
+      ) : practice === "assemble" ? (
+        <TileBoard tiles={it.options} state={tiles} onChange={setTiles} locked={locked} label={t("mc.assemble.line")} idPrefix="pl" />
+      ) : kind === "choice" || kind === "gapChoice" ? (
+        <div ref={answerRef} className="opts" role="group" aria-labelledby={qId} lang={it.item_type === "en_choice" || it.item_type === "listen_choice" || it.item_type === "gap_fill" ? "en" : undefined}>
           {it.options.map((o, i) => {
             const value = kind === "choice" ? i : o;
-            return <Opt key={i} on={draft === value} title={o} onClick={() => setDraft(value)} disabled={locked} testId={`pl-opt-${i}`} />;
+            const v = verdicts[i];
+            return (
+              <Opt
+                key={i}
+                on={draft === value}
+                title={o}
+                onClick={() => setDraft(value)}
+                disabled={locked}
+                verdict={v ? { kind: v, label: t(v === "right" ? "mc.opt.right" : kid ? "mc.opt.wrongKid" : "mc.opt.wrong"), lang } : null}
+                testId={`pl-opt-${i}`}
+              />
+            );
           })}
         </div>
       ) : kind === "gap" ? (
@@ -261,20 +340,18 @@ export function ItemView({ api, step, top, error }: StepProps<ItemStep>) {
           </Btn>
         )
       ) : null}
-      {checked ? (
-        <div className={cx("card lp-feedback", checked.feedback.correct ? "ok" : "warn no")} role="status" data-testid="pl-feedback">
-          <Icon name={checked.feedback.correct ? "check" : "info"} size={20} />
-          <div className="stack tight">
-            <b>{checked.feedback.correct ? t("pl.item.correct") : t("pl.item.wrong")}</b>
-            {!checked.feedback.correct && checked.feedback.correct_answer ? (
-              <span className="sub ink" data-testid="pl-right-answer">{t("pl.item.rightIs", { a: checked.feedback.correct_answer })}</span>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
     </StepFrame>
   );
 }
+
+/** The user asked for less motion: scroll at once. */
+export const reducedMotion = (): boolean => {
+  try {
+    return !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+};
 
 /* ---------------------------------------------------------------- listen (media) */
 export function ListenView({ api, step, top, error }: StepProps<ListenStep>) {

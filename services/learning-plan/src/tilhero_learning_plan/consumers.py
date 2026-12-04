@@ -17,7 +17,10 @@
   серия, минуты — из события; пройденным уроком не считается), а не DLQ;
 - спринт 6 (INTERNAL_API спринта 6 §2, AT-66): `game.streak.frozen.v1` (только gamification) — день закрыт
   заморозкой серии (`frozen_days`, повтор ничего не меняет): пропуск этого дня не рвёт серию и цепочку пропусков,
-  неделя TodayPlan показывает `frozen`. Единственное обратное влияние игры на учёбу.
+  неделя TodayPlan показывает `frozen`. Единственное обратное влияние игры на учёбу;
+- спринт 9 (INTERNAL_API спринта 9 §2.4, §3.1, AT-111): `lesson.level_check.completed.v1` (только lessons) — сдана —
+  уровень засчитан, рабочий уровень — следующая ступень (domain/levels.py; повтор по той же сессии — без изменений);
+  не сдана — ничего. Траектория — при следующем чтении.
 
 Издатель проверяется (защита в глубину, как у саги, ревью P-7): событие чужого издателя — предупреждение в логе
 (тип события и издатель, без user_id) и подтверждение шине без действия. Невалидный payload — исключение → DLQ.
@@ -36,6 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_common.messaging import Envelope
 from tilhero_learning_plan.domain import lessons as ls
+from tilhero_learning_plan.domain import levels, pairs
 from tilhero_learning_plan.domain import trajectory as tr
 from tilhero_learning_plan.domain.plans import delete_user_data, record_frozen_day
 
@@ -50,6 +54,7 @@ REEVALUATED = "assessment.reevaluated.v1"
 ASSESSMENT_COMPLETED = "assessment.completed.v1"
 REVIEW_COMPLETED = "memory.review.completed.v1"
 STREAK_FROZEN = "game.streak.frozen.v1"
+LEVEL_CHECK_COMPLETED = "lesson.level_check.completed.v1"
 PRODUCER = "learning-plan"
 # Сагу удаления ведёт только identity-consent: запрос от другого издателя не исполняется (защита в глубину, P-7)
 DELETION_PRODUCERS = frozenset({"identity-consent"})
@@ -64,6 +69,7 @@ PRODUCERS = {
     ASSESSMENT_COMPLETED: frozenset({"assessment"}),
     REVIEW_COMPLETED: frozenset({"memory"}),
     STREAK_FROZEN: frozenset({"gamification"}),
+    LEVEL_CHECK_COMPLETED: frozenset({"lessons"}),
 }
 MAX_PAIR_LEN = 64
 
@@ -195,6 +201,20 @@ class StreakFrozenIn(_Payload):
     frozen_at: AwareDatetime
 
 
+class LevelCheckCompletedIn(_Payload):
+    """lesson.level_check.completed.v1 (спринт 9, INTERNAL_API §2.4): итог «Проверить уровень»; correct/total — для
+    статистики (уровень засчитывает passed издателя: ≥ 80 %)."""
+
+    user_id: uuid.UUID
+    pair_id: Annotated[str, Field(min_length=1, max_length=200)]
+    session_id: uuid.UUID
+    band: Band
+    correct: Annotated[int, Field(ge=0)]
+    total: Annotated[int, Field(ge=1)]
+    passed: bool
+    finished_at: AwareDatetime
+
+
 def _foreign(env: Envelope) -> bool:
     allowed = PRODUCERS.get(env.event_type, frozenset())
     if env.producer in allowed:
@@ -262,6 +282,8 @@ async def on_catalog(session: AsyncSession, env: Envelope) -> None:
         return
     course_id = v.course_id or (v.key if v.kind == "course" else None)
     marked = await tr.mark_snapshots_stale(session, course_id)
+    if v.kind == "course":  # спринт 9: новый или снятый курс — и справочник пар перепроверяется («пара → курс»)
+        await pairs.mark_pairs_stale(session)
     log.info("course snapshot marked stale", extra={"kind": v.kind, "action": v.action, "snapshots": marked})
 
 
@@ -350,12 +372,27 @@ async def on_streak_frozen(session: AsyncSession, env: Envelope) -> None:
     log.info("streak freeze recorded", extra={"inserted": inserted})
 
 
+async def on_level_check(session: AsyncSession, env: Envelope) -> None:
+    """lesson.level_check.completed.v1 → засчитанный уровень и новый рабочий уровень (только passed). Повтор
+    доставки — inbox; повторная публикация (новый event_id, та же сессия) — история по ref. Чужой издатель — лог."""
+    if _foreign(env):
+        return
+    c = LevelCheckCompletedIn.model_validate(env.payload)
+    if not _pair_ok(c.pair_id, env):
+        return
+    changed = await levels.on_level_check(session, user_id=c.user_id, pair_id=c.pair_id, session_id=c.session_id,
+                                          band=c.band, passed=c.passed, finished_at=c.finished_at)
+    log.info("level check recorded", extra={"band": c.band, "passed": c.passed, "changed": changed})
+
+
 CONSUMERS: dict[str, tuple[list[str], Handler]] = {
     "learning-plan.user_deletion": ([DELETION_REQUESTED], on_deletion_requested),
     "learning-plan.diagnostics": ([DIAGNOSTICS_COMPLETED, SKILLS_CHANGED], on_diagnostics),
     "learning-plan.catalog": ([VERSION_PUBLISHED], on_catalog),
     "learning-plan.profiles": ([PROFILE_CREATED, PROFILE_UPDATED], on_profile),
     "learning-plan.game": ([STREAK_FROZEN], on_streak_frozen),
+    # спринт 9: отдельный durable — фильтр уже существующего learning-plan.lessons не меняется
+    "learning-plan.level_checks": ([LEVEL_CHECK_COMPLETED], on_level_check),
 }
 LESSONS_DURABLE = "learning-plan.lessons"
 LESSONS_EVENTS = [SESSION_COMPLETED, ASSESSMENT_COMPLETED, REEVALUATED]

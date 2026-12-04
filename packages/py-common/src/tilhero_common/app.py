@@ -210,19 +210,67 @@ class Runtime:
 
 
 MAX_BODY_BYTES = 256 * 1024
+# Спринт 9 (бэклог QA спринта 3): свой лимит тела маршрута — `openapi_extra=body_limit(N)` (виден в OpenAPI)
+BODY_LIMIT_KEY = "x-body-limit"
+MAX_ROUTE_BODY_BYTES = 64 * 1024 * 1024
 _TRACE_RE = __import__("re").compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
+def body_limit(max_bytes: int) -> dict[str, Any]:
+    """Лимит тела маршрута вместо общего MAX_BODY_BYTES (больше — загрузка файла, меньше — строже):
+    `@router.post("/blobs", openapi_extra=body_limit(4_500_000))`. RequestContextMiddleware находит маршрут запроса
+    до роутинга (метод и шаблон пути из OpenAPI приложения) и применяет его лимит — и к Content-Length, и к
+    фактически прочитанным байтам. Маршрут вне схемы (include_in_schema=False) — общий лимит."""
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or not 1 <= max_bytes <= MAX_ROUTE_BODY_BYTES:
+        raise ValueError(f"body_limit: 1..{MAX_ROUTE_BODY_BYTES} bytes")
+    return {BODY_LIMIT_KEY: max_bytes}
+
+
 class _BodyTooLarge(Exception):
-    """Тело запроса больше MAX_BODY_BYTES (обнаружено при чтении потока)."""
+    """Тело запроса больше лимита маршрута (обнаружено при чтении потока)."""
 
 
 class RequestContextMiddleware:
     """Чистый ASGI middleware: trace/correlation id из заголовков (или новые), access-лог, заголовки ответа,
-    ограничение размера тела запроса."""
+    ограничение размера тела запроса: MAX_BODY_BYTES (max_body_bytes) или свой лимит маршрута — body_limit()."""
 
-    def __init__(self, app: Any) -> None:
+    def __init__(self, app: Any, max_body_bytes: int = MAX_BODY_BYTES) -> None:
         self.app = app
+        self.max_body_bytes = max_body_bytes
+        # маршруты со своим лимитом (обычно один-два на сервис): [(метод, regex пути, лимит)] — собираются один раз
+        self._limited: list[tuple[str, Any, int]] | None = None
+
+    def _route_limits(self, app: Any) -> list[tuple[str, Any, int]]:
+        """Маршруты с `x-body-limit` из OpenAPI приложения (публичный API FastAPI: подключённые роутеры в новых
+        версиях обёрнуты, их маршруты до роутинга не видны) → (метод, regex шаблона пути, лимит)."""
+        from starlette.routing import compile_path
+
+        openapi = getattr(app, "openapi", None)
+        if not callable(openapi):
+            return []
+        try:
+            paths = openapi().get("paths") or {}
+        except Exception:
+            log.warning("route body limits unavailable (openapi failed), default limit only", exc_info=True)
+            return []
+        out: list[tuple[str, Any, int]] = []
+        for path, ops in paths.items():
+            for method, op in (ops or {}).items():
+                limit = op.get(BODY_LIMIT_KEY) if isinstance(op, dict) else None
+                if isinstance(limit, int) and not isinstance(limit, bool):
+                    out.append((method.upper(), compile_path(path)[0], limit))
+        return out
+
+    def _limit_for(self, scope: dict) -> int:
+        """Лимит тела запроса: маршрут приложения (scope["app"] ставит Starlette до middleware) с `x-body-limit`,
+        совпавший по методу и пути, иначе общий."""
+        if self._limited is None:
+            self._limited = self._route_limits(scope.get("app"))
+        method, path = scope.get("method"), scope.get("path", "")
+        for m, regex, limit in self._limited:
+            if m == method and regex.match(path):
+                return limit
+        return self.max_body_bytes
 
     async def __call__(self, scope: dict, receive: Callable, send: Callable) -> None:
         if scope["type"] != "http":
@@ -244,10 +292,13 @@ class RequestContextMiddleware:
             return _json.dumps({"code": "PAYLOAD_TOO_LARGE", "message": "Слишком большой запрос",
                                 "trace_id": context.get_trace_id(), "details": {}}, ensure_ascii=False).encode()
 
+        max_body = self._limit_for(scope)
         length = headers.get("content-length")
-        if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
+        if length and length.isdigit() and int(length) > max_body:
             await send({"type": "http.response.start", "status": 413,
-                        "headers": [(b"content-type", b"application/json")]})
+                        "headers": [(b"content-type", b"application/json"),
+                                    (b"x-trace-id", context.get_trace_id().encode()),
+                                    (b"x-correlation-id", context.get_correlation_id().encode())]})
             await send({"type": "http.response.body", "body": too_large_body()})
             return
         context.user_pid_var.set(None)
@@ -261,7 +312,7 @@ class RequestContextMiddleware:
             message = await receive()
             if message.get("type") == "http.request":
                 body_state["read"] += len(message.get("body", b""))
-                if body_state["read"] > MAX_BODY_BYTES:
+                if body_state["read"] > max_body:
                     body_state["too_large"] = True
                     raise _BodyTooLarge
             return message

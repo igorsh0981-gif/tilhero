@@ -6,7 +6,20 @@ export type Lang = "ru" | "en";
 export type { MessageKey };
 export type Vars = Record<string, string | number>;
 
-export const DICTS: Record<Lang, Record<MessageKey, string>> = { ru, en };
+/**
+ * The dictionaries the UI reads: the core from the start, the sections of sprints 3–8 merged in when a screen loads
+ * them (sections.ts). A key of a section that is not loaded yet reads as its RU text, then the key — as any missing key.
+ */
+export const DICTS: Record<Lang, Record<MessageKey, string>> = {
+  ru: { ...ru } as Record<MessageKey, string>,
+  en: { ...en } as Record<MessageKey, string>,
+};
+
+/** Merges the RU and EN texts of a section (sections.ts; the unit tests — all of them, test/setup.ts). */
+export function registerSection(ruPart: Readonly<Record<string, string>>, enPart: Readonly<Record<string, string>>): void {
+  Object.assign(DICTS.ru, ruPart);
+  Object.assign(DICTS.en, enPart);
+}
 
 export function normLang(code: string | null | undefined): Lang | null {
   if (!code) return null;

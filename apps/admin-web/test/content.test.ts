@@ -444,12 +444,12 @@ describe("skills, review diff, requests, routes", () => {
   });
   it("content tabs by role: the requests register needs media.rights, review needs content.review", () => {
     const tabs = (ps: Permission[]) => contentTabs((p) => ps.includes(p));
-    // sprint 5: «Чтение» and «Словарь курса» are content.read tabs
-    const READ = ["course", "lessons", "scenarios", "rubrics", "media", "readings", "glossary", "diagnostics"];
+    // sprint 5: «Чтение» and «Словарь курса» are content.read tabs; sprint 9: «Наборы слов» too
+    const READ = ["course", "lessons", "scenarios", "rubrics", "media", "readings", "wordsets", "glossary", "diagnostics"];
     for (const role of [["dashboard.read", "users.read", "content.read"], ["dashboard.read", "audit.read", "content.read"], ["dashboard.read", "users.read", "support.read", "config.read", "audit.read", "content.read"]] as Permission[][])
       expect(tabs(role)).toEqual(READ); // analyst, auditor, operations
-    expect(tabs(["dashboard.read", "users.read", "content.read", "content.edit", "content.review", "content.publish"])).toEqual([...READ.slice(0, 7), "review", "diagnostics"]); // methodist
-    expect(tabs(["dashboard.read", "content.read", "content.edit", "media.rights"])).toEqual([...READ.slice(0, 7), "requests", "diagnostics"]); // content_manager
+    expect(tabs(["dashboard.read", "users.read", "content.read", "content.edit", "content.review", "content.publish"])).toEqual([...READ.slice(0, 8), "review", "diagnostics"]); // methodist
+    expect(tabs(["dashboard.read", "content.read", "content.edit", "media.rights"])).toEqual([...READ.slice(0, 8), "requests", "diagnostics"]); // content_manager
     expect(tabs(["media.rights"])).toEqual([]); // no content.read — no section
   });
   it("coverage cells: none / one / enough", () => {

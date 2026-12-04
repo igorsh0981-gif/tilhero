@@ -145,6 +145,8 @@ class FakeAi:
         assert claims["aud"] == "ai-gateway" and claims["iss"] == "assessment", claims
         assert request.url.path == "/internal/v1/agents/independent_evaluator/invoke", request.url.path
         body = json.loads(request.content)
+        # спринт 9: сегмент ученика — и в токене (claim seg), ai-gateway берёт режим из него; тело совпадает
+        assert claims.get("seg") == body["audience"], (claims.get("seg"), body["audience"])
         self.requests.append(body)
         if self.mode == "timeout":
             raise httpx.ReadTimeout("timeout", request=request)

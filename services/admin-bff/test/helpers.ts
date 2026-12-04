@@ -602,7 +602,8 @@ export function contentVersion(p: Record<string, unknown> = {}) {
 const KIND_COUNTS = { published: 1, drafts: 2, in_review: 1 };
 export const CONTENT_SUMMARY = {
   by_kind: Object.fromEntries(
-    ["course", "skill", "module", "lesson", "rubric", "scenario", "media_asset", "media_exercise", "reading"].map((k) => [k, KIND_COUNTS]),
+    // спринт 9: + word_set (наборы слов)
+    ["course", "skill", "module", "lesson", "rubric", "scenario", "media_asset", "media_exercise", "reading", "word_set"].map((k) => [k, KIND_COUNTS]),
   ),
   in_review: 8,
   rights_expiring: [{ asset_id: "m-own-coffee-order", title: { ru: "Кофе", uz: "Qahva" }, valid_to: "2026-11-30" }],
@@ -950,13 +951,60 @@ export function sessionCardDomain(p: Record<string, unknown> = {}) {
       { from: "in_progress", to: "completed", reason: "finish", at: "2026-11-19T09:20:00Z" },
     ],
     steps: [
-      { step_id: "s1", stage: "retrieval", type: "single_choice", result: "correct", hinted: false, answered_at: "2026-11-19T09:01:00Z" },
-      { step_id: "s7", stage: "assessment", type: "gap_fill", result: null, hinted: false, answered_at: "2026-11-19T09:15:00Z" },
+      { step_id: "s1", stage: "retrieval", type: "single_choice", result: "correct", hinted: false, answered_at: "2026-11-19T09:01:00Z", practice: true, easy: false, repeat: false, skip_reason: null },
+      { step_id: "s7", stage: "assessment", type: "gap_fill", result: null, hinted: false, answered_at: "2026-11-19T09:15:00Z", practice: false, easy: false, repeat: false, skip_reason: null },
     ],
     turns_meta: [
       // текст реплик lessons в карточку не кладёт; если положит — BFF его не пропустит
       { turn_id: "T1", speaker: "character", mode: "choice", intent: null, ai_call_id: null, redacted: false, text: "Hi! What can I get you?" },
       { turn_id: "T2", speaker: "learner", mode: "text", intent: "order", ai_call_id: CALL_ID, redacted: false, text: "learner-turn-text-in-card" },
+    ],
+    // спринт 9: формат урока и подстройка
+    lesson_format: lessonFormatDomain(),
+    ...p,
+  };
+}
+
+/** Спринт 9: LessonSessionFormat карточки сессии (короткий урок, лёгкий режим, пропуски, повторы, отзывы). */
+export function lessonFormatDomain(p: Record<string, unknown> = {}) {
+  return {
+    format: "micro",
+    part: "phrases",
+    easy_mode: true,
+    easy_since: "s4",
+    forced: false,
+    skipped: ["s6", "s7"],
+    repeated: ["kw-2"],
+    too_hard: { reason: "words", at: "2026-11-19T09:10:00Z" },
+    difficulty: "hard",
+    ...p,
+  };
+}
+
+/** Спринт 9: lessons GET /admin/v1/lessons/{lesson_id}/difficulty (admin.ts LessonDifficultyStats). */
+export function lessonDifficultyDomain(p: Record<string, unknown> = {}) {
+  return {
+    lesson_id: "l-a1-01-greetings",
+    from: "2026-10-20T00:00:00Z",
+    to: "2026-11-19T00:00:00Z",
+    too_hard: 5,
+    hard: 3,
+    ok: 12,
+    easy: 4,
+    by_reason: { words: 2, grammar: 1, speed: 0, other: 1, none: 1 },
+    ...p,
+  };
+}
+
+/** Спринт 9: lessons GET /admin/v1/level-checks/stats (admin.ts LevelCheckStats). */
+export function levelCheckStatsDomain(p: Record<string, unknown> = {}) {
+  return {
+    from: "2026-10-20T00:00:00Z",
+    to: "2026-11-19T00:00:00Z",
+    levels: [
+      { band: "A1", attempts: 14, finished: 12, passed: 7, avg_score_pct: 71.7 },
+      { band: "A2", attempts: 3, finished: 2, passed: 0, avg_score_pct: 55 },
+      { band: "B1", attempts: 1, finished: 0, passed: 0, avg_score_pct: null },
     ],
     ...p,
   };
@@ -1786,6 +1834,34 @@ export const MONEY_APPROVER_ID = "b2c3d4e5-0002-4b5c-8d6e-000000000002";
 
 const L2 = (ru: string, uz: string) => ({ ru, uz });
 
+/** Спринт 9: структура курса catalog (admin.ts AdminCourseTree) + лишнее поле домена (BFF его не отдаёт). */
+export function courseTreeDomain(o: Record<string, unknown> = {}) {
+  const node = (key: string, title: string, status = "published", published: number | null = 1) => ({
+    key,
+    title: { ru: title, uz: `${title} (uz)` },
+    latest_version: published ?? 1,
+    latest_status: status,
+    published_version: published,
+    payload_hash: PAYLOAD_HASH,
+  });
+  return {
+    course: { ...node("en-core", "Английский"), level_start: "A0", level_end: "B1", module_ids: ["m1-meet", "m2-city", "m-missing"] },
+    modules: [
+      { ...node("m1-meet", "Знакомство"), theme: "small_talk", lesson_ids: ["l-a1-01-greetings", "l-a1-02-cafe"] },
+      { ...node("m2-city", "Город", "draft", null), theme: null, lesson_ids: [] },
+    ],
+    lessons: [
+      { ...node("l-a1-01-greetings", "Приветствие"), level: "A1", kind: "core" },
+      { ...node("l-a1-02-cafe", "Кафе", "in_review"), level: "A1", kind: "optional" },
+    ],
+    skills: [
+      { ...node("en.func.greet", "Приветствие"), level: "A1", area: "function", prerequisites: [] },
+      { ...node("en.gram.be", "to be", "draft", null), level: null, area: null, prerequisites: ["en.func.greet"] },
+    ],
+    ...o,
+  };
+}
+
 export function catalogPayload(p: Record<string, unknown> = {}) {
   return {
     merchant: { tin: "123456789" },
@@ -2429,6 +2505,10 @@ export class FakeDomains {
       const by = { staff_id: c.actor?.id ?? SOCIAL_STAFF_ID, name: c.actor?.name ?? "Имя из токена" };
       return json(200, pairRoomDomain({ room_id: pr[1], status: "stopped", ended_at: T1, end_reason: "stopped", stopped_by: by, stop_reason: c.body.reason }));
     }
+    // спринт 9: сложность урока и статистика «Проверить уровень»
+    const dif = /^\/admin\/v1\/lessons\/([^/]+)\/difficulty$/.exec(c.path);
+    if (dif && c.method === "GET") return json(200, lessonDifficultyDomain({ lesson_id: dif[1], ...(c.query.from ? { from: c.query.from } : {}), ...(c.query.to ? { to: c.query.to } : {}) }));
+    if (key === "GET /admin/v1/level-checks/stats") return json(200, levelCheckStatsDomain({ ...(c.query.from ? { from: c.query.from } : {}), ...(c.query.to ? { to: c.query.to } : {}) }));
     const B = "/admin/v1/lesson-sessions";
     if (key === `GET ${B}/stats`) return json(200, { ...LESSON_STATS_DOMAIN, period: c.query.period ?? "today" });
     if (key === `GET ${B}`) return json(200, { items: [sessionRowDomain(), sessionRowDomain({ session_id: SESSION_ID_2, ai_mode: "choices", audience: "kids", flags: ["hints"] })], next_cursor: null });
@@ -2495,6 +2575,8 @@ export class FakeDomains {
     }
     const B = "/admin/v1/content";
     if (key === `GET ${B}/summary`) return json(200, CONTENT_SUMMARY);
+    const tree = /^\/internal\/v1\/content\/course\/([^/]+)\/tree$/.exec(c.path);
+    if (tree && c.method === "GET") return tree[1] === "en-core" ? json(200, courseTreeDomain()) : domainError(404, "CONTENT_NOT_FOUND");
     if (key === `GET ${B}/review-queue`) return json(200, { items: [contentRowDomain({ latest_status: "in_review" })], next_cursor: null });
     if (key === `POST ${B}/blobs`) return json(201, audioBlob({ content_type: c.body.content_type }));
     if (c.method === "GET" && c.path.startsWith(`${B}/blobs/`)) {
@@ -2520,7 +2602,8 @@ export class FakeDomains {
       const [, kind, k, sub, v, verb] = m;
       const ver = (p: Record<string, unknown> = {}) => contentVersion({ kind, key: k ?? "new-key", ...p });
       if (!k && c.method === "GET") return json(200, { items: [contentRowDomain({ kind })], next_cursor: null });
-      if (!k && c.method === "POST") return json(201, ver({ version: 1, payload: c.body.payload, author_id: c.actor?.id }));
+      // спринт 9: ключ версии набора слов — set_id тела (строгий кодек admin-bff сверяет их)
+      if (!k && c.method === "POST") return json(201, ver({ version: 1, payload: c.body.payload, author_id: c.actor?.id, ...(kind === "word_set" ? { key: c.body.payload?.set_id } : {}) }));
       if (k && !sub && c.method === "GET") {
         return json(200, { row: contentRowDomain({ kind, key: k }), versions: [versionMeta(), versionMeta({ version: 1, status: "published", published_by: REVIEWER_ID, published_at: "2026-11-01T00:00:00Z", reviewer_id: REVIEWER_ID })] });
       }

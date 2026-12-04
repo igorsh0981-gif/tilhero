@@ -82,8 +82,14 @@ async def test_callers_user_and_kids(env) -> None:
     assert r.status_code == 403 and r.json()["code"] == "USER_CONTEXT_MISMATCH"
     r = await env.transcribe(WAV, transcribe_meta(audience="kids"))
     assert r.status_code == 403 and r.json()["code"] == "KIDS_NOT_ALLOWED"
-    r = await env.transcribe(WAV, transcribe_meta(), age_band="6-9")  # детский профиль по claims токена
+    r = await env.transcribe(WAV, transcribe_meta(audience="kids"), age_band="6-9")  # детский профиль по claims
     assert r.status_code == 403 and r.json()["code"] == "KIDS_NOT_ALLOWED"
+    r = await env.transcribe(WAV, transcribe_meta(audience="kids"), seg="kids")  # спринт 9: сегмент в токене
+    assert r.status_code == 403 and r.json()["code"] == "KIDS_NOT_ALLOWED"
+    # спринт 9: мета расходится с токеном — 400, даже если мета говорит «взрослый»
+    for claims in ({"age_band": "6-9"}, {"seg": "kids"}, {"seg": "teens"}):
+        r = await env.transcribe(WAV, transcribe_meta(audience="adults"), **claims)
+        assert r.status_code == 400 and r.json()["code"] == "AUDIENCE_MISMATCH", claims
     assert await env.usage() == []
 
 

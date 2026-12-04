@@ -28,7 +28,8 @@ export type TopicCode =
 
 export type ContentKind =
   | "course" | "skill" | "module" | "lesson" | "rubric" | "scenario" | "media_asset" | "media_exercise"
-  | "reading"; // спринт 5
+  | "reading" // спринт 5
+  | "word_set"; // спринт 9
 
 /** Статус версии. suspended — только media_asset (права истекли/отозваны). */
 export type VersionStatus = "draft" | "in_review" | "approved" | "published" | "suspended" | "archived";
@@ -380,7 +381,7 @@ export type PartOfSpeech =
   | "determiner" | "phrase" | "other";
 
 export interface GlossaryRef {
-  kind: "lesson" | "media_asset" | "reading" | "scenario";
+  kind: "lesson" | "media_asset" | "reading" | "scenario" | "word_set"; // word_set — спринт 9
   key: string;
   version: number;
 }
@@ -407,5 +408,75 @@ export interface GlossaryEntry {
   archived_at: string | null;
   updated_by: string | null;
   updated_at: string;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Спринт 9 — наборы слов (раздел «Слова» в «Словаре», К10–К11): вид контента word_set — версии, проверка, публикация,
+// архив и откат как у остального контента (/admin/v1/content/word_set/…, права content.*, без блока прав медиа).
+// Опубликованный набор — источник статей словаря курса (GlossaryRef kind word_set; формы статьи — en и forms слова).
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** pos — часть речи (глаголы, прилагательные…), topic — тема (еда, семья…). */
+export type WordSetCategory = "pos" | "topic";
+/** Темы наборов слов сверх TopicCode онбординга. */
+export type WordTopicExtra = "numbers" | "colors" | "family" | "body" | "clothes" | "house" | "city" | "weather"
+  | "time" | "feelings" | "sport" | "school";
+/** Код иконки набора — фиксированный список, рисует Mini App (travel, health, shopping, school — запас). */
+export type WordSetIcon =
+  | "verb" | "irregular" | "adjective" | "preposition" | "adverb" | "pronoun" | "numbers" | "colors" | "family"
+  | "body" | "clothes" | "food" | "house" | "weather" | "time" | "feelings" | "city" | "work" | "sport"
+  | "travel" | "health" | "shopping" | "school";
+
+export interface WordSetWord {
+  /** уникален в наборе, стабилен между версиями (ключ карточки memory: {kind: word_set, key: set_id, word_id}) */
+  word_id: string;
+  en: string; // ≤ 60, слово или устойчивое сочетание
+  part_of_speech: PartOfSpeech; // в наборе category pos — как у набора
+  forms: string[]; // ≤ 4; неправильные глаголы — [V2, V3] (в наборе icon irregular — обязательно); иначе []
+  gloss: Localized; // ≤ 80
+  /** ≤ 160, содержит en или одну из forms (без учёта регистра, по границе слова) */
+  example_en: string;
+  example_gloss: Localized; // ≤ 200
+}
+
+export interface WordSetPayload {
+  set_id: string; // ws-verbs-a0, ws-topic-food-a0
+  course_id: string;
+  title: Localized; // ≤ 40
+  description: Localized; // ≤ 160
+  category: WordSetCategory;
+  part_of_speech: PartOfSpeech | null; // обязателен при category pos, иначе null
+  topic: TopicCode | WordTopicExtra | null; // обязателен при category topic, иначе null
+  level: Band;
+  /** детям (kids) — без тем стоп-списка (work, interview) */
+  audience: AudienceSegment[];
+  icon: WordSetIcon;
+  order: number; // порядок внутри категории и уровня (0..999)
+  words: WordSetWord[]; // 8..30
+}
+
+/** GET /internal/v1/word-sets?course_id=&audience= → {items: WordSetSummary[]} — опубликованные наборы без слов
+ *  (порядок: категория pos → topic, уровень, order, set_id); ETag — по версиям наборов (If-None-Match → 304). */
+export interface WordSetSummary {
+  set_id: string;
+  version: number;
+  title: Localized;
+  description: Localized;
+  category: WordSetCategory;
+  part_of_speech: PartOfSpeech | null;
+  topic: TopicCode | WordTopicExtra | null;
+  level: Band;
+  audience: AudienceSegment[];
+  icon: WordSetIcon;
+  order: number;
+  words_count: number;
+}
+
+/** GET /internal/v1/word-sets/{set_id}?audience= → опубликованная версия набора; снят с публикации, нет ключа или
+ *  недетский набор для kids — 404 WORD_SET_NOT_FOUND. ETag = «версия.payload_hash». */
+export interface PublishedWordSet {
+  set_id: string;
+  version: number;
+  payload: WordSetPayload;
 }
 

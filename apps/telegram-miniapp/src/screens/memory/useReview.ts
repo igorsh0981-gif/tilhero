@@ -10,6 +10,8 @@ export interface ReviewApi {
   /** 409 NOTHING_TO_REVIEW: there is nothing today (next_due_at — when the next card is due) */
   nothing: { nextDueAt: string | null } | null;
   begin(): Promise<void>;
+  /** sprint 9: a session that already exists (a word set «Учить 5 / 10» — mode learn): load it and its current task */
+  open(sessionId: string): Promise<void>;
   reload(): Promise<void>;
   answer(body: ReviewAnswer): Promise<void>;
   resend(): Promise<void>;
@@ -83,6 +85,19 @@ export function useReview(bff: Bff): ReviewApi {
       else safe({ type: "failed", error: { kind: "load", error: e } });
     }
   }, [bff, safe, loadCurrent, setNothing]);
+
+  const open = useCallback(
+    async (sessionId: string) => {
+      safe({ type: "loading" });
+      try {
+        await loadCurrent(sessionId);
+      } catch (e) {
+        if (e instanceof ApiError && CLOSED.has(e.code)) safe({ type: "closed", error: e });
+        else safe({ type: "failed", error: { kind: "load", error: e } });
+      }
+    },
+    [loadCurrent, safe],
+  );
 
   const reload = useCallback(async () => {
     const id = ref.current.session?.session_id;
@@ -160,5 +175,5 @@ export function useReview(bff: Bff): ReviewApi {
 
   const advance = useCallback(() => safe({ type: "advance" }), [safe]);
 
-  return useMemo(() => ({ st, nothing, begin, reload, answer, resend, advance, hint, finish }), [st, nothing, begin, reload, answer, resend, advance, hint, finish]);
+  return useMemo(() => ({ st, nothing, begin, open, reload, answer, resend, advance, hint, finish }), [st, nothing, begin, open, reload, answer, resend, advance, hint, finish]);
 }

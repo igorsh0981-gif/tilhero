@@ -69,11 +69,14 @@ import type {
   GoldenCaseInput,
   Reevaluation,
   SessionCard,
+  LessonDifficultyStats,
+  LevelCheckStats,
   SessionFlag,
   SessionRow,
   TestRun,
   TestRunSummary,
   Transcript,
+  AdminCourseTree,
   AdminMediaRequest,
   AudioBlob,
   AudioUpload,
@@ -406,6 +409,8 @@ export const Content = {
   blobUrl: (blobId: string) => api.url(`/content/blobs/${enc(blobId)}`),
   reviewQueue: (kind?: ContentKind | "", cursor?: string | null) => api.get<Page<ContentRow>>("/content/review-queue", { query: { kind, cursor } }),
   summary: () => api.get<ContentSummary>("/content/summary"),
+  /** sprint 9: the course → modules → lessons → skills in one request (latest versions, any status) */
+  courseTree: (courseId: string) => api.get<AdminCourseTree>(`/content/course/${enc(courseId)}/tree`),
 };
 
 export const MediaRequests = {
@@ -512,6 +517,15 @@ export const Qa = {
   appeals: (status: AdminAppeal["status"] | "", cursor?: string | null, background = false) => api.get<Page<AdminAppeal>>("/qa/appeals", { query: { status, cursor, limit: 50 }, background }),
   take: (id: string) => api.post<AdminAppeal>(`/qa/appeals/${enc(id)}/take`),
   decide: (id: string, body: AppealDecision) => api.post<AdminAppeal>(`/qa/appeals/${enc(id)}/decide`, body),
+};
+
+/* ---------------------------------------------------------------- sprint 9: lesson difficulty and «Проверить уровень» (lessons) */
+
+export const LessonQuality = {
+  /** «Слишком сложно» (with reasons) and «Как вам урок?» of a lesson for a period (content.read | qa.read) */
+  difficulty: (lessonId: string, from?: string, to?: string) => api.get<LessonDifficultyStats>(`/lessons/${enc(lessonId)}/difficulty`, { query: { from, to } }),
+  /** attempts, finished, passed and the mean score of «Проверить уровень» per level (qa.read) */
+  levelChecks: (from?: string, to?: string) => api.get<LevelCheckStats>("/level-checks/stats", { query: { from, to } }),
 };
 
 /* ---------------------------------------------------------------- course dictionary (catalog via admin-bff, sprint 5) */

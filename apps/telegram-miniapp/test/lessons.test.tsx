@@ -81,13 +81,17 @@ const session = (over: Partial<LessonSession> = {}): LessonSession => ({
   minutes: 0,
   ai_locked: null,
   ai_minutes_left: null,
+  format: "classic",
+  part: null,
+  easy_mode: false,
+  level_band: null,
   ...over,
 });
 const base = (n: number, stage: LessonStep["stage"] = "retrieval") => ({ step_id: `s${n}`, stage, position: 1, stage_total: 2 });
 const item = (n: number, graded = false): LessonStep => ({
   ...base(n, graded ? "assessment" : "retrieval"),
   type: "item",
-  item: { item_id: `i${n}`, item_type: "single_choice", instruction: L("Выберите"), prompt_en: "the bill", options: ["счёт", "чек"] },
+  item: { item_id: `i${n}`, item_type: "single_choice", instruction: L("Выберите"), prompt_en: "the bill", options: ["счёт", "чек"], speech_text: null, pairs: null, easy: false, auto_hint: null, practice: false },
   hint_available: !graded,
   hints_used: 0,
   graded_later: graded,
@@ -105,6 +109,7 @@ const roleplay = (n: number, o: Partial<RoleplayStep> = {}): RoleplayStep => ({
   hints_used: 0,
   history: [],
   unclear_attempts: 0,
+  choices_first: false,
   ...o,
 });
 const result = (next: LessonStep, o: Partial<StepResult> = {}): StepResult => ({ accepted: true, feedback: null, reply: null, next, ...o });
@@ -981,7 +986,9 @@ describe("R2-05 and the AI off at the start: the plaque of the simplified mode",
     const f = await screen.findByTestId("lc-format");
     expect(f).toHaveTextContent("выбор готовых реплик; свой ответ — если доступен ИИ");
     expect(f).not.toHaveTextContent(/свой ответ или/);
-    expect(screen.getByTestId("lc-stage-roleplay")).toBeInTheDocument();
+    // sprint 9: the card of a lesson is a short lesson — three parts instead of the five stages
+    expect(screen.getByTestId("lc-part-dialogue")).toBeInTheDocument();
+    expect(screen.queryByTestId("lc-stage-roleplay")).toBeNull();
     cleanupRender();
     mount({ kid: true, stack: [{ name: "lessonCard", id: "l-k-01-animals" }] });
     expect(await screen.findByTestId("lc-format")).toHaveTextContent("выбор готовых реплик");

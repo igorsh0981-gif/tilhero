@@ -166,7 +166,9 @@ describe("шаги урока (AT-40, AT-42, AT-43)", () => {
     const id = await startLesson();
     const step = await get(`/v1/sessions/${id}/current`);
     expect(step.json()).toMatchObject({ step_id: "s1", type: "item", stage: "retrieval", graded_later: false, item: { item_id: "r1", options: ["счёт", "чек"] } });
-    expect(Object.keys(step.json().item).sort()).toEqual(["instruction", "item_id", "item_type", "options", "prompt_en"]);
+    // спринт 9: + поля учебного задания; у задания повторения классического урока — значения по умолчанию
+    expect(Object.keys(step.json().item).sort()).toEqual(["auto_hint", "easy", "instruction", "item_id", "item_type", "options", "pairs", "practice", "prompt_en", "speech_text"]);
+    expect(step.json().item).toMatchObject({ speech_text: null, pairs: null, easy: false, auto_hint: null, practice: false });
     expect(step.body).not.toContain(SECRET);
     expect(step.body).not.toContain("correct_index");
 

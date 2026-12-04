@@ -1,4 +1,4 @@
-"""Модели lessons — зеркало миграций 0001–0004 (UNIQUE, индексы и CHECK объявлены и здесь: тест schema_drift).
+"""Модели lessons — зеркало миграций 0001–0005 (UNIQUE, индексы и CHECK объявлены и здесь: тест schema_drift).
 
 user_id везде — ученик (`lrn` внутреннего токена), account_id — аккаунт (`sub`). PII сервис не хранит; тексты
 учеников (свободные реплики и открытые ответы) хранятся 90 дней и стираются `lessons-tick` (redacted_at).
@@ -31,12 +31,18 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 TS = DateTime(timezone=True)
 BAND_CHECK = "IN ('A0','A1','A2','B1','B2')"
 # спринт 7: + duel — задания дуэли (вне правила одной активной сессии; без ИИ и независимой оценки)
-KINDS = ("lesson", "scenario", "media", "review", "reading", "duel")
+# виды журнала «Контроля диалогов» (admin.ts SessionKind) — без level_check
+JOURNAL_KINDS = ("lesson", "scenario", "media", "review", "reading", "duel")
+# спринт 9: + level_check — «Проверить уровень» (без ИИ, минут и assessment; миграция 0005)
+KINDS = (*JOURNAL_KINDS, "level_check")
 STATUSES = ("ready", "in_progress", "paused", "completed", "failed", "cancelled")
 ACTIVE_STATUSES = ("ready", "in_progress", "paused")
+# спринт 9: + words, phrases — части «Слова» и «Фразы» короткого урока (миграция 0005)
 STAGES = ("retrieval", "explanation", "roleplay", "assessment", "summary", "listen", "exercises", "reading",
-          "questions")
-STEP_TYPES = ("notice", "explanation", "item", "roleplay", "roleplay_end", "listen", "open_answer", "reading", "done")
+          "questions", "words", "phrases")
+# спринт 9: + word_intro, tip, part_done (миграция 0005)
+STEP_TYPES = ("notice", "explanation", "item", "roleplay", "roleplay_end", "listen", "open_answer", "reading", "done",
+              "word_intro", "tip", "part_done")
 # спринт 7: deadline — сессия дуэли закрыта по сроку набора или итогу дуэли
 HISTORY_REASONS = ("started", "pause", "resume", "auto_pause", "finish", "fail", "cancel", "expired",
                    "content_unpublished", "deadline")
@@ -52,6 +58,11 @@ ROOM_EVENT_KINDS = ("joined", "left", "offline", "online", "paused", "resumed", 
 SIDES = ("inviter", "invitee")
 # спринт 8: почему урок или сценарий идёт без ИИ по тарифу (bff.ts AiLockReason)
 AI_LOCK_REASONS = ("no_subscription", "feature_not_in_plan", "minutes_exhausted", "billing_unavailable")
+# спринт 9: отзывы о сложности урока (bff.ts TooHardReason / DifficultyRating)
+DIFFICULTY_SOURCES = ("too_hard", "summary")
+DIFFICULTY_RATINGS = ("hard", "ok", "easy")
+TOO_HARD_REASONS = ("words", "grammar", "speed", "other")
+LEVEL_CHECK_STATUSES = ("active", "completed", "cancelled", "failed")
 
 
 def _in(values: tuple[str, ...]) -> str:
@@ -91,7 +102,7 @@ class Session(Base):
         CheckConstraint("(kind <> 'lesson' OR lesson_id IS NOT NULL) AND (kind <> 'scenario' OR scenario_id IS NOT "
                         "NULL) AND (kind <> 'media' OR asset_id IS NOT NULL) AND (kind <> 'review' OR "
                         "source_session_id IS NOT NULL) AND (kind <> 'reading' OR reading_id IS NOT NULL) AND "
-                        "(kind <> 'duel' OR duel_id IS NOT NULL)",
+                        "(kind <> 'duel' OR duel_id IS NOT NULL) AND (kind <> 'level_check' OR level IS NOT NULL)",
                         name="ck_sessions_target"),
         UniqueConstraint("user_id", "idempotency_key", name="uq_sessions_user_idempotency"),
         # одна незавершённая сессия на ученика — кроме сессий дуэли (спринт 7, INTERNAL_API §3.1)
@@ -112,7 +123,8 @@ class Session(Base):
     session_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     account_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    # спринт 9: varchar(16) — level_check (миграция 0005)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
     pair_id: Mapped[str] = mapped_column(String(16), nullable=False)
     course_id: Mapped[str | None] = mapped_column(String(64))
     lesson_id: Mapped[str | None] = mapped_column(String(64))
@@ -162,6 +174,62 @@ class Session(Base):
     ai_lock_reason: Mapped[str | None] = mapped_column(String(24))
     billing_hold_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     billable_minutes: Mapped[int | None] = mapped_column(SmallInteger())
+
+
+class DifficultyReport(Base):
+    """Спринт 9 (§2.3): отзыв о сложности урока — «Слишком сложно» (source too_hard, rating hard, причина) или «Как вам
+    урок?» в итогах (source summary). Один на (сессия, источник); счётчики урока для админки — агрегат по периоду.
+    Сага удаления обезличивает (user_id → NULL, session_id сессии остаётся только как ключ): счётчики сохраняются."""
+
+    __tablename__ = "difficulty_reports"
+    __table_args__ = (
+        CheckConstraint(f"source {_in(DIFFICULTY_SOURCES)}", name="ck_difficulty_reports_source"),
+        CheckConstraint(f"rating {_in(DIFFICULTY_RATINGS)}", name="ck_difficulty_reports_rating"),
+        CheckConstraint(f"reason IS NULL OR reason {_in(TOO_HARD_REASONS)}", name="ck_difficulty_reports_reason"),
+        CheckConstraint(f"lesson_level {BAND_CHECK}", name="ck_difficulty_reports_level"),
+        CheckConstraint("source = 'summary' OR rating = 'hard'", name="ck_difficulty_reports_too_hard"),
+        Index("ix_difficulty_reports_lesson", "lesson_id", "created_at"),
+        Index("ix_difficulty_reports_user", "user_id"),
+    )
+
+    session_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    source: Mapped[str] = mapped_column(String(10), primary_key=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    pair_id: Mapped[str] = mapped_column(String(16), nullable=False)
+    lesson_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    lesson_level: Mapped[str] = mapped_column(String(2), nullable=False)
+    rating: Mapped[str] = mapped_column(String(8), nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(10))
+    created_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+
+
+class LevelCheckAttempt(Base):
+    """Спринт 9 (§2.4): попытка «Проверить уровень» — раз в 24 ч на (ученик, пара, уровень) по started_at; итог
+    (correct, total, passed) — при завершении. Сага обезличивает (user_id → NULL): статистика админки сохраняется."""
+
+    __tablename__ = "level_check_attempts"
+    __table_args__ = (
+        CheckConstraint(f"band {BAND_CHECK}", name="ck_level_check_attempts_band"),
+        CheckConstraint(f"status {_in(LEVEL_CHECK_STATUSES)}", name="ck_level_check_attempts_status"),
+        CheckConstraint("audience IN ('kids','teens','adults')", name="ck_level_check_attempts_audience"),
+        CheckConstraint("total BETWEEN 1 AND 50 AND (correct IS NULL OR correct BETWEEN 0 AND total)",
+                        name="ck_level_check_attempts_score"),
+        CheckConstraint("(status = 'completed') = (passed IS NOT NULL)", name="ck_level_check_attempts_passed"),
+        Index("ix_level_check_attempts_user", "user_id", "pair_id", "band", "started_at"),
+        Index("ix_level_check_attempts_started", "started_at"),
+    )
+
+    session_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    pair_id: Mapped[str] = mapped_column(String(16), nullable=False)
+    band: Mapped[str] = mapped_column(String(2), nullable=False)
+    audience: Mapped[str] = mapped_column(String(8), nullable=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False)
+    total: Mapped[int] = mapped_column(SmallInteger(), nullable=False)
+    correct: Mapped[int | None] = mapped_column(SmallInteger())
+    passed: Mapped[bool | None] = mapped_column(Boolean())
+    started_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(TS)
 
 
 class StatusHistory(Base):

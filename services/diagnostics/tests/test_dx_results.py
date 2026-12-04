@@ -154,9 +154,9 @@ async def test_retest_too_soon_then_allowed_history_kept(env, user) -> None:
     env.now += timedelta(days=13, hours=23)
     r = await env.c.post("/internal/v1/diagnostics/sessions", headers={**env.h(user), "Idempotency-Key": "k-retest-1"})
     assert r.status_code == 409 and r.json()["code"] == "DIAGNOSTIC_TOO_SOON"
-    assert r.json()["details"] == {"next_allowed_at": "2026-12-03T07:00:00Z"}
+    assert r.json()["details"] == {"next_allowed_at": "2026-12-03T07:00:00Z", "reason": "too_soon"}
     state = (await env.c.get("/internal/v1/diagnostics/state", headers=env.h(user))).json()
-    assert state["next_allowed_at"] == "2026-12-03T07:00:00Z"
+    assert state["next_allowed_at"] == "2026-12-03T07:00:00Z" and state["next_allowed_reason"] == "too_soon"
     env.now += timedelta(hours=1)
     second = await env.complete(user, up_to("B1"))
     assert second["result_id"] != first["result_id"] and second["provisional_level"] == "B1"
@@ -260,7 +260,8 @@ async def test_stored_item_level_evidence_is_folded_by_band(env, user) -> None:
 
 async def test_unassessed_results_are_limited_per_retest_window(env, user) -> None:
     """Результаты без оценённой области повтор не блокируют, но не больше 3 за retest_days; 4-я попытка — 409
-    DIAGNOSTIC_TOO_SOON {next_allowed_at = самый ранний из них + retest_days}; state показывает тот же срок."""
+    DIAGNOSTIC_TOO_SOON {next_allowed_at = самый ранний из них + retest_days, reason: too_many_unfinished}; state
+    показывает тот же срок."""
     first_at = env.now
     for k in range(3):
         session = await env.start(user)
@@ -269,16 +270,17 @@ async def test_unassessed_results_are_limited_per_retest_window(env, user) -> No
         assert all(a["status"] == "not_assessed" for a in result["areas"])
         state = (await env.c.get("/internal/v1/diagnostics/state", headers=env.h(user))).json()
         if k < 2:
-            assert state["next_allowed_at"] is None
+            assert state["next_allowed_at"] is None and state["next_allowed_reason"] is None
         env.now += timedelta(hours=1)
     expected = (first_at + timedelta(days=14)).isoformat().replace("+00:00", "Z")
     r = await env.c.post("/internal/v1/diagnostics/sessions", headers={**env.h(user), "Idempotency-Key": "k-4th-001"})
     assert r.status_code == 409 and r.json()["code"] == "DIAGNOSTIC_TOO_SOON"
-    assert r.json()["details"] == {"next_allowed_at": expected}
+    assert r.json()["details"] == {"next_allowed_at": expected, "reason": "too_many_unfinished"}
     state = (await env.c.get("/internal/v1/diagnostics/state", headers=env.h(user))).json()
-    assert state["next_allowed_at"] == expected
+    assert state["next_allowed_at"] == expected and state["next_allowed_reason"] == "too_many_unfinished"
     # самый ранний выпал из окна — снова можно (в окне осталось два)
     env.now = first_at + timedelta(days=14)
     await env.start(user)
     # другой ученик не затронут
     await env.start(uuid.uuid4())
+

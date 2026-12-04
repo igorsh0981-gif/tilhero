@@ -59,7 +59,7 @@ class Service:
 SERVICES: tuple[Service, ...] = (
     Service("identity-consent", 8101, "services/identity-consent/Dockerfile", "identity_consent",
             calls=("notifications", "audit")),
-    Service("learning-plan", 8102, "services/learning-plan/Dockerfile", "learning_plan", calls=("catalog",)),
+    Service("learning-plan", 8102, "services/learning-plan/Dockerfile", "learning_plan", calls=("catalog", "lessons")),
     Service("support", 8103, "services/support/Dockerfile", "support"),
     Service("notifications", 8104, "services/notifications/Dockerfile", "notifications",
             calls=("identity-consent", "telegram-bot-gateway")),
@@ -299,7 +299,10 @@ def service_env(svc: Service, sec: Secrets, *, env: str, app_link: str, bot_user
                   # BILLING_ENFORCED у lessons (без подписчиков paid_only выключил бы ИИ всем с 90 % потолка)
                   "PAYWALL_ENABLED=false"]
     if svc.name == "lessons":  # спринт 8: пэйвол уроков с ИИ и уроков вдвоём выключен до решения владельца
-        lines += ["BILLING_ENFORCED=false", "BILLING_TIMEOUT_SECONDS=2"]
+        lines += ["BILLING_ENFORCED=false", "BILLING_TIMEOUT_SECONDS=2",
+                  # спринт 9: формат новых сессий урока; в новой среде все сервисы одной версии — короткий урок.
+                  # Действующей среде — classic на время выкладки спринта 9 (DEPLOYMENT §15), затем micro
+                  "LESSON_FORMAT=micro"]
     if svc.name == "billing":
         lines += [f"PAYMENTS_EDGE_TOKEN={sec.payments_edge}", "WEB_PAY_ORIGIN=https://${{web-pay.RAILWAY_PUBLIC_DOMAIN}}",
                   "TIMEZONE=Asia/Tashkent", *(f"{flag}=false" for flag in BILLING_FLAGS),

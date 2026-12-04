@@ -130,3 +130,46 @@ async def test_simpler_for_kids_without_ai(env: Env, user: uuid.UUID) -> None:
     out = await env.post(user, sid, "simpler")
     assert out["source"] == "lesson" and out["example_en"] == "Hello! My name is Aziz. What's your name?"
     assert env.ai.requests == []
+
+
+async def test_simpler_idempotency_key_replays_without_new_ai_call(env: Env, user: uuid.UUID) -> None:
+    """Спринт 9 (бэклог QA спринта 4): повтор «проще» с тем же Idempotency-Key (BFF не дождался ответа) — сохранённый
+    ответ без нового платного вызова ИИ и без сдвига счётчика примеров; request_id вызова ИИ выводится из ключа."""
+    s = await env.lesson(user)
+    sid = s["session_id"]
+    step = await env.current(user, sid)
+    await env.answer(user, sid, step, {})
+
+    async def simpler(key: str | None, expect: int = 200, **params: str) -> dict:
+        headers = {**env.h(user), **({"Idempotency-Key": key} if key else {})}
+        r = await env.c.post(f"/internal/v1/sessions/{sid}/simpler", headers=headers, params=params)
+        assert r.status_code == expect, r.text
+        return r.json()
+
+    k1, k2 = str(uuid.uuid4()), str(uuid.uuid4())
+    first = await simpler(k1)
+    assert first["source"] == "ai" and len(env.ai.requests) == 1
+    assert env.ai.requests[0]["request_id"] == str(uuid.uuid5(uuid.NAMESPACE_URL, f"lessons:{sid}:sim:key:{k1}:ru"))
+    assert await simpler(k1) == first and len(env.ai.requests) == 1
+    assert await simpler(k1, locale="uz") == first and len(env.ai.requests) == 1  # тот же ключ — то же нажатие
+    await simpler(k2)
+    assert len(env.ai.requests) == 2
+    [(state,)] = await env.sql("SELECT state FROM sessions WHERE session_id = :s", s=uuid.UUID(sid))
+    assert state["simpler"] == 2 and [d["key"] for d in state["simpler_done"]] == [k1, k2]
+
+    # ИИ недоступен — пример урока; повтор с тем же ключом — тот же пример, а не следующий
+    env.ai.mode["teaching_coach"] = "unavailable"
+    k3 = str(uuid.uuid4())
+    lesson = await simpler(k3)
+    assert lesson["source"] == "lesson" and await simpler(k3) == lesson
+    nxt = await simpler(None)
+    assert nxt["example_en"] != lesson["example_en"]
+    # помнит последние SIMPLER_KEYS_KEPT ключей
+    [(state,)] = await env.sql("SELECT state FROM sessions WHERE session_id = :s", s=uuid.UUID(sid))
+    assert [d["key"] for d in state["simpler_done"]] == [k1, k2, k3]
+    for k in (str(uuid.uuid4()), str(uuid.uuid4())):
+        await simpler(k)
+    [(state,)] = await env.sql("SELECT state FROM sessions WHERE session_id = :s", s=uuid.UUID(sid))
+    assert len(state["simpler_done"]) == 3 and k1 not in [d["key"] for d in state["simpler_done"]]
+    r = await simpler("bad key!", expect=422)
+    assert r["code"] == "IDEMPOTENCY_KEY_INVALID"

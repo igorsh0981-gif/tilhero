@@ -1,5 +1,5 @@
 import type { DeletionResponse, ExperienceConfig, LearningPlan, Profile, SessionResponse, WhatsNew } from "@tilhero/contracts/bff";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createBff } from "./api/bff";
 import { ApiClient, type ClientOptions } from "./api/client";
 import { ApiError, displayCode } from "./api/errors";
@@ -19,61 +19,75 @@ import { BootError, Loading, Outside, type BootErrorKind } from "./screens/boot/
 import { GuardianSheet } from "./screens/deeplink/GuardianSheet";
 import { InviteSheet, type InviteTarget } from "./screens/deeplink/InviteSheet";
 import { Home } from "./screens/home/Home";
-import { Inbox } from "./screens/inbox/Inbox";
-import { LockScreen } from "./screens/lock/LockScreen";
-import { News } from "./screens/news/News";
-import { Onboarding } from "./screens/onboarding/Onboarding";
-import { DeleteScreen, DeletionDone } from "./screens/profile/DeleteScreen";
-import { Family } from "./screens/profile/Family";
-import { GoalScreen } from "./screens/profile/GoalScreen";
-import { Guardian } from "./screens/profile/Guardian";
-import { LanguageScreen } from "./screens/profile/LanguageScreen";
-import { NotifSettings } from "./screens/profile/NotifSettings";
-import { ParentCode } from "./screens/profile/ParentCode";
-import { Privacy } from "./screens/profile/Privacy";
-import { Profile as ProfileScreen } from "./screens/profile/Profile";
-import { ScheduleScreen } from "./screens/profile/ScheduleScreen";
-import { ThemeScreen } from "./screens/profile/ThemeScreen";
 import { Soon } from "./screens/soon/Soon";
-import { Diagnostics } from "./screens/diagnostics/Diagnostics";
-import { DiagResultScreen } from "./screens/diagnostics/Result";
-import { PlanScreen } from "./screens/plan/PlanScreen";
-import { MediaRequests } from "./screens/practice/MediaRequests";
-import { MediaScreen } from "./screens/practice/MediaScreen";
-import { Practice } from "./screens/practice/Practice";
-import { ScenarioScreen } from "./screens/practice/ScenarioScreen";
-import { MyLanguages } from "./screens/profile/MyLanguages";
-import { SkillMap } from "./screens/skills/SkillMap";
-import { AppealScreen } from "./screens/lessons/AppealScreen";
-import { LessonCardScreen } from "./screens/lessons/LessonCardScreen";
-import { LessonsTab } from "./screens/lessons/LessonsTab";
-import { LessonPlayer } from "./screens/lessons/Player";
-import { LessonSummaryScreen } from "./screens/lessons/Summary";
-import { isOpen, playerMarker } from "./domain/lessons";
-import { Support, TicketScreen } from "./screens/support/Support";
 import { WhatsNewSheet } from "./screens/whatsnew/WhatsNewSheet";
-import { CardScreen } from "./screens/memory/CardScreen";
-import { Dictionary } from "./screens/memory/Dictionary";
-import { ReviewPlayer } from "./screens/memory/ReviewPlayer";
-import { ReviewSummaryScreen } from "./screens/memory/ReviewSummary";
-import { ReadingScreen } from "./screens/reading/ReadingScreen";
-import { VoiceConsent } from "./screens/profile/VoiceConsent";
-import { BadgesScreen } from "./screens/game/Badges";
-import { GameHistoryScreen } from "./screens/game/History";
-import { GameSettingsScreen } from "./screens/game/GameSettings";
-import { HeroesScreen } from "./screens/game/HeroPicker";
-import { ShopScreen } from "./screens/game/Shop";
-import { DuelReviewScreen, DuelScreen, DuelsScreen } from "./screens/social/Duels";
-import { FriendsScreen } from "./screens/social/Friends";
-import { LeagueHistoryScreen, LeaguesScreen } from "./screens/social/Leagues";
-import { BlockedScreen, SanctionsScreen } from "./screens/social/Moderation";
-import { PairInviteScreen, PairRoomsScreen } from "./screens/social/Pair";
-import { PairReportScreen } from "./screens/social/PairReport";
-import { PairRoomScreen } from "./screens/social/PairRoom";
-import { ReferralsScreen } from "./screens/social/Referrals";
-import { MinutesScreen, PaymentsScreen } from "./screens/billing/Payments";
-import { SubscriptionScreen } from "./screens/billing/Subscription";
-import { TilShopScreen } from "./screens/billing/TilShop";
+import { isOpen, playerMarker } from "./domain/lessons";
+import { ChunkBoundary, ScreenLoading } from "./ui/lazy";
+// sprint 9: every other screen is a lazy chunk (screens/lazy.ts)
+import {
+  AppealScreen,
+  BadgesScreen,
+  BlockedScreen,
+  CardScreen,
+  DeleteScreen,
+  DeletionDone,
+  DiagResultScreen,
+  Diagnostics,
+  Dictionary,
+  DuelReviewScreen,
+  DuelScreen,
+  DuelsScreen,
+  Family,
+  FriendsScreen,
+  GameHistoryScreen,
+  GameSettingsScreen,
+  GoalScreen,
+  Guardian,
+  HeroesScreen,
+  Inbox,
+  LanguageScreen,
+  LeagueHistoryScreen,
+  LeaguesScreen,
+  LessonCardScreen,
+  LessonPlayer,
+  LevelResultScreen,
+  LessonSummaryScreen,
+  LessonsTab,
+  LockScreen,
+  MediaRequests,
+  MediaScreen,
+  MinutesScreen,
+  MyLanguages,
+  News,
+  NotifSettings,
+  Onboarding,
+  PairInviteScreen,
+  PairReportScreen,
+  PairRoomScreen,
+  PairRoomsScreen,
+  ParentCode,
+  PaymentsScreen,
+  PlanScreen,
+  Practice,
+  Privacy,
+  ProfileScreen,
+  ReadingScreen,
+  ReferralsScreen,
+  ReviewPlayer,
+  ReviewSummaryScreen,
+  SanctionsScreen,
+  ScenarioScreen,
+  ScheduleScreen,
+  ShopScreen,
+  SkillMap,
+  SubscriptionScreen,
+  Support,
+  ThemeScreen,
+  TicketScreen,
+  TilShopScreen,
+  VoiceConsent,
+  WordSetScreen,
+} from "./screens/lazy";
 
 type Phase =
   | { kind: "boot" }
@@ -370,28 +384,30 @@ export function App({ boot, client: injected }: { boot: BootMode; client?: Parti
   /* ---------- render ---------- */
   if (phase.kind === "outside") return <Frame><Outside /></Frame>;
   if (phase.kind === "error") return <Frame><BootError kind={phase.err} code={phase.code} onRetry={() => void start()} /></Frame>;
-  if (phase.kind === "deleted") return <Frame><DeletionDone res={phase.res} /></Frame>;
+  if (phase.kind === "deleted") return <Frame><Lazy><DeletionDone res={phase.res} /></Lazy></Frame>;
   if (phase.kind === "locked" && session) {
     return (
       <Frame>
-        <LockScreen
-          length={session.security.pin_length ?? 4}
-          pendingAt={session.security.pin_reset_effective_at}
-          verify={async (pin) => {
-            const s = await bff.verifyPin(pin);
-            await loadAfterSession(s);
-            return s;
-          }}
-          reset={{
-            request: () => bff.pinResetRequest(),
-            // review T-8: the reset waits 24 h — the session stays locked, the lock screen shows the pending reset
-            confirm: async (code, pin) => {
-              const security = await bff.pinResetConfirm(code, pin);
-              setSession((prev) => (prev ? { ...prev, security } : prev));
-              return security;
-            },
-          }}
-        />
+        <Lazy>
+          <LockScreen
+            length={session.security.pin_length ?? 4}
+            pendingAt={session.security.pin_reset_effective_at}
+            verify={async (pin) => {
+              const s = await bff.verifyPin(pin);
+              await loadAfterSession(s);
+              return s;
+            }}
+            reset={{
+              request: () => bff.pinResetRequest(),
+              // review T-8: the reset waits 24 h — the session stays locked, the lock screen shows the pending reset
+              confirm: async (code, pin) => {
+                const security = await bff.pinResetConfirm(code, pin);
+                setSession((prev) => (prev ? { ...prev, security } : prev));
+                return security;
+              },
+            }}
+          />
+        </Lazy>
       </Frame>
     );
   }
@@ -406,7 +422,13 @@ export function App({ boot, client: injected }: { boot: BootMode; client?: Parti
             {i18n.t("c.offline")}
           </div>
         ) : null}
-        {onboarded ? <MainShell /> : <Onboarding onFinished={finishOnboarding} />}
+        {onboarded ? (
+          <MainShell />
+        ) : (
+          <Lazy>
+            <Onboarding onFinished={finishOnboarding} />
+          </Lazy>
+        )}
         {overlay?.kind === "invite" ? (
           <InviteSheet
             target={overlay.target}
@@ -436,6 +458,16 @@ export function App({ boot, client: injected }: { boot: BootMode; client?: Parti
         <ToastHost />
       </div>
     </AppProvider>
+  );
+}
+
+/** A full-screen lazy flow outside the tabs (the lock screen, onboarding, the end of the session): the boot look while
+ *  its chunk arrives, «Повторить» when it fails (ui/lazy.tsx). */
+function Lazy({ children }: { children: ReactNode }) {
+  return (
+    <ChunkBoundary resetKey="">
+      <Suspense fallback={<Loading />}>{children}</Suspense>
+    </ChunkBoundary>
   );
 }
 
@@ -470,12 +502,27 @@ function MainShell() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.learner.learner_id]);
-  if (top) return <PushedScreen p={top} />;
+  if (top) {
+    // a pushed screen: the skeleton with «Назад» while its chunk arrives; a failed chunk — «Повторить» (sprint 9).
+    // Suspense is keyed by the screen: another screen replaces the previous one at once, as before the split (React
+    // would otherwise keep the previous screen mounted and hidden next to the skeleton while the chunk loads)
+    return (
+      <ChunkBoundary resetKey={`${nav.stack.length}:${top.name}`} onBack={nav.back}>
+        <Suspense key={top.name} fallback={<ScreenLoading onBack={nav.back} />}>
+          <PushedScreen p={top} />
+        </Suspense>
+      </ChunkBoundary>
+    );
+  }
   const bell = { unread, onClick: () => nav.push({ name: "inbox" }) };
   return (
     <>
       {nav.tab === "home" ? <Bar logo bell={bell} /> : <Bar title={t(`tab.${nav.tab}`)} bell={bell} />}
-      <TabScreen tab={nav.tab} />
+      <ChunkBoundary resetKey={nav.tab}>
+        <Suspense key={nav.tab} fallback={<ScreenLoading />}>
+          <TabScreen tab={nav.tab} />
+        </Suspense>
+      </ChunkBoundary>
       <Tabs current={nav.tab} onTab={nav.goTab} />
     </>
   );
@@ -555,7 +602,7 @@ function PushedScreen({ p }: { p: Pushed }) {
     case "languages":
       return <MyLanguages />;
     case "lessonCard":
-      return <LessonCardScreen key={p.id} id={p.id} />;
+      return <LessonCardScreen key={p.id} id={p.id} replaces={p.replaces} />;
     case "player":
       return <LessonPlayer key={p.sessionId} sessionId={p.sessionId} duelId={p.duelId} />;
     case "lessonSummary":
@@ -563,7 +610,7 @@ function PushedScreen({ p }: { p: Pushed }) {
     case "appeal":
       return <AppealScreen evaluationId={p.evaluationId} title={p.title} />;
     case "review":
-      return <ReviewPlayer autostart={p.autostart} />;
+      return <ReviewPlayer key={p.sessionId ?? "daily"} autostart={p.autostart} sessionId={p.sessionId} />;
     case "reviewSummary":
       return <ReviewSummaryScreen key={p.sessionId} summary={p.summary} fresh={!!p.fresh} />;
     case "card":
@@ -619,5 +666,10 @@ function PushedScreen({ p }: { p: Pushed }) {
       return <MinutesScreen />;
     case "tilShop":
       return <TilShopScreen />;
+    // sprint 9: a word set, the result of «Проверить уровень»
+    case "wordSet":
+      return <WordSetScreen key={p.id} id={p.id} />;
+    case "levelResult":
+      return <LevelResultScreen key={p.result.session_id} result={p.result} />;
   }
 }

@@ -1,18 +1,25 @@
 import type {
   Appeal,
+  CourseTree,
   EvaluationView,
+  LearnerSessionKind,
+  LessonCard,
   LessonCardDetail,
   LessonHistoryItem,
+  LessonPart,
   LessonSession,
+  LessonStatus,
   LessonStep,
   LessonSummary,
+  LevelCheckResult,
   ReadingView,
   SessionStage,
+  StepItem,
   StepResult,
   Trajectory,
 } from "@tilhero/contracts/bff";
 import type { SessionKind } from "@tilhero/contracts/ai";
-import type { Localized } from "@tilhero/contracts/content";
+import type { Band, Localized } from "@tilhero/contracts/content";
 
 /**
  * Sprint 4 part of the mock telegram-bff (bff.ts «Спринт 4»): a small lesson engine with server-side state — the
@@ -21,6 +28,15 @@ import type { Localized } from "@tilhero/contracts/content";
  * outcomes success / alt_success / fail with one retry), the check without hints (no correctness until the summary),
  * the summary with an evaluation by rules, appeals and their decision, history. Children: kids content, choices only,
  * free text → 403 KIDS_NOT_ALLOWED. Pure TS — used by Playwright (mock-bff.ts) and by vitest (screens tests).
+ *
+ * Sprint 9 (bff.ts «Спринт 9 · поток C / D»): every lesson card is a short lesson (three parts with minutes); the lesson
+ * MICRO_LESSON plays in that format — word introduction, practice items with the correctness at once (the meaning, the
+ * English word, «послушай и выбери», pairs), the pause between the parts, the tip, the assembly of a phrase, the gap, the
+ * roleplay «choices first», the check without hints; two mistakes in a row → the easy mode (3 options and the hint).
+ * The old lesson l-a1-03-cafe stays a classic session (started before the release). «Слишком сложно» lowers the
+ * working level (one step below the lesson, not below A0) and offers the first lesson of the new level; «Как вам урок?»
+ * once; «Проверить уровень» — 5 closed items, 80 % counts the level, one attempt a day; «Все уроки» — the course tree with
+ * the statuses; the working level («Мой уровень»).
  */
 export interface LessonsScenario {
   /** AI unavailable (budget, emergency stop): ai_degraded, choices only */
@@ -49,7 +65,21 @@ export interface LessonsScenario {
   aiLocked?: "no_subscription" | "feature_not_in_plan" | "minutes_exhausted" | "billing_unavailable";
   /** sprint 8: AI minutes left after the hold on a lesson / scenario with AI («ИИ: осталось N мин») */
   aiMinutesLeft?: number;
+  /** sprint 9: the working level at start (absent — by the placement test: A1 for an adult, A0 for a child) */
+  workingBand?: Band;
+  /** sprint 9: «Проверить уровень» of these bands was taken less than a day ago (409 LEVEL_CHECK_TOO_SOON) */
+  checkedToday?: Band[];
 }
+
+/** Sprint 9: the short lesson of the mock (format micro, A0, for adults and children). */
+export const MICRO_LESSON = "l-a0-02-numbers";
+const PARTS3: Array<{ part: LessonPart; minutes: number }> = [
+  { part: "words", minutes: 5 },
+  { part: "phrases", minutes: 4 },
+  { part: "dialogue", minutes: 6 },
+];
+/** The practice fields of a StepItem (lessons sends them on every item). */
+const ITEM9 = { speech_text: null, pairs: null, easy: false, auto_hint: null, practice: false } as const;
 
 const L = (ru: string, uz: string): Localized => ({ ru, uz });
 const DAY = 24 * 3600_000;
@@ -61,7 +91,7 @@ const STAGES5: Array<{ type: "retrieval" | "explanation" | "roleplay" | "assessm
   { type: "summary", minutes: 2 },
 ];
 
-type Key = number | string | string[];
+type Key = number | string | string[] | Array<[number, number]>;
 interface ItemDef {
   item_id: string;
   item_type: Extract<LessonStep, { type: "item" }>["item"]["item_type"];
@@ -71,6 +101,8 @@ interface ItemDef {
   key: Key;
   right: string;
   hint?: Localized;
+  /** sprint 9: a practice item of a short lesson (correctness at once) and what it carries */
+  practice?: { speech_text?: string; pairs?: { left: string[]; right: string[] } };
 }
 interface Node {
   speaker: string;
@@ -98,6 +130,10 @@ type Def =
   | { kind: "open_answer"; prompt: Localized }
   /** sprint 5: the text of a reading session (then the questions — items of the stage "questions", graded later) */
   | { kind: "reading"; reading: ReadingView }
+  /** sprint 9: the steps of a short lesson */
+  | { kind: "word_intro"; words: Array<{ word_id: string; en: string; gloss: Localized; example_en: string; example_gloss: Localized | null }> }
+  | { kind: "tip"; text: Localized; examples: Array<{ en: string; gloss: Localized }> }
+  | { kind: "part_done"; part: LessonPart; index: number; next: LessonPart | null }
   | { kind: "done" };
 
 /** A question to a reading text (mock catalog): single_choice / true_false (as single_choice ["True","False"]) / gap_fill. */
@@ -270,6 +306,90 @@ const MEDIA_PLAN: Def[] = [
   { kind: "done" },
 ];
 
+/** Sprint 9: the short lesson «Числа 0–20» (A0): the words, the phrases, the dialogue and the check. */
+const NUMBERS_GRAPH: Graph = {
+  scenario_id: "sc-a0-shop-numbers",
+  character: { id: "ann", name: "Ann", role: L("Продавец", "Sotuvchi"), voice: "en-GB" },
+  start: "n1",
+  nodes: {
+    n1: {
+      speaker: "ann",
+      line: "Hello! How many apples?",
+      gloss: L("Здравствуйте! Сколько яблок?", "Salom! Nechta olma?"),
+      clarify: "Sorry? How many?",
+      hint: L("Скажите число: Two, please.", "Sonni ayting: Two, please."),
+      to: [
+        { id: "c-two", text: "Two, please.", next: "end_ok", words: ["two"] },
+        { id: "c-ten", text: "Ten apples, please.", next: "end_alt", words: ["ten"] },
+      ],
+    },
+  },
+  ends: {
+    end_ok: { outcome: "success", line: "Here you are. Two apples!", gloss: L("Пожалуйста. Два яблока!", "Mana. Ikkita olma!"), summary: L("Вы купили два яблока.", "Ikkita olma sotib oldingiz.") },
+    end_alt: { outcome: "alt_success", line: "Ten? Wow! Here you are.", gloss: L("Десять? Ого! Пожалуйста.", "Oʻnta? Voy! Mana."), summary: L("Вы купили десять яблок.", "Oʻnta olma sotib oldingiz.") },
+    end_fail: { outcome: "fail", line: "Let’s try again.", gloss: L("Попробуем ещё раз.", "Yana urinib koʻramiz."), summary: L("Попробуем ещё раз.", "Yana urinib koʻramiz.") },
+  },
+};
+const MC_WORDS = [
+  { word_id: "kw-1", en: "one", gloss: L("один", "bir"), example_en: "I have one cat.", example_gloss: L("У меня один кот.", "Mening bitta mushugim bor.") },
+  { word_id: "kw-2", en: "two", gloss: L("два", "ikki"), example_en: "Two coffees, please.", example_gloss: null },
+  { word_id: "kw-3", en: "three", gloss: L("три", "uch"), example_en: "Three books.", example_gloss: null },
+];
+const MICRO_ITEMS = {
+  mc: { item_id: "mc-kw-1", item_type: "meaning_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: "one", options: ["два", "один", "три", "десять"], key: 1, right: "один", hint: L("Перевод начинается на «о».", "Tarjima «b» harfi bilan boshlanadi."), practice: {} },
+  ec: { item_id: "ec-kw-3", item_type: "en_choice", instruction: L("Как сказать по-английски: «три»?", "Inglizcha qanday aytiladi: «uch»?"), prompt_en: "", options: ["ten", "two", "three", "one"], key: 2, right: "three", hint: L("Слово начинается на «t».", "Soʻz «t» harfi bilan boshlanadi."), practice: {} },
+  lc: { item_id: "lc-kw-2", item_type: "listen_choice", instruction: L("Послушайте и выберите слово", "Tinglang va soʻzni tanlang"), prompt_en: "", options: ["three", "two", "one", "ten"], key: 1, right: "two", hint: L("Перевод: «два».", "Tarjimasi: «ikki»."), practice: { speech_text: "two" } },
+  mp: { item_id: "mp-1", item_type: "match_pairs", instruction: L("Соедините пары", "Juftlarni toping"), prompt_en: "", options: [], key: [[0, 1], [1, 2], [2, 0]], right: "one — один; two — два; three — три", hint: L("Первая пара: one — один.", "Birinchi juftlik: one — bir."), practice: { pairs: { left: ["one", "two", "three"], right: ["три", "один", "два"] } } },
+  as: { item_id: "as-ex-1", item_type: "assemble", instruction: L("Соберите фразу: «Два кофе, пожалуйста»", "Iborani tuzing: «Ikkita qahva, iltimos»"), prompt_en: "", options: ["please.", "Two", "coffees,"], key: ["Two", "coffees,", "please."], right: "Two coffees, please.", hint: L("Фраза начинается со слова «Two».", "Ibora «Two» soʻzi bilan boshlanadi."), practice: {} },
+  gf: { item_id: "gf-ex-2", item_type: "gap_fill", instruction: L("Вставьте слово", "Soʻzni qoʻying"), prompt_en: "I have ___ cat.", options: ["two", "one", "three"], key: "one", right: "one", hint: L("Перевод фразы: «У меня один кот».", "Iboraning tarjimasi: «Mening bitta mushugim bor»."), practice: {} },
+  check: { item_id: "c-num-1", item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: "three", options: ["три", "два", "десять"], key: 0, right: "три" },
+} satisfies Record<string, ItemDef>;
+
+const TIP_SIMPLER = [
+  { en: "three books", gloss: L("три книги", "uchta kitob") },
+  { en: "one cat", gloss: L("одна кошка", "bitta mushuk") },
+];
+
+function microPlan(): Def[] {
+  return [
+    { kind: "word_intro", words: MC_WORDS },
+    { kind: "item", stage: "words", item: MICRO_ITEMS.mc, graded: false },
+    { kind: "item", stage: "words", item: MICRO_ITEMS.lc, graded: false },
+    { kind: "item", stage: "words", item: MICRO_ITEMS.ec, graded: false },
+    { kind: "item", stage: "words", item: MICRO_ITEMS.mp, graded: false },
+    { kind: "part_done", part: "words", index: 1, next: "phrases" },
+    { kind: "tip", text: L("Число ставим перед словом: two coffees, three books.", "Son soʻzdan oldin keladi: two coffees, three books."), examples: [{ en: "two coffees", gloss: L("два кофе", "ikkita qahva") }] },
+    { kind: "item", stage: "phrases", item: MICRO_ITEMS.as, graded: false },
+    { kind: "item", stage: "phrases", item: MICRO_ITEMS.gf, graded: false },
+    { kind: "part_done", part: "phrases", index: 2, next: "dialogue" },
+    { kind: "roleplay", graph: NUMBERS_GRAPH },
+    { kind: "roleplay_end" },
+    { kind: "item", stage: "assessment", item: MICRO_ITEMS.check, graded: true },
+    { kind: "done" },
+  ];
+}
+
+/** «Проверить уровень»: 5 closed items without hints (graded later). */
+function levelPlan(band: Band): Def[] {
+  const mk = (n: number, en: string, ru: string[], key: number): ItemDef => ({ item_id: `lc-${band}-${n}`, item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: en, options: ru, key, right: ru[key]! });
+  return [
+    { kind: "item", stage: "assessment", graded: true, item: mk(1, "a cat", ["кошка", "собака", "птица"], 0) },
+    { kind: "item", stage: "assessment", graded: true, item: mk(2, "a book", ["стол", "книга", "окно"], 1) },
+    { kind: "item", stage: "assessment", graded: true, item: mk(3, "to read", ["читать", "писать", "петь"], 0) },
+    { kind: "item", stage: "assessment", graded: true, item: mk(4, "big", ["маленький", "большой", "новый"], 1) },
+    { kind: "item", stage: "assessment", graded: true, item: mk(5, "Thank you!", ["Спасибо!", "Привет!", "Пока!"], 0) },
+    { kind: "done" },
+  ];
+}
+
+/** The course of the mock by levels → modules → lessons (sprint 9, «Все уроки»). A child sees A0 only. */
+const COURSE: Array<{ band: Band; modules: Array<{ module_id: string; title: Localized; lessons: string[] }> }> = [
+  { band: "A0", modules: [{ module_id: "m0-start", title: L("Первые шаги", "Birinchi qadamlar"), lessons: ["l-a0-01-letters", MICRO_LESSON] }] },
+  { band: "A1", modules: [{ module_id: "m-a1-02", title: L("В городе", "Shaharda"), lessons: ["l-a1-03-cafe", "l-a1-04-shop", "l-a1-05-way"] }] },
+  { band: "A2", modules: [{ module_id: "m-a2-01", title: L("Путешествия", "Sayohatlar"), lessons: ["l-a2-01-travel"] }] },
+];
+const BANDS9: readonly Band[] = ["A0", "A1", "A2", "B1", "B2"];
+
 /* ---------------------------------------------------------------- engine */
 
 /** assessment rules.py closed_error_code: the error type of a wrong closed item */
@@ -302,6 +422,13 @@ interface Run {
   sourceSession?: string;
   /** the AI went away during this session (aiDropsOnText) */
   aiOff?: boolean;
+  /** sprint 9: the easy mode (two mistakes in a row, «Слишком сложно»), mistakes in a row, «Как вам урок?», too-hard */
+  easy?: boolean;
+  errs?: number;
+  oks?: number;
+  rating?: "hard" | "ok" | "easy" | null;
+  tooHard?: boolean;
+  level?: Band;
   /** GETs of the summary while the evaluation is not there (evaluationAfterReads) */
   summaryReads?: number;
 }
@@ -315,6 +442,13 @@ const fail = (status: number, code: string, details: Record<string, unknown> = {
 export class MockLessons {
   readonly sc: LessonsScenario;
   runs = new Map<string, Run>();
+  /** sprint 9: the working level of a learner; the counted levels; the last level check of a band */
+  working = new Map<string, Band>();
+  covered = new Map<string, Set<Band>>();
+  checkedAt = new Map<string, number>();
+  /** sprint 9: calls of «Слишком сложно» and «Как вам урок?» */
+  tooHardCalls: Array<{ session_id: string; reason: unknown }> = [];
+  ratingCalls: Array<{ session_id: string; rating: unknown }> = [];
   evaluations = new Map<string, EvaluationView & { owner: string; session_id: string }>();
   appeals = new Map<string, Appeal & { owner: string }>();
   idem = new Map<string, unknown>();
@@ -339,6 +473,8 @@ export class MockLessons {
     }
     if (sc.decided) this.seedDecided(owners.self, sc.decided, sc.decidedDaysAgo);
     if (sc.evaluatedDaysAgo !== undefined) this.seedCompleted(owners.self, sc.evaluatedDaysAgo);
+    if (sc.workingBand) this.working.set(owners.self, sc.workingBand);
+    for (const b of sc.checkedToday ?? []) this.checkedAt.set(`${owners.self}:${b}`, Date.now() - 3600_000);
   }
 
   private id(prefix = "5e550000"): string {
@@ -351,9 +487,15 @@ export class MockLessons {
       ? { title: L("В кафе: заказ напитков", "Kafeda: ichimlik buyurtma qilish"), goal: L("Заказать напиток и попросить счёт", "Ichimlik buyurtma qilish va hisobni soʻrash"), level: "A1" as const, skill: L("Вежливая просьба в кафе", "Kafeda xushmuomala iltimos"), skill_id: "en.func.order", scenario_id: "sc-cafe-order" }
       : id === "l-k-01-animals" && kids
         ? { title: L("Животные в зоопарке", "Hayvonot bogʻidagi hayvonlar"), goal: L("Назвать животное и его цвет", "Hayvon va uning rangini aytish"), level: "A0" as const, skill: L("Животные и цвета", "Hayvonlar va ranglar"), skill_id: "en.vocab.animals", scenario_id: "sc-kids-zoo" }
-        : ["l-a1-04-shop", "l-a1-05-way", "l-opt-small-talk", "l-opt-airport"].includes(id) && !kids
-          ? { title: L(`Урок ${id}`, `Dars ${id}`), goal: L("Цель урока", "Dars maqsadi"), level: "A1" as const, skill: L("Навык", "Koʻnikma"), skill_id: "en.x", scenario_id: null }
-          : null;
+        : id === MICRO_LESSON
+          ? { title: L("Числа 0–20", "Sonlar 0–20"), goal: L("Называть числа и считать предметы", "Sonlarni aytish va narsalarni sanash"), level: "A0" as const, skill: L("Числа", "Sonlar"), skill_id: "en.vocab.numbers", scenario_id: NUMBERS_GRAPH.scenario_id }
+          : id === "l-a0-01-letters"
+            ? { title: L("Буквы и звуки", "Harflar va tovushlar"), goal: L("Назвать имя по буквам", "Ismni harflab aytish"), level: "A0" as const, skill: L("Алфавит", "Alifbo"), skill_id: "en.vocab.letters", scenario_id: null }
+            : id === "l-a2-01-travel" && !kids
+              ? { title: L("В аэропорту", "Aeroportda"), goal: L("Пройти регистрацию", "Roʻyxatdan oʻtish"), level: "A2" as const, skill: L("Путешествия", "Sayohatlar"), skill_id: "en.func.travel", scenario_id: null }
+              : ["l-a1-04-shop", "l-a1-05-way", "l-opt-small-talk", "l-opt-airport"].includes(id) && !kids
+                ? { title: L(`Урок ${id}`, `Dars ${id}`), goal: L("Цель урока", "Dars maqsadi"), level: "A1" as const, skill: L("Навык", "Koʻnikma"), skill_id: "en.x", scenario_id: null }
+                : null;
     if (!meta) return null;
     const active = [...this.runs.values()].find((r) => r.owner === owner && isOpenSt(r.view.status) && r.view.lesson_id === id);
     return {
@@ -388,17 +530,23 @@ export class MockLessons {
       available: true,
       unavailable_reason: null,
       active_session_id: active?.view.session_id ?? null,
+      // sprint 9: every new session of a lesson is a short lesson
+      format: "micro",
+      parts: PARTS3,
     };
   }
 
   /* ---------- sessions ---------- */
-  private newRun(owner: string, kids: boolean, kind: SessionKind, ref: { lesson_id?: string; scenario_id?: string; asset_id?: string; title?: Localized }, plan?: Def[]): Run {
+  private newRun(owner: string, kids: boolean, kind: LearnerSessionKind, ref: { lesson_id?: string; scenario_id?: string; asset_id?: string; title?: Localized; band?: Band }, plan?: Def[]): Run {
     const paywalled = !kids && (kind === "lesson" || kind === "scenario");
     const locked = paywalled ? (this.sc.aiLocked ?? null) : null;
     const full = !kids && !this.sc.aiDegraded && !locked;
-    const p = plan ?? (kind === "lesson" ? lessonPlan(kids, full) : kind === "scenario" ? [{ kind: "roleplay" as const, graph: kids ? ZOO : CAFE }, { kind: "roleplay_end" as const }, { kind: "done" as const }] : MEDIA_PLAN);
+    const micro = kind === "lesson" && ref.lesson_id === MICRO_LESSON;
+    const p = plan ?? (micro ? microPlan() : kind === "lesson" ? lessonPlan(kids, full) : kind === "scenario" ? [{ kind: "roleplay" as const, graph: kids ? ZOO : CAFE }, { kind: "roleplay_end" as const }, { kind: "done" as const }] : MEDIA_PLAN);
     const stageTypes: SessionStage[] =
-      kind === "lesson"
+      micro
+        ? ["words", "phrases", "roleplay", "assessment", "summary"]
+        : kind === "lesson"
         ? STAGES5.map((s) => s.type)
         : kind === "scenario"
           ? ["roleplay", "summary"]
@@ -408,7 +556,9 @@ export class MockLessons {
               ? ["reading", "questions", "summary"]
               : ["assessment", "summary"];
     const title = ref.title ?? (
-      kind === "lesson"
+      kind === "lesson" && ref.lesson_id && ref.lesson_id !== "l-a1-03-cafe" && ref.lesson_id !== "l-k-01-animals" && this.card(ref.lesson_id, kids, owner)
+        ? this.card(ref.lesson_id, kids, owner)!.title
+        : kind === "lesson"
         ? kids
           ? L("Животные в зоопарке", "Hayvonot bogʻidagi hayvonlar")
           : L("В кафе: заказ напитков", "Kafeda: ichimlik buyurtma qilish")
@@ -439,14 +589,23 @@ export class MockLessons {
       // спринт 8: пэйвол — урок «вариантами» по тарифу или остаток ИИ-минут после удержания
       ai_locked: locked ? { reason: locked } : null,
       ai_minutes_left: paywalled && !locked && full && this.sc.aiMinutesLeft != null ? this.sc.aiMinutesLeft : null,
+      // sprint 9: the format (micro — the short lesson; the old cafe lesson was started before the release), the part
+      format: micro ? "micro" : "classic",
+      part: micro ? { code: "words", index: 1, total: 3 } : null,
+      easy_mode: false,
+      level_band: kind === "level_check" ? (ref.band ?? "A1") : null,
     };
-    const r: Run = { view, owner, kids, plan: p, pi: 0, emitted: [], results: new Map(), answers: new Map(), rp: null, hinted: new Set(), simplerAt: 0, openText: null, summary: null };
+    const level = ref.lesson_id ? (this.card(ref.lesson_id, kids, owner)?.level ?? "A1") : "A1";
+    const r: Run = { view, owner, kids, plan: p, pi: 0, emitted: [], results: new Map(), answers: new Map(), rp: null, hinted: new Set(), simplerAt: 0, openText: null, summary: null, level };
     this.runs.set(view.session_id, r);
     return r;
   }
 
   private stageOf(d: Def): SessionStage {
     if (d.kind === "reading") return "reading";
+    if (d.kind === "word_intro") return "words";
+    if (d.kind === "tip") return "phrases";
+    if (d.kind === "part_done") return d.part === "words" ? "words" : "phrases";
     if (d.kind === "roleplay" || d.kind === "roleplay_end") return "roleplay";
     if (d.kind === "open_answer") return "assessment";
     if (d.kind === "done") return "summary";
@@ -472,12 +631,23 @@ export class MockLessons {
         step = {
           ...base,
           type: "item",
-          item: { item_id: d.item.item_id, item_type: d.item.item_type, instruction: d.item.instruction, prompt_en: d.item.prompt_en, options: [...d.item.options] },
+          item: this.itemView(r, d.item, d.graded),
           hint_available: !d.graded && !!d.item.hint,
           hints_used: r.hinted.has(d.item.item_id) ? 1 : 0,
           graded_later: d.graded,
         };
         break;
+      case "word_intro":
+        step = { ...base, type: "word_intro", group: 1, groups: 1, words: d.words.map((w) => ({ ...w, speech_text: w.en })) };
+        break;
+      case "tip":
+        step = { ...base, type: "tip", text: d.text, examples: d.examples, can_simplify: true };
+        break;
+      case "part_done": {
+        const items = [...r.answers.values()].filter((a) => a.stage === (d.part === "words" ? "words" : "phrases"));
+        step = { ...base, type: "part_done", part: d.part, part_index: d.index, parts_total: 3, next_part: d.next, correct: items.filter((a) => a.correct).length, total: items.length };
+        break;
+      }
       case "roleplay": {
         r.rp ??= { graph: d.graph, node: d.graph.start, unclear: 0, hints: 0, turns: [], outcome: null, retried: false, texts: [] };
         const g = r.rp.graph;
@@ -495,11 +665,13 @@ export class MockLessons {
           line_en: n.line,
           gloss: n.gloss,
           choices: n.to.map((c) => ({ choice_id: c.id, text_en: c.text })),
-          free_text_allowed: free && r.rp.unclear < 2,
+          free_text_allowed: free && r.rp.unclear < 2 && !r.tooHard,
           hint_available: true,
           hints_used: r.rp.hints,
           history: r.rp.turns.slice(-6),
           unclear_attempts: r.rp.unclear,
+          // sprint 9 (К5): a short lesson of A0–A1, a child, «Слишком сложно» — the replies first
+          choices_first: r.view.format === "micro" || r.kids || !!r.tooHard,
         };
         break;
       }
@@ -536,6 +708,10 @@ export class MockLessons {
     }
     r.emitted.push(step);
     r.view.stage = stage;
+    if (r.view.format === "micro") {
+      const part: LessonPart = stage === "phrases" ? "phrases" : stage === "words" ? "words" : "dialogue";
+      r.view.part = { code: part, index: part === "words" ? 1 : part === "phrases" ? 2 : 3, total: 3 };
+    }
     const at = r.view.stages.findIndex((s) => s.type === stage);
     r.view.stages = r.view.stages.map((s, i) => ({ type: s.type, status: s.status === "skipped" ? "skipped" : i < at ? "done" : i === at ? "current" : "pending" }));
     return step;
@@ -547,7 +723,37 @@ export class MockLessons {
     return this.emit(r);
   }
 
-  private check(item: ItemDef, value: unknown): boolean {
+  /** The item as the learner sees it: no key; sprint 9 — the practice fields, the easy mode (3 options, the hint). */
+  private itemView(r: Run, it: ItemDef, graded: boolean): StepItem {
+    const practice = !!it.practice && !graded;
+    const easy = practice && !!r.easy && it.item_type !== "match_pairs";
+    let options = [...it.options];
+    if (easy && typeof it.key === "number" && options.length > 3) {
+      const right = options[it.key]!;
+      options = [right, ...options.filter((o) => o !== right).slice(0, 2)].sort();
+    }
+    return {
+      item_id: it.item_id,
+      item_type: it.item_type,
+      instruction: it.instruction,
+      prompt_en: it.prompt_en,
+      options,
+      ...ITEM9,
+      speech_text: practice && it.item_type === "listen_choice" ? (it.practice?.speech_text ?? null) : null,
+      pairs: practice && it.practice?.pairs ? { left: [...it.practice.pairs.left], right: [...it.practice.pairs.right] } : null,
+      easy,
+      auto_hint: easy ? (it.hint ?? null) : null,
+      practice,
+    };
+  }
+
+  private check(item: ItemDef, value: unknown, shown?: StepItem): boolean {
+    if (item.item_type === "match_pairs") {
+      const pairs = Array.isArray(value) ? (value as Array<[number, number]>).map(([a, b]) => `${a}:${b}`).sort().join(",") : "";
+      return pairs === (item.key as Array<[number, number]>).map(([a, b]) => `${a}:${b}`).sort().join(",");
+    }
+    // the easy mode shows 3 options of 4: the index is checked against what was shown
+    if (shown && typeof item.key === "number" && typeof value === "number") return shown.options[value] === item.options[item.key];
     if (Array.isArray(item.key)) return Array.isArray(value) && value.join(" ") === item.key.join(" ");
     if (typeof item.key === "string") return typeof value === "string" && value.trim().toLowerCase().replace(/[.!?]+$/, "") === item.key.toLowerCase();
     return value === item.key || (typeof value === "string" && value === item.options[item.key]);
@@ -562,10 +768,21 @@ export class MockLessons {
     let feedback: StepResult["feedback"] = null;
     let reply: StepResult["reply"] = null;
     if (d.kind === "item") {
-      const value = b.dont_know ? null : b.answer;
-      const correct = value !== null && value !== undefined && this.check(d.item, value);
-      r.answers.set(d.item.item_id, { item: d.item, value, hinted: r.hinted.has(d.item.item_id), correct, stage: d.stage });
-      if (!d.graded) feedback = { correct, correct_answer: correct ? null : d.item.right };
+      const value = b.dont_know ? null : d.item.item_type === "match_pairs" ? b.pairs : b.answer;
+      const shown = step.type === "item" ? step.item : undefined;
+      if (d.item.item_type === "match_pairs" && !b.dont_know && (!Array.isArray(b.pairs) || b.pairs.length !== (d.item.practice?.pairs?.left.length ?? 0))) return fail(422, "ANSWER_INVALID", { field: "pairs" });
+      const correct = value !== null && value !== undefined && this.check(d.item, value, shown);
+      const shownValue = typeof value === "number" && shown ? shown.options[value] ?? value : value;
+      r.answers.set(d.item.item_id, { item: d.item, value: shownValue, hinted: r.hinted.has(d.item.item_id), correct, stage: d.stage });
+      if (!d.graded) feedback = { correct, correct_answer: correct ? null : d.item.item_type === "match_pairs" ? this.wrongPairs(d.item, value) : d.item.right };
+      // sprint 9 (К4): two mistakes in a row → the easy mode; three right in a row turn it off (not after «Слишком сложно»)
+      if (d.item.practice && !d.graded) {
+        r.errs = correct ? 0 : (r.errs ?? 0) + 1;
+        r.oks = correct ? (r.oks ?? 0) + 1 : 0;
+        if ((r.errs ?? 0) >= 2) r.easy = true;
+        if ((r.oks ?? 0) >= 3 && !r.tooHard) r.easy = false;
+        r.view.easy_mode = !!r.easy;
+      }
       r.pi += 1;
     } else if (d.kind === "roleplay") {
       const rp = r.rp!;
@@ -623,6 +840,18 @@ export class MockLessons {
     r.results.set(stepId, result);
     result.next = this.current(r);
     return ok(result);
+  }
+
+  /** «en — перевод; …» of the wrong pairs (as lessons micro.py). */
+  private wrongPairs(item: ItemDef, value: unknown): string {
+    const left = item.practice?.pairs?.left ?? [];
+    const right = item.practice?.pairs?.right ?? [];
+    const key = new Map((item.key as Array<[number, number]>).map(([a, b]) => [a, b]));
+    const given = new Map(Array.isArray(value) ? (value as Array<[number, number]>).map(([a, b]) => [a, b]) : []);
+    return left
+      .map((en, i) => (given.get(i) === key.get(i) ? null : `${en} — ${right[key.get(i)!]}`))
+      .filter((x): x is string => !!x)
+      .join("; ");
   }
 
   /* ---------- summary ---------- */
@@ -685,7 +914,7 @@ export class MockLessons {
     const skillTo = passed ? "demonstrated" : "learning";
     return {
       session_id: r.view.session_id,
-      kind: r.view.kind,
+      kind: r.view.kind as SessionKind,
       title: r.view.title,
       status: "completed",
       outcome: rp?.outcome ?? null,
@@ -865,10 +1094,183 @@ export class MockLessons {
       if (!card) continue;
       const ev = r.summary?.evaluation ? this.evaluations.get(r.summary.evaluation.evaluation_id) : null;
       const actual = ev?.superseded_by ? this.evaluations.get(ev.superseded_by) ?? ev : ev;
-      const { version: _v, primary_skill: _p, stages_detail: _s, key_words_count: _k, roleplay_mode: _r, available: _a, unavailable_reason: _u, active_session_id: _x, ...c } = card;
+      const { version: _v, primary_skill: _p, stages_detail: _s, key_words_count: _k, roleplay_mode: _r, available: _a, unavailable_reason: _u, active_session_id: _x, format: _f, parts: _pp, ...c } = card;
       out.unshift({ ...c, passed: actual?.passed ?? null, evaluation_id: ev?.evaluation_id ?? null, completed_at: r.view.finished_at ?? new Date().toISOString() });
     }
     return out.filter((c, i, all) => all.findIndex((x) => x.lesson_id === c.lesson_id) === i);
+  }
+
+  /* ---------- sprint 9 ---------- */
+  levelResults = new Map<string, LevelCheckResult>();
+
+  /** The working level of the learner (the placement test: A1 for an adult, A0 for a child). */
+  band(owner: string, kids: boolean): Band {
+    return this.working.get(owner) ?? (kids ? "A0" : "A1");
+  }
+
+  private plainCard(id: string, kids: boolean, owner: string): LessonCard | null {
+    const c = this.card(id, kids, owner);
+    if (!c) return null;
+    const { version: _v, primary_skill: _p, stages_detail: _s, key_words_count: _k, roleplay_mode: _r, available: _a, unavailable_reason: _u, active_session_id: _x, format: _f, parts: _pp, ...card } = c;
+    return { ...card, module_id: COURSE.flatMap((l) => l.modules).find((m) => m.lessons.includes(id))?.module_id ?? card.module_id };
+  }
+
+  /** «Все уроки»: levels → modules → lessons of the audience with the status. */
+  tree(owner: string, kids: boolean): CourseTree {
+    const band = this.working.get(owner) ?? null;
+    const cur = this.band(owner, kids);
+    const covered = this.covered.get(owner) ?? new Set<Band>();
+    const done = new Map(this.completed(owner).map((c) => [c.lesson_id, c.passed]));
+    let nextGiven = false;
+    const levels = COURSE.filter((l) => !kids || l.band === "A0").map((l) => {
+      const below = BANDS9.indexOf(l.band) < BANDS9.indexOf(cur);
+      const isCovered = below || covered.has(l.band);
+      const at = this.checkedAt.get(`${owner}:${l.band}`);
+      const wait = at !== undefined && Date.now() - at < 24 * 3600_000;
+      return {
+        band: l.band,
+        covered: isCovered,
+        level_check: { available: !wait, next_attempt_at: wait ? new Date(at! + 24 * 3600_000).toISOString() : null },
+        modules: l.modules.map((m) => ({
+          module_id: m.module_id,
+          title: m.title,
+          lessons: m.lessons.flatMap((id) => {
+            const c = this.plainCard(id, kids, owner);
+            if (!c) return [];
+            const passed = done.get(id);
+            let status: LessonStatus = passed === true ? "passed" : passed === false ? "repeat" : isCovered ? "covered" : l.band === cur ? "in_plan" : "new";
+            if (status === "in_plan" && !nextGiven) {
+              status = "next";
+              nextGiven = true;
+            }
+            return [{ ...c, status }];
+          }),
+        })),
+      };
+    });
+    return { pair_id: "ru-en", course_id: "en-core", working_band: band, working_source: band ? "learner" : null, levels };
+  }
+
+  /** The first lesson of a level for this learner (the «suggested» lesson, the next of the plan). */
+  private firstOf(band: Band, owner: string, kids: boolean, skipPassed = false): LessonCard | null {
+    const passed = new Set(skipPassed ? this.completed(owner).filter((c) => c.passed).map((c) => c.lesson_id) : []);
+    const ids = COURSE.find((l) => l.band === band)?.modules.flatMap((m) => m.lessons) ?? [];
+    for (const id of ids) {
+      const c = passed.has(id) ? null : this.plainCard(id, kids, owner);
+      if (c) return c;
+    }
+    return null;
+  }
+
+  private trajectoryOf(owner: string, kids: boolean): Trajectory {
+    const next = this.firstOf(this.band(owner, kids), owner, kids, true);
+    return {
+      pair_id: "ru-en",
+      course_id: "en-core",
+      revision: 9,
+      basis: { diagnostic_result_id: null, goal: null, computed_at: new Date().toISOString() },
+      next: next ? { ...next, reason_codes: ["working_level_learner"], explanation: L("Начинаем с выбранного уровня", "Tanlangan darajadan boshlaymiz") } : null,
+      mandatory: next ? [{ ...next, reason_codes: ["working_level_learner"] }] : [],
+      optional: [],
+      completed: this.completed(owner),
+      lessons_available: true,
+    };
+  }
+
+  private tooHard(r: Run, b: Record<string, unknown>, owner: string, kids: boolean): Res {
+    this.tooHardCalls.push({ session_id: r.view.session_id, reason: b.reason ?? null });
+    if (r.view.kind !== "lesson") return fail(409, "SESSION_STATE", { status: r.view.status, kind: r.view.kind });
+    let easy = true;
+    if (!r.tooHard) {
+      if (r.view.status === "completed") {
+        // «Сложно» in «Как вам урок?» → «Снизить уровень» (telegram-bff saves the rating hard first)
+        if (r.rating && r.rating !== "hard") return fail(409, "DIFFICULTY_ALREADY_SET", { rating: r.rating });
+        r.rating = "hard";
+        easy = false;
+      } else if (!isOpenSt(r.view.status)) {
+        return fail(409, "SESSION_STATE", { status: r.view.status, kind: r.view.kind });
+      } else {
+        r.easy = true;
+        r.tooHard = true;
+        r.view.easy_mode = true;
+      }
+    } else easy = r.view.status !== "completed";
+    const lessonLevel = r.level ?? "A1";
+    const prev = this.band(owner, kids);
+    const target = BANDS9[Math.max(0, BANDS9.indexOf(lessonLevel) - 1)]!;
+    const key = `lowered:${owner}:${r.view.session_id}`;
+    const known = this.idem.get(key) as { previous_band: Band; band: Band; changed: boolean } | undefined;
+    const lowered = known ?? { previous_band: prev, band: BANDS9.indexOf(target) < BANDS9.indexOf(prev) ? target : prev, changed: BANDS9.indexOf(target) < BANDS9.indexOf(prev) };
+    if (!known) {
+      this.idem.set(key, lowered);
+      if (lowered.changed) this.working.set(owner, lowered.band);
+    }
+    return ok({ easy_mode: easy, lesson_level: lessonLevel, band: lowered.band, previous_band: lowered.previous_band, changed: lowered.changed, suggested: lowered.changed ? this.firstOf(lowered.band, owner, kids) : null });
+  }
+
+  private finishLevel(r: Run): LevelCheckResult {
+    const items = r.plan.flatMap((d) => (d.kind === "item" ? [d.item] : []));
+    const answers = items.map((it) => r.answers.get(it.item_id));
+    const correct = answers.filter((a) => a?.correct).length;
+    const band = r.view.level_band ?? "A1";
+    const passed = correct * 10 >= items.length * 8;
+    if (passed) {
+      const set = this.covered.get(r.owner) ?? new Set<Band>();
+      set.add(band);
+      this.covered.set(r.owner, set);
+      const up = BANDS9[Math.min(2, BANDS9.indexOf(band) + 1)]!;
+      if (BANDS9.indexOf(up) > BANDS9.indexOf(this.band(r.owner, r.kids))) this.working.set(r.owner, up);
+    }
+    const at = this.checkedAt.get(`${r.owner}:${band}`) ?? Date.now();
+    return {
+      session_id: r.view.session_id,
+      band,
+      correct,
+      total: items.length,
+      passed,
+      mistakes: items
+        .map((it, i) => ({ it, a: answers[i] }))
+        .filter((x) => !x.a?.correct)
+        .map(({ it, a }) => ({ item_id: it.item_id, prompt_en: it.prompt_en, your_answer: a?.value === null || a?.value === undefined ? null : typeof a.value === "number" ? it.options[a.value] ?? String(a.value) : String(a.value), correct_answer: it.right })),
+      next_attempt_at: new Date(at + 24 * 3600_000).toISOString(),
+    };
+  }
+
+  /** Sprint 9 routes: the parts of the cards, the course tree, the working level, «Проверить уровень». */
+  private handle9(method: string, path: string, q: URLSearchParams, b: Record<string, unknown>, idemKey: string | undefined, owner: string, kids: boolean): Res | null {
+    const key = `${method} ${path}`;
+    if (key === "GET /v1/lessons/parts") {
+      const ids = (q.get("ids") ?? "").split(",").filter(Boolean);
+      return ok({ items: ids.flatMap((id) => (this.card(id, kids, owner) ? [{ lesson_id: id, version: 3, format: "micro" as const, parts: PARTS3 }] : [])) });
+    }
+    if (key === "GET /v1/plan/course") return ok(this.tree(owner, kids));
+    // the working level set by the learner (or lowered by «Слишком сложно»): learning-plan recomputes the plan from it
+    if (key === "GET /v1/plan/trajectory" && this.working.has(owner)) return ok(this.trajectoryOf(owner, kids));
+    if (key === "PUT /v1/plan/level") {
+      const band = b.band as Band;
+      if (!["A0", "A1", "A2"].includes(band)) return fail(422, "LEVEL_NOT_IN_COURSE", { band, level_start: "A0", level_end: "A2" });
+      this.working.set(owner, band);
+      // the learner wants to study the levels from here: counted levels not lower are cleared
+      const set = this.covered.get(owner);
+      if (set) for (const x of [...set]) if (BANDS9.indexOf(x) >= BANDS9.indexOf(band)) set.delete(x);
+      return ok(this.trajectoryOf(owner, kids));
+    }
+    if (key === "POST /v1/level-checks") {
+      if (!idemKey) return fail(422, "IDEMPOTENCY_KEY_REQUIRED");
+      const ik = `${owner}:${idemKey}`;
+      if (this.idem.has(ik)) return ok(this.runs.get(this.idem.get(ik) as string)!.view, 200);
+      const band = b.band as Band;
+      const at = this.checkedAt.get(`${owner}:${band}`);
+      if (at !== undefined && Date.now() - at < 24 * 3600_000) return fail(409, "LEVEL_CHECK_TOO_SOON", { band, next_attempt_at: new Date(at + 24 * 3600_000).toISOString() });
+      const open = [...this.runs.values()].find((r) => r.owner === owner && isOpenSt(r.view.status) && r.view.kind !== "duel");
+      if (open) return fail(409, "SESSION_ACTIVE", { session_id: open.view.session_id, kind: open.view.kind, title: open.view.title });
+      const r = this.newRun(owner, kids, "level_check", { title: L(`Проверка уровня ${band}`, `${band} darajasini tekshirish`), band }, levelPlan(band));
+      r.view.ai_mode = "choices";
+      this.checkedAt.set(`${owner}:${band}`, Date.now());
+      this.idem.set(ik, r.view.session_id);
+      return ok(r.view, 201);
+    }
+    return null;
   }
 
   /* ---------- router ---------- */
@@ -880,6 +1282,9 @@ export class MockLessons {
     const key = `${method} ${path}`;
     const { owner, kids } = ctx;
     const idemKey = headers["idempotency-key"];
+    // ---- sprint 9 (before the card: /v1/lessons/parts is not a lesson) ----
+    const s9 = this.handle9(method, path, q, b, idemKey, owner, kids);
+    if (s9) return s9;
     let m = /^\/v1\/lessons\/([a-z0-9._-]+)$/.exec(path);
     if (m && method === "GET") {
       const c = this.card(m[1]!, kids, owner);
@@ -907,11 +1312,11 @@ export class MockLessons {
     if (key === "GET /v1/sessions") {
       const kind = q.get("kind");
       const items: LessonHistoryItem[] = [...this.runs.values()]
-        .filter((r) => r.owner === owner && r.view.kind !== "duel" && (!kind || r.view.kind === kind))
+        .filter((r) => r.owner === owner && r.view.kind !== "duel" && r.view.kind !== "level_check" && (!kind || r.view.kind === kind))
         .reverse()
         .map((r) => ({
           session_id: r.view.session_id,
-          kind: r.view.kind,
+          kind: r.view.kind as SessionKind,
           title: r.view.title,
           status: r.view.status,
           outcome: r.summary?.outcome ?? null,
@@ -966,6 +1371,9 @@ export class MockLessons {
     }
     if (action === "pause" && method === "POST") {
       if (st !== "in_progress" && st !== "ready") return fail(409, "SESSION_STATE", { status: st });
+      // sprint 9: «Позже» on part_done — the step is closed, the session goes on with the next part (lessons sessions.py)
+      const last = r.emitted[r.emitted.length - 1];
+      if (r.view.format === "micro" && last?.type === "part_done" && !r.results.has(last.step_id)) this.answer(r, last.step_id, {});
       r.view.status = "paused";
       r.view.paused_at = new Date().toISOString();
       r.view.expires_at = new Date(Date.now() + 3 * DAY).toISOString();
@@ -1012,8 +1420,16 @@ export class MockLessons {
     if (action === "simpler" && method === "POST") {
       const wait = busy();
       if (wait) return wait;
+      // sprint 9: «Объясни проще» on the tip of the part «Фразы» — the AI (or the next example of the tip)
+      const cur = this.current(r);
+      if (cur.type === "tip") {
+        const ai = r.view.ai_mode === "full" && !this.sc.aiDegraded && !r.kids;
+        const ex = TIP_SIMPLER[r.simplerAt % TIP_SIMPLER.length]!;
+        r.simplerAt += 1;
+        return ok({ explanation: ai ? L("Проще: сначала число, потом слово — «три книги» = three books.", "Soddaroq: avval son, keyin soʻz — «uchta kitob» = three books.") : null, example_en: ex.en, example_gloss: ex.gloss, source: ai ? "ai" : "lesson" });
+      }
       const d = r.plan.find((x): x is Extract<Def, { kind: "explanation" }> => x.kind === "explanation");
-      if (!d || this.current(r).stage !== "explanation") return fail(409, "SIMPLER_NOT_AVAILABLE");
+      if (!d || cur.stage !== "explanation") return fail(409, "SIMPLER_NOT_AVAILABLE");
       const ex = d.simpler[r.simplerAt % d.simpler.length]!;
       r.simplerAt += 1;
       const ai = r.view.ai_mode === "full" && !this.sc.aiDegraded;
@@ -1039,6 +1455,7 @@ export class MockLessons {
     }
     if (action === "finish" && method === "POST") {
       if (r.summary) return ok(r.summary);
+      if (this.levelResults.has(r.view.session_id)) return ok(this.levelResults.get(r.view.session_id));
       if (!open) return fail(409, "SESSION_STATE", { status: st });
       if (this.current(r).type !== "done") return fail(409, "STEP_NOT_CURRENT", { current_step_id: this.current(r).step_id });
       r.view.status = "completed";
@@ -1048,10 +1465,17 @@ export class MockLessons {
         r.summary = this.finishDuel(r);
         return ok(r.summary);
       }
+      if (r.view.kind === "level_check") {
+        const res = this.finishLevel(r);
+        this.levelResults.set(r.view.session_id, res);
+        return ok(res);
+      }
       r.summary = this.finish(r);
       return ok(r.summary);
     }
     if (action === "summary" && method === "GET") {
+      const lv = this.levelResults.get(r.view.session_id);
+      if (lv) return ok(lv);
       if (!r.summary) return fail(409, "SESSION_STATE", { status: st });
       // «оценка появится позже»: the evaluation is ready at the N-th re-read
       if (!r.summary.evaluation && this.sc.evaluationAfterReads !== undefined) {
@@ -1059,6 +1483,17 @@ export class MockLessons {
         if (r.summaryReads >= this.sc.evaluationAfterReads) r.summary = this.finish(r, true);
       }
       return ok(r.summary);
+    }
+    // ---- sprint 9: «Слишком сложно», «Как вам урок?» ----
+    if (action === "too-hard" && method === "POST") return this.tooHard(r, b, owner, kids);
+    if (action === "difficulty" && method === "POST") {
+      this.ratingCalls.push({ session_id: r.view.session_id, rating: b.rating });
+      if (r.view.kind !== "lesson" || st !== "completed") return fail(409, "SESSION_STATE", { status: st, kind: r.view.kind });
+      const rating = b.rating as "hard" | "ok" | "easy";
+      if (!["hard", "ok", "easy"].includes(rating)) return fail(422, "VALIDATION_ERROR", { field: "rating" });
+      if (r.rating && r.rating !== rating) return fail(409, "DIFFICULTY_ALREADY_SET", { rating: r.rating });
+      r.rating = rating;
+      return ok(undefined, 204);
     }
     if (action === "review" && method === "POST") {
       if (!idemKey) return fail(422, "IDEMPOTENCY_KEY_REQUIRED");

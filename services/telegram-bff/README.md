@@ -118,7 +118,7 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 | GET | `/v1/sessions/{id}/current` | lessons | `LessonStep` — проверка по дискриминатору `type`, явная сборка полей (ключей нет); шаг проверки без подсказок запоминается в Redis (3 сут.) |
 | POST | `/v1/sessions/{id}/steps/{step_id}` | lessons | `StepAnswer` → `StepResult`; ребёнок + `text` → 403 `KIDS_NOT_ALLOWED` до вызова lessons; больше одного вида ответа → 422 `ANSWER_INVALID {field}`; на проверке без подсказок `feedback = null` всегда; 409 `STEP_NOT_CURRENT {current_step_id}` / `FREE_TEXT_NOT_ALLOWED` / `AI_BUSY` (тот же ответ ещё обрабатывается — Mini App повторяет его через 2 с, до 3 раз) |
 | POST | `/v1/sessions/{id}/steps/{step_id}/hint` | lessons | `{hint}`; шаг проверки без подсказок → 409 `HINTS_NOT_ALLOWED` до вызова lessons |
-| POST | `/v1/sessions/{id}/simpler?locale=ru\|uz` | lessons | `SimplerExplanation`; язык — `?locale=`, иначе `Accept-Language`; 409 `SIMPLER_NOT_AVAILABLE` / `AI_BUSY` |
+| POST | `/v1/sessions/{id}/simpler?locale=ru\|uz` | lessons | `SimplerExplanation`; язык — `?locale=`, иначе `Accept-Language`; 409 `SIMPLER_NOT_AVAILABLE` / `AI_BUSY`. Спринт 9: `Idempotency-Key` lessons — свой у клиента (необязателен) или ключ BFF в Redis `lsn:simpler:<ученик>:<сессия>` (15 мин), который живёт, пока ответ не доставлен: после таймаута, 503 или `AI_BUSY` следующее нажатие получает сохранённое объяснение без нового платного вызова ИИ |
 | POST | `/v1/sessions/{id}/roleplay/retry` | lessons | `LessonStep`; 409 `RETRY_NOT_AVAILABLE` |
 | POST | `/v1/sessions/{id}/finish` | lessons (таймаут `LESSONS_FINISH_TIMEOUT_MS`) | `LessonSummary`: верный ответ — только у неверных заданий, ключевые ошибки — ≤ 3 по severity; `evaluation: null` — «оценка появится позже»; 409 `STEP_NOT_CURRENT` (не с шага done) |
 | GET | `/v1/sessions/{id}/summary` | lessons | `LessonSummary` (то же) |
@@ -308,6 +308,36 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
   Итог кешируется в памяти инстанса на ученика (`PURCHASE_CACHE_SECONDS`, 60 с; сбой — 15 с; одновременные запросы —
   один вызов billing; `GET /v1/billing/catalog` обновляет запись) — сводка игры не ходит в billing каждый раз (ревью F8-9).
 
+### Спринт 9 — короткие уроки, подстройка, «Все уроки», «Проверить уровень», наборы слов
+
+Формы — `bff.ts` «Спринт 9 · поток C / D»; зеркала — `src/schemas.ts` (сверка `assertSame`), файлы:
+`src/routes/lessons.ts`, `src/routes/content.ts`, `src/routes/memory.ts`. Новые шаги и поля шагов (`word_intro`, `tip`,
+`part_done`, `choices_first`, `speech_text`, `pairs`, `easy`, `auto_hint`, `practice`, ответ `pairs`) проходят через общие
+маршруты сессий с явной сборкой полей.
+
+**Окно выкладки (ревью бэкенда спринта 9, 🟡 1).** Доменные схемы ответов lessons и memory (`LessonSessionDomainSchema`,
+`LessonCardDetailDomainSchema`, `StepItemDomainSchema` / `ItemStepDomainSchema`, `RoleplayStepDomainSchema`,
+`ReviewSessionDomainSchema`) принимают ответы доменов до спринта 9: нет полей спринта 9 — BFF отдаёт прежнее поведение
+(`format: classic`, `part: null`, `easy_mode: false`, `level_band: null`; у задания `speech_text`/`pairs`/`auto_hint` —
+`null`, `easy`/`practice` — `false`; `choices_first` — `false`, ребёнку `true`; карточка урока — `parts: []`; сессия
+повторения — `mode: review`, `word_set_id: null`). Контракт Mini App не меняется. Порядок выкладки — `docs/DEPLOYMENT.md` §15.
+
+| Метод | Путь | Домен | Ответ, коды, лимит (на ученика) |
+|---|---|---|---|
+| GET | `/v1/lessons/parts?ids=a,b` | lessons `/internal/v1/lessons/parts` | `{items: LessonPartsInfo[]}` (≤ 50 id); элемент не по контракту отбрасывается; ошибки lessons — как есть (Mini App тогда показывает `duration_min`) |
+| POST | `/v1/sessions/{id}/too-hard` | lessons `/too-hard` → learning-plan `/plan/level/lower` → `/plan/trajectory` | тело `{reason}` (`{}` — без причины) → `TooHardResult`; `suggested` — следующий урок траектории, только если уровень изменился (сбой траектории — `null`, понижение остаётся); завершённый урок — оценка «Сложно» через lessons `/difficulty`, `easy_mode: false`; 409 `SESSION_STATE` / `DIFFICULTY_ALREADY_SET`; 429 `tg.lessons.too_hard` (10 / ч) |
+| POST | `/v1/sessions/{id}/difficulty` | lessons `/difficulty` | `{rating}` → 204; 409 `SESSION_STATE` / `DIFFICULTY_ALREADY_SET {rating}` |
+| POST | `/v1/level-checks` | lessons `/internal/v1/level-checks` | `Idempotency-Key` обязателен, `{band}` → 201 / 200 `LessonSession` (kind `level_check`); итог — `POST /v1/sessions/{id}/finish` → `LevelCheckResult`; 409 `LEVEL_CHECK_TOO_SOON {band, next_attempt_at}` / `LEVEL_CHECK_NOT_AVAILABLE` / `SESSION_ACTIVE`; 429 `tg.lessons.level_check` (5 / ч) |
+| GET | `/v1/plan/course?pair_id=` | learning-plan `/internal/v1/plan/course` (`audience`) | `CourseTree` — уровни → модули → уроки со статусами, рабочий уровень, доступность проверки |
+| PUT | `/v1/plan/level` | learning-plan `/internal/v1/plan/level` | `{band}` → `Trajectory` (BFF ставит `source: learner`); 422 `LEVEL_NOT_IN_COURSE`; 429 `tg.plan.level` (20 / ч) |
+| GET | `/v1/memory/word-sets?category=&level=` | memory `/internal/v1/word-sets` | `{items: WordSetProgress[]}` (элемент не по контракту отбрасывается); ребёнку — детские наборы (memory по `age_band`) |
+| GET | `/v1/memory/word-sets/{id}` | memory `/word-sets/{id}` | `WordSetDetail`; 404 `WORD_SET_NOT_FOUND` |
+| POST | `/v1/memory/word-sets/{id}/learn` | memory `/word-sets/{id}/learn` | `Idempotency-Key` обязателен, `{batch: 5 \| 10}` → 201 / 200 `ReviewSession` (`mode: learn`); 409 `NOTHING_NEW {due}` / `REVIEW_ACTIVE`; 429 `tg.memory.learn` (30 / ч) |
+| POST | `/v1/memory/word-sets/{id}/words/{word_id}/known` | memory `/word-sets/{id}/words/{word_id}/known` | «Знаю это» → `DictionaryCard`; 429 `tg.memory.translate` |
+
+«Что нового»: маршруты `all_lessons` (вкладка «Уроки», режим «Все уроки») и `word_sets` («Словарь», раздел «Наборы
+слов») — в каталоге маршрутов BFF и в `campaigns.ROUTES` notifications.
+
 ## Переменные окружения
 
 | Переменная | По умолчанию (вне production) | Описание |
@@ -328,6 +358,7 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 | `CATALOG_URL`, `DIAGNOSTICS_URL` | `http://127.0.0.1:8110 / 8111` | спринт 3; в stage/prod обязательны |
 | `LESSONS_URL`, `ASSESSMENT_URL` | `http://127.0.0.1:8112 / 8113` | спринт 4; в stage/prod обязательны |
 | `LESSONS_TIMEOUT_MS` / `LESSONS_FINISH_TIMEOUT_MS` | `25000` / `45000` | таймаут вызовов lessons и assessment / завершения урока: lessons ждёт оценку assessment до 32 с плюс вспомогательные вызовы, поэтому `LESSONS_FINISH_TIMEOUT_MS` — с запасом, **больше 32 000**. Шаг ролевой ситуации и «проще» ждут ИИ до 20 с (`AI_TIMEOUT_SECONDS` lessons), поэтому `LESSONS_TIMEOUT_MS` должен быть **больше 20 000**: иначе BFF отвечает 503, хотя lessons ответ уже сохранил (ревью R2-02). Ответ на шаг (POST) BFF не повторяет — повтор того же ответа делает Mini App («Отправить ещё раз»), домен идемпотентен по шагу |
+| `LESSONS_READ_TIMEOUT_MS` | `8000` | спринт 9 (бэклог QA спринта 4): таймаут чтения (GET) lessons и assessment, 100–60000; GET повторяется (`UPSTREAM_RETRIES`) **только при ошибке соединения** — таймаут и 5xx не повторяются (зависший lessons раньше держал ученика до 2 × 25 с). Long-poll парной комнаты — свой таймаут |
 | `COURSE_SNAPSHOT_REVALIDATE_SECONDS` / `PAIRS_CACHE_SECONDS` | `60` / `60` | перепроверка снимка курса по ETag / кеш языковых пар |
 | `AUDIO_CACHE_MB` / `AUDIENCE_CACHE_SECONDS` | `32` / `30` | кеш байтов аудио медиатеки (LRU, 0 — выключен) / кеш сегмента ученика |
 | `TTS_URL` | — | release 4.1: адрес tts (Railway: `http://tts.railway.internal:8115`, локально `http://127.0.0.1:8115`). **Необязателен и в stage/prod**: без него `POST /v1/speech` отвечает 503 `SPEECH_UNAVAILABLE`, при старте — одно предупреждение `TTS_URL is not set` (BFF можно выложить раньше tts). Если задан — только http(s) |
@@ -384,13 +415,14 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
 - `TOKEN_EXPIRED {reason: learner_switched}` — access-токен выдан до переключения ученика.
 - **Claims внутреннего JWT для catalog** (`lrn`, `age_band` — catalog README): на всех вызовах catalog от ученика
   (`/scenarios`, `/scenarios/{id}`, `/media`, `/media/{id}`, `/media/{id}/audio`, заявки) `sub` — аккаунт, `lrn` — активный
-  ученик, `age_band` — возраст аккаунта (в детском профиле не передаётся). `issueInternalToken` ts-common не умеет
-  дополнительные claims; BFF подписывает такой токен сам тем же ключом и в том же формате (`issueWithClaims`,
-  `src/upstream.ts`), GET повторяется при сетевой ошибке/5xx. Запрос к ts-common: `RequestOptions.claims`.
+  ученик, `age_band` — возраст аккаунта (в детском профиле не передаётся). Спринт 9: токен выпускает общий
+  `issueInternalToken` ts-common с `claims` (`RequestOptions.claims`; зарезервированные `iss`/`aud`/`sub`/`iat`/`exp`/
+  `nbf`/`jti`/`actor` переопределить нельзя), собственная подпись BFF (`issueWithClaims`) удалена.
 - **`AreaResult.evidence`** (по уровням): BFF отдаёт только `{band, answered, correct}`, для `not_assessed` — `[]`;
   `correct > answered` у домена → 503 `UPSTREAM_UNAVAILABLE`.
-- **`409 DIAGNOSTIC_TOO_SOON`** бывает и после трёх незаконченных результатов, но причина в `details` не приходит —
-  Mini App выводит её из последнего результата (нет оценённой области → «Слишком много незаконченных проверок…»).
+- **`409 DIAGNOSTIC_TOO_SOON`** бывает и после трёх незаконченных результатов; спринт 9 (D3-04): причина приходит в
+  `details.reason` (`too_soon` | `too_many_unfinished`, BFF передаёт как есть), а `GET /v1/diagnostics/state` отдаёт
+  `next_allowed_reason` — Mini App показывает текст по ней, а не угадывает по последнему результату.
   Запрос к diagnostics: `details.reason`.
 - `POST /v1/diagnostics/sessions` и `…/followup` всегда отвечают 201 (повтор с тем же ключом домен отдаёт 200 — клиенту
   статус не важен, тело то же).
@@ -461,6 +493,14 @@ Mini App ──Bearer──▶ /v1/... ──внутренний JWT v2 (EdDSA,
   - **`GET /v1/friends/requests`:** `direction` обязателен (в контракте всегда указан). **`GET /v1/sessions?kind=duel`**
     → 422: сессий дуэли в истории нет (контракт).
   - **`vitest.config.ts`:** `hookTimeout` 30 с — сборка приложения (≈ 250 маршрутов) на нагруженном стенде дольше 10 с.
+- **Спринт 9:**
+  - **`GET /v1/lessons/parts`** — маршрут потока E (минуты частей для карточек списков: `LessonCard` в `Trajectory` /
+    `CourseTree` их не содержит); описан в `bff.ts` у `LessonPartsInfo`.
+  - **`POST /v1/sessions/{id}/too-hard` для завершённого урока** («Как вам урок?» → «Сложно» → «Снизить уровень»):
+    lessons отвечает 409 `SESSION_STATE {status: completed}` — BFF сохраняет оценку `hard` через `/difficulty`
+    (идемпотентно) и понижает уровень по её `lesson_level`; описано в `bff.ts` у `TooHardRequest`.
+  - **Тело too-hard обязательно** (`{}` или `{reason}`): Fastify отклоняет пустое тело при `application/json`, Mini App
+    всегда шлёт объект.
 
 ## Локальная разработка
 

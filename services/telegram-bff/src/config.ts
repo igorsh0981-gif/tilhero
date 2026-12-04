@@ -108,6 +108,10 @@ export interface Config {
   /** Таймаут вызовов lessons и assessment, мс (25 000). Должен быть больше таймаута ИИ в lessons (20 с): шаг ролевой
    *  ситуации и «проще» ждут ИИ; меньший таймаут даёт ученику 503, хотя lessons ответ уже сохранил (ревью R2-02). */
   lessonsTimeoutMs: number;
+  /** Спринт 9 (бэклог QA спринта 4): таймаут чтения (GET) lessons и assessment, мс (8000): чтение не ждёт ИИ — самое
+   *  долгое у lessons — перечитать оценку в итогах (≤ 5 с) и catalog (≤ 3 с). GET повторяется (UPSTREAM_RETRIES) только
+   *  при ошибке соединения, таймаут и 5xx — без повтора: зависший lessons больше не держит ученика 2 × 25 с. */
+  lessonsReadTimeoutMs: number;
   /** Таймаут завершения урока, мс (45 000): lessons ждёт оценку assessment до 32 с плюс вспомогательные вызовы. */
   lessonsFinishTimeoutMs: number;
   /** Спринт 7: таймаут long-poll ленты парной комнаты (GET /v1/pair-rooms/{id}/state), мс (30 000): lessons держит запрос
@@ -472,6 +476,7 @@ export function loadConfig(env: Env = process.env): Config {
     lessonsUrl: url("LESSONS_URL"),
     assessmentUrl: url("ASSESSMENT_URL"),
     lessonsTimeoutMs: int("LESSONS_TIMEOUT_MS", 25_000, 1000, 60_000),
+    lessonsReadTimeoutMs: int("LESSONS_READ_TIMEOUT_MS", 8000, 100, 60_000),
     lessonsFinishTimeoutMs: int("LESSONS_FINISH_TIMEOUT_MS", 45_000, 5000, 120_000),
     pairRoomPollTimeoutMs,
     pairRoomCoachTimeoutMs,

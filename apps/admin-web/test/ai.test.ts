@@ -280,8 +280,9 @@ const CARD: SessionCard = {
       { from: null, to: "ready", reason: "started", at: "2026-11-19T09:00:00Z" },
       { from: "ready", to: "completed", reason: "finish", at: "2026-11-19T09:19:00Z" },
     ],
-    steps: [{ step_id: "s2", stage: "retrieval", type: "gap_fill", result: "incorrect", hinted: true, answered_at: null }],
+    steps: [{ step_id: "s2", stage: "retrieval", type: "gap_fill", result: "incorrect", hinted: true, answered_at: null, practice: false, easy: false, repeat: false, skip_reason: null }],
     turns_meta: [{ turn_id: "T3", speaker: "learner", mode: "choice", intent: "order_drink", ai_call_id: null, redacted: false }],
+    lesson_format: { format: "classic", part: null, easy_mode: false, easy_since: null, forced: false, skipped: [], repeated: [], too_hard: null, difficulty: null },
   },
   evaluations: [
     {

@@ -2,7 +2,7 @@ import type { DiagnosticArea, DiagnosticItem, DiagnosticResult, DiagnosticSessio
 import { useCallback, useEffect, useRef, useState } from "react";
 import { newIdempotencyKey } from "../../api/client";
 import { ApiError, errorText } from "../../api/errors";
-import { canResume, hasAssessedArea, progressOf } from "../../domain/diagnostics";
+import { canResume, progressOf } from "../../domain/diagnostics";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useAction, useLoad } from "../../state/hooks";
@@ -12,7 +12,7 @@ import { Btn, ErrorLine, HERO, Hero, Margin, NoBreakHyphens, Skeleton } from "..
 import { showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { ItemActions, ItemView, type Answer } from "./ItemView";
-import { ResultView } from "./Result";
+import { ResultView, tooSoonKey } from "./Result";
 
 type Mode = { k: "auto" } | { k: "intro" } | { k: "run"; session: DiagnosticSession } | { k: "result"; result: DiagnosticResult };
 
@@ -28,7 +28,7 @@ export function Diagnostics() {
   const state = useLoad(() => bff.diagnosticsState(), [session.learner.learner_id]);
   const [mode, setMode] = useState<Mode>({ k: "auto" });
   const startKey = useRef<string | null>(null);
-  const [tooSoon, setTooSoon] = useState<string | null>(null);
+  const [tooSoon, setTooSoon] = useState<{ date: string; reason: unknown } | null>(null);
 
   const start = useAction(async () => {
     setTooSoon(null);
@@ -41,7 +41,7 @@ export function Diagnostics() {
     } catch (e) {
       if (e instanceof ApiError && e.code === "DIAGNOSTIC_TOO_SOON") {
         startKey.current = null;
-        setTooSoon(typeof e.details.next_allowed_at === "string" ? e.details.next_allowed_at : "");
+        setTooSoon({ date: typeof e.details.next_allowed_at === "string" ? e.details.next_allowed_at : "", reason: e.details.reason });
         return;
       }
       throw e;
@@ -86,6 +86,7 @@ export function Diagnostics() {
       <ResultView
         result={mode.result}
         nextAllowedAt={state.data?.next_allowed_at ?? null}
+        nextAllowedReason={state.data?.next_allowed_reason ?? null}
         actions
         busyArea={followup.busy}
         actionError={followup.error ?? start.error}
@@ -118,6 +119,7 @@ export function Diagnostics() {
       <ResultView
         result={state.data.last_result}
         nextAllowedAt={state.data.next_allowed_at}
+        nextAllowedReason={state.data.next_allowed_reason ?? null}
         actions
         busyArea={followup.busy}
         actionError={followup.error ?? start.error}
@@ -132,7 +134,7 @@ export function Diagnostics() {
         state={state.data}
         kid={kid}
         busy={start.busy}
-        error={tooSoon !== null ? t(tooSoonKey(state.data), { date: tooSoon ? fmt.date(tooSoon) : "" }) : start.error}
+        error={tooSoon !== null ? t(tooSoonKey(tooSoon.reason, tooSoon.date), { date: tooSoon.date ? fmt.date(tooSoon.date) : "" }) : start.error}
         onStart={() => void start.run()}
         onResume={(s) => setMode({ k: "run", session: s })}
       />
@@ -152,11 +154,8 @@ export function Diagnostics() {
   );
 }
 
-/** 409 DIAGNOSTIC_TOO_SOON has two causes (review of sprint 3): the retest interval after a real result, or three
- *  results without an assessed area in that period. The domain does not say which — the last result does. */
-export function tooSoonKey(state: DiagnosticState | null): MessageKey {
-  return hasAssessedArea(state?.last_result) ? "dxr.retakeAt" : "dx.tooManyUnfinished";
-}
+/** 409 DIAGNOSTIC_TOO_SOON: the message follows the domain's `details.reason` (sprint 9, D3-04) — see Result.tsx. */
+export { tooSoonKey };
 
 /* ---------------------------------------------------------------- intro */
 

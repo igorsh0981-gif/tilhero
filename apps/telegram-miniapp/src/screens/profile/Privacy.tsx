@@ -7,7 +7,7 @@ import { useAction, useLoad } from "../../state/hooks";
 import { Btn, ErrorLine, Pill, Skeleton } from "../../ui/kit";
 import { showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
-import { PolicySheet } from "../onboarding/Onboarding";
+import { PolicySheet } from "../onboarding/PolicySheet";
 
 /**
  * Profile → «Данные и согласия» (AT-02, AT-14): accepted version and date of the consents; optional purposes can be

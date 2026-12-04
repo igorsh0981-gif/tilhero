@@ -16,13 +16,9 @@
  *    401 для Mini App — «сессия истекла» (refresh и повтор), а сессию BFF домен оценить не может (ревью T-4).
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { randomUUID } from "node:crypto";
-import { SignJWT } from "jose";
 import {
   AppError,
-  INTERNAL_ALG,
   INTERNAL_HEADER,
-  KeyRing,
   ServiceClient,
   UpstreamError,
   issueInternalToken,
@@ -182,8 +178,10 @@ export interface DomainsOptions {
   key: InternalKey;
   urls: Record<keyof typeof DOMAIN, string>;
   timeoutMs: number;
-  /** таймаут lessons / assessment (ИИ в ролевой ситуации и «проще») */
+  /** таймаут команд lessons / assessment (ИИ в ролевой ситуации и «проще») */
   lessonsTimeoutMs?: number;
+  /** спринт 9: таймаут чтения (GET) lessons / assessment — короткий; повтор GET — только при ошибке соединения */
+  lessonsReadTimeoutMs?: number;
   /** таймаут memory (перевод и произношение — свои, в вызове) */
   memoryTimeoutMs?: number;
   retries: number;
@@ -223,19 +221,30 @@ export function createDomains(o: DomainsOptions): Domains {
       fetchImpl: o.fetchImpl ?? ((...a) => fetch(...a)),
       ...(o.onFailure ? { onFailure: o.onFailure } : {}),
     }),
-    lessons: raw("lessons", o.lessonsTimeoutMs),
-    assessment: raw("assessment", o.lessonsTimeoutMs),
+    // спринт 9: чтение lessons / assessment — короткий таймаут и повтор только при ошибке соединения (зависший lessons
+    // не держит ученика 2 × 25 с); команды — свой таймаут (ИИ), без повторов
+    lessons: raw("lessons", o.lessonsTimeoutMs, lessonsReads()),
+    assessment: raw("assessment", o.lessonsTimeoutMs, lessonsReads()),
     memory: raw("memory", o.memoryTimeoutMs),
     socialRaw: raw("social", undefined),
   };
 
-  function raw(key: "lessons" | "assessment" | "memory" | "social", timeoutMs: number | undefined): RawClient {
+  function lessonsReads(): Pick<ConstructorParameters<typeof RawClient>[0], "readTimeoutMs" | "retryOn"> {
+    return { ...(o.lessonsReadTimeoutMs ? { readTimeoutMs: o.lessonsReadTimeoutMs } : {}), retryOn: "connect" };
+  }
+
+  function raw(
+    key: "lessons" | "assessment" | "memory" | "social",
+    timeoutMs: number | undefined,
+    reads: Pick<ConstructorParameters<typeof RawClient>[0], "readTimeoutMs" | "retryOn"> = {},
+  ): RawClient {
     return new RawClient({
       target: DOMAIN[key],
       baseUrl: o.urls[key],
       key: o.key,
       timeoutMs: timeoutMs ?? o.timeoutMs,
       retries: o.retries,
+      ...reads,
       fetchImpl: o.fetchImpl ?? ((...a) => fetch(...a)),
       ...(o.onFailure ? { onFailure: o.onFailure } : {}),
     });
@@ -335,31 +344,11 @@ export interface RawRequest {
   signal?: AbortSignal;
 }
 
-/** Внутренний JWT v2 в формате ts-common issueInternalToken (EdDSA, kid = iss, aud, iat, exp 60 с, jti) + свои claims.
- *  ts-common не умеет дополнительные claims (запрос к общему коду, README). Служебные claims перезаписать нельзя. */
-export async function issueWithClaims(
-  key: InternalKey,
-  o: { audience: string; subject?: string | undefined; claims?: Record<string, string> | undefined },
-): Promise<string> {
-  const ring = typeof key === "string" ? KeyRing.derived(key, SERVICE_NAME) : key;
-  const now = Math.floor(Date.now() / 1000);
-  const extra = Object.fromEntries(Object.entries(o.claims ?? {}).filter(([k]) => !["iss", "aud", "sub", "iat", "exp", "jti", "nbf", "actor"].includes(k)));
-  let jwt = new SignJWT(extra)
-    .setProtectedHeader({ alg: INTERNAL_ALG, typ: "JWT", kid: SERVICE_NAME })
-    .setIssuer(SERVICE_NAME)
-    .setAudience(o.audience)
-    .setIssuedAt(now)
-    .setExpirationTime(now + 60)
-    .setJti(randomUUID().replaceAll("-", ""));
-  if (o.subject) jwt = jwt.setSubject(o.subject);
-  return jwt.sign(ring.privateKey);
-}
-
 /**
  * Вызов домена с доступом к самому ответу (заголовки ETag / Content-Type, 304, байты) — ServiceClient всегда разбирает
  * JSON. Тот же внутренний JWT (iss = telegram-bff, aud = домен), trace/correlation id и таймаут; ошибки — как у
- * DomainClient: 4xx домена → клиенту с кодом, сбой → 503 UPSTREAM_UNAVAILABLE. Без повторов: вызывающий сам решает,
- * отдать ли кеш.
+ * DomainClient: 4xx домена → клиенту с кодом, сбой → 503 UPSTREAM_UNAVAILABLE. Повторяются только GET (`retries`,
+ * условие — `retryOn`); отдать ли кеш при сбое, решает вызывающий.
  */
 export class RawClient {
   constructor(
@@ -368,8 +357,16 @@ export class RawClient {
       baseUrl: string;
       key: InternalKey;
       timeoutMs: number;
-      /** повторы GET при сетевом сбое и 5xx (как ServiceClient); команды не повторяются */
+      /** таймаут GET без своего `timeoutMs` (спринт 9: чтение — короткий); нет — `timeoutMs` */
+      readTimeoutMs?: number;
+      /** повторы GET (команды не повторяются никогда) */
       retries?: number;
+      /**
+       * Когда повторять GET: `failure` (по умолчанию, как ServiceClient) — сетевой сбой, таймаут и 5xx; `connect`
+       * (спринт 9, lessons и assessment) — только ошибка соединения: запрос не дошёл до домена. Таймаут и 5xx не
+       * повторяются — зависший домен не удваивает ожидание ученика (раньше до 2 × 25 с).
+       */
+      retryOn?: "failure" | "connect";
       fetchImpl: typeof fetch;
       onFailure?: UpstreamLogger;
     },
@@ -407,22 +404,24 @@ export class RawClient {
     const headers: Record<string, string> = {
       ...(ro.headers ?? {}),
       ...outgoingHeaders(),
-      [INTERNAL_HEADER]: ro.claims
-        ? await issueWithClaims(this.o.key, { audience: this.o.target, subject: ro.subject, claims: ro.claims })
-        : await issueInternalToken(this.o.key, {
-            issuer: SERVICE_NAME,
-            audience: this.o.target,
-            ...(ro.subject ? { subject: ro.subject } : {}),
-          }),
+      // claims ученика (lrn, age_band, chn) — общим механизмом ts-common (спринт 9: раньше BFF подписывал их сам)
+      [INTERNAL_HEADER]: await issueInternalToken(this.o.key, {
+        issuer: SERVICE_NAME,
+        audience: this.o.target,
+        ...(ro.subject ? { subject: ro.subject } : {}),
+        ...(ro.claims ? { claims: ro.claims } : {}),
+      }),
     };
     if (ro.rawBody) headers["content-type"] = ro.rawBody.contentType;
     else if (ro.body !== undefined) headers["content-type"] = "application/json";
     if (ro.idempotencyKey) headers["idempotency-key"] = ro.idempotencyKey;
     const attempts = method === "GET" ? (ro.retries ?? this.o.retries ?? 0) + 1 : 1;
+    const timeoutMs = ro.timeoutMs ?? (method === "GET" ? (this.o.readTimeoutMs ?? this.o.timeoutMs) : this.o.timeoutMs);
+    const connectOnly = this.o.retryOn === "connect";
     let resp: Response | null = null;
     for (let attempt = 1; attempt <= attempts; attempt++) {
       if (ro.signal?.aborted) throw clientClosed();
-      const timeout = AbortSignal.timeout(ro.timeoutMs ?? this.o.timeoutMs);
+      const timeout = AbortSignal.timeout(timeoutMs);
       try {
         resp = await this.o.fetchImpl(url, {
           method,
@@ -433,11 +432,12 @@ export class RawClient {
       } catch {
         // отменил клиент — не сбой домена: без повтора и без записи «domain unavailable»
         if (ro.signal?.aborted) throw clientClosed();
-        if (attempt < attempts) continue;
-        this.o.onFailure?.({ service: this.o.target, status: 0, code: "UPSTREAM_UNREACHABLE" });
+        const timedOut = timeout.aborted;
+        if (attempt < attempts && !(connectOnly && timedOut)) continue;
+        this.o.onFailure?.({ service: this.o.target, status: 0, code: timedOut ? "UPSTREAM_TIMEOUT" : "UPSTREAM_UNREACHABLE" });
         throw upstreamUnavailable(this.o.target);
       }
-      if (resp.status >= 500 && attempt < attempts) {
+      if (resp.status >= 500 && attempt < attempts && !connectOnly) {
         await resp.body?.cancel().catch(() => undefined);
         continue;
       }

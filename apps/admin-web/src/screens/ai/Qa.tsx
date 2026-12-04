@@ -4,6 +4,7 @@
  * #/qa/flag/<flag> — the journal with a flag preset (links of the overview), #/qa/sessions/<id> — the session card,
  * #/qa/appeals[/<id>] — the appeal queue: «Взять» (qa.review), a re-evaluation by the appeal and the decision «оценка
  * верна / исправлена» with a text for the learner (10…500) and the link to the re-evaluation (qa.review, step-up).
+ * Sprint 9: #/qa/level-checks — «Проверки уровня» (attempts, passed and the mean score per level; not in the journal).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AdminAppeal, AppealDecision, SessionCard, SessionFlag, SessionRow } from "@tilhero/contracts/admin";
@@ -20,14 +21,15 @@ import { Btn, Callout, cx, Empty, FieldErr, Pill, Seg, Select, Spinner, TabPanel
 import { Drawer, Modal } from "../../ui/overlays";
 import { useToast } from "../../ui/toasts";
 import { errText } from "../../ui/errors";
-import { APPEAL_STATUSES, lastDays, OUTCOMES, SESSION_FLAGS, SESSION_KINDS, SESSION_STATUSES } from "./model";
+import { APPEAL_STATUSES, dayEnd, dayStart, lastDays, OUTCOMES, SESSION_FLAGS, SESSION_KINDS, SESSION_STATUSES } from "./model";
+import { LevelChecks } from "./LevelChecks";
 import { AiOffBanner, CharCount, Kv, useKeyed, useUsd } from "./parts";
 import { EvaluationView, latestOf, ReevalDrawer, SessionCardView, SST_TONE } from "./SessionCard";
 
 const BANDS: readonly Band[] = ["A0", "A1", "A2", "B1", "B2"];
 export const APS_TONE: Record<AdminAppeal["status"], Tone> = { new: "warn", in_review: "info", upheld: "good", corrected: "accent" };
 
-export type QaRoute = { view: "journal"; flag: SessionFlag | null } | { view: "session"; id: string } | { view: "appeals"; id: string | null };
+export type QaRoute = { view: "journal"; flag: SessionFlag | null } | { view: "session"; id: string } | { view: "appeals"; id: string | null } | { view: "levels" };
 
 export function parseQaRoute(id: string | null): QaRoute {
   if (!id) return { view: "journal", flag: null };
@@ -35,12 +37,11 @@ export function parseQaRoute(id: string | null): QaRoute {
   const tail = rest.join("/") || null;
   if (head === "sessions" && tail) return { view: "session", id: tail };
   if (head === "appeals") return { view: "appeals", id: tail };
+  if (head === "level-checks") return { view: "levels" };
   if (head === "flag" && tail && (SESSION_FLAGS as readonly string[]).includes(tail)) return { view: "journal", flag: tail as SessionFlag };
   return { view: "journal", flag: null };
 }
 
-const dayStart = (d: string) => (d ? new Date(`${d}T00:00:00+05:00`).toISOString() : undefined);
-const dayEnd = (d: string) => (d ? new Date(`${d}T23:59:59.999+05:00`).toISOString() : undefined);
 
 interface JournalFilters {
   from: string;
@@ -64,7 +65,7 @@ export function QaPage({ routeId }: { routeId: string | null }) {
     // the preset comes from the route only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId]);
-  const tab = r.view === "appeals" ? "appeals" : "journal";
+  const tab = r.view === "appeals" ? "appeals" : r.view === "levels" ? "levels" : "journal";
   return (
     <div className="stack" data-testid="qa">
       <AiOffBanner />
@@ -72,18 +73,20 @@ export function QaPage({ routeId }: { routeId: string | null }) {
         <SessionCardView key={r.id} id={r.id} onBack={() => (window.history.length > 1 ? window.history.back() : navigate("qa"))} />
       ) : (
         <>
-          <Tabs<"journal" | "appeals">
+          <Tabs<"journal" | "appeals" | "levels">
             id="qa"
             label={t("qa.tabs")}
             value={tab}
-            onChange={(v) => navigate("qa", v === "journal" ? null : "appeals")}
+            onChange={(v) => navigate("qa", v === "journal" ? null : v === "levels" ? "level-checks" : "appeals")}
             items={[
               { v: "journal", label: t("qa.tab.journal"), icon: "clipboardCheck", testId: "qa-tab-journal" },
               { v: "appeals", label: t("qa.tab.appeals"), icon: "inbox", testId: "qa-tab-appeals" },
+              // sprint 9: «Проверить уровень» — statistics per level (not sessions of the journal)
+              { v: "levels", label: t("lvc.tab"), icon: "gauge", testId: "qa-tab-levels" },
             ]}
           />
           <TabPanel id="qa" value={tab}>
-            {tab === "journal" ? <Journal filters={filters} setFilters={setFilters} /> : <Appeals openId={r.view === "appeals" ? r.id : null} />}
+            {tab === "journal" ? <Journal filters={filters} setFilters={setFilters} /> : tab === "levels" ? <LevelChecks /> : <Appeals openId={r.view === "appeals" ? r.id : null} />}
           </TabPanel>
         </>
       )}

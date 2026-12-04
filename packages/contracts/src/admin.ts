@@ -40,7 +40,8 @@
 
 import type {
   ContentKind, GlossaryEntry, GlossaryRef, GlossaryReviewStatus, GlossarySource, Language, LanguagePair, LocaleCheck,
-  MediaRequestStatus, PartOfSpeech, ScenarioTestRun, VersionStatus, Localized as ContentLocalized, Band,
+  MediaRequestStatus, PartOfSpeech, ScenarioTestRun, VersionStatus, Localized as ContentLocalized, Band, SkillArea,
+  TopicCode, WordSetCategory, WordTopicExtra,
 } from "./content.js";
 import type {
   BillingFeature, BillingOrderStatus, BillingProductKind, MinuteEntryKind, MinuteRefKind, StarsMode,
@@ -744,7 +745,9 @@ export type ReleaseNoteRoute =
   // спринт 7: друзья (заявки, блокировки, санкции), лиги недели, дуэли, рефералы (как bff.ts и release-notes.json)
   | "friends" | "leagues" | "duels" | "referrals"
   // спринт 8: «Подписка» и «Купить тилы» (за Stars)
-  | "subscription" | "til_shop";
+  | "subscription" | "til_shop"
+  // спринт 9 (К14): «Все уроки» во вкладке «Уроки» и «Наборы слов» во вкладке «Словарь» (release-notes.json)
+  | "all_lessons" | "word_sets";
 export type ReleaseNoteIcon =
   | "spark" | "hero" | "calendar" | "clock" | "bell" | "book" | "chat" | "mic" | "star" | "flame" | "users" | "gift"
   | "shield" | "globe" | "trophy" | "news";
@@ -1102,6 +1105,16 @@ export interface ContentRow {
   updated_by_name: string | null;
   /** media_asset: истекает ли лицензия в ≤ 14 дней / уже приостановлен */
   rights_warning: "expiring" | "expired" | null;
+  /** спринт 9 (ревью F9-11): только kind word_set — категория и число слов ПОСЛЕДНЕЙ версии (черновик правится на
+   *  месте — значение меняется вместе с ним); у остальных видов и у catalog до этой правки поля нет (catalog шлёт null,
+   *  admin-bff его не передаёт) — admin-web тогда читает последнюю версию */
+  word_set?: WordSetRowInfo;
+}
+export interface WordSetRowInfo {
+  category: WordSetCategory;
+  part_of_speech: PartOfSpeech | null;
+  topic: TopicCode | WordTopicExtra | null;
+  words_count: number;
 }
 
 export interface ContentVersionMeta {
@@ -1162,6 +1175,7 @@ export interface ContentVersion<P = Record<string, unknown>> extends ContentVers
  *  GET  /admin/v1/content/blobs/{blob_id} (content.read) → аудио для предпросмотра
  *  GET  /admin/v1/content/review-queue?kind=&cursor= (content.review) → Page<ContentRow> — на проверке, не мои
  *  GET  /admin/v1/content/summary (dashboard.read | content.read) → ContentSummary
+ *  GET  /admin/v1/content/course/{course_id}/tree (content.read) → AdminCourseTree — спринт 9, см. ниже
  *  Аудит: content.version_created | updated | submitted | reviewed | returned | published | archived | rolled_back |
  *  rights_approved | test_run, media.suspended (system).
  */
@@ -1189,6 +1203,47 @@ export interface AudioBlob {
   size: number;
   sha256: string;
   created_at: string;
+}
+
+/**
+ * Спринт 9 (поток T, бэклог QA спринта 3): структура курса одним запросом — вместо версии на каждый модуль и навык.
+ *  GET /admin/v1/content/course/{course_id}/tree (content.read) → AdminCourseTree; 404 CONTENT_NOT_FOUND — курса нет
+ *  (catalog: GET /internal/v1/content/course/{course_id}/tree, вызывающий — admin-bff с actor).
+ * Последние версии (любой статус, как строки списков): курс; модули из его `module_ids` (порядок курса); уроки из
+ * `lesson_ids` этих модулей (порядок модулей); навыки курса (`course_id` последней версии навыка = курс), по ключу.
+ * Ссылка, у которой нет ни одной версии, в списки не попадает — экран показывает её «нет в каталоге». Поля тела версии,
+ * которых нет (черновик), — null.
+ */
+export interface AdminCourseTreeNode {
+  key: string;
+  title: ContentLocalized;
+  latest_version: number;
+  latest_status: VersionStatus;
+  published_version: number | null;
+}
+export interface AdminCourseTreeCourse extends AdminCourseTreeNode {
+  level_start: Band | null;
+  level_end: Band | null;
+  module_ids: string[];
+}
+export interface AdminCourseTreeModule extends AdminCourseTreeNode {
+  theme: string | null;
+  lesson_ids: string[];
+}
+export interface AdminCourseTreeLesson extends AdminCourseTreeNode {
+  level: Band | null;
+  kind: "core" | "optional" | null;
+}
+export interface AdminCourseTreeSkill extends AdminCourseTreeNode {
+  level: Band | null;
+  area: SkillArea | null;
+  prerequisites: string[];
+}
+export interface AdminCourseTree {
+  course: AdminCourseTreeCourse;
+  modules: AdminCourseTreeModule[];
+  lessons: AdminCourseTreeLesson[];
+  skills: AdminCourseTreeSkill[];
 }
 
 export interface ContentSummary {
@@ -1427,8 +1482,13 @@ export interface SessionCard {
     user_ref: string; // псевдоним: 8 hex HMAC-SHA256(user_id, секрет lessons) — не user_id и не обратим без секрета
     content_versions: Record<string, number>; // lesson, scenario, rubric, media_asset; media_exercise:<id>, retrieval:<lesson_id>
     status_history: Array<{ from: string | null; to: string; reason: string; at: string }>;
-    steps: Array<{ step_id: string; stage: string; type: string; result: "correct" | "incorrect" | "skipped" | null; hinted: boolean; answered_at: string | null }>;
+    /** спринт 9: + practice (учебное задание), easy (лёгкий режим), repeat (повтор слова с ошибкой в конце части),
+     *  skip_reason (mastered — пропущено после 5 верных подряд; result skipped) */
+    steps: Array<{ step_id: string; stage: string; type: string; result: "correct" | "incorrect" | "skipped" | null; hinted: boolean; answered_at: string | null;
+                   practice: boolean; easy: boolean; repeat: boolean; skip_reason: "mastered" | null }>;
     turns_meta: Array<{ turn_id: string; speaker: "learner" | "character"; mode: "choice" | "text"; intent: string | null; ai_call_id: string | null; redacted: boolean }>;
+    /** спринт 9 (раздел «Спринт 9 · lessons»): формат урока и подстройка */
+    lesson_format: LessonSessionFormat;
   } | null;
   evaluations: EvaluationCard[] | null; // цепочка: исходная и переоценки (новая — последней)
   ai_calls: AiCall[] | null;
@@ -1499,6 +1559,50 @@ export interface LessonStats {
   ai_degraded_pct: number | null; // доля сессий в упрощённом режиме, 0–100
   appeals_open: number;
   human_review_open: number;
+}
+
+// ---------- Спринт 9 · lessons: короткие уроки, сложность, «Проверить уровень» (docs/sprint9/INTERNAL_API.md §2, §6) --
+/** SessionCard.session.lesson_format (lessons GET /admin/v1/lesson-sessions/{id}): формат и подстройка урока.
+ *  Сессии «Проверить уровень» (kind level_check) в журнал «Контроля диалогов» не входят — статистика ниже. */
+export interface LessonSessionFormat {
+  /** micro — короткий урок; classic — начат до выкладки (и другие виды занятий) */
+  format: "micro" | "classic";
+  /** текущая (у завершённой — последняя) часть короткого урока; null — classic */
+  part: "words" | "phrases" | "dialogue" | null;
+  /** лёгкий режим сейчас; easy_since — шаг, с которого включён (последний раз); forced — «Слишком сложно» (до конца) */
+  easy_mode: boolean;
+  easy_since: string | null;
+  forced: boolean;
+  /** шаги, пропущенные после 5 верных подряд (step_id) */
+  skipped: string[];
+  /** слова, повторённые в конце части после ошибки (word_id ключевого слова урока: kw-N) */
+  repeated: string[];
+  /** «Слишком сложно» в этой сессии (reason — причина ученика или null) и оценка «Как вам урок?» */
+  too_hard: { reason: "words" | "grammar" | "speed" | "other" | null; at: string } | null;
+  difficulty: "hard" | "ok" | "easy" | null;
+}
+
+/** GET /admin/v1/lessons/{lesson_id}/difficulty?from=&to= (content.read | qa.read) → LessonDifficultyStats (lessons:
+ *  GET /admin/v1/lessons/{lesson_id}/difficulty). too_hard — нажатий «Слишком сложно» в сессиях урока; hard / ok /
+ *  easy — ответы «Как вам урок?»; by_reason — причины «Слишком сложно» (none — без причины). Период по created_at
+ *  отзыва, по умолчанию 30 дней до to. */
+export interface LessonDifficultyStats {
+  lesson_id: string;
+  from: string;
+  to: string;
+  too_hard: number;
+  hard: number;
+  ok: number;
+  easy: number;
+  by_reason: Record<"words" | "grammar" | "speed" | "other" | "none", number>;
+}
+
+/** GET /admin/v1/level-checks/stats?from=&to= (qa.read) → LevelCheckStats (lessons: тот же путь): по уровням —
+ *  начато попыток, завершено, засчитано (≥ 80 %), средняя доля верных завершённых (0–100; null — нет завершённых). */
+export interface LevelCheckStats {
+  from: string;
+  to: string;
+  levels: Array<{ band: Band; attempts: number; finished: number; passed: number; avg_score_pct: number | null }>;
 }
 
 // ---------- Контроль ИИ (спринт 8, ADM-AGENT-05 — деградация; INTERNAL_API §7) ----------

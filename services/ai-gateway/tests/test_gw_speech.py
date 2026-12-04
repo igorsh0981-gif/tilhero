@@ -65,7 +65,8 @@ async def test_fake_silence_is_insufficient(env) -> None:
 
 @pytest.mark.parametrize(("locale", "audience", "claims", "fragment"), [
     ("ru", "kids", {}, "Давай ещё раз скажем слово «restaurant»: послушай"),
-    ("ru", "adults", {"age_band": "6-9"}, "послушай образец"),  # ребёнок по claims токена — мягкий вариант
+    ("ru", "kids", {"age_band": "6-9"}, "послушай образец"),  # ребёнок по claims токена — мягкий вариант
+    ("ru", "kids", {"seg": "kids"}, "послушай образец"),  # спринт 9: сегмент в токене
     ("uz", "adults", {}, "«restaurant» soʻzi aniq eshitilmadi. Namunani tinglang"),
     ("uz", "kids", {}, "Kel, «restaurant» soʻzini yana aytamiz"),
     ("ru", "teens", {}, "Послушайте образец"),
@@ -113,9 +114,20 @@ async def test_no_token_and_user_context(env) -> None:
     r = await env.speech(WAV, meta, subject=str(uuid.uuid4()))
     assert r.status_code == 403 and r.json()["code"] == "USER_CONTEXT_MISMATCH"
     # memory с claims ученика: sub — аккаунт, lrn — ученик меты (детский профиль) → допустимо, советы детские
-    r = await env.speech(WAV, speech_meta(meta["user_id"], reference_text=REF), subject=str(uuid.uuid4()),
-                         lrn=meta["user_id"])
+    r = await env.speech(WAV, speech_meta(meta["user_id"], reference_text=REF, audience="kids"),
+                         subject=str(uuid.uuid4()), lrn=meta["user_id"])
     assert r.status_code == 200 and "послушай" in r.json()["tips"][0]["text"]
+    assert len(await env.usage()) == 1
+
+
+async def test_audience_from_token_sprint9(env) -> None:
+    """Спринт 9: аудитория оценки произношения — из токена (`seg`, детский профиль по claims); `audience` меты — для
+    совместимости, расхождение — 400 AUDIENCE_MISMATCH (до провайдера и без записи в журнал)."""
+    for claims, audience in (({"seg": "kids"}, "adults"), ({"age_band": "6-9"}, "teens"), ({"seg": "adults"}, "kids")):
+        r = await env.speech(WAV, speech_meta(reference_text=REF, audience=audience), **claims)
+        assert r.status_code == 400 and r.json()["code"] == "AUDIENCE_MISMATCH", (claims, r.text)
+    r = await env.speech(WAV, speech_meta(reference_text=REF, audience="teens"), seg="teens")
+    assert r.status_code == 200 and "Послушайте образец" in r.json()["tips"][0]["text"]
     assert len(await env.usage()) == 1
 
 

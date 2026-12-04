@@ -10,7 +10,7 @@ import { Icon } from "../../ui/Icon";
 import { Btn, cx, ErrorLine, Margin, NoBreakHyphens, Pill, Skeleton } from "../../ui/kit";
 import { GameBlock } from "../game/GameBlock";
 import { FreezeChip } from "../game/parts";
-import { ActiveCard } from "../lessons/LessonsTab";
+import { ActiveCard, continueKey } from "../lessons/ActiveCard";
 import { ReviewCard } from "../memory/ReviewCard";
 import { SocialCard } from "../social/SocialCard";
 import { scheduleSummary } from "../schedule/parts";
@@ -181,7 +181,7 @@ function TodaySection({ today, active }: { today: ReturnType<typeof useLoad<Toda
           <div className="plan-actions">
             <Btn busy={go.busy} onClick={() => void go.run()} data-testid="start-lesson">
               <Icon name={open ? "play" : "lessons"} size={18} />
-              {open ? t("ls.continue") : t("home.start")}
+              {open ? t(continueKey(open.kind)) : t("home.start")}
             </Btn>
           </div>
           {open ? <p className="sub small" data-testid="today-active">{t("home.continueCap")} · {l(open.title)}</p> : null}

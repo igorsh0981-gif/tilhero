@@ -37,6 +37,8 @@
 | `INACTIVITY_DAYS_FOR_CHECKS` | 14 | без активности — срок проверки +1 день |
 | `ERROR_CARD_RETENTION_DAYS` / `PRONUNCIATION_RETENTION_DAYS` / `ANSWER_RETENTION_DAYS` | 90 / 180 / 90 | сроки хранения |
 | `STATS_TIMEZONE` | `Asia/Tashkent` | граница «сегодня» блока обзора |
+| `PAIR_COURSES` | `{"ru-en": "en-core"}` | спринт 9: курс пары для списка наборов слов catalog (`course_id`) |
+| `WORD_SETS_MAX_AGE_SECONDS` | 300 | спринт 9: кеш списка наборов без перепроверки (If-None-Match) |
 
 ## API ученика (только `telegram-bff`; ученик — claim `lrn`, аккаунт — `sub`, возраст — claim `age_band`)
 Чужие карточки и сессии → 404. Query: `pair_id` (по умолчанию — пара плана), `audience` (подсказка BFF; детский
@@ -63,6 +65,10 @@
 | `POST …/{id}/finish` | `ReviewSummary` (повтор — тот же итог); не всё пройдено — 409 `TASK_NOT_CURRENT` |
 | `POST …/{id}/cancel` | `ReviewSession` (cancelled, ответы остаются; блок проверки возвращается в очередь) |
 | `POST /internal/v1/translate` `{text ≤ 60, content \| content_ref}` | `WordGloss`; 404 `CONTENT_NOT_FOUND`; 422 `WORD_NOT_IN_CONTENT` |
+| `GET /internal/v1/word-sets?category=pos\|topic&level=` | спринт 9: `{items: WordSetProgress[]}` — опубликованные наборы своей аудитории (порядок catalog) с прогрессом `{total, new, learning, due, known}`; 503 `CATALOG_UNAVAILABLE` (нет и кеша) |
+| `GET /internal/v1/word-sets/{set_id}` | `WordSetDetail` (слова по порядку набора + `card_id`, `status`); 404 `WORD_SET_NOT_FOUND` (нет, снят с публикации, не для аудитории) |
+| `POST /internal/v1/word-sets/{set_id}/learn` (Idempotency-Key) `{batch: 5\|10}` | 201 `ReviewSession` (`mode: learn`, `word_set_id`); повтор ключа — 200 та же; 409 `REVIEW_ACTIVE {session_id}` / `NOTHING_NEW {due}`; 422 `CARDS_LIMIT {limit}` / `IDEMPOTENCY_KEY_REUSED`; 404 `WORD_SET_NOT_FOUND` |
+| `POST /internal/v1/word-sets/{set_id}/words/{word_id}/known` | `DictionaryCard` (known; карточки не было — создаётся); 404 `WORD_SET_NOT_FOUND` / `WORD_NOT_FOUND`; 409 `CARD_STATE`; 422 `CARDS_LIMIT` |
 | `POST /internal/v1/pronunciation?target_kind=card\|sentence&target=` (или `target=card:<id>` / `sentence:<kind>:<key>:<version>:<locator>`), тело `audio/wav` | `PronunciationView`; 403 `VOICE_CONSENT_REQUIRED {who}`; 404 `CARD_NOT_FOUND` / `CONTENT_NOT_FOUND`; 422 `AUDIO_INVALID {reason}` / `REFERENCE_INVALID`; 503 `SPEECH_UNAVAILABLE` |
 
 ## Admin API (только `admin-bff` с actor; права — в домене; step-up `memory.manage` — в admin-bff)
@@ -100,13 +106,37 @@ advisory-блокировка, занято — `{skipped: true}`): истече
 | `lesson.session.completed.v1` | lessons | день активности |
 | `user.deletion.requested.v1` | identity-consent | сага удаления |
 | `catalog.glossary.changed.v1` | catalog | сброс кеша перевода по формам |
+| `catalog.version.published.v1` | catalog | спринт 9, durable `memory.catalog`: kind `word_set` (публикация, откат, архив) — списки наборов помечаются устаревшими; другие виды — без действия |
+
+## Наборы слов (спринт 9, К10; INTERNAL_API спринта 9 §4; `domain/word_sets.py`)
+- **Кеш catalog**: список опубликованных наборов `GET /internal/v1/word-sets?course_id=&audience=` — `word_set_lists`
+  (курс + аудитория ученика; ETag/304, не старше `WORD_SETS_MAX_AGE_SECONDS`, событие публикации набора — пометка
+  «устарел»); версии `GET /internal/v1/word-sets/{set_id}?audience=` — `word_set_versions` (неизменяемы). catalog
+  недоступен — по кешу любого возраста, кеша нет — 503. Набора нет в списке — 404 (карточки остаются в словаре;
+  источник карточки показывает `title: null`).
+- **Слово ↔ карточка** — по нормализованному `en` среди слов и фраз ученика (кроме archived): слово из урока — та же
+  карточка, дубля нет; источник `{kind: word_set, key: set_id, version, word_id}` дописывается при «Учить» и «Знаю
+  это» (один на слово набора, без версии). Статус: нет карточки — `new`; «Знаю это» или review с S ≥ 21 — `known`;
+  learning/review к сроку до конца местного дня — `due`; остальное — `learning`.
+- **«Учить 5/10»**: первые `batch` слов набора без карточки (порядок набора; лимит — сколько влезает, ни одной — 422)
+  → карточки `new` (перевод и пример из набора, отвлекающие — другие слова набора) → сессия `mode learn`: intro +
+  meaning_choice по каждому слову → listen_choice по каждому → воспроизведение (слово — typed, фраза — assemble; дети
+  без typed: assemble из букв ≤ 12, иначе meaning_choice). Ошибка — слово ещё раз в конце (один раз). FSRS — одна
+  первая оценка на слово после его последнего задания: была ошибка → again, воспроизведение верно без подсказки → good,
+  иначе hard; дальше слово живёт в «Повторении дня». Сессия — общая машина «Повторения» (одна активная на ученика,
+  ответы, подсказки, finish/cancel, истечение, событие `memory.review.completed.v1`).
+- **Ответ на слово набора** — только само слово (`en` и варианты через « / »): формы V2/V3 из словаря курса (go →
+  went, gone) не засчитываются, даже если попали в `answers_en` карточки; пример с формой вместо слова — ввод без
+  пропуска в примере.
 
 ## Данные
 `cards` (уникальность ученик+пара+вид+ключ; `status` поверх `fsrs_state`), `review_log` (**неизменяема**, триггер),
 `review_sessions` (частичный UNIQUE active), `review_tasks` (показанное неизменяемо, ответ — один раз, триггер),
 `retention_checks` (одна незавершённая на навык), `pronunciation_attempts` (без аудио), `learner_projection`
 (+ полоса возраста из claims — детский режим в consumers), `skill_projection`, `reminders_sent`, `activity_days`,
-`feed_log`, `idempotency`, `deleted_users`, `outbox`/`inbox`.
+`feed_log`, `idempotency`, `deleted_users`, `outbox`/`inbox`. Миграция 0002 (спринт 9): `review_sessions.mode`
+(`review | learn`) и `word_set_id` (CHECK: learn ⇔ набор), `word_set_lists`, `word_set_versions` (кеш catalog, без
+данных учеников — сага их не трогает).
 
 ## Правила
 - **FSRS-5** (`domain/fsrs.py`, `fsrs5-default-1`, r = 0,9, интервал 1..365) — единственный источник сроков.

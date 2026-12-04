@@ -16,7 +16,7 @@ async def test_full_adult_diagnostic_happy_path(env, user) -> None:
     r = await env.c.get("/internal/v1/diagnostics/state", headers=env.h(user))
     assert r.status_code == 200, r.text
     assert r.json() == {"pair_id": "ru-en", "status": "none", "session": None, "last_result": None,
-                        "next_allowed_at": None, "audience": "adults"}
+                        "next_allowed_at": None, "next_allowed_reason": None, "audience": "adults"}
     session = await env.start(user)
     assert session["test_version"] == "dx-en-adult@1" and session["status"] == "in_progress"
     assert session["answered"] == 0 and session["total_estimate"] == 24 and session["followup_area"] is None

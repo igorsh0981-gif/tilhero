@@ -122,9 +122,17 @@ import type {
   SanctionAppealRequest,
   SanctionsResponse,
   SanctionView,
+  CourseTree,
+  DifficultyRating,
+  LessonPartsInfo,
+  LevelCheckResult,
+  TooHardReason,
+  TooHardResult,
+  WordSetDetail,
+  WordSetProgress,
 } from "@tilhero/contracts/bff";
 import type { SessionKind } from "@tilhero/contracts/ai";
-import type { Band, Localized } from "@tilhero/contracts/content";
+import type { Band, Localized, WordSetCategory } from "@tilhero/contracts/content";
 import type { BadgesResponse, HeroesResponse, ShopResponse } from "../domain/game";
 import type { ApiClient } from "./client";
 
@@ -282,13 +290,30 @@ export function createBff(client: ApiClient) {
     /** locale — the learner's language of the explanation (the AI answers in it) */
     simpler: (id: string, locale: UiLang) => client.request<SimplerExplanation>("POST", `/v1/sessions/${enc(id)}/simpler`, { query: { locale } }),
     retryRoleplay: (id: string) => client.request<LessonStep>("POST", `/v1/sessions/${enc(id)}/roleplay/retry`),
-    finishSession: (id: string) => client.request<LessonSummary>("POST", `/v1/sessions/${enc(id)}/finish`),
+    /** sprint 9: a level check («Проверить уровень») finishes with LevelCheckResult */
+    finishSession: (id: string) => client.request<LessonSummary | LevelCheckResult>("POST", `/v1/sessions/${enc(id)}/finish`),
     sessionSummary: (id: string) => get<LessonSummary>(`/v1/sessions/${enc(id)}/summary`),
     startReview: (id: string, key: string) => client.request<LessonSession>("POST", `/v1/sessions/${enc(id)}/review`, { idempotencyKey: key }),
     sessions: (kind: SessionKind | null, cursor: string | null) => get<Page<LessonHistoryItem>>("/v1/sessions", { kind, cursor, limit: 20 }),
     evaluation: (id: string) => get<EvaluationView>(`/v1/evaluations/${enc(id)}`),
     appeal: (id: string, reason: string, key: string) => client.request<Appeal>("POST", `/v1/evaluations/${enc(id)}/appeal`, { body: { reason }, idempotencyKey: key }),
     appeals: () => get<{ items: Appeal[] }>("/v1/appeals"),
+
+    // ---- sprint 9: short lessons, «Слишком сложно», «Как вам урок?», «Проверить уровень», «Все уроки», word sets ----
+    /** the parts with minutes for the cards of lists; `quiet` — the cards fall back to duration_min */
+    lessonParts: (ids: readonly string[]) => get<{ items: LessonPartsInfo[] }>("/v1/lessons/parts", { ids: ids.join(",") }, true),
+    /** the lesson goes on in the easy mode; the working level one step lower (a finished lesson — after «Сложно») */
+    tooHard: (id: string, reason: TooHardReason | null) => client.request<TooHardResult>("POST", `/v1/sessions/${enc(id)}/too-hard`, { body: { reason } }),
+    rateLesson: (id: string, rating: DifficultyRating) => client.request<void>("POST", `/v1/sessions/${enc(id)}/difficulty`, { body: { rating } }),
+    /** one key per «Начать проверку» tap, reused when the answer was lost (the same session) */
+    startLevelCheck: (band: Band, key: string) => client.request<LessonSession>("POST", "/v1/level-checks", { body: { band }, idempotencyKey: key }),
+    courseTree: () => get<CourseTree>("/v1/plan/course"),
+    setLevel: (band: Band) => client.request<Trajectory>("PUT", "/v1/plan/level", { body: { band } }),
+    wordSets: (f: { category?: WordSetCategory | null; level?: Band | null } = {}) => get<{ items: WordSetProgress[] }>("/v1/memory/word-sets", { category: f.category, level: f.level }),
+    wordSet: (id: string) => get<WordSetDetail>(`/v1/memory/word-sets/${enc(id)}`),
+    /** one key per «Учить 5 / 10» tap, reused on a retry (the same session) */
+    learnWordSet: (id: string, batch: 5 | 10, key: string) => client.request<ReviewSession>("POST", `/v1/memory/word-sets/${enc(id)}/learn`, { body: { batch }, idempotencyKey: key }),
+    wordKnown: (setId: string, wordId: string) => client.request<DictionaryCard>("POST", `/v1/memory/word-sets/${enc(setId)}/words/${enc(wordId)}/known`),
 
     // ---- sprint 5: memory (dictionary, «Повторение дня», error journal, translation by tap, pronunciation), reading ----
     /** `quiet` — Home and the dictionary card: a failure only hides the card (never «Нет связи») */

@@ -2,8 +2,10 @@
 
 Приём только от известных издателей (ревью P4 «Бот турист»): записи `admin.audit.recorded.v1` — от доменных
 сервисов TilHero, которые пишут аудит через outbox (INTERNAL_API спринта 1, §7; спринта 2 — admin-identity);
-события безопасности, согласий и удаления — только от identity-consent. Прочее отбрасывается с предупреждением
-(inbox отмечает событие обработанным).
+события безопасности, согласий и удаления — только от identity-consent. Прочее в журнал не попадает и уходит в DLQ
+(спринт 9, R3-02: раньше подтверждалось с предупреждением и пропадало бесследно) — сразу, без повторов
+(PermanentError): событие видно в «Очередях» админки, его можно разобрать и, если издатель законный, повторить после
+добавления в список.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_audit.domain import EVENT_ACTIONS, append
 from tilhero_audit.schemas import RecordIn
+from tilhero_common.errors import PermanentError
 from tilhero_common.messaging import Envelope
 
 AUDIT_EVENT = "admin.audit.recorded.v1"
@@ -41,24 +44,27 @@ def _attempt(v: object) -> int:
     return v if isinstance(v, int) and not isinstance(v, bool) else 1
 
 
-def _rejected(env: Envelope) -> None:
-    log.warning("audit event from unexpected producer ignored",
+class UnknownProducer(PermanentError):
+    """Событие аудита от издателя не из списка: в журнал не пишется, сообщение — в DLQ (`rejected:UnknownProducer`)."""
+
+
+def _rejected(env: Envelope) -> UnknownProducer:
+    log.warning("audit event from unexpected producer rejected to DLQ",
                 extra={"event_type": env.event_type, "producer": env.producer[:64]})
+    return UnknownProducer(env.event_type)
 
 
 async def on_admin_audit(session: AsyncSession, env: Envelope) -> None:
     """Payload события = RecordIn: издатель сам определяет актора (сотрудник — из токена admin-bff, ученик — из sub,
     иначе сервис) и кладёт запись в outbox в транзакции изменения."""
     if env.producer not in AUDIT_EVENT_PRODUCERS:
-        _rejected(env)
-        return
+        raise _rejected(env)
     await append(session, RecordIn.model_validate(env.payload), source=env.producer)
 
 
 async def on_security_event(session: AsyncSession, env: Envelope) -> None:
     if env.producer not in SECURITY_EVENT_PRODUCERS:
-        _rejected(env)
-        return
+        raise _rejected(env)
     action, object_type = EVENT_ACTIONS[env.event_type]
     p = env.payload
     if env.event_type == "user.deletion.requested.v1" and _attempt(p.get("attempt")) > 1:

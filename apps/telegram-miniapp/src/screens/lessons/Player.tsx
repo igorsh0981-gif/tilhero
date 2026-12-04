@@ -8,8 +8,11 @@ import { haptic, useBackButton } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, ErrorLine, HERO, Hero, Skeleton } from "../../ui/kit";
 import { Sheet, showToast } from "../../ui/overlays";
+import { canSayTooHard, isLevelResult, partHeader } from "../../domain/micro";
 import { ChatList, RoleplayView, type Cast } from "./Roleplay";
 import { DoneView, ExplanationView, ItemView, ListenView, NoticeView, OpenAnswerView, RoleplayEndView, StepFrame } from "./steps";
+import { PartDoneView, partName, TipView, WordIntroView } from "./microSteps";
+import { TooHardSheet } from "./TooHard";
 import { usePlayer } from "./usePlayer";
 import { ReadingStepView } from "../reading/ReadingStep";
 import { AiPlanPlaque } from "../billing/parts";
@@ -18,7 +21,10 @@ import { AiPlanPlaque } from "../billing/parts";
  * The lesson player (APP-LESS-02…06, AT-40…43): a header with the stages (strip and the current stage in words), the
  * pause menu («Пауза / Выйти»), the step on screen; re-entry continues from the same step (GET current), a lost answer
  * is re-sent unchanged, the simplified mode is a neutral plaque. The same player runs scenario and media sessions and
- * the review of mistakes.
+ * the review of mistakes. Sprint 9: a short lesson (format micro) — the header shows the part («Слова», «Фразы», «Диалог и
+ * проверка») and a strip of three parts, the steps of the parts, the pause between them («Позже» — the lesson waits on the
+ * next part), the plaque of the easy mode, «Слишком сложно» in the menu; «Проверить уровень» (kind level_check) ends on
+ * its result screen. A classic session (started before the release) plays as before.
  */
 export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?: string }) {
   const { bff, nav, session: app } = useApp();
@@ -27,6 +33,7 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
   const api = usePlayer(bff, sessionId, lang);
   const { st } = api;
   const [menu, setMenu] = useState(false);
+  const [tooHard, setTooHard] = useState(false);
   const cast = useRef<Cast>(new Map());
 
   useEffect(() => {
@@ -49,8 +56,11 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
   const step = st.step;
   if (step?.type === "roleplay") cast.current.set(step.character.id, { name: step.character.name, role: step.character.role, voice: step.character.voice });
   const strip = st.session ? stageStrip(st.session, step) : null;
+  // sprint 9: a short lesson shows its parts instead of the stages
+  const parts = partHeader(st.session, step);
   const stageName = (s: SessionStage | null) => (s ? t(`st.${s}` as MessageKey) : "");
   const isLesson = !st.session || st.session.kind === "lesson";
+  const levelCheck = st.session?.kind === "level_check";
   // sprint 7: the tasks of a duel — no hints, no AI, the time does not count; the end leads back to the duel
   const duel = !!duelId || st.session?.kind === "duel";
 
@@ -60,7 +70,24 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
     playerMarker.clear();
     nav.back();
     if (duel) showToast(t("du.exited"));
+    else if (parts && st.phase !== "closed") showToast(t("pl.exited", { stage: partName(t, parts.part) }));
     else if (strip?.current && st.phase !== "closed") showToast(t(isLesson ? "pl.exited" : "pl.exitedOther", { stage: stageName(strip.current) }));
+  };
+  /** «Позже» at the end of a part: the session pauses, the next part starts when the learner comes back (AT-104). */
+  const later = async () => {
+    const next = parts ? parts.index + 1 : 2;
+    if (!(await api.pause())) return;
+    playerMarker.clear();
+    nav.back();
+    showToast(t("mc.later.toast", { n: next }));
+  };
+  /** «Слишком сложно» → a simpler lesson: this one waits (pause) while the card of the other replaces the player;
+   *  «Начать урок» on that card closes this session and starts the simpler lesson at once (F9-3). */
+  const openSimpler = async (lessonId: string) => {
+    setTooHard(false);
+    if (st.session && isOpen(st.session) && st.phase !== "paused") await api.pause();
+    playerMarker.clear();
+    nav.replace({ name: "lessonCard", id: lessonId, replaces: sessionId });
   };
   const pause = async () => {
     setMenu(false);
@@ -73,9 +100,20 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
     haptic.notify("success");
     // the tasks of a duel: back to its card underneath (it re-reads the duel: waiting or the result)
     if (duelId) nav.back();
+    // sprint 9: «Проверить уровень» — its own result (counted or not, the mistakes, the next attempt)
+    else if (isLevelResult(summary)) nav.replace({ name: "levelResult", result: summary });
     else nav.replace({ name: "lessonSummary", sessionId, summary, fresh: true });
   };
 
+  const easyOn = !!st.session?.easy_mode;
+  const easyPlaque: MessageKey | null =
+    step?.type === "roleplay" && easyOn
+      ? step.choices_first
+        ? "mc.easyRp"
+        : "mc.easyNext"
+      : step?.type === "item" && easyOn && !step.item.easy && !step.graded_later
+        ? "mc.easyNext"
+        : null;
   const top = (
     <>
       {duel ? (
@@ -94,6 +132,15 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
         <div className="card notice" role="note" data-testid="pl-degraded">
           <Icon name="info" size={20} />
           <p className="sub ink">{t("pl.degraded")}</p>
+        </div>
+      ) : null}
+      {/* sprint 9: the easy mode (two mistakes in a row or «Слишком сложно»). An easy item says it itself in one block with
+          its hint (ItemView); here — the dialogue (the replies to choose) and an item on screen that was built before the
+          easy mode was switched on («Слишком сложно» re-reads the session, the step stays): easier from the next one */}
+      {easyPlaque ? (
+        <div className="card pen notice" role="note" data-testid="pl-easy">
+          <Icon name="spark" size={20} />
+          <p className="sub ink">{t(easyPlaque)}</p>
         </div>
       ) : null}
     </>
@@ -185,6 +232,15 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
       case "reading":
         body = <ReadingStepView key={step.step_id} {...p} step={step} />;
         break;
+      case "word_intro":
+        body = <WordIntroView key={step.step_id} {...p} step={step} />;
+        break;
+      case "tip":
+        body = <TipView key={step.step_id} {...p} step={step} />;
+        break;
+      case "part_done":
+        body = <PartDoneView key={step.step_id} {...p} step={step} onLater={() => void later()} />;
+        break;
       case "done":
         body = <DoneView key={step.step_id} {...p} step={step} onFinish={() => void finish()} duel={duel} />;
         break;
@@ -199,16 +255,42 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
         </button>
         <div className="lp-head">
           <h1 className="sr">{st.session ? l(st.session.title) : t("pl.menuTitle")}</h1>
-          <p className="h3" data-testid="pl-stage">{strip ? stageName(strip.current) : t("pl.loading")}</p>
-          {strip ? (
-            <p className="sub" data-testid="pl-stage-of">
-              {t("pl.stageOf", { n: strip.index, m: strip.total })}
-              {step && step.stage_total > 1 && step.type !== "done" ? ` · ${t("pl.stepOf", { n: step.position, m: step.stage_total })}` : ""}
-            </p>
-          ) : null}
+          {parts ? (
+            <>
+              <p className="h3" data-testid="pl-stage">{partName(t, parts.part)}</p>
+              <p className="sub" data-testid="pl-stage-of">
+                {t("mc.partOf", { n: parts.index, m: parts.total })}
+                {step && step.stage_total > 1 && step.type !== "done" && step.type !== "part_done" ? ` · ${t("pl.stepOf", { n: step.position, m: step.stage_total })}` : ""}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="h3" data-testid="pl-stage">{strip ? (levelCheck && st.session?.level_band ? t("lv.checkBand", { band: st.session.level_band }) : stageName(strip.current)) : t("pl.loading")}</p>
+              {strip ? (
+                <p className="sub" data-testid="pl-stage-of">
+                  {levelCheck ? "" : t("pl.stageOf", { n: strip.index, m: strip.total })}
+                  {step && step.stage_total > 1 && step.type !== "done" ? `${levelCheck ? "" : " · "}${t("pl.stepOf", { n: step.position, m: step.stage_total })}` : ""}
+                </p>
+              ) : null}
+            </>
+          )}
         </div>
       </header>
-      {strip ? (
+      {parts ? (
+        <div
+          className="lp-strip"
+          role="progressbar"
+          aria-label={t("mc.partsAria", { done: parts.strip.filter((x) => x === "done").length, m: parts.total, part: partName(t, parts.part) })}
+          aria-valuemin={0}
+          aria-valuemax={parts.total}
+          aria-valuenow={parts.strip.filter((x) => x === "done").length}
+          data-testid="pl-parts"
+        >
+          {parts.strip.map((s, i) => (
+            <span key={i} className={cx("lp-seg", s)} data-status={s} />
+          ))}
+        </div>
+      ) : strip ? (
         <div
           className="lp-strip"
           role="progressbar"
@@ -234,6 +316,20 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
                 {t("pl.pause")}
               </Btn>
             ) : null}
+            {/* sprint 9: «Слишком сложно» — a lesson only (not a check of the level, a duel, a scenario) */}
+            {!duel && st.phase !== "closed" && canSayTooHard(st.session) ? (
+              <Btn
+                variant="secondary"
+                onClick={() => {
+                  setMenu(false);
+                  setTooHard(true);
+                }}
+                data-testid="pl-too-hard"
+              >
+                <Icon name="spark" size={18} />
+                {t("th.menu")}
+              </Btn>
+            ) : null}
             <Btn variant="secondary" onClick={() => void exit()} data-testid="pl-exit">
               <Icon name="back" size={18} />
               {t("pl.exit")}
@@ -243,6 +339,9 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
             </Btn>
           </div>
         </Sheet>
+      ) : null}
+      {tooHard && st.session ? (
+        <TooHardSheet sessionId={sessionId} kid={kid} onClose={() => setTooHard(false)} onApplied={() => void api.refresh()} onOpen={(id) => void openSimpler(id)} />
       ) : null}
     </>
   );

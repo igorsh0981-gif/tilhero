@@ -10,12 +10,14 @@
   заявка по id — ещё notifications (без ссылки и комментария ученика);
 - упражнения к медиа без ключей — lessons (выбор упражнений сессии, версии для фиксации);
 - версия контента по номеру С КЛЮЧАМИ — lessons и assessment (оценщик берёт ключи только отсюда), memory — только
-  lesson, media_asset, reading, scenario (спринт 5); тело версии неизменяемо: `Cache-Control: private,
-  max-age=31536000, immutable`, ETag = payload_hash (If-None-Match → 304); без номера — текущая опубликованная
-  (lessons фиксирует номера при старте сессии): `private, no-cache`;
+  lesson, media_asset, reading, scenario (спринт 5) и word_set (спринт 9); тело версии неизменяемо:
+  `Cache-Control: private, max-age=31536000, immutable`, ETag = payload_hash (If-None-Match → 304); без номера —
+  текущая опубликованная (lessons фиксирует номера при старте сессии): `private, no-cache`;
 - тексты для чтения (спринт 5) — telegram-bff и lessons: карточки и текст без ответов на вопросы, детям — только kids;
 - словарь курса для memory (спринт 5, §2.3): поиск слова в опубликованной версии и статьи, переводы ИИ, статьи по
-  формам; задания проверок удержания навыка (§2.4) — с ключами, только memory.
+  формам; задания проверок удержания навыка (§2.4) — с ключами, только memory;
+- наборы слов (спринт 9, §1.2) — memory и telegram-bff: список опубликованных без слов и опубликованная версия набора
+  (ETag, If-None-Match → 304); аудитория необязательна, детский профиль по claims — kids принудительно.
 Ответы ученику — без ключей ответов и полного графа сценария; медиа — только с действующими сегодня правами.
 """
 
@@ -43,9 +45,10 @@ from tilhero_catalog.api.common import (
     settings_of,
     subject_id,
     version_readers,
+    word_set_readers,
 )
 from tilhero_catalog.content import CONTENT_KINDS, ID_PATTERN, AudienceSegment, Band, GoalCode, MediaType, TopicCode
-from tilhero_catalog.domain import glossary, languages, learner, readings, requests
+from tilhero_catalog.domain import glossary, languages, learner, readings, requests, word_sets
 from tilhero_catalog.schemas import PAIR_PATTERN, AiEntryIn, GlossaryLookupIn, MediaRequestCreateIn
 from tilhero_common.app import Runtime, get_runtime
 from tilhero_common.errors import forbidden, not_found, unprocessable
@@ -68,7 +71,8 @@ def optional_audience(principal: Principal, requested: str | None) -> str | None
 
 
 def version_kind(principal: Principal, kind: str) -> str:
-    """Вид версии: неизвестный → 404; memory читает только lesson, media_asset, reading, scenario (иначе 403)."""
+    """Вид версии: неизвестный → 404; memory читает только lesson, media_asset, reading, scenario, word_set (иначе
+    403)."""
     if kind not in CONTENT_KINDS:
         raise not_found("CONTENT_KIND_UNKNOWN", "Неизвестный вид контента")
     if principal.issuer == "memory" and kind not in MEMORY_VERSION_KINDS:
@@ -92,6 +96,10 @@ def hide_from_kids(payload: dict[str, Any], audience: str | None) -> None:
 def forbid_child(principal: Principal) -> None:
     if is_child_profile(principal):
         raise forbidden("KIDS_NOT_ALLOWED", "Заявки на песни и фильмы отправляет взрослый из своего профиля")
+
+
+def _not_modified(if_none_match: str | None, etag: str) -> bool:
+    return if_none_match is not None and etag in [t.strip() for t in if_none_match.split(",")]
 
 
 @router.get("/pairs")
@@ -362,6 +370,45 @@ async def glossary_forms(_: Principal = Depends(memory_auth), rt: Runtime = Depe
                             {"field": "forms"})
     async with rt.transaction() as session:
         return await glossary.by_forms(session, pair_id, values)
+
+
+@router.get("/word-sets", responses={304: {"description": "If-None-Match совпал"}})
+async def word_set_list(principal: Principal = Depends(word_set_readers), rt: Runtime = Depends(get_runtime),
+                        course_id: str | None = Query(default=None, pattern=ID_PATTERN),
+                        audience: AudienceSegment | None = Query(default=None),
+                        if_none_match: str | None = Header(default=None, alias="If-None-Match",
+                                                           max_length=200)) -> Response:
+    """{items: WordSetSummary[]} — опубликованные наборы без слов (курс и аудитория — фильтры; детский профиль —
+    только kids). ETag — по версиям выданных наборов, `Cache-Control: private, no-cache`."""
+    async with rt.transaction() as session:
+        items, digest = await word_sets.list_published(session, course_id=course_id,
+                                                       audience=optional_audience(principal, audience))
+    etag = f'"{digest}"'
+    headers = {"ETag": etag, "Cache-Control": "private, no-cache"}
+    if _not_modified(if_none_match, etag):
+        return Response(status_code=304, headers=headers)
+    return JSONResponse({"items": items}, headers=headers)
+
+
+@router.get("/word-sets/{set_id}", responses={304: {"description": "If-None-Match совпал"},
+                                              404: {"description": "WORD_SET_NOT_FOUND"}})
+async def word_set_detail(set_id: str, principal: Principal = Depends(word_set_readers),
+                          rt: Runtime = Depends(get_runtime),
+                          audience: AudienceSegment | None = Query(default=None),
+                          if_none_match: str | None = Header(default=None, alias="If-None-Match",
+                                                             max_length=200)) -> Response:
+    """PublishedWordSet {set_id, version, payload} — опубликованная версия набора; снят с публикации, нет ключа или не
+    для этой аудитории — 404 WORD_SET_NOT_FOUND. ETag = «версия.payload_hash» (указатель меняется публикацией)."""
+    if not _KEY_RE.match(set_id):
+        raise word_sets.word_set_not_found()
+    async with rt.transaction() as session:
+        row = await word_sets.get_published(session, set_id, optional_audience(principal, audience))
+        body = word_sets.published_view(row)
+    etag = f'"{row.version}.{row.payload_hash}"'
+    headers = {"ETag": etag, "Cache-Control": "private, no-cache"}
+    if _not_modified(if_none_match, etag):
+        return Response(status_code=304, headers=headers)
+    return JSONResponse(body, headers=headers)
 
 
 @router.get("/skills/{skill_id}/check-items", responses={404: {"description": "SKILL_NOT_FOUND"}})

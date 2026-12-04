@@ -27,7 +27,7 @@ const SESSION_KINDS = ["lesson", "scenario", "media", "review", "reading"] as co
 const OFF = (service: string) => ({ available: false, data: null, service });
 const DX_AREAS = ["vocabulary", "grammar", "reading", "listening"] as const;
 const LEVELS = ["A0", "A1", "A2", "B1", "B2", "none"] as const;
-const SUMMARY_KINDS: readonly ContentKind[] = ["lesson", "scenario", "rubric", "media_asset", "media_exercise", "reading", "skill"];
+const SUMMARY_KINDS: readonly ContentKind[] = ["lesson", "scenario", "rubric", "media_asset", "media_exercise", "reading", "word_set", "skill"];
 
 export function Overview() {
   const i = useI18n();

@@ -39,6 +39,11 @@ const make = (policies: PolicySpec[], extra: Partial<ConstructorParameters<typeo
   new RateLimiter({ redis, service: "svc-test", policies: Object.fromEntries(policies.map((p) => [p.policy, p])), keyPrefix: prefix, ...extra });
 const keys = async () => (await redis.call("KEYS", `${prefix}*`)) as string[];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Подменяемые часы лимитера (`nowMs`): минута ключей метрик `rlm:/rlt:` берётся из них, а не из момента проверки —
+ * иначе тест падал на границе минуты (бэклог QA спринта 4). Середина минуты; GCRA по-прежнему на времени Redis.
+ */
+const T0 = Date.UTC(2026, 10, 29, 12, 0, 30);
 
 beforeEach(() => {
   prefix = `rltest:${randomUUID().slice(0, 8)}:`;
@@ -115,11 +120,11 @@ describe("лимитер", () => {
   });
 
   it("метрики и топ отказов: только имя политики и псевдоним в ключах", async () => {
-    const lim = make([spec("m", 2, 60)]);
+    const lim = make([spec("m", 2, 60)], { nowMs: () => T0 });
     const users = [randomUUID(), randomUUID()];
     for (let i = 0; i < 3; i++) await lim.check("t.m", users[0]!);
     for (let i = 0; i < 4; i++) await lim.check("t.m", users[1]!);
-    const minute = epochMinute(Date.now());
+    const minute = epochMinute(T0);
     const h = (await redis.call("HGETALL", lim.key("rlm", "t.m", minute))) as string[];
     expect(Object.fromEntries(h.reduce<[string, string][]>((acc, v, i, arr) => (i % 2 ? acc : [...acc, [v, arr[i + 1]!]]), []))).toEqual({ allowed: "4", rejected: "3" });
     const top = (await redis.call("ZREVRANGE", lim.key("rlt", "t.m", minute), 0, -1, "WITHSCORES")) as string[];
@@ -183,23 +188,39 @@ describe("лимитер", () => {
     expect(parseOverride(null)).toBeNull();
   });
 
-  it("Redis недоступен: fail open пропускает (failopen), fail closed → 503 RATE_LIMIT_UNAVAILABLE; WARNING раз в минуту; счётчики дописываются после восстановления", async () => {
+  it("Redis недоступен: fail open пропускает (failopen), fail closed → 503 RATE_LIMIT_UNAVAILABLE; WARNING раз в минуту; счётчики дописываются после восстановления в минуту сбоя", async () => {
     const dead = new RespClient("redis://127.0.0.1:1/0");
     const warns: string[] = [];
     const pol = Object.fromEntries([spec("o", 5, 60), spec("c", 5, 60, "closed")].map((p) => [p.policy, p]));
-    const down = new RateLimiter({ redis: dead, service: "svc-test", policies: pol, keyPrefix: prefix, log: { warn: (_o, m) => warns.push(m) } });
+    let now = T0;
+    const down = new RateLimiter({ redis: dead, service: "svc-test", policies: pol, keyPrefix: prefix, log: { warn: (_o, m) => warns.push(m) }, nowMs: () => now });
+    const m0 = epochMinute(T0);
     for (let i = 0; i < 3; i++) expect(await down.check("t.o", "u1")).toMatchObject({ allowed: true, degraded: true });
     await expect(down.enforce("t.c", "u1")).rejects.toMatchObject({ status: 503, code: "RATE_LIMIT_UNAVAILABLE", details: { policy: "t.c" } });
     await expect(down.enforce("t.c", () => down.hashedSubject("ip", "203.0.113.9"))).rejects.toMatchObject({ status: 503 });
     expect(warns).toEqual(["rate limit store unavailable", "rate limit store unavailable"]);
-    // тот же процесс, Redis вернулся
+    // в той же минуте WARNING не повторяется; сбой продолжается в следующей минуте — свой счётчик и новый WARNING
+    now = T0 + 20_000;
+    expect(await down.check("t.o", "u1")).toMatchObject({ degraded: true });
+    expect(warns).toHaveLength(2);
+    now = T0 + 60_000;
+    expect(await down.check("t.o", "u1")).toMatchObject({ degraded: true });
+    expect(warns).toHaveLength(3);
+    // тот же процесс, Redis вернулся — уже в третьей минуте: накопленное ложится в минуты сбоя, а не в минуту записи
+    now = T0 + 120_000;
     (down as unknown as { redis: RespClient }).redis = redis;
     (down as unknown as { sha: string | null }).sha = null;
-    await down.check("t.o", "u2");
+    expect(await down.check("t.o", "u2")).toMatchObject({ allowed: true });
     await down.settle();
-    const minute = epochMinute(Date.now());
-    expect(await redis.call("HGET", down.key("rlm", "t.o", minute), "failopen")).toBe("3");
-    expect(await redis.call("HGET", down.key("rlm", "t.c", minute), "failclosed")).toBe("2");
+    const hash = async (policy: string, minute: number) => {
+      const h = (await redis.call("HGETALL", down.key("rlm", policy, minute))) as string[];
+      return Object.fromEntries(h.reduce<[string, string][]>((acc, v, i, arr) => (i % 2 ? acc : [...acc, [v, arr[i + 1]!]]), []));
+    };
+    expect(await hash("t.o", m0)).toEqual({ failopen: "4" });
+    expect(await hash("t.c", m0)).toEqual({ failclosed: "2" });
+    expect(await hash("t.o", m0 + 1)).toEqual({ failopen: "1" });
+    expect(await hash("t.o", m0 + 2)).toEqual({ allowed: "1" });
+    expect(Number(await redis.call("TTL", down.key("rlm", "t.o", m0)))).toBeGreaterThan(3 * 3600 - 10);
   });
 
   it("зависший Redis: таймаут проверки — сбой по режиму политики, ответ не ждёт", async () => {
@@ -211,10 +232,10 @@ describe("лимитер", () => {
   });
 
   it("выключатель RATE_LIMITS_ENABLED=false: всё проходит, считается только allowed", async () => {
-    const lim = make([spec("off", 1, 60, "closed")], { enabled: false });
+    const lim = make([spec("off", 1, 60, "closed")], { enabled: false, nowMs: () => T0 });
     for (let i = 0; i < 5; i++) expect((await lim.check("t.off", "u")).allowed).toBe(true);
     await sleep(100);
-    expect(await redis.call("HGET", lim.key("rlm", "t.off", epochMinute(Date.now())), "allowed")).toBe("5");
+    expect(await redis.call("HGET", lim.key("rlm", "t.off", epochMinute(T0)), "allowed")).toBe("5");
     expect(await redis.call("EXISTS", lim.key("rl", "t.off", "u"))).toBe(0);
   });
 

@@ -26,7 +26,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql as pg
 from sqlalchemy.engine import Connection
 
-from tilhero_catalog.content import KEY_FIELDS
+from tilhero_catalog.content import COURSE_KINDS, KEY_FIELDS
 from tilhero_catalog.domain.common import (
     AUDIT_EVENT,
     PRODUCER,
@@ -54,9 +54,11 @@ FILE_KINDS: Final[dict[str, str]] = {
 # Тексты для чтения (спринт 5) — отдельной миграцией 0005 (вид reading появляется в 0004): `readings.json` или
 # каталог `readings/` с *.json; 0003 их не читает.
 READING_FILES: Final = ("readings", "reading")
+# Наборы слов (спринт 9) — миграцией 0006 из `word_sets.json` (вид word_set появляется в 0006): в FILE_KINDS их нет,
+# иначе 0003 читал бы их раньше, чем ограничение вида в БД их допускает.
 # порядок публикации: зависимости раньше зависящих
 PUBLISH_ORDER: Final = ("rubric", "skill", "scenario", "media_asset", "media_exercise", "lesson", "module", "course",
-                        "reading")
+                        "reading", "word_set")
 SEED_NOTE: Final = "Сид контента спринта 3 (проверено: сид — нужна вычитка UZ носителем)"
 RIGHTS_NOTE: Final = "Авторский материал TilHero (сид)"
 SEED_REASON: Final = "Сид контента спринта 3"
@@ -258,7 +260,7 @@ def _publish_one(conn: Connection, kind: str, key: str, payload: dict[str, Any],
         conn.execute(_runs.insert().values(id=uuid.uuid4(), key=key, version=version, payload_hash=digest,
                                            ok=bool(result["ok"]), result=result, run_by=SEED_ACTOR_ID,
                                            checked_at=now))
-    course_id = payload.get("course_id") if kind in ("course", "skill", "module", "lesson") else None
+    course_id = payload.get("course_id") if kind in COURSE_KINDS else None
     _outbox(conn, VERSION_PUBLISHED, {
         "kind": kind, "key": key, "version": version, "previous_version": previous, "action": "published",
         "course_id": course_id, "published_by": SEED_ACTOR_ID, "published_at": iso_z(now),

@@ -627,8 +627,6 @@ export const ruContent = {
   "rc.pronunciation": "Произношение",
   "rc.task": "Выполнение задачи",
   "rc.vocabulary": "Лексика",
-  "role.content_manager": "Контент-менеджер",
-  "role.desc.content_manager": "медиа, права и лицензии, заявки учеников; черновики контента",
   "route.diagnostics": "Диагностика",
   "route.languages": "Мои языки",
   "route.media": "Медиатека",

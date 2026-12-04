@@ -36,7 +36,10 @@ AT-04…08).
 | POST | `/internal/v1/plan:tick` | n8n, `Authorization: Bearer <SCHEDULER_TOKEN>` → `{plans_checked, reminders, missed, skipped}`; пока идёт предыдущий tick — сразу 200 `{…, skipped: true}` |
 | GET | `/admin/v1/plans?updated_after=&cursor=&limit=` | спринт 2, **только `user-admin`** (внутренний JWT без actor; actor от него — 403 `ACTOR_NOT_ALLOWED`) → `{items: [{user_id, goal, level_self, ui_lang, schedule, onboarding_completed_at, updated_at}], next_cursor}` — сверка read-модели админки. Курсор `(updated_at, user_id)` по возрастанию (индекс `ix_plans_updated`, миграция 0002); `updated_after` — ISO-8601 с часовым поясом, строго позже (без зоны — 422); `limit` 1..500 (100); 400 `INVALID_CURSOR`. План по умолчанию (без события) тоже выгружается; планов удалённых учеников нет |
 
-| GET | `/internal/v1/plan/trajectory?pair_id=&audience=` | спринт 3 → `Trajectory` (bff.ts); вызывающие — telegram-bff и (спринт 4) **lessons** (следующий урок в итогах), ученик — из `sub`; `pair_id` `^[a-z]{2,8}-[a-z]{2,8}$`, по умолчанию `DEFAULT_PAIR` (ru-en); `audience` (`kids\|teens\|adults`, необязательный, **расширение контракта**) — сегмент активного ученика от BFF (как `audience=` у catalog). 409 `PAIR_NOT_AVAILABLE {pair_id}` (пары нет в `PAIR_COURSES` или catalog: курс не опубликован — 404), 410 `USER_DELETED`, 503 `CATALOG_UNAVAILABLE` (catalog недоступен и снимка в кеше нет), 422 `VALIDATION_ERROR` |
+| GET | `/internal/v1/plan/trajectory?pair_id=&audience=` | спринт 3 → `Trajectory` (bff.ts); вызывающие — telegram-bff и (спринт 4) **lessons** (следующий урок в итогах), ученик — из `sub`; `pair_id` `^[a-z]{2,8}-[a-z]{2,8}$`, по умолчанию `DEFAULT_PAIR` (ru-en); `audience` (`kids\|teens\|adults`, необязательный, **расширение контракта**) — сегмент активного ученика от BFF (как `audience=` у catalog). 409 `PAIR_NOT_AVAILABLE {pair_id}` (пара не опубликована в catalog или без курса — спринт 9; курс не опубликован — 404 снимка), 410 `USER_DELETED`, 503 `CATALOG_UNAVAILABLE` (catalog недоступен и снимка в кеше нет), 422 `VALIDATION_ERROR` |
+| PUT | `/internal/v1/plan/level?pair_id=&audience=` | спринт 9, только telegram-bff: `{band, source?: "learner"}` → `Trajectory` (новая ревизия + событие; тот же уровень, уже выбранный учеником, — та же ревизия); 422 `LEVEL_NOT_IN_COURSE {band, level_start, level_end}`; ошибки — как у траектории |
+| POST | `/internal/v1/plan/level/lower?pair_id=` | спринт 9, только telegram-bff (после lessons too-hard): `{session_id, lesson_level}` → `{previous_band, band, changed}` (bff.ts `PlanLevelLowerResult`; `null` — уровня нет); идемпотентно по `session_id`; 410 `USER_DELETED` |
+| GET | `/internal/v1/plan/course?pair_id=&audience=` | спринт 9, только telegram-bff: «Все уроки» → `CourseTree` (bff.ts); ошибки — как у траектории |
 
 План по умолчанию: `goal`/`level_self` null, тем нет, `ui_lang`/`explain_lang` = ru, `course_pair` = ru-en,
 `daily` (1..7), 19:00, 20 минут, напоминания выключены, `version` = 1. Создание по умолчанию — не правка: события нет.
@@ -154,14 +157,54 @@ UPDATE и роли сервиса; удаление — только сага). 
 `LESSONS_AVAILABLE` (true; не часть ревизии).
 
 **Пересчёт отложенный** (при следующем чтении): события-входы и смена цели/тем в `PATCH /me/plan` только обновляют
-проекции и пометки — без обращения к catalog. Смена языка интерфейса, графика, уровня-самооценки траекторию не меняет.
+проекции и пометки — без обращения к catalog. Смена языка интерфейса и графика траекторию не меняет; самооценка —
+только «С нуля» без диагностики (спринт 9, рабочий уровень A0).
+
+**Пара → курс** (спринт 9, ревью s3 🟡7; `domain/pairs.py`): справочник пар catalog `GET /internal/v1/pairs` —
+пара доступна, если `published` и есть `course_id`; кеш как у снимка курса — строка `catalog_pairs` (общая для реплик),
+моложе `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` и не помечена — без запроса; публикация курса (`catalog.version.published.v1`
+kind course) — перепроверка; catalog недоступен или ответ не по контракту — по кешу любого возраста (WARNING), кеша
+нет — `PAIR_COURSES` (запасной вариант). Неопубликованная пара или пара без курса — 409 `PAIR_NOT_AVAILABLE`.
 
 **Снимок курса**: `GET {CATALOG_URL}/internal/v1/courses/{course_id}/snapshot` (внутренний JWT `iss=learning-plan`,
-без `sub`; `course_id` — из `PAIR_COURSES`). Кеш — таблица `course_snapshots` (общая для реплик): моложе
+без `sub`; `course_id` — из справочника пар). Кеш — таблица `course_snapshots` (общая для реплик): моложе
 `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (300) и не помечен — без запроса; иначе `If-None-Match` → 304 (подтверждён) или 200
 (заменён). Пометку «устарел» ставит `catalog.version.published.v1` и снимает только запрос, начатый после неё.
 catalog недоступен (сеть, 5xx, circuit breaker, ответ не по контракту `CourseSnapshot`): есть кеш — расчёт по нему
 (WARNING), нет — 503. HTTP — вне транзакции БД.
+
+## Рабочий уровень и «Все уроки» (спринт 9)
+`domain/levels.py`, `domain/curriculum.py` (алгоритм `cp-4`), `domain/course_tree.py`; INTERNAL_API спринта 9 §3,
+К7–К9, К12.
+
+- **Какой уровень действует**: запись `working_levels` (источник `learner | too_hard | level_check`), если после неё
+  не было новой диагностики (диагностика — основа: пройденная заново, снова задаёт план по своим полосам); иначе —
+  диагностика (план по её полосам, для ученика — предварительный уровень, источник `diagnostic`); иначе «С нуля» —
+  самооценка плана `zero` без диагностики → A0, источник `onboarding` (не хранится, выводится при чтении: самооценку
+  поменяли — уровня «С нуля» нет); иначе уровня нет.
+- **Правило траектории** при рабочем уровне: `level_gap` и выбор старта — от него во всех областях (рекомендация и
+  «слабые области» диагностики не берутся); уровень зажимается в диапазон курса; уроки ниже рабочего уровня и уровней,
+  засчитанных проверкой (`covered_bands`), — «можно пропустить», в план не входят; «повторить» не прячется: после
+  старта — на своём месте, ниже рабочего уровня — первым в дополнительных. Основная причина первого урока —
+  `working_level_learner | working_level_lowered | level_checked` (объяснение с уровнем; детям — мягкие фразы);
+  «С нуля» — `no_diagnostic`. В `basis` — `working {band, source, covered}`: смена уровня → новая ревизия.
+- **Смены** (история `working_level_history`, неизменяема, триггер): ученик — любой уровень курса (засчитанные уровни
+  не ниже выбранного снимаются); «Слишком сложно» — ступень ниже уровня урока, не ниже A0 и не выше текущего, урок A0 —
+  без изменений, повтор по `session_id` — сохранённый ответ (`level_lower_requests`), засчитанные не ниже нового
+  снимаются; «Проверка уровня» (`lesson.level_check.completed.v1`, passed) — уровень засчитан, рабочий — следующая
+  ступень (не выше верхней ступени курса по кешу снимка, не ниже текущего), повтор события той же сессии — без
+  изменений (уникальный `(user_id, source, ref)`); не сдана — ничего.
+- **Дерево курса**: уровни (только с уроками аудитории ученика) → модули (порядок курса) → уроки; статус — `passed`
+  (последняя сессия с зачётом) > `next` > `repeat` > `in_plan` > `covered` (ниже рабочего уровня, засчитан или навык
+  освоен) > `new`; `levels[].covered` — ниже рабочего уровня или засчитан. Строится из той же траектории (чтение
+  может создать ревизию). `level_check` — lessons `GET /internal/v1/level-checks/status?band=&pair_id=&audience=`
+  (subject — ученик, аудитория — та же, что у дерева; параллельно по уровням, таймаут `LESSONS_TIMEOUT_SECONDS`);
+  `LESSONS_URL` пуст, lessons недоступен или ответ не по форме — `{available: true, next_attempt_at: null}`. Уровень,
+  выше которого у аудитории ученика нет core-уроков (детям — A1, взрослым — A2), — `{available: false,
+  next_attempt_at: null}` без вызова lessons: засчитывать некуда (ревью спринта 9).
+- **Верхний уровень аудитории** (`curriculum.plan_working`): рабочий уровень для плана не выше верхнего уровня
+  core-уроков аудитории ученика (ребёнок с выбранным A2 или засчитанным A1 учится по A1), засчитанный верхний уровень
+  его уроки не прячет — план не пустеет; `working_band` дерева и объяснения — тот же уровень.
 
 ## plan:tick (n8n `plan-tick`, каждые 5 мин)
 Вход: `Authorization: Bearer <SCHEDULER_TOKEN>` (сравнение за постоянное время). Пустой `SCHEDULER_TOKEN` выключает
@@ -233,6 +276,7 @@ computed_at}` — на каждую новую ревизию траектори
 | | `assessment.reevaluated.v1` (assessment) | спринт 4: `session_id` в схеме v1 нет (появится в событии — используется напрямую) — сессия берётся у заменённой оценки (`supersedes`: проекция или пройденный урок с этой оценкой); заменённая ещё не пришла — запись ждёт с `session_id = null`, затем он протягивается по цепочке. Актуальна последняя оценка цепочки (`created_at`); чужая оценка не трогается; повтор — без изменений |
 | `learning-plan.memory` | `memory.review.completed.v1` (memory) | спринт 5: `completed` / `expired` → занятие kind `review` (`activities`, + `learning.activity.recorded.v1`), `local_date` по зоне плана из `finished_at`; идемпотентно по `session_id`; `minutes = 0` — без действия |
 | `learning-plan.game` | `game.streak.frozen.v1` (gamification) | спринт 6: `frozen_days (user_id, local_date)` ON CONFLICT DO NOTHING — повтор доставки, повторная публикация и вторая операция за тот же день ничего не меняют; событий не выпускает; плана не создаёт |
+| `learning-plan.level_checks` | `lesson.level_check.completed.v1` (lessons) | спринт 9: `passed` → засчитанный уровень и рабочий уровень (`working_levels` + история, ref — сессия проверки); не сдана — без действия; траектория — при следующем чтении |
 
 События удалённого ученика проекции не воскрешают (`deleted_users` под той же блокировкой). Правила доставки детям
 по-прежнему применяет notifications по `DeliveryInfo`.
@@ -248,10 +292,13 @@ stale_since), проекции `learner_diagnostics`, `skill_states`, `learner_a
 passed, evaluation_id, completed_at, recorded_at, updated_at; индексы по ученику/уроку и ученику/оценке); 0005
 (спринт 4, R1-05) — `lesson_evaluations` (evaluation_id PK, user_id, session_id | null, supersedes, passed, created_at,
 recorded_at; индексы ученик/сессия/время и ученик/supersedes) — проекция оценок уроков; 0006 (спринт 6) —
-`frozen_days` (PK user_id, local_date; op_id — операция списания в реестре gamification; created_at).
+`frozen_days` (PK user_id, local_date; op_id — операция списания в реестре gamification; created_at); 0007 (спринт 9) —
+`catalog_pairs`; 0008 (спринт 9) — `working_levels` (PK user_id, pair_id; band, source, set_at, ref, covered_bands),
+`working_level_history` (неизменяема; уникальный `(user_id, source, ref)` при ref), `level_lower_requests` (PK user_id,
+session_id — ответ «Слишком сложно»).
 
-Сага удаления: план, занятия, отметки, траектории, проекции, пройденные уроки и их оценки, дни с заморозкой ученика
-удаляются физически, затем ACK; повтор саги (тот же `request_id`, новый
+Сага удаления: план, занятия, отметки, траектории, проекции, пройденные уроки и их оценки, дни с заморозкой, рабочий
+уровень и его история ученика удаляются физически, затем ACK; повтор саги (тот же `request_id`, новый
 `event_id`) снова подтверждается; после удаления `/me/*` → 410 `USER_DELETED`.
 
 ## Настройки
@@ -261,10 +308,14 @@ recorded_at; индексы ученик/сессия/время и ученик
 `ACTIVITY_MAX_AGE_DAYS` (7), `ACTIVITY_FUTURE_SKEW_SECONDS` (300), внутренний JWT (`INTERNAL_JWT_*`).
 Спринт 3: `CATALOG_URL` (`http://127.0.0.1:8110`; **в stage/prod обязателен** — без него сервис не стартует;
 Railway — приватный адрес catalog), `CATALOG_TIMEOUT_SECONDS` (3),
-`CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (300), `PAIR_COURSES` (JSON, `{"ru-en": "en-core"}`), `DEFAULT_PAIR` (ru-en; обязан
+`CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (300; спринт 9 — и для справочника пар), `PAIR_COURSES` (JSON, `{"ru-en": "en-core"}`;
+спринт 9 — только запасной вариант, когда catalog недоступен и кеша пар нет), `DEFAULT_PAIR` (ru-en; обязан
 быть ключом `PAIR_COURSES`, иначе сервис не стартует), `OPTIONAL_LESSONS_MAX` (8). Спринт 4: `LESSONS_AVAILABLE`
 (true) — `Trajectory.lessons_available`; вызывающий `lessons` — его открытый ключ в `INTERNAL_JWT_PUBLIC_KEYS`. catalog должен принимать
-вызывающего `learning-plan` (его открытый ключ — в `INTERNAL_JWT_PUBLIC_KEYS` catalog).
+вызывающего `learning-plan` (его открытый ключ — в `INTERNAL_JWT_PUBLIC_KEYS` catalog). Спринт 9: `LESSONS_URL`
+(`http://127.0.0.1:8112`; пусто — «Проверить уровень» в дереве без срока; **в stage/prod задать** приватный адрес
+lessons, lessons должен принимать вызывающего `learning-plan` на `GET /internal/v1/level-checks/status`),
+`LESSONS_TIMEOUT_SECONDS` (1,5).
 
 ## Runbook
 - Траектория 503 `CATALOG_UNAVAILABLE`: catalog недоступен и кеша нет (первый запуск) — проверить catalog

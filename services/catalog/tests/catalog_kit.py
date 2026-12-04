@@ -116,6 +116,40 @@ def reading(reading_id: str, *, kids: bool = False, **changes: Any) -> dict[str,
     return p
 
 
+WORD_SET_WORDS: list[tuple[str, list[str], str, str, str, str, str, str]] = [
+    # en, forms, ru, uz, пример, перевод примера RU, UZ, часть речи — набор «глаголы A0» (неправильные — с V2/V3)
+    ("go", ["went", "gone"], "идти", "bormoq", "We go to school.", "Мы идём в школу.", "Biz maktabga boramiz.", "verb"),
+    ("eat", ["ate", "eaten"], "есть", "yemoq", "I eat an apple.", "Я ем яблоко.", "Men olma yeyman.", "verb"),
+    ("drink", ["drank", "drunk"], "пить", "ichmoq", "I drink tea.", "Я пью чай.", "Men choy ichaman.", "verb"),
+    ("see", ["saw", "seen"], "видеть", "koʻrmoq", "I saw a cat.", "Я увидел кошку.", "Men mushukni koʻrdim.", "verb"),
+    ("play", [], "играть", "oʻynamoq", "We play football.", "Мы играем в футбол.", "Biz futbol oʻynaymiz.", "verb"),
+    ("read", ["read", "read"], "читать", "oʻqimoq", "I read a book.", "Я читаю книгу.", "Men kitob oʻqiyman.", "verb"),
+    ("swim", ["swam", "swum"], "плавать", "suzmoq", "Fish swim.", "Рыбы плавают.", "Baliqlar suzadi.", "verb"),
+    ("wake up", ["woke up", "woken up"], "просыпаться", "uygʻonmoq", "I wake up at seven.",
+     "Я просыпаюсь в семь.", "Men yettida uygʻonaman.", "verb"),
+]
+
+
+def word_set(set_id: str, *, n: int = 8, **changes: Any) -> dict[str, Any]:
+    """Набор слов «глаголы A0» для всех аудиторий (n ≤ 8 слов из WORD_SET_WORDS, больше — повтор с суффиксом)."""
+    words = []
+    for i in range(n):
+        en, forms, ru, uz, ex, ex_ru, ex_uz, pos = WORD_SET_WORDS[i % len(WORD_SET_WORDS)]
+        suffix = "" if i < len(WORD_SET_WORDS) else f"-{i}"
+        words.append({"word_id": en.replace(" ", "-") + suffix, "en": en if not suffix else f"{en} {i}",
+                      "part_of_speech": pos, "forms": list(forms), "gloss": L(ru, uz),
+                      "example_en": ex if not suffix else f"{ex[:-1]} {en} {i}.",
+                      "example_gloss": L(ex_ru, ex_uz)})
+    p: dict[str, Any] = {
+        "set_id": set_id, "course_id": "en-core", "title": L("Глаголы: первые слова", "Feʼllar: ilk soʻzlar"),
+        "description": L("Самые нужные действия", "Eng kerakli harakatlar"), "category": "pos",
+        "part_of_speech": "verb", "topic": None, "level": "A0", "audience": ["kids", "teens", "adults"],
+        "icon": "verb", "order": 1, "words": words,
+    }
+    p.update(changes)
+    return p
+
+
 def module(module_id: str, lesson_ids: list[str]) -> dict[str, Any]:
     p = seed("module", "m1-meet")
     p.update(module_id=module_id, lesson_ids=lesson_ids)

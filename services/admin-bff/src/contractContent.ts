@@ -3,12 +3,18 @@
  * значения домена (испорченное → 503 UPSTREAM_UNAVAILABLE) и схема ответа admin-bff (лишние поля отбрасываются).
  *
  * Тело версии (`payload`) — JSON-объект как есть: его схему вида проверяет catalog (content.ts — источник истины),
- * BFF проверяет только, что это объект разумного размера. Остальные поля — строго по типам admin.ts / content.ts:
+ * BFF проверяет только, что это объект разумного размера. Спринт 9: тело набора слов (`word_set`) — строго по
+ * WordSetPayload (CONTENT_VERSION_STRICT), как и вход черновика (schemas.ts WORD_SET_CREATE / WORD_SET_UPDATE). Остальные поля — строго по типам admin.ts / content.ts:
  * `kind` — из ContentKind, статусы, полосы, отметки локализаций — из перечислений.
  * Имена сотрудников (`author_name`, `reviewer_name`, `rights_approved_by_name`, `published_by_name`, `decided_by_name`,
  * `updated_by_name`) от домена не берутся — их заполняет `withNames` (admin-identity staff/lookup).
  */
 import type {
+  AdminCourseTree,
+  AdminCourseTreeCourse,
+  AdminCourseTreeLesson,
+  AdminCourseTreeModule,
+  AdminCourseTreeSkill,
   AdminMediaRequest,
   AudioBlob,
   ContentRow,
@@ -23,10 +29,29 @@ import type {
   LanguagePair,
   PairCard,
   Period,
+  WordSetRowInfo,
 } from "@tilhero/contracts/admin";
-import type { Band, ContentKind, LocaleCheck, MediaRequestStatus, PairStatus, ScenarioTestRun, VersionStatus } from "@tilhero/contracts/content";
-import { C, itemsOf, pageOf, type Codec } from "./codec.js";
+import type {
+  AudienceSegment,
+  Band,
+  ContentKind,
+  LocaleCheck,
+  MediaRequestStatus,
+  PairStatus,
+  PartOfSpeech,
+  ScenarioTestRun,
+  SkillArea,
+  TopicCode,
+  VersionStatus,
+  WordSetCategory,
+  WordSetIcon,
+  WordSetPayload,
+  WordSetWord,
+  WordTopicExtra,
+} from "@tilhero/contracts/content";
+import { C, bad, itemsOf, pageOf, type Codec } from "./codec.js";
 import {
+  AUDIENCE_SEGMENTS as AUDIENCES_IN,
   AUDIO_MAX_BYTES,
   AUDIO_TYPES,
   BANDS as BANDS_IN,
@@ -34,7 +59,13 @@ import {
   LOCALE_CHECKS as LOCALE_CHECKS_IN,
   MEDIA_REQUEST_STATUSES as REQUEST_STATUSES_IN,
   PAIR_STATUSES as PAIR_STATUSES_IN,
+  PART_OF_SPEECH_VALUES as POS_IN,
+  TOPIC_CODES as TOPIC_CODES_IN,
   VERSION_STATUSES as VERSION_STATUSES_IN,
+  WORD_SET_CATEGORIES as WS_CATEGORIES_IN,
+  WORD_SET_ICONS as WS_ICONS_IN,
+  WORD_SET_LIMITS,
+  WORD_TOPIC_EXTRAS as WS_TOPICS_IN,
 } from "./schemas.js";
 
 // ---------------------------------------------------------------- перечисления: вход (schemas.ts) = content.ts
@@ -47,6 +78,13 @@ export const BANDS = BANDS_IN satisfies readonly Band[];
 const LOCALE_CHECKS = LOCALE_CHECKS_IN satisfies readonly LocaleCheck[];
 const REQUEST_STATUSES = REQUEST_STATUSES_IN satisfies readonly MediaRequestStatus[];
 const PAIR_STATUSES = PAIR_STATUSES_IN satisfies readonly PairStatus[];
+// спринт 9: наборы слов
+const AUDIENCES = AUDIENCES_IN satisfies readonly AudienceSegment[];
+const PARTS_OF_SPEECH = POS_IN satisfies readonly PartOfSpeech[];
+const TOPIC_CODES = TOPIC_CODES_IN satisfies readonly TopicCode[];
+const WS_CATEGORIES = WS_CATEGORIES_IN satisfies readonly WordSetCategory[];
+const WS_TOPICS = WS_TOPICS_IN satisfies readonly WordTopicExtra[];
+const WS_ICONS = WS_ICONS_IN satisfies readonly WordSetIcon[];
 const _exact: [
   Exact<ContentKind, typeof CONTENT_KINDS>,
   Exact<VersionStatus, typeof VERSION_STATUSES>,
@@ -54,7 +92,13 @@ const _exact: [
   Exact<LocaleCheck, typeof LOCALE_CHECKS>,
   Exact<MediaRequestStatus, typeof REQUEST_STATUSES>,
   Exact<PairStatus, typeof PAIR_STATUSES>,
-] = [true, true, true, true, true, true];
+  Exact<AudienceSegment, typeof AUDIENCES>,
+  Exact<PartOfSpeech, typeof PARTS_OF_SPEECH>,
+  Exact<TopicCode, typeof TOPIC_CODES>,
+  Exact<WordSetCategory, typeof WS_CATEGORIES>,
+  Exact<WordTopicExtra, typeof WS_TOPICS>,
+  Exact<WordSetIcon, typeof WS_ICONS>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true];
 void _exact;
 
 // ---------------------------------------------------------------- общие
@@ -75,6 +119,14 @@ const HASH = C.id(/^[0-9a-f]{64}$/, 64);
 
 // ---------------------------------------------------------------- версии контента (catalog)
 
+/** Спринт 9 (ревью F9-11): сводка набора слов в строке списка — категория и число слов последней версии. */
+const WORD_SET_ROW: Codec<WordSetRowInfo> = C.obj<WordSetRowInfo>({
+  category: C.oneOf(WS_CATEGORIES),
+  part_of_speech: C.nullable(C.oneOf(PARTS_OF_SPEECH)),
+  topic: C.nullable(C.oneOf<TopicCode | WordTopicExtra>([...TOPIC_CODES, ...WS_TOPICS])),
+  words_count: COUNT,
+});
+
 const ROW_PROPS = {
   kind: KIND,
   key: KEY,
@@ -86,15 +138,17 @@ const ROW_PROPS = {
   updated_at: C.time,
   updated_by_name: C.name,
   rights_warning: C.nullable(C.oneOf(["expiring", "expired"] as const)),
+  // спринт 9: необязательное — у других видов и у catalog до правки F9-11 поля нет (null → ключа нет)
+  word_set: WORD_SET_ROW,
 };
 /** Строка списка — admin.ts ContentRow (без `updated_by`). */
-export const CONTENT_ROW: Codec<ContentRow> = C.obj<ContentRow>(ROW_PROPS);
+export const CONTENT_ROW: Codec<ContentRow> = C.obj<ContentRow>(ROW_PROPS, "word_set");
 /**
  * Строка от catalog: + `updated_by` (id сотрудника, «seed», «system»), по которому admin-bff подставляет
  * `updated_by_name`; в ответ клиенту `updated_by` не уходит (`publicRow`).
  */
 export type ContentRowDomain = ContentRow & { updated_by: string | null };
-export const CONTENT_ROW_DOMAIN: Codec<ContentRowDomain> = C.obj<ContentRowDomain>({ ...ROW_PROPS, updated_by: C.fallback(N_ID64, null) });
+export const CONTENT_ROW_DOMAIN: Codec<ContentRowDomain> = C.obj<ContentRowDomain>({ ...ROW_PROPS, updated_by: C.fallback(N_ID64, null) }, "word_set");
 
 const META_PROPS = {
   version: VERSION_NO,
@@ -152,6 +206,50 @@ export const CONTENT_VERSION: Codec<ContentVersion> = C.obj<ContentVersion>({
   test_run: C.nullable(SCENARIO_TEST_RUN),
 });
 
+// ---------------------------------------------------------------- спринт 9: тело версии набора слов
+
+/**
+ * Строгий кодек тела версии набора слов (content.ts WordSetPayload): ровно поля контракта — лишнее поле catalog
+ * (служебное, новее этого admin-bff) клиенту не уходит, не тот тип или значение не из перечисления → 503. Пределы —
+ * мягкие, как схема catalog (черновик бывает неполным: пустые переводы, 0 слов, 5 форм — их показывает проверка).
+ */
+const TEXT_DRAFT = (max: number) => C.str(max);
+const LOC_DRAFT = C.obj<WordSetWord["gloss"]>({ ru: TEXT_DRAFT(WORD_SET_LIMITS.text), uz: TEXT_DRAFT(WORD_SET_LIMITS.text) });
+const POS = C.oneOf(PARTS_OF_SPEECH);
+export const WORD_SET_WORD: Codec<WordSetWord> = C.obj<WordSetWord>({
+  word_id: KEY,
+  en: TEXT_DRAFT(WORD_SET_LIMITS.en),
+  part_of_speech: POS,
+  forms: C.arr(TEXT_DRAFT(WORD_SET_LIMITS.en), WORD_SET_LIMITS.forms),
+  gloss: LOC_DRAFT,
+  example_en: TEXT_DRAFT(WORD_SET_LIMITS.example),
+  example_gloss: LOC_DRAFT,
+});
+export const WORD_SET_PAYLOAD: Codec<WordSetPayload> = C.obj<WordSetPayload>({
+  set_id: KEY,
+  course_id: KEY,
+  title: LOC_DRAFT,
+  description: LOC_DRAFT,
+  category: C.oneOf(WS_CATEGORIES),
+  part_of_speech: C.nullable(POS),
+  topic: C.nullable(C.oneOf<TopicCode | WordTopicExtra>([...TOPIC_CODES, ...WS_TOPICS])),
+  level: BAND,
+  audience: C.arr(C.oneOf(AUDIENCES), WORD_SET_LIMITS.audience),
+  icon: C.oneOf(WS_ICONS),
+  order: C.int(0, WORD_SET_LIMITS.orderMax),
+  words: C.arr(WORD_SET_WORD, WORD_SET_LIMITS.words),
+});
+
+/**
+ * Версия контента: у набора слов тело — строго по WordSetPayload (и ключ версии = set_id тела), у остальных видов —
+ * JSON-объект как есть (их схему проверяет catalog). Схема ответа — общая (тело — объект).
+ */
+export const CONTENT_VERSION_STRICT: Codec<ContentVersion> = C.map(CONTENT_VERSION, CONTENT_VERSION.schema, (v, path) => {
+  if (v.kind !== "word_set") return v;
+  const payload = WORD_SET_PAYLOAD.parse(v.payload, `${path}.payload`);
+  return payload.set_id === v.key ? { ...v, payload: payload as unknown as Record<string, unknown> } : bad(`${path}.payload.set_id`);
+});
+
 export type ContentDetail = { row: ContentRow; versions: ContentVersionMeta[] };
 export type ContentDetailDomain = { row: ContentRowDomain; versions: ContentVersionMeta[] };
 export const CONTENT_DETAIL: Codec<ContentDetail> = C.obj<ContentDetail>({ row: CONTENT_ROW, versions: C.arr(CONTENT_VERSION_META, 1000) });
@@ -202,6 +300,31 @@ export const CONTENT_SUMMARY: Codec<ContentSummary> = C.obj<ContentSummary>({
   ),
   suspended_media: COUNT,
   new_media_requests: COUNT,
+});
+
+// ---------------------------------------------------------------- структура курса (спринт 9, поток T)
+
+const SKILL_AREAS = ["vocabulary", "grammar", "reading", "listening", "speaking", "writing", "function"] as const satisfies readonly SkillArea[];
+const _skillAreas: Exact<SkillArea, typeof SKILL_AREAS> = true;
+void _skillAreas;
+const TREE_NODE = {
+  key: KEY,
+  title: LOCALIZED,
+  latest_version: VERSION_NO,
+  latest_status: C.oneOf(VERSION_STATUSES),
+  published_version: C.nullable(VERSION_NO),
+};
+/** Ссылки на ключи в теле версии (модули курса, уроки модуля, предпосылки навыка) — ключи контента, без повторов. */
+const KEYS = (max: number) => C.arr(KEY, max);
+/** admin.ts AdminCourseTree: курс → модули → уроки → навыки одним ответом (вместо версии на каждый модуль и навык). */
+export const ADMIN_COURSE_TREE: Codec<AdminCourseTree> = C.obj<AdminCourseTree>({
+  course: C.obj<AdminCourseTreeCourse>({ ...TREE_NODE, level_start: C.nullable(BAND), level_end: C.nullable(BAND), module_ids: KEYS(200) }),
+  modules: C.arr(C.obj<AdminCourseTreeModule>({ ...TREE_NODE, theme: C.nullable(C.id(/^[a-z][a-z0-9_]{0,31}$/, 32)), lesson_ids: KEYS(500) }), 200),
+  lessons: C.arr(C.obj<AdminCourseTreeLesson>({ ...TREE_NODE, level: C.nullable(BAND), kind: C.nullable(C.oneOf(["core", "optional"] as const)) }), 2000),
+  skills: C.arr(
+    C.obj<AdminCourseTreeSkill>({ ...TREE_NODE, level: C.nullable(BAND), area: C.nullable(C.oneOf(SKILL_AREAS)), prerequisites: KEYS(50) }),
+    2000,
+  ),
 });
 
 // ---------------------------------------------------------------- заявки учеников (catalog)

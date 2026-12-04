@@ -5,8 +5,8 @@
  * admin-bff + catalog: content.read / edit / review (not own: 409 SELF_REVIEW) / publish (step-up), media.rights
  * (step-up for rights and decisions; also the only right that reads the requests register), lang.manage (step-up).
  */
-import type { AdminMediaRequest, ContentRow, ContentSummary, ContentVersion, ContentVersionMeta, DiagnosticTestRow, PairCard, Permission, Staff } from "@tilhero/contracts/admin";
-import type { ContentKind, Language, LocaleCheck, ReadingPayload, ScenarioPayload, ScenarioTestRun, VersionStatus } from "@tilhero/contracts/content";
+import type { AdminCourseTree, AdminMediaRequest, ContentRow, ContentSummary, ContentVersion, ContentVersionMeta, DiagnosticTestRow, PairCard, Permission, Staff } from "@tilhero/contracts/admin";
+import type { ContentKind, Language, LocaleCheck, ReadingPayload, ScenarioPayload, ScenarioTestRun, VersionStatus, WordSetPayload } from "@tilhero/contracts/content";
 import { DAY, HOUR, ID, iso } from "./data";
 import * as C from "./content-data";
 
@@ -16,9 +16,24 @@ interface Ver extends ContentVersion<P> {
   run: (ScenarioTestRun & { hash: string }) | null;
 }
 
-const KEY_FIELD: Record<ContentKind, string> = { course: "course_id", skill: "skill_id", module: "module_id", lesson: "lesson_id", rubric: "rubric_id", scenario: "scenario_id", media_asset: "asset_id", media_exercise: "exercise_id", reading: "reading_id" };
+const KEY_FIELD: Record<ContentKind, string> = { course: "course_id", skill: "skill_id", module: "module_id", lesson: "lesson_id", rubric: "rubric_id", scenario: "scenario_id", media_asset: "asset_id", media_exercise: "exercise_id", reading: "reading_id", word_set: "set_id" };
 const KINDS = Object.keys(KEY_FIELD) as ContentKind[];
 const ID_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/;
+
+/**
+ * The bytes of every stored audio file: an empty ID3v2 tag and four silent MPEG-1 Layer III frames (32 kbit/s, 48 kHz,
+ * mono — 96 bytes each). Chromium decodes it (loadedmetadata, ≈ 0.1 s). Sprint 9: the former single truncated frame
+ * (414 of 417 bytes) failed in the demuxer ~20 ms after the player appeared; the editor then swapped `ma-player` for
+ * `ma-player-err`, and AT-29 «toBeVisible» passed or failed by whether a poll landed in that window (CI 28.11).
+ */
+const SILENT_MP3 = Buffer.concat([
+  Buffer.from([0x49, 0x44, 0x33, 0x03, 0, 0, 0, 0, 0, 0]),
+  ...Array.from({ length: 4 }, () => {
+    const frame = Buffer.alloc(96);
+    frame.set([0xff, 0xfb, 0x14, 0xc0]);
+    return frame;
+  }),
+]);
 
 export function hash(v: unknown): string {
   const s = JSON.stringify(v);
@@ -143,6 +158,43 @@ export function readingIssues(p: ReadingPayload): Iss[] {
   return out;
 }
 
+/* ---------------------------------------------------------------- word sets (catalog validation.py, sprint 9) */
+
+const WORD_SET_KEYS = ["set_id", "course_id", "title", "description", "category", "part_of_speech", "topic", "level", "audience", "icon", "order", "words"];
+const WORD_KEYS = ["word_id", "en", "part_of_speech", "forms", "gloss", "example_en", "example_gloss"];
+
+/** admin-bff strict form of a word set body (schemas.ts WORD_SET_PAYLOAD): a missing or unknown field → the field path. */
+export function wordSetShape(p: P): string | null {
+  for (const k of Object.keys(p)) if (!WORD_SET_KEYS.includes(k)) return `payload.${k}`;
+  for (const k of WORD_SET_KEYS) if (!(k in p)) return `payload.${k}`;
+  const words = Array.isArray(p.words) ? (p.words as P[]) : [];
+  for (let i = 0; i < words.length; i++) {
+    for (const k of Object.keys(words[i]!)) if (!WORD_KEYS.includes(k)) return `payload.words.${i}.${k}`;
+    if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(String(words[i]!.word_id))) return `payload.words.${i}.word_id`;
+  }
+  return null;
+}
+
+export function wordSetIssues(p: WordSetPayload): Iss[] {
+  const out: Iss[] = [];
+  const add = (path: string, code: string, message: string) => out.push({ path, code, message });
+  if (p.category === "pos" && !p.part_of_speech) add("payload.part_of_speech", "CATEGORY_MISMATCH", "Набор «Части речи» — укажите часть речи");
+  if (p.category === "topic" && !p.topic) add("payload.topic", "CATEGORY_MISMATCH", "Набор «Темы» — укажите тему");
+  for (const l of ["ru", "uz"] as const) if (p.title[l].length > 40) add(`payload.title.${l}`, "TEXT_TOO_LONG", "Название набора — до 40 знаков");
+  if (p.words.length < 8 || p.words.length > 30) add("payload.words", "WORDS_COUNT", `Слов в наборе: ${p.words.length}, нужно 8..30`);
+  const ens = new Set<string>();
+  p.words.forEach((w, i) => {
+    const path = `payload.words[${i}]`;
+    const key = toks(w.en).join(" ");
+    if (key && ens.has(key)) add(`${path}.en`, "WORD_DUPLICATE", `Слово «${w.en}» повторяется в наборе`);
+    ens.add(key);
+    if (p.icon === "irregular" && w.forms.length !== 2) add(`${path}.forms`, "FORMS_INVALID", "Неправильный глагол — две формы: [V2, V3]");
+    if (p.category === "pos" && p.part_of_speech && w.part_of_speech !== p.part_of_speech) add(`${path}.part_of_speech`, "POS_MISMATCH", "Часть речи слова ≠ части речи набора");
+    if (w.example_en.trim() && key && ![w.en, ...w.forms].some((v) => inText(w.example_en, v))) add(`${path}.example_en`, "EXAMPLE_NO_WORD", `В примере нет слова «${w.en}» или его формы`);
+  });
+  return out;
+}
+
 /* ---------------------------------------------------------------- store */
 
 export class ContentStore {
@@ -182,6 +234,10 @@ export class ContentStore {
     // sprint 5: reading texts — one published, one draft with problems (words, a long sentence, a glossary word)
     pub("reading", C.readingCoffee());
     this.put("reading", C.readingMarket() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-2 * HOUR), locale_checks: { ru: "draft", uz: "draft" } });
+    // sprint 9: word sets — two published (verbs A0, food A0) and a draft with problems (irregular verbs A1)
+    pub("word_set", C.wordSetVerbs());
+    pub("word_set", C.wordSetFood());
+    this.put("word_set", C.wordSetIrregularDraft() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-HOUR), locale_checks: { ru: "draft", uz: "missing" } });
   }
 
   private put(kind: ContentKind, payload: P, extra: Partial<Ver>): Ver {
@@ -244,6 +300,38 @@ export class ContentStore {
   private published(kind: ContentKind, key: string): Ver | undefined {
     return this.vers[kind][key]?.find((v) => v.status === "published");
   }
+  /** GET /content/course/{id}/tree (sprint 9, like catalog): the latest versions (any status) of the course, its
+   *  modules (course order), their lessons (module order) and the skills of the course; keys without versions — absent. */
+  tree(courseId: string): AdminCourseTree | null {
+    const latest = (kind: ContentKind, key: string) => this.vers[kind][key]?.at(-1);
+    const band = (b: unknown) => (typeof b === "string" && ["A0", "A1", "A2", "B1", "B2"].includes(b) ? (b as AdminCourseTree["course"]["level_start"]) : null);
+    const ids = (v: unknown) => [...new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [])];
+    const node = (kind: ContentKind, v: Ver) => {
+      const t = (v.payload as { title?: { ru: string; uz: string } }).title;
+      return { key: v.key, title: { ru: t?.ru ?? "", uz: t?.uz ?? "" }, latest_version: v.version, latest_status: v.status, published_version: this.published(kind, v.key)?.version ?? null };
+    };
+    const c = latest("course", courseId);
+    if (!c) return null;
+    const moduleIds = ids(c.payload.module_ids);
+    const modules = moduleIds.flatMap((id) => {
+      const v = latest("module", id);
+      return v ? [{ ...node("module", v), theme: typeof v.payload.theme === "string" ? v.payload.theme : null, lesson_ids: ids(v.payload.lesson_ids) }] : [];
+    });
+    const lessons: AdminCourseTree["lessons"] = [...new Set(modules.flatMap((m) => m.lesson_ids))].flatMap((id) => {
+      const v = latest("lesson", id);
+      const kind = v?.payload.kind;
+      return v ? [{ ...node("lesson", v), level: band(v.payload.level), kind: kind === "core" || kind === "optional" ? (kind as "core" | "optional") : null }] : [];
+    });
+    const skills = Object.keys(this.vers.skill)
+      .sort()
+      .flatMap((k) => {
+        const v = latest("skill", k)!;
+        if (v.payload.course_id !== courseId) return [];
+        return [{ ...node("skill", v), level: band(v.payload.level), area: (typeof v.payload.area === "string" ? v.payload.area : null) as AdminCourseTree["skills"][number]["area"], prerequisites: ids(v.payload.prerequisites) }];
+      });
+    return { course: { ...node("course", c), level_start: band(c.payload.level_start), level_end: band(c.payload.level_end), module_ids: moduleIds }, modules, lessons, skills };
+  }
+
   row(kind: ContentKind, key: string): ContentRow {
     const list = this.vers[kind][key]!;
     const latest = list[list.length - 1]!;
@@ -298,6 +386,7 @@ export class ContentStore {
     }
     if (kind === "media_asset") out.push(...this.rights(v, mode));
     if (kind === "reading") out.push(...readingIssues(p as unknown as ReadingPayload));
+    if (kind === "word_set") out.push(...wordSetIssues(p as unknown as WordSetPayload));
     if (mode === "publish") for (const l of ["ru", "uz"] as const) if (v.locale_checks[l] !== "checked") add(`locale_checks.${l}`, "LOCALE_NOT_CHECKED", `Локализация ${l.toUpperCase()} не проверена`);
     return out;
   }
@@ -393,8 +482,7 @@ export class ContentStore {
       if (!(await need("content.read"))) return true;
       const b = this.blobs.get(m[1]!);
       if (!b) return x.err(404, "NOT_FOUND").then(() => true);
-      // a tiny silent MPEG frame — enough for the <audio> element to load
-      await x.binary(200, Buffer.from([0x49, 0x44, 0x33, 0x03, 0, 0, 0, 0, 0, 0, 0xff, 0xfb, 0x90, 0x64, ...new Array(410).fill(0)]), b.content_type);
+      await x.binary(200, SILENT_MP3, b.content_type);
       return true;
     }
     if (key === "GET /content/media-requests") {
@@ -488,6 +576,13 @@ export class ContentStore {
       }
     }
 
+    /* ---------- sprint 9: the course structure in one request ---------- */
+    if ((m = path.match(/^\/content\/course\/([^/]+)\/tree$/)) && method === "GET") {
+      if (!(await need("content.read"))) return true;
+      const t = this.tree(decodeURIComponent(m[1]!));
+      return (t ? x.json(200, t) : x.err(404, "CONTENT_NOT_FOUND")).then(() => true);
+    }
+
     /* ---------- content entities ---------- */
     if (!path.startsWith("/content/")) return false;
     const [, , kindRaw, k2, sub, vRaw, action] = path.split("/");
@@ -509,6 +604,8 @@ export class ContentStore {
     if (!k2 && method === "POST") {
       if (!(await need("content.edit"))) return true;
       const payload = (body.payload ?? {}) as P;
+      const shape = kind === "word_set" ? wordSetShape(payload) : null;
+      if (shape) return x.err(422, "VALIDATION_ERROR", { in: "body", field: shape, errors: [{ field: shape, rule: "additionalProperties", message: "", params: {} }] }).then(() => true);
       const kk = String(payload[KEY_FIELD[kind]] ?? "");
       if (!ID_RE.test(kk)) return x.err(422, "CONTENT_INVALID", { errors: [{ path: `payload.${KEY_FIELD[kind]}`, code: "SCHEMA_INVALID", message: "id" }] }).then(() => true);
       if (this.vers[kind][kk]) return x.err(409, "CONTENT_KEY_EXISTS").then(() => true);
@@ -562,6 +659,8 @@ export class ContentStore {
       if (v.status !== "draft") return x.err(409, "VERSION_NOT_DRAFT", { status: v.status }).then(() => true);
       if (body.expected_hash !== v.payload_hash) return x.err(409, "VERSION_CONFLICT", { payload_hash: v.payload_hash }).then(() => true);
       const payload = body.payload as P;
+      const shape = kind === "word_set" ? wordSetShape(payload) : null;
+      if (shape) return x.err(422, "VALIDATION_ERROR", { in: "body", field: shape, errors: [{ field: shape, rule: "pattern", message: "", params: {} }] }).then(() => true);
       if (payload[KEY_FIELD[kind]] !== k2) return x.err(422, "CONTENT_INVALID", { errors: [{ path: `payload.${KEY_FIELD[kind]}`, code: "KEY_CHANGED", message: "Идентификатор менять нельзя" }] }).then(() => true);
       const before = v.payload_hash;
       v.payload = payload;

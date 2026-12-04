@@ -9,7 +9,13 @@
    сценария (UNREACHABLE_NODE, DEAD_END, …), END_HAS_TRANSITIONS, RIGHTS_REQUIRED, EXTERNAL_SOURCE_DISABLED,
    TRANSCRIPT_INVALID, MEDIA_TOO_LONG, MEDIA_TOO_SHORT, EMBED_INVALID, AUDIENCE_EMPTY, KIDS_CONTENT,
    COUNT_OUT_OF_RANGE, DUPLICATE_ID, VALUE_REQUIRED, ANSWER_INVALID, LEVEL_RANGE; тексты для чтения (спринт 5) —
-   ещё READING_WORDS (60..250 слов), SENTENCE_TOO_LONG (> 30 слов), GLOSSARY_NOT_IN_TEXT, TEXT_TOO_LONG.
+   ещё READING_WORDS (60..250 слов), SENTENCE_TOO_LONG (> 30 слов), GLOSSARY_NOT_IN_TEXT, TEXT_TOO_LONG; наборы слов
+   (спринт 9, INTERNAL_API §1.1) — WORDS_COUNT (8..30 слов), WORD_DUPLICATE (word_id или en без учёта регистра),
+   EXAMPLE_NO_WORD (пример без слова и его форм по границе слова), CATEGORY_MISMATCH (category ↔ part_of_speech /
+   topic), POS_MISMATCH (часть речи слова ≠ части речи набора pos), FORMS_INVALID (> 4 форм, пустая форма; в наборе
+   неправильных глаголов — ровно [V2, V3]), TEXT_TOO_LONG (название ≤ 40, описание ≤ 160, перевод ≤ 80, перевод
+   примера ≤ 200), LOCALE_SCRIPT (EN-текст кириллицей), KIDS_CONTENT (детский набор с темой стоп-списка),
+   а также общие LOCALE_MISSING, AUDIENCE_EMPTY, DUPLICATE_ID (аудитория), VALUE_REQUIRED, UNKNOWN_REF (курс).
 
 Ссылки:
 - «вниз» (зависимости: курс → модули → уроки → навыки/сценарий/рубрика, навык → предпосылки, упражнение → медиа) —
@@ -36,14 +42,16 @@ from tilhero_catalog.content import (
     Localized,
 )
 from tilhero_catalog.domain.scenario_test import run_test
-from tilhero_catalog.domain.text import contains, form_key, word_count
+from tilhero_catalog.domain.text import contains, form_key, split_alternatives, word_count
 
 Mode = Literal["submit", "publish"]
 Ref = tuple[str, str]
 
 LOCALES: Final = ("ru", "uz")
 _CYRILLIC: Final = re.compile("[Ѐ-ӿ]")
-_BAD_OKINA: Final = re.compile("[oOgG]['‘’`]")
+# oʻ / gʻ — U+02BB, а не апостроф; исключение — английское o'clock внутри узбекского текста (ревью M9-4: пишется
+# ASCII ' или ’, как в ключах заданий; U+02BC в нём ученик перепишет и получит «неверно»)
+_BAD_OKINA: Final = re.compile(r"[oOgG]['‘’`](?!clock\b)")
 _EXTERNAL_ORIGINS: Final = ("licensed", "platform_embed")
 _LINK: Final = re.compile(r"(https?://|www\.|\b[a-z0-9-]+\.(com|ru|uz|org|net|io|me)\b)", re.IGNORECASE)
 # поля, которые ученик не видит (номер договора и т. п.): ссылки в них детям не показываются
@@ -60,6 +68,14 @@ MEDIA_MIN_S, MEDIA_MAX_S = 5, 90
 READING_WORDS_MIN, READING_WORDS_MAX = 60, 250
 SENTENCE_WORDS_MAX = 30
 READING_GLOSS_MAX, READING_NOTE_MAX = 80, 160
+# наборы слов (INTERNAL_API спринта 9 §1.1, content.ts WordSetPayload)
+WORD_SET_WORDS_MIN, WORD_SET_WORDS_MAX = 8, 30
+WORD_FORMS_MAX = 4
+WORD_SET_TITLE_MAX, WORD_SET_DESCRIPTION_MAX = 40, 160
+WORD_GLOSS_MAX, WORD_EXAMPLE_GLOSS_MAX = 80, 200
+IRREGULAR_ICON: Final = "irregular"  # набор неправильных глаголов: у каждого слова forms = [V2, V3]
+# темы не для детей (стоп-список, как KIDS_CONTENT сценариев и медиа): детский набор с такой темой не публикуется
+KIDS_STOP_TOPICS: Final = frozenset({"work", "interview"})
 
 
 @dataclass(frozen=True)
@@ -145,6 +161,8 @@ def refs_of(kind: str, p: dict[str, Any]) -> set[Ref]:
     elif kind == "reading":
         for s in p.get("skill_ids") or []:
             add("skill", s)
+    elif kind == "word_set":
+        add("course", p.get("course_id"))
     return refs
 
 
@@ -701,6 +719,84 @@ class _Checker:
                     self.add(f"{path}.options", "ANSWER_INVALID", "У вопроса с пропуском нет вариантов")
                 if not isinstance(answer, list) or not answer or any(not a.strip() for a in answer):
                     self.add(f"{path}.answer", "ANSWER_INVALID", "Укажите допустимые ответы")
+
+    # -------------------------------------------------------------- спринт 9: набор слов
+
+    def _text_limit(self, path: str, loc: dict[str, str], limit: int, what: str) -> None:
+        for lang in LOCALES:
+            if len(loc[lang]) > limit:
+                self.add(f"{path}.{lang}", "TEXT_TOO_LONG", f"{what} — до {limit} знаков")
+
+    def _english(self, path: str, value: str, what: str) -> None:
+        if _CYRILLIC.search(value):
+            self.add(path, "LOCALE_SCRIPT", f"{what} — на изучаемом языке (EN), без кириллицы")
+
+    def word_set(self) -> None:
+        p = self.p
+        self.ref_up("payload.course_id", "course", p["course_id"])
+        self.audience()
+        self.unique("payload.audience", p["audience"], "Аудитория")
+        self._text_limit("payload.title", p["title"], WORD_SET_TITLE_MAX, "Название набора")
+        self._text_limit("payload.description", p["description"], WORD_SET_DESCRIPTION_MAX, "Описание набора")
+        self._word_set_category()
+        if "kids" in p["audience"] and p["topic"] in KIDS_STOP_TOPICS:
+            self.add("payload.topic", "KIDS_CONTENT", f"Тема «{p['topic']}» — не для детей: уберите kids из аудитории")
+        words = p["words"]
+        if not WORD_SET_WORDS_MIN <= len(words) <= WORD_SET_WORDS_MAX:
+            self.add("payload.words", "WORDS_COUNT",
+                     f"Слов в наборе: {len(words)}, нужно {WORD_SET_WORDS_MIN}..{WORD_SET_WORDS_MAX}")
+        ids: set[str] = set()
+        ens: set[str] = set()
+        for i, w in enumerate(words):
+            path = f"payload.words[{i}]"
+            if w["word_id"] in ids:
+                self.add(f"{path}.word_id", "WORD_DUPLICATE", f"Идентификатор слова «{w['word_id']}» повторяется")
+            ids.add(w["word_id"])
+            en_key = form_key(w["en"]) or w["en"].strip().casefold()
+            if en_key and en_key in ens:
+                self.add(f"{path}.en", "WORD_DUPLICATE", f"Слово «{w['en']}» повторяется в наборе")
+            ens.add(en_key)
+            self._word(path, w)
+
+    def _word_set_category(self) -> None:
+        p = self.p
+        if p["category"] == "pos":
+            if p["part_of_speech"] is None:
+                self.add("payload.part_of_speech", "CATEGORY_MISMATCH", "Набор «Части речи» — укажите часть речи")
+            if p["topic"] is not None:
+                self.add("payload.topic", "CATEGORY_MISMATCH", "У набора «Части речи» темы нет — уберите её")
+        else:
+            if p["topic"] is None:
+                self.add("payload.topic", "CATEGORY_MISMATCH", "Набор «Темы» — укажите тему")
+            if p["part_of_speech"] is not None:
+                self.add("payload.part_of_speech", "CATEGORY_MISMATCH",
+                         "У набора «Темы» части речи нет — уберите её")
+
+    def _word(self, path: str, w: dict[str, Any]) -> None:
+        p = self.p
+        self.required(f"{path}.en", w["en"], "слово (EN)")
+        self.required(f"{path}.example_en", w["example_en"], "пример (EN)")
+        self._english(f"{path}.en", w["en"], "Слово")
+        self._english(f"{path}.example_en", w["example_en"], "Пример")
+        if p["category"] == "pos" and p["part_of_speech"] is not None and w["part_of_speech"] != p["part_of_speech"]:
+            self.add(f"{path}.part_of_speech", "POS_MISMATCH",
+                     f"Часть речи слова «{w['part_of_speech']}» ≠ части речи набора «{p['part_of_speech']}»")
+        forms = w["forms"]
+        if len(forms) > WORD_FORMS_MAX:
+            self.add(f"{path}.forms", "FORMS_INVALID", f"Форм: {len(forms)}, не больше {WORD_FORMS_MAX}")
+        elif p["icon"] == IRREGULAR_ICON and len(forms) != 2:
+            self.add(f"{path}.forms", "FORMS_INVALID", "Неправильный глагол — две формы: [V2, V3]")
+        for j, form in enumerate(forms):
+            if not form_key(form):
+                self.add(f"{path}.forms[{j}]", "FORMS_INVALID", "Форма — слово (EN), не пустая")
+            else:
+                self._english(f"{path}.forms[{j}]", form, "Форма")
+        variants = [*split_alternatives(w["en"]), *forms]
+        if w["example_en"].strip() and form_key(w["en"]) and not any(
+                form_key(v) and contains(w["example_en"], v) for v in variants):
+            self.add(f"{path}.example_en", "EXAMPLE_NO_WORD", f"В примере нет слова «{w['en']}» или его формы")
+        self._text_limit(f"{path}.gloss", w["gloss"], WORD_GLOSS_MAX, "Перевод слова")
+        self._text_limit(f"{path}.example_gloss", w["example_gloss"], WORD_EXAMPLE_GLOSS_MAX, "Перевод примера")
 
 
 def _strings(value: Any, path: str) -> Iterator[tuple[str, str]]:

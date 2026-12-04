@@ -31,6 +31,8 @@ export interface AiScenario {
   noSpeechKey?: boolean;
   /** release 5.1: the provider of pronunciation (default whisper — own server, $0) */
   speechProvider?: "whisper" | "azure_speech";
+  /** sprint 9: lessons does not answer the difficulty of lessons and the level-check statistics (503) */
+  lessonsStatsDown?: boolean;
 }
 
 interface Run extends TestRun {
@@ -298,7 +300,47 @@ export class AiStore {
 
   /* ---------------------------------------------------------------- routes */
 
+  /** requests of the sprint 9 statistics (e2e checks the period and the permissions) */
+  readonly qualityCalls: Array<{ path: string; from: string | null; to: string | null }> = [];
+
+  /**
+   * Sprint 9 (lessons via admin-bff): `GET /lessons/{id}/difficulty` (content.read | qa.read) — «Слишком сложно» with
+   * reasons and «Как вам урок?»; `GET /level-checks/stats` (qa.read) — per level. A period with a zone is required
+   * (admin-bff: 422 without it); the counters shrink with a shorter period (7 days — a third of 30).
+   */
+  private async quality(method: string, path: string, q: URLSearchParams, x: Ctx): Promise<boolean> {
+    if (method !== "GET") return false;
+    const level = path === "/level-checks/stats";
+    const perms: Permission[] = level ? ["qa.read"] : ["content.read", "qa.read"];
+    if (!perms.some((p) => x.perms.has(p))) return x.err(403, "PERMISSION_DENIED", { permission: perms.join("|") }).then(() => true);
+    const from = q.get("from");
+    const to = q.get("to");
+    const zoned = (v: string | null) => v == null || /T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/.test(v);
+    if (!zoned(from) || !zoned(to) || (from && to && Date.parse(from) > Date.parse(to))) return x.err(422, "VALIDATION_ERROR", { in: "querystring", field: "from", errors: [] }).then(() => true);
+    this.qualityCalls.push({ path, from, to });
+    if (this.sc.lessonsStatsDown) return x.err(503, "UPSTREAM_UNAVAILABLE", { service: "lessons" }).then(() => true);
+    const days = from && to ? Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)) : 30;
+    const k = (n: number) => Math.round((n * Math.min(days, 90)) / 30);
+    const period = { from: from ?? iso(-30 * DAY), to: to ?? iso(0) };
+    if (level) {
+      const levels = [
+        { band: "A0" as const, attempts: k(6), finished: k(6), passed: k(5), avg_score_pct: 86.7 },
+        { band: "A1" as const, attempts: k(15), finished: k(12), passed: k(6), avg_score_pct: 71.7 },
+        { band: "A2" as const, attempts: k(3), finished: k(2), passed: 0, avg_score_pct: 55 },
+      ].filter((r) => r.attempts > 0);
+      return x.json(200, { ...period, levels }).then(() => true);
+    }
+    const lessonId = decodeURIComponent(path.split("/")[2]!);
+    // l-02-numbers: nobody has rated it yet
+    const quiet = lessonId === "l-02-numbers";
+    const by_reason = quiet ? { words: 0, grammar: 0, speed: 0, other: 0, none: 0 } : { words: k(4), grammar: k(2), speed: 0, other: k(1), none: k(2) };
+    const too_hard = Object.values(by_reason).reduce((a, b) => a + b, 0);
+    return x.json(200, { lesson_id: lessonId, ...period, too_hard, hard: quiet ? 0 : k(5), ok: quiet ? 0 : k(14), easy: quiet ? 0 : k(6), by_reason }).then(() => true);
+  }
+
   async handle(method: string, path: string, body: P, q: URLSearchParams, idem: string | undefined, headers: Record<string, string>, x: Ctx): Promise<boolean> {
+    // sprint 9: the difficulty of a lesson and «Проверить уровень» (lessons via admin-bff)
+    if (/^\/(lessons\/[^/]+\/difficulty|level-checks\/stats)$/.test(path)) return this.quality(method, path, q, x);
     if (!/^\/(ai|qa)\//.test(path)) return false;
     this.nameOf = x.nameOf;
     const has = (p: Permission) => x.perms.has(p);

@@ -80,7 +80,8 @@ async def get_state(request: Request, pair_id: str = Depends(pair_param),
 
 @router.post("/diagnostics/sessions", response_model=DiagnosticSessionOut, status_code=201,
              responses={200: {"description": "повтор с тем же Idempotency-Key"},
-                        409: {"description": "DIAGNOSTIC_TOO_SOON {next_allowed_at} | PAIR_NOT_AVAILABLE {pair_id}"},
+                        409: {"description": "DIAGNOSTIC_TOO_SOON {next_allowed_at, reason: too_soon | "
+                                             "too_many_unfinished} | PAIR_NOT_AVAILABLE {pair_id}"},
                         410: {"description": "USER_DELETED"},
                         422: {"description": "IDEMPOTENCY_KEY_REUSED | VALIDATION_ERROR"}})
 async def create_session(request: Request, body: SessionCreateIn | None = Body(default=None),

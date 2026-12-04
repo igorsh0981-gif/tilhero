@@ -14,6 +14,11 @@
 Повтор старта той же сессии доводит незавершённое решение (удержание то же). Занятие закончилось раньше решения
 (отмена во время запроса к billing) — удержание снимается сразу повтором события завершения с ним и 0 к списанию
 (machine.release_late_hold), а не истекает через 80 ч. BILLING_ENFORCED=false — как в спринте 7.
+
+Спринт 9 (INTERNAL_API §2.1–2.4): новые сессии урока — короткий формат (plan.format = micro, части собирает
+domain/micro.py из версии урока); начатые до выкладки доигрываются по-старому (R4). Пауза на шаге part_done —
+«Позже»: шаг закрывается, следующая часть начинается при продолжении. «Проверить уровень» — kind level_check
+(domain/levels.py): итог кодом, без assessment, ИИ и минут.
 """
 
 from __future__ import annotations
@@ -37,7 +42,7 @@ from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError, conflict, unprocessable
 from tilhero_lessons import clients
 from tilhero_lessons.catalog import CatalogGateway, ContentGone, catalog_unavailable
-from tilhero_lessons.domain import duels, evaluation, flow, machine
+from tilhero_lessons.domain import duels, evaluation, flow, levels, machine, micro
 from tilhero_lessons.domain.common import (
     IdempotencyReused,
     answer_invalid,
@@ -78,7 +83,8 @@ KEYS_SEEN_SESSIONS = 50  # прошлых сессий урока, итоги к
 MEDIA_TZ = "Asia/Tashkent"
 PRACTICE_ONLY_KINDS = frozenset({"review", "reading"})  # без влияния на освоение навыков
 LOCK_REASONS = frozenset({"no_subscription", "feature_not_in_plan", "minutes_exhausted", "billing_unavailable"})
-NO_AI_KINDS = frozenset({"review", "reading"})  # ИИ не нужен: «варианты» — норма, а не упрощённый режим
+# ИИ не нужен: «варианты» — норма, а не упрощённый режим (спринт 9: + «Проверить уровень»)
+NO_AI_KINDS = frozenset({"review", "reading", "level_check"})
 READING_RESULTS_MAX = 50
 
 
@@ -96,6 +102,8 @@ class Ctx:
     now: datetime
     learner: Learner
     seed_factory: SeedFactory = default_seed
+    # спринт 9: формат новых сессий урока — micro (короткий) или classic (настройка LESSON_FORMAT: окно выкладки, R4)
+    lesson_format: str = micro.FORMAT
 
 
 # ---------------------------------------------------------------- представления
@@ -113,6 +121,11 @@ def session_view(s: Session, settings: Settings) -> dict[str, Any]:
         # спринт 8: урок без ИИ по тарифу (плашка) и остаток ИИ-минут после удержания на это занятие
         "ai_locked": {"reason": s.ai_lock_reason} if s.ai_lock_reason else None,
         "ai_minutes_left": _minutes_left(s),
+        # спринт 9: формат, часть короткого урока, лёгкий режим, уровень проверки
+        "format": "micro" if flow.is_micro(s) else "classic",
+        "part": micro.part_info(s.plan, flow.cursor(s)[0]) if flow.is_micro(s) else None,
+        "easy_mode": bool(flow.adapt(s)["easy"]) if s.kind == "lesson" else False,
+        "level_band": s.level if s.kind == "level_check" else None,
     }
 
 
@@ -203,14 +216,15 @@ async def _guard_or_raise(ctx: Ctx, s: Session) -> None:
         raise duels.duel_closed()
 
 
-async def _wake(db: AsyncSession, s: Session, ctx: Ctx) -> None:
-    """Команда шага у paused — авто-продолжение; у in_progress — учёт активного времени."""
+async def _wake(db: AsyncSession, s: Session, ctx: Ctx, *, ai: bool | None = None) -> None:
+    """Команда шага у paused — авто-продолжение; у in_progress — учёт активного времени. ai — действие с ИИ (у
+    короткого урока ИИ-секунды — только за ответы своими словами)."""
     if s.status == "paused":
         await machine.resume(db, s, ctx.now)
     elif s.status == "ready":
         raise session_state(s.status)
     else:
-        machine.accrue(s, ctx.now, ctx.settings)
+        machine.accrue(s, ctx.now, ctx.settings, ai=ai)
 
 
 # ---------------------------------------------------------------- пары, курс, урок
@@ -250,6 +264,7 @@ async def card(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None) -> dict
     if published is None:
         raise lesson_not_available()
     version, lesson = published
+    scenario = await ctx.catalog.published("scenario", lesson["scenario_id"]) if lesson.get("scenario_id") else None
     async with ctx.rt.transaction() as db:
         active = (await db.execute(select(Session.session_id).where(
             Session.user_id == ctx.learner.user_id, Session.status.in_(machine.ACTIVE), Session.kind == "lesson",
@@ -272,7 +287,37 @@ async def card(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None) -> dict
         "roleplay_mode": None if not lesson.get("scenario_id") else await _ai_mode(ctx, audience),
         "available": reason is None, "unavailable_reason": reason,
         "active_session_id": str(active) if active else None,
+        # спринт 9: короткий формат — три части с минутами (оценка по числу шагов); LESSON_FORMAT=classic — частей нет
+        "format": micro.FORMAT, "parts": _parts(ctx, lesson, scenario),
     }
+
+
+def _parts(ctx: Ctx, lesson: dict[str, Any], scenario: tuple[int, dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """Части новой сессии урока; новые сессии — classic (LESSON_FORMAT) — [] (Mini App показывает этапы урока)."""
+    if ctx.lesson_format != micro.FORMAT:
+        return []
+    return micro.parts_minutes(lesson, scenario[1] if scenario else None)
+
+
+async def lesson_parts(ctx: Ctx, lesson_ids: list[str], pair_id: str) -> dict[str, Any]:
+    """LessonPartsInfo опубликованных уроков (для карточек списков — снимок курса частей не содержит)."""
+    _, course = await _course(ctx, pair_id)
+    snapshot = await ctx.catalog.snapshot(course) if course else None
+    hints = {str(x.get("lesson_id")): _int_or_none(x.get("version")) for x in (snapshot or {}).get("lessons") or []}
+    items = []
+    for lesson_id in list(dict.fromkeys(lesson_ids))[:READING_RESULTS_MAX]:
+        try:
+            found = await ctx.catalog.published("lesson", lesson_id, hint=hints.get(lesson_id))
+        except ContentGone:
+            continue
+        if found is None:
+            continue
+        version, lesson = found
+        scenario = await ctx.catalog.published("scenario", lesson["scenario_id"]) if lesson.get("scenario_id") \
+            else None
+        items.append({"lesson_id": lesson_id, "version": version, "format": micro.FORMAT,
+                      "parts": _parts(ctx, lesson, scenario)})
+    return {"items": items}
 
 
 def _int_or_none(value: Any) -> int | None:
@@ -321,7 +366,11 @@ async def _insert(ctx: Ctx, s: Session, key: str, rhash: str) -> tuple[Session, 
 
 def _new_session(ctx: Ctx, *, kind: str, pair_id: str, course_id: str | None, audience: str, locale: str,
                  title: dict[str, Any], level: str | None, duration: int, cv: dict[str, Any],
-                 plan: list[dict[str, Any]], seed: str, ai_mode: str, **targets: Any) -> Session:
+                 plan: list[dict[str, Any]], seed: str, ai_mode: str, fmt: str | None = None,
+                 **targets: Any) -> Session:
+    state: dict[str, Any] = {"cursor": {"stage": 0, "unit": 0}, "turns": 0}
+    if fmt == micro.FORMAT:
+        state["adapt"] = micro.new_adapt()
     return Session(
         session_id=uuid.uuid4(), user_id=ctx.learner.user_id, account_id=ctx.learner.account_id, kind=kind,
         pair_id=pair_id, course_id=course_id, title=title, level=level, audience=audience, locale=locale,
@@ -329,14 +378,15 @@ def _new_session(ctx: Ctx, *, kind: str, pair_id: str, course_id: str | None, au
         # без ИИ — норма
         ai_mode=ai_mode, ai_degraded=ai_mode == "choices" and audience != "kids" and kind not in NO_AI_KINDS,
         ai_used=False, hints_used=0, seed=seed, content_versions=cv,
-        plan={"stages": plan}, state={"cursor": {"stage": 0, "unit": 0}, "turns": 0}, status="ready", stage=None,
+        plan={"format": fmt, "stages": plan} if fmt else {"stages": plan}, state=state, status="ready", stage=None,
         step_index=0, duration_min=duration, created_at=ctx.now, active_seconds=0, minutes=0,
-        practice_only=kind in PRACTICE_ONLY_KINDS, evaluation_status="none", evaluation_attempts=0,
+        practice_only=kind in PRACTICE_ONLY_KINDS or kind == "level_check", evaluation_status="none",
+        evaluation_attempts=0,
         summary=None, **targets)
 
 
 async def _retrieval(ctx: Ctx, *, pair_id: str, lesson: dict[str, Any], snapshot: dict[str, Any], audience: str,
-                     seed: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+                     seed: str, limit: int = RETRIEVAL_MAX) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Повторение (AT-40): 2–3 задания — сначала очередь повторения (сроки наступили), иначе контрольные задания
     опубликованных уроков, где основной навык — предпосылка текущего; нечего — notice."""
     units: list[dict[str, Any]] = []
@@ -357,9 +407,9 @@ async def _retrieval(ctx: Ctx, *, pair_id: str, lesson: dict[str, Any], snapshot
         refs[(row.lesson_id, row.lesson_version)] = ref(row.lesson_id, row.lesson_version)
         units.append({"t": "item", "src": "retrieval", "key": row.lesson_id, "version": row.lesson_version,
                       "item_id": row.item_id, "review_item_id": str(row.id)})
-        if len(units) == RETRIEVAL_MAX:
+        if len(units) == limit:
             break
-    if len(units) < 2 and lesson.get("prerequisite_skill_ids"):
+    if len(units) < min(2, limit) and lesson.get("prerequisite_skill_ids"):
         prereqs = list(lesson["prerequisite_skill_ids"])
         states = await clients.skill_states(ctx.rt, ctx.learner.user_id, pair_id)
         rank = {"learning": 0, "demonstrated": 1, "retained": 2}
@@ -388,11 +438,11 @@ async def _retrieval(ctx: Ctx, *, pair_id: str, lesson: dict[str, Any], snapshot
                                  "item_id": c["item_id"], "review_item_id": None})
             pools.append(pool)
         taken = {(u["key"], u["item_id"]) for u in units}
-        while len(units) < RETRIEVAL_MAX and any(pools):
+        while len(units) < limit and any(pools):
             for pool in pools:
                 while pool and (pool[0]["key"], pool[0]["item_id"]) in taken:
                     pool.pop(0)
-                if pool and len(units) < RETRIEVAL_MAX:
+                if pool and len(units) < limit:
                     u = pool.pop(0)
                     taken.add((u["key"], u["item_id"]))
                     refs[(u["key"], int(u["version"]))] = ref(u["key"], int(u["version"]))
@@ -465,8 +515,10 @@ async def start_lesson(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None,
             scenario = found
             cv["scenario"] = ref(lesson["scenario_id"], found[0])
     seed = ctx.seed_factory()
+    fmt = micro.FORMAT if ctx.lesson_format == micro.FORMAT else None
     retrieval, retrieval_refs = await _retrieval(ctx, pair_id=pair_id, lesson=lesson, snapshot=snapshot,
-                                                 audience=audience, seed=seed)
+                                                 audience=audience, seed=seed,
+                                                 limit=micro.RETRIEVAL_MAX if fmt else RETRIEVAL_MAX)
     if retrieval_refs:
         cv["retrieval"] = retrieval_refs
     billable = _billable(ctx, "lesson", audience)
@@ -478,16 +530,20 @@ async def start_lesson(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None,
                                         for c in lesson.get("control_items") or []]
     if ai_mode == "full":
         assessment.append({"t": "open_answer"})  # открытое задание для оценщика — не детям, при ИИ
-    plan = [
-        {"type": "retrieval", "units": retrieval},
-        {"type": "explanation", "units": [{"t": "explanation"}, *([meaning] if meaning else [])]},
-        {"type": "roleplay", "units": [{"t": "roleplay"}] if scenario else []},
-        {"type": "assessment", "units": assessment},
-        {"type": "summary", "units": [{"t": "done"}]},
-    ]
+    if fmt:  # спринт 9: короткий формат — три части из контента урока (domain/micro.py)
+        plan = micro.build_plan(lesson, seed=seed, retrieval=retrieval, has_scenario=scenario is not None,
+                                assessment=assessment)
+    else:
+        plan = [
+            {"type": "retrieval", "units": retrieval},
+            {"type": "explanation", "units": [{"t": "explanation"}, *([meaning] if meaning else [])]},
+            {"type": "roleplay", "units": [{"t": "roleplay"}] if scenario else []},
+            {"type": "assessment", "units": assessment},
+            {"type": "summary", "units": [{"t": "done"}]},
+        ]
     s = _new_session(ctx, kind="lesson", pair_id=pair_id, course_id=course, audience=audience, locale=locale,
                      title=lesson["title"], level=lesson.get("level"), duration=int(lesson["duration_min"]), cv=cv,
-                     plan=plan, seed=seed, ai_mode=ai_mode, lesson_id=lesson_id,
+                     plan=plan, seed=seed, ai_mode=ai_mode, fmt=fmt, lesson_id=lesson_id,
                      scenario_id=lesson.get("scenario_id") if scenario else None)
     if billable:
         _billing_pending(s)
@@ -856,7 +912,10 @@ def _normalized(step_type: str, body: dict[str, Any]) -> dict[str, Any]:
     if step_type == "item":
         dk = bool(body.get("dont_know"))
         value = body.get("answer")
-        return {"answer": None if dk else (value.strip() if isinstance(value, str) else value), "dont_know": dk}
+        out = {"answer": None if dk else (value.strip() if isinstance(value, str) else value), "dont_know": dk}
+        if body.get("pairs") is not None and not dk:  # спринт 9: match_pairs
+            out["pairs"] = [[int(a), int(b)] for a, b in body["pairs"]]
+        return out
     if step_type == "open_answer":
         dk = bool(body.get("dont_know"))
         text = body.get("text") if body.get("text") is not None else body.get("answer")
@@ -879,6 +938,8 @@ def _validate_shape(step_type: str, body: dict[str, Any]) -> None:
             raise answer_invalid("text", f"Не больше {flow.OPEN_ANSWER_MAX} символов")
     elif has_text or has_choice:
         raise answer_invalid("answer", "Этот шаг принимает только answer / dont_know")
+    if body.get("pairs") is not None and step_type != "item":
+        raise answer_invalid("pairs", "Пары — только для задания «Соедините пары»")
 
 
 async def _replayed(db: AsyncSession, s: Session, step: Step) -> dict[str, Any]:
@@ -922,7 +983,11 @@ async def answer(ctx: Ctx, session_id: uuid.UUID, step_id: str, body: dict[str, 
         _ensure_active(s)
         if step.seq != s.step_index:
             raise step_not_current(f"s{s.step_index}")
-        await _wake(db, s, ctx)
+        # ИИ-секунды короткого урока — только за ответ своими словами: реплика, понятая ИИ, или открытое задание
+        own_words = (step.type == "roleplay" and ai is not None and ai.status == "ok") or (
+            step.type == "open_answer" and isinstance(body.get("text") or body.get("answer"), str)
+            and not body.get("dont_know"))
+        await _wake(db, s, ctx, ai=own_words if flow.is_micro(s) else None)
         result: str | None = None
         feedback: dict[str, Any] | None = None
         reply: dict[str, Any] | None = None
@@ -932,13 +997,15 @@ async def answer(ctx: Ctx, session_id: uuid.UUID, step_id: str, body: dict[str, 
             raise session_state(s.status, action="finish")
         if step.type == "item":
             result, feedback, stored = await flow.answer_item(db, s, b, step, body.get("answer"),
-                                                              bool(body.get("dont_know")), ctx.now, ctx.settings)
+                                                              bool(body.get("dont_know")), ctx.now, ctx.settings,
+                                                              pairs=body.get("pairs"))
+            step.result = result  # итог части (part_done) учитывает и это задание
             nxt = await flow.advance(db, s, b, ctx.now)
         elif step.type == "roleplay":
             if body.get("choice_id") is not None:
                 reply, nxt = await flow.roleplay_choice(db, s, b, step, str(body["choice_id"]), ctx.now)
             else:
-                if not step.payload.get("free_text_allowed"):
+                if not step.payload.get("free_text_allowed") or flow.st(s).get("choices_only"):
                     raise free_text_not_allowed()
                 agent = ai or clients.AgentResult("unavailable", "provider_error", None, str(uuid.uuid4()))
                 turns_before = int(flow.st(s).get("turns", 0))
@@ -949,7 +1016,7 @@ async def answer(ctx: Ctx, session_id: uuid.UUID, step_id: str, body: dict[str, 
         elif step.type == "open_answer":
             result = "skipped" if normalized["dont_know"] else None
             nxt = await flow.advance(db, s, b, ctx.now)
-        else:  # notice, explanation, listen, roleplay_end — «Дальше»
+        else:  # notice, explanation, listen, roleplay_end; спринт 9 — word_intro, tip, part_done — «Дальше»
             nxt = await flow.advance(db, s, b, ctx.now)
         response = {"feedback": feedback, "reply": ({**reply, "text_en": None} if reply_turn and reply else reply),
                     "reply_turn": reply_turn, "next_seq": nxt.seq}
@@ -974,7 +1041,8 @@ async def _converse(ctx: Ctx, s: Session, b: Bundle, step_id: str, text: str) ->
         s = await own(db, ctx.learner, s.session_id)
         step = await flow.step_by_id(db, s, step_id)
         if step is None or step.answered_at is not None or step.seq != s.step_index or step.type != "roleplay" \
-                or not step.payload.get("free_text_allowed") or b.scenario is None:
+                or not step.payload.get("free_text_allowed") or b.scenario is None \
+                or flow.st(s).get("choices_only"):
             return None
         history = await flow.ai_history(db, s, step)
     scn = b.scenario
@@ -1012,26 +1080,56 @@ async def hint(ctx: Ctx, session_id: uuid.UUID, step_id: str) -> dict[str, Any]:
         return {"hint": await flow.hint(db, s, b, step)}
 
 
-async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None) -> dict[str, Any]:
+SIMPLER_KEYS_KEPT = 3  # ответов «проще» по Idempotency-Key, которые помнит сессия (повтор после сбоя — последнего)
+
+
+def _simpler_replay(s: Session, key: str | None) -> dict[str, Any] | None:
+    if key is None:
+        return None
+    for done in flow.st(s).get("simpler_done") or []:
+        if isinstance(done, dict) and done.get("key") == key and isinstance(done.get("result"), dict):
+            return dict(done["result"])
+    return None
+
+
+def _simpler_remember(s: Session, key: str | None, result: dict[str, Any]) -> dict[str, Any]:
+    if key is not None:
+        done = [d for d in flow.st(s).get("simpler_done") or [] if isinstance(d, dict)]
+        flow.put(s, simpler_done=[*done, {"key": key, "result": result}][-SIMPLER_KEYS_KEPT:])
+    return result
+
+
+async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None,
+                  key: str | None = None) -> dict[str, Any]:
     """«Объясни проще» (APP-COACH): ИИ teaching_coach при ai_mode full (не детям), иначе следующий пример урока;
-    позиция урока не меняется. ИИ недоступен — пример урока, ИИ не вызывается до конца этапа."""
+    позиция урока не меняется. ИИ недоступен — пример урока, ИИ не вызывается до конца этапа.
+
+    Спринт 9 (бэклог QA спринта 4): `Idempotency-Key` (key) — повтор того же нажатия (BFF не дождался ответа, ученик
+    нажал ещё раз) отдаёт сохранённый ответ без нового платного вызова ИИ; сессия помнит ответы последних
+    SIMPLER_KEYS_KEPT ключей. request_id вызова ИИ выводится из ключа: параллельный дубль получает тот же ответ шлюза
+    (идемпотентность ai-gateway), а не второй вызов. Без ключа — как раньше (новое нажатие — новое объяснение)."""
     await housekeep(ctx)
     s = await _load(ctx, session_id)
     _ensure_active(s)
     b = await bundle_for(ctx, s)
 
     def _check(sess: Session, step: Any) -> None:
-        if step is None or step.stage != "explanation" or b.lesson is None:
+        # спринт 9: у короткого урока — на шаге «Подсказка» части «Фразы»
+        if step is None or b.lesson is None or not (step.stage == "explanation" or step.type == "tip"):
             raise conflict("SIMPLER_NOT_AVAILABLE", "«Объясни проще» доступно на этапе объяснения")
 
     async with ctx.rt.transaction() as db:
         s = await own(db, ctx.learner, session_id)
         _ensure_active(s)
+        replay = _simpler_replay(s, key)
+        if replay is not None:
+            return replay
         _check(s, await flow.current_step(db, s))
         child = await is_child(db, ctx.learner)
     shown = list(flow.st(s).get("simpler_shown") or [])
     ai: clients.AgentResult | None = None
-    if s.ai_mode == "full" and s.audience != "kids" and not child and not flow.ai_off(s, "explanation"):
+    ai_stage = "phrases" if flow.is_micro(s) else "explanation"
+    if s.ai_mode == "full" and s.audience != "kids" and not child and not flow.ai_off(s, ai_stage):
         assert b.lesson is not None
         lesson = b.lesson
         context = {
@@ -1043,15 +1141,20 @@ async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None) ->
             "already_shown": [*(e["en"] for e in lesson.get("examples") or []), *shown][-20:],
         }
         n = int(flow.st(s).get("simpler", 0))
+        explain_locale = locale or s.locale
+        seed = f"sim:{n}" if key is None else f"sim:key:{key}:{explain_locale}"
         ai = await clients.invoke_agent(
-            ctx.rt, "teaching_coach", request_id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"lessons:{s.session_id}:sim:{n}")),
+            ctx.rt, "teaching_coach", request_id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"lessons:{s.session_id}:{seed}")),
             session_id=s.session_id, session_kind=s.kind, user_id=s.user_id, audience=s.audience,
-            locale=locale or s.locale, context=context)
+            locale=explain_locale, context=context)
     async with ctx.rt.transaction() as db:
         s = await own(db, ctx.learner, session_id, lock=True)
         _ensure_active(s)
+        replay = _simpler_replay(s, key)  # параллельный дубль уже сохранил ответ — счётчик не сдвигаем
+        if replay is not None:
+            return replay
         _check(s, await flow.current_step(db, s))
-        await _wake(db, s, ctx)
+        await _wake(db, s, ctx, ai=(ai is not None and ai.status == "ok") if flow.is_micro(s) else None)
         n = int(flow.st(s).get("simpler", 0))
         flow.put(s, simpler=n + 1)
         if ai is not None and ai.status == "ok" and ai.output is not None:
@@ -1060,15 +1163,16 @@ async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None) ->
             example = str(out.get("example_en") or "")[:160]
             flow.put(s, simpler_shown=[*shown, example][-10:])
             text, gloss = str(out.get("explanation") or "")[:400], str(out.get("example_gloss") or "")[:200]
-            return {"explanation": {"ru": text, "uz": text}, "example_en": example,
-                    "example_gloss": {"ru": gloss, "uz": gloss}, "source": "ai"}
+            return _simpler_remember(s, key, {"explanation": {"ru": text, "uz": text}, "example_en": example,
+                                              "example_gloss": {"ru": gloss, "uz": gloss}, "source": "ai"})
         if ai is not None:
             if ai.status == "unavailable":
                 s.ai_degraded = True
-            flow.put(s, ai_off="all" if ai.status == "refused" else "explanation")
+            flow.put(s, ai_off="all" if ai.status == "refused" else ai_stage)
         examples = flow.lesson_examples(b)
         en, gloss_l = examples[n % len(examples)]
-        return {"explanation": None, "example_en": en, "example_gloss": gloss_l, "source": "lesson"}
+        return _simpler_remember(s, key, {"explanation": None, "example_en": en, "example_gloss": gloss_l,
+                                          "source": "lesson"})
 
 
 async def retry(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
@@ -1092,11 +1196,19 @@ async def retry(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
 
 
 async def pause(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
+    """Пауза. Спринт 9: «Позже» на шаге part_done — шаг закрывается, продолжение начнётся со следующей части."""
     happened = await housekeep(ctx)
-    await _guard_or_raise(ctx, await _load(ctx, session_id))
+    loaded = await _load(ctx, session_id)
+    await _guard_or_raise(ctx, loaded)
+    b = await bundle_for(ctx, loaded) if flow.is_micro(loaded) and loaded.status == "in_progress" else None
     async with ctx.rt.transaction() as db:
         s = await own(db, ctx.learner, session_id, lock=True)
         if not (s.status == "paused" and happened == "auto_pause"):
+            step = await flow.current_step(db, s) if b is not None and s.status == "in_progress" else None
+            if b is not None and step is not None and step.type == "part_done" and step.answered_at is None:
+                nxt = await flow.advance(db, s, b, ctx.now)
+                flow.mark_answered(step, {"later": True}, None,
+                                   {"feedback": None, "reply": None, "next_seq": nxt.seq}, ctx.now)
             await machine.pause(db, s, ctx.now, ctx.settings)
         return session_view(s, ctx.settings)
 
@@ -1166,6 +1278,8 @@ async def finish(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
     loaded = await _load(ctx, session_id)
     if loaded.kind == "duel":
         return await _finish_duel(ctx, loaded)
+    if loaded.kind == "level_check":
+        return await _finish_level_check(ctx, loaded)
     async with ctx.rt.transaction() as db:
         s = await own(db, ctx.learner, session_id)
         if s.status == "completed":
@@ -1196,6 +1310,25 @@ async def finish(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
                 s.evaluation_status = "pending"
             await machine.finish(db, s, ctx.now, ctx.settings)
     return evaluation.summary_view(s, await _next_lesson(ctx, s))
+
+
+async def _finish_level_check(ctx: Ctx, s: Session) -> dict[str, Any]:
+    """«Проверить уровень»: итог кодом по ключам (без assessment и ИИ) → LevelCheckResult, событие (один раз)."""
+    found = levels.stored_result(s)
+    if s.status == "completed" and found is not None:
+        return found
+    _ensure_active(s)
+    b = await bundle_for(ctx, s)
+    async with ctx.rt.transaction() as db:
+        s = await own(db, ctx.learner, s.session_id, lock=True)
+        found = levels.stored_result(s)
+        if s.status == "completed" and found is not None:
+            return found
+        _ensure_active(s)
+        step = await flow.current_step(db, s)
+        if step is None or step.type != "done":
+            raise step_not_current(step.step_id if step is not None else None)
+        return await levels.complete(db, s, b, ctx.now, ctx.settings)
 
 
 async def _finish_duel(ctx: Ctx, s: Session) -> dict[str, Any]:
@@ -1240,9 +1373,14 @@ async def summary(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
     async with ctx.rt.transaction() as db:
         s = await own(db, ctx.learner, session_id)
         body = (evaluation.build_request(s, await evaluation.steps_of(db, s), await evaluation.turns_of(db, s))
-                if s.status == "completed" and s.evaluation_status == "done" else None)
+                if s.status == "completed" and s.evaluation_status == "done" and s.kind != "level_check" else None)
     if s.status not in machine.TERMINAL:
         raise session_state(s.status)
+    if s.kind == "level_check":  # LevelCheckResult; отменённая проверка итога не имеет
+        found = levels.stored_result(s)
+        if found is None:
+            raise session_state(s.status, kind=s.kind)
+        return found
     if body is not None:
         result = await _bounded(clients.request_evaluation(ctx.rt, s.user_id, body),
                                 ctx.settings.summary_refresh_timeout_seconds, None, "evaluation_refresh")
@@ -1260,7 +1398,9 @@ async def history(ctx: Ctx, kind: str | None, cursor: str | None, limit: int) ->
     async with ctx.rt.transaction() as db:
         await ensure_not_deleted(db, ctx.learner.user_id)
         # сессии дуэли в истории не показываются (bff.ts DuelSessionRequest)
-        stmt = select(Session).where(Session.user_id == ctx.learner.user_id, Session.kind != "duel")
+        # спринт 9: и «Проверить уровень» (итог — LevelCheckResult и дерево курса)
+        stmt = select(Session).where(Session.user_id == ctx.learner.user_id, Session.kind.not_in(("duel",
+                                                                                                    "level_check")))
         if kind:
             stmt = stmt.where(Session.kind == kind)
         if after is not None:

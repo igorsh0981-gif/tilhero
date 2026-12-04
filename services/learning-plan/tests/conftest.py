@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 import pytest
-from lp_course import FakeCatalog, areas
+from lp_course import FakeCatalog, FakeLessons, areas
 from sqlalchemy import text
 
 from tilhero_common.app import Runtime
@@ -36,13 +36,14 @@ def make_settings(**kw: Any) -> Settings:
 
 class Env:
     def __init__(self, settings: Settings, client: httpx.AsyncClient, runtime: Runtime, bus: InMemoryBus,
-                 app: Any, catalog: FakeCatalog | None = None) -> None:
+                 app: Any, catalog: FakeCatalog | None = None, lessons: FakeLessons | None = None) -> None:
         self.settings = settings
         self.c = client
         self.runtime = runtime
         self.bus = bus
         self.app = app
         self.catalog = catalog or FakeCatalog()
+        self.lessons = lessons or FakeLessons()
         self.now = datetime(2026, 11, 16, 8, 0, tzinfo=UTC)  # пн, 13:00 в Ташкенте
         app.state.clock = lambda: self.now
 
@@ -178,11 +179,12 @@ async def env():
     await migrate(SERVICE_DIR, settings)
     bus = InMemoryBus()
     runtime = Runtime(settings, bus=bus)
-    catalog = FakeCatalog()
-    app = build_app(settings, runtime, catalog_transport=httpx.MockTransport(catalog.handler))
+    catalog, lessons = FakeCatalog(), FakeLessons()
+    app = build_app(settings, runtime, catalog_transport=httpx.MockTransport(catalog.handler),
+                    lessons_transport=httpx.MockTransport(lessons.handler))
     async with app.router.lifespan_context(app):
         client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://learning-plan")
-        e = Env(settings, client, runtime, bus, app, catalog)
+        e = Env(settings, client, runtime, bus, app, catalog, lessons)
         await e.flush()  # прогрев пула: иначе остановка relay посреди connect() даёт шум в логе asyncpg
         yield e
         await client.aclose()

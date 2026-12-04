@@ -1,4 +1,4 @@
-"""Модели memory — зеркало миграции 0001 (UNIQUE, индексы и CHECK объявлены и здесь: тест schema_drift).
+"""Модели memory — зеркало миграций 0001–0002 (UNIQUE, индексы и CHECK объявлены и здесь: тест schema_drift).
 
 user_id везде — ученик (`lrn` внутреннего токена). PII сервис не хранит; текст ученика — только цитата ошибки
 (`cards.error.evidence`, стирается через 90 дней) и ввод в повторении (`review_tasks.answer`, стирается через
@@ -157,6 +157,8 @@ class ReviewSession(Base):
         CheckConstraint("locale IN ('ru','uz')", name="ck_review_sessions_locale"),
         CheckConstraint("minutes BETWEEN 0 AND 60 AND active_seconds >= 0", name="ck_review_sessions_counters"),
         CheckConstraint("(status = 'active') = (finished_at IS NULL)", name="ck_review_sessions_finished"),
+        CheckConstraint("mode IN ('review','learn')", name="ck_review_sessions_mode"),
+        CheckConstraint("(mode = 'learn') = (word_set_id IS NOT NULL)", name="ck_review_sessions_word_set"),
         UniqueConstraint("user_id", "idempotency_key", name="uq_review_sessions_idempotency"),
         Index("uq_review_sessions_active", "user_id", unique=True, postgresql_where=sql_text("status = 'active'")),
         Index("ix_review_sessions_user_date", "user_id", "local_date"),
@@ -182,6 +184,9 @@ class ReviewSession(Base):
     stats: Mapped[dict[str, Any]] = mapped_column(JSONB(), nullable=False)
     summary: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     idempotency_key: Mapped[str | None] = mapped_column(String(128))
+    # спринт 9: review — «Повторение дня»; learn — знакомство со словами набора (word_set_id)
+    mode: Mapped[str] = mapped_column(String(8), nullable=False, server_default=sql_text("'review'"))
+    word_set_id: Mapped[str | None] = mapped_column(String(64))
 
 
 class ReviewTask(Base):
@@ -390,3 +395,35 @@ class DeletedUser(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     request_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     deleted_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=func.now())
+
+
+# ---------------------------------------------------------------- спринт 9: кеш наборов слов catalog (§4)
+
+
+class WordSetList(Base):
+    """Список опубликованных наборов курса для аудитории (catalog GET /internal/v1/word-sets): по ETag, не старше
+    WORD_SETS_MAX_AGE_SECONDS без перепроверки; событие публикации/архива набора помечает устаревшим (stale_since).
+    catalog недоступен — по кешу любого возраста. Снятый с публикации набор из списка пропадает — ученику не виден."""
+
+    __tablename__ = "word_set_lists"
+    __table_args__ = (CheckConstraint("audience IN ('kids','teens','adults')", name="ck_word_set_lists_audience"),)
+
+    course_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    audience: Mapped[str] = mapped_column(String(8), primary_key=True)
+    etag: Mapped[str | None] = mapped_column(String(200))
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB(), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    checked_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    stale_since: Mapped[datetime | None] = mapped_column(TS)
+
+
+class WordSetVersion(Base):
+    """Опубликованная версия набора (WordSetPayload content.ts) — версии неизменяемы, кеш без срока."""
+
+    __tablename__ = "word_set_versions"
+    __table_args__ = (CheckConstraint("version >= 1", name="ck_word_set_versions_version"),)
+
+    set_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    version: Mapped[int] = mapped_column(Integer(), primary_key=True, autoincrement=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB(), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(TS, nullable=False)

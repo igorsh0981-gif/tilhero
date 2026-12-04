@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "size": "node ../../infra/scripts/bundle-budget.mjs dist --initial-gzip-kb 185"
   },
   "dependencies": {
     "react": "^18.3.1",

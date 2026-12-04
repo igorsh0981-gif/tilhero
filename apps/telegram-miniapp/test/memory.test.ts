@@ -295,7 +295,7 @@ describe("reading: tappable words", () => {
 
 /* ================================================================ the review player */
 
-const SESSION: ReviewSession = { session_id: "s1", status: "active", total_tasks: 3, done_tasks: 0, cards: 2, new_cards: 0, checks: 1, started_at: "2026-11-20T10:00:00Z", finished_at: null, minutes: 0 };
+const SESSION: ReviewSession = { session_id: "s1", status: "active", total_tasks: 3, done_tasks: 0, cards: 2, new_cards: 0, checks: 1, started_at: "2026-11-20T10:00:00Z", finished_at: null, minutes: 0, mode: "review", word_set_id: null };
 const task = (o: Partial<ReviewTask> = {}): ReviewTask => ({
   task_id: "t1", index: 1, total: 3, type: "typed", card_id: "c1", check: null,
   prompt: { text_en: null, gloss: { ru: "с собой", uz: "olib ketish uchun" }, example_en: null, example_gap: "A latte ___.", speech_text: null, explanation: null, evidence: null, instruction: null, prompt_en: null },

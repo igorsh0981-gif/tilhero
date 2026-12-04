@@ -287,7 +287,7 @@
   - Бюджет: на комнату `AiBudget.room_cap_usd` (0,10; ниже) и общий месячный.
   - Публикует владелец после золотых тестов; до публикации комнаты идут по сценарию с выбором.
 - **`duel_host`** → `code` (`implemented_in lessons`), **`referral_integrity_reviewer`** → `rules` (`implemented_in social`).
-- **`POST /internal/v1/speech:transcribe`** (только lessons) → `{text, words, duration_ms, provider, latency_ms}` через tts recognize. Тело — WAV 0,5..15 с, ≤ 600 000 байт (пределы tts), мета — заголовок `X-Speech-Meta` (`SpeechTranscribeMeta`). Расход $0, аварийная остановка речи действует (503 `SPEECH_UNAVAILABLE`); `audience kids` → 403 `KIDS_NOT_ALLOWED`.
+- **`POST /internal/v1/speech:transcribe`** (только lessons) → `{text, words, duration_ms, provider, latency_ms}` через tts recognize. Тело — WAV 0,5..15 с, ≤ 600 000 байт (пределы tts), мета — заголовок `X-Speech-Meta` (`SpeechTranscribeMeta`). Расход $0, аварийная остановка речи действует (503 `SPEECH_UNAVAILABLE`); `audience kids` → 403 `KIDS_NOT_ALLOWED`. Спринт 9: аудитория — из claim `seg` токена lessons (и детского профиля по claims); `audience` меты обязана совпадать, иначе 400 `AUDIENCE_MISMATCH`.
 - **Бюджет комнаты** — `AiBudget.room_cap_usd` (по умолчанию 0,10; 0..`monthly_cap_usd`; правка — `costs.manage` + step-up, как остальные лимиты). Исчерпан — комната продолжается по сценарию с выбором реплик (`ai_degraded`).
 - **Вид сессии** в ai-gateway: `SessionKind` + `duel` (ИИ не вызывается — только для полноты), `AiSessionKind` + `pair` (`contracts.py` ai-gateway — поток D).
 

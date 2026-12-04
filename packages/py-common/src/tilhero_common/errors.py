@@ -32,6 +32,12 @@ class TransientError(Exception):
         self.retry_after = retry_after
 
 
+class PermanentError(Exception):
+    """Сообщение нельзя обработать ни при каком повторе (спринт 9: событие от недоверенного издателя — R3-02):
+    потребитель шины сразу кладёт его в DLQ (`rejected:<класс>`) и подтверждает — без max_deliver повторов. Сообщение
+    остаётся видимым в DLQ (разбор, повтор после исправления), а не исчезает молча, как при подтверждении."""
+
+
 class ApiError(Exception):
     def __init__(self, status: int, code: str, message: str, details: dict[str, Any] | None = None) -> None:
         super().__init__(f"{code}: {message}")

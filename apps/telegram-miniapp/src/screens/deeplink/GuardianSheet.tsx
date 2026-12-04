@@ -7,7 +7,7 @@ import { useApp } from "../../state/app";
 import { useAction, useLoad } from "../../state/hooks";
 import { Btn, Check, ErrorLine, Skeleton } from "../../ui/kit";
 import { Sheet, showToast } from "../../ui/overlays";
-import { PolicySheet } from "../onboarding/Onboarding";
+import { PolicySheet } from "../onboarding/PolicySheet";
 
 /**
  * A parent opens gc_<token> (AT-03): the teen's name, what the consent switches on, «Даю согласие» / «Не согласен».

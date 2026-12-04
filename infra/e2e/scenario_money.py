@@ -413,12 +413,17 @@ def start_lesson(c: s2.Ctx, u: s1.U) -> tuple[dict[str, Any], dict[str, Any]]:
 
 
 def finish_lesson(u: s1.U, sid: str, content: dict[str, Any], *, pause_s: float = 2.2,
-                  before_finish: Callable[[], None] | None = None) -> dict[str, Any]:
-    step = s4.drive(u, sid, s4.cur(u, sid), content, open_text=OPEN_OK)
+                  before_answer: Callable[[], None] | None = None) -> dict[str, Any]:
+    """Урок до итогов. Спринт 9 (короткий урок, AT-106 / К13): к списанию идёт только время ответов своими словами —
+    ученик «думает» pause_s над открытым заданием (свой текст, ИИ-оценка), before_answer — перед отправкой этого ответа
+    (сдвиг активности); выбор вариантов и учебные задания ИИ-минуты не тратят. Урок без ИИ — открытого задания нет."""
+    step = s4.drive(u, sid, s4.cur(u, sid), content, open_text=OPEN_OK, stop=lambda x: x["type"] == "open_answer")
+    if step["type"] == "open_answer":
+        time.sleep(pause_s)  # урок стенда проходит за 1–2 с: ⌈ИИ-секунды/60⌉ = 1 минута — время своего ответа
+        if before_answer:
+            before_answer()
+    step = s4.drive(u, sid, step, content, open_text=OPEN_OK)
     check(step["type"] == "done", f"урок не дошёл до итогов: {step['type']}")
-    time.sleep(pause_s)  # урок стенда проходит за 1–2 с: ⌈ИИ-секунды/60⌉ = 1 минута
-    if before_finish:
-        before_finish()
     return s4.finish(u, sid)
 
 
@@ -1476,7 +1481,7 @@ def s_four_eyes(c: s2.Ctx) -> None:
         check(res.returncode == 0, f"сдвиг активности: {res.stderr[:200]}")
         log_db_change(f"lessons.sessions.last_activity_at сессии E {sid[:8]} → −130 с (2 ИИ-минуты без ожидания)")
 
-    summ = finish_lesson(e_, sid, content, pause_s=0.5, before_finish=stretch)
+    summ = finish_lesson(e_, sid, content, pause_s=0.5, before_answer=stretch)
     check(summ["status"] == "completed", f"урок E завершён (не оборван): {summ['status']}")
     ev = completed_event(sid, since)
     check(ev["billable_minutes"] >= 2, f"billable_minutes E: {ev['billable_minutes']}")

@@ -10,6 +10,8 @@ import { Bar } from "../../ui/shell";
 import { SessionRewardsCard } from "../game/Rewards";
 import { StateChip } from "../skills/SkillMap";
 import { useStartSession } from "./startSession";
+import { canRate } from "../../domain/micro";
+import { RateLesson } from "./TooHard";
 
 /** The evaluation as it is now: after an appeal or a QA re-evaluation the newer record replaces the old one. */
 async function actualEvaluation(read: (id: string) => Promise<EvaluationView>, id: string): Promise<{ shown: EvaluationView; original: EvaluationView; corrected: boolean }> {
@@ -27,7 +29,8 @@ async function actualEvaluation(read: (id: string) => Promise<EvaluationView>, i
  * позже» when there is no evaluation yet — while the screen is open it is re-read on a schedule (6 attempts, ~2 min),
  * «Проверить оценку» re-reads it at once. Not a CEFR certificate — as in the placement test. Sprint 6: the rewards of the
  * game for this session (SessionRewardsCard), only when it was just finished in the player (`fresh`) — the same screen
- * serves lessons, scenarios, media and reading.
+ * serves lessons, scenarios, media and reading. Sprint 9: «Как вам урок?» under a finished lesson (once; «Сложно» offers to
+ * lower the working level and a simpler lesson).
  */
 export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = false }: { sessionId: string; initial?: LessonSummary; /** just finished in the player */ fresh?: boolean }) {
   const { bff, nav, session } = useApp();
@@ -217,6 +220,12 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
                   ))}
                 </ul>
               </section>
+            ) : null}
+
+            {canRate(s) ? (
+              <div className="pad">
+                <RateLesson sessionId={s.session_id} kid={kid} onOpen={(id) => nav.replace({ name: "lessonCard", id })} />
+              </div>
             ) : null}
 
             {s.next_lesson ? (

@@ -3,12 +3,6 @@ import type { ruSocial } from "./ru.social";
 /** EN texts of sprint 7 — the same keys as ru.social.ts. */
 export const enSocial: Record<keyof typeof ruSocial, string> = {
   /* menu, permissions, overview, learner card */
-  "nav.g.social": "Community",
-  "page.friends": "Friends & reports",
-  "page.moderation": "Moderation",
-  "page.referrals": "Referral campaigns",
-  "page.leagues": "Leagues & duels",
-  "page.pair_rooms": "Pair rooms",
   "perm.social.read": "Community: a learner's profile, friends, requests, blocks, cases and sanctions — no correspondence",
   "perm.moderation.manage": "Moderation: cases, sanctions (a ban over 7 days or permanent — step-up), appeals",
   "perm.referral.read": "Referrals: campaigns, the review queue, statistics — read",

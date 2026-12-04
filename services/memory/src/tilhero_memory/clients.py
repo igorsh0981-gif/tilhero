@@ -27,6 +27,7 @@ from typing import Any
 from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError, TransientError, unavailable
 from tilhero_common.http_client import ServiceClient, UpstreamError
+from tilhero_common.internal_auth import audience_claims
 from tilhero_memory.domain.common import content_not_found, word_not_in_content
 from tilhero_memory.settings import Settings
 
@@ -225,6 +226,73 @@ class CatalogGateway:
         return data
 
 
+# ---------------------------------------------------------------- catalog: наборы слов (спринт 9)
+
+
+@dataclass
+class WordSetList:
+    not_modified: bool
+    etag: str | None = None
+    items: list[dict[str, Any]] | None = None
+
+
+def _summary_ok(item: Any) -> bool:
+    return (isinstance(item, dict) and isinstance(item.get("set_id"), str)
+            and isinstance(item.get("version"), int) and not isinstance(item.get("version"), bool)
+            and isinstance(item.get("title"), dict) and isinstance(item.get("level"), str)
+            and isinstance(item.get("category"), str))
+
+
+def _words_ok(payload: Any) -> bool:
+    words = payload.get("words") if isinstance(payload, dict) else None
+    return isinstance(words, list) and bool(words) and all(
+        isinstance(w, dict) and isinstance(w.get("word_id"), str) and isinstance(w.get("en"), str)
+        and isinstance(w.get("gloss"), dict) for w in words)
+
+
+async def word_set_list(rt: Runtime, course_id: str, audience: str, etag: str | None) -> WordSetList:
+    """GET /internal/v1/word-sets?course_id=&audience= (If-None-Match) → список опубликованных наборов без слов.
+    Сбой или ответ не по контракту → 503 CATALOG_UNAVAILABLE (вызывающий берёт кеш)."""
+    try:
+        resp = await rt.client(CATALOG).get("/internal/v1/word-sets", params={"course_id": course_id,
+                                                                              "audience": audience},
+                                            headers={"If-None-Match": etag} if etag else None, raw=True)
+    except UpstreamError as exc:
+        log.warning("catalog word sets unavailable", extra={"error_type": type(exc).__name__, "status": exc.status})
+        raise catalog_unavailable() from None
+    if resp.status_code == 304 and etag:
+        return WordSetList(not_modified=True, etag=etag)
+    try:
+        data = resp.json()
+    except ValueError:
+        raise catalog_unavailable() from None
+    items = data.get("items") if isinstance(data, dict) else None
+    if resp.status_code != 200 or not isinstance(items, list) or not all(_summary_ok(i) for i in items):
+        log.warning("catalog word sets malformed", extra={"status": resp.status_code})
+        raise catalog_unavailable()
+    new_etag = resp.headers.get("etag")
+    return WordSetList(not_modified=False, etag=new_etag[:200] if new_etag else None, items=items)
+
+
+async def word_set(rt: Runtime, set_id: str, audience: str) -> tuple[int, dict[str, Any]] | None:
+    """GET /internal/v1/word-sets/{set_id}?audience= → (version, WordSetPayload); 404 — снят с публикации или не для
+    аудитории → None; сбой → 503 CATALOG_UNAVAILABLE."""
+    try:
+        data = await rt.client(CATALOG).get(f"/internal/v1/word-sets/{set_id}", params={"audience": audience})
+    except UpstreamError as exc:
+        if exc.status == 404:
+            return None
+        log.warning("catalog word set unavailable", extra={"error_type": type(exc).__name__, "status": exc.status})
+        raise catalog_unavailable() from None
+    payload = data.get("payload") if isinstance(data, dict) else None
+    version = data.get("version") if isinstance(data, dict) else None
+    if not isinstance(version, int) or isinstance(version, bool) or version < 1 or not _words_ok(payload):
+        log.warning("catalog word set malformed")
+        raise catalog_unavailable()
+    assert isinstance(payload, dict)
+    return version, payload
+
+
 # ---------------------------------------------------------------- assessment
 
 
@@ -284,8 +352,9 @@ async def invoke_gloss(rt: Runtime, *, request_id: uuid.UUID, session_id: uuid.U
             "deadline_ms": _settings(rt).gloss_deadline_ms}
     try:
         async with asyncio.timeout(_settings(rt).gloss_timeout_seconds):
+            # спринт 9: сегмент ученика — и в токене (claim seg): ai-gateway берёт детский режим из него
             data = await rt.client(AI_GATEWAY).post("/internal/v1/agents/teaching_coach/invoke", json=body,
-                                                    subject=str(user_id))
+                                                    subject=str(user_id), claims=audience_claims(audience))
     except Exception as exc:  # сеть, таймаут, 403 / 409 / 422 / 5xx — «перевода нет»
         log.warning("ai-gateway gloss failed", extra={"error_type": type(exc).__name__,
                                                       "status": getattr(exc, "status", None)})
@@ -313,6 +382,7 @@ async def assess_pronunciation(rt: Runtime, audio: bytes, meta: dict[str, Any]) 
         async with asyncio.timeout(_settings(rt).speech_timeout_seconds):
             data = await rt.client(AI_GATEWAY).request(
                 "POST", "/internal/v1/speech/pronunciation", subject=str(meta["user_id"]), content=audio,
+                claims=audience_claims(str(meta["audience"])),
                 headers={"content-type": "audio/wav", "x-speech-meta": speech_meta_header(meta)})
     except Exception as exc:
         log.warning("ai-gateway pronunciation failed", extra={"error_type": type(exc).__name__,

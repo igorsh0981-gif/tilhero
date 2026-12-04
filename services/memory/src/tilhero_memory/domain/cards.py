@@ -45,7 +45,15 @@ from tilhero_memory.domain.context import Ctx, now_of, settings_of
 from tilhero_memory.domain.glossary import resolve
 from tilhero_memory.domain.normalize import normalize, split_alternatives, word_count
 from tilhero_memory.domain.views import dictionary_card, snapshot, strength
-from tilhero_memory.models import Card, DeletedUser, FeedLog, Idempotency, PronunciationAttempt, ReviewLog
+from tilhero_memory.models import (
+    Card,
+    DeletedUser,
+    FeedLog,
+    Idempotency,
+    PronunciationAttempt,
+    ReviewLog,
+    WordSetList,
+)
 from tilhero_memory.settings import Settings
 
 log = logging.getLogger("tilhero.memory.cards")
@@ -112,6 +120,13 @@ def log_row(card: Card, before: dict[str, Any], now: datetime, *, task_type: str
                      reason=reason[:300] if reason else None, created_at=now)
 
 
+def _source_key(source: dict[str, Any]) -> tuple[Any, Any, Any]:
+    """Один источник на место в контенте; слово набора (спринт 9) — по word_id, без версии набора."""
+    if source.get("kind") == "word_set":
+        return ("word_set", source.get("key"), source.get("word_id"))
+    return (source.get("kind"), source.get("key"), source.get("version"))
+
+
 async def upsert_card(session: AsyncSession, user_id: uuid.UUID, pair_id: str, spec: CardSpec, now: datetime,
                       settings: Settings, *, restore_deleted: bool, actor: str = "learner") -> tuple[Card, bool]:
     """Новая карточка (status new, срок — сейчас) или новый источник существующей. restore_deleted — вернуть
@@ -137,9 +152,8 @@ async def upsert_card(session: AsyncSession, user_id: uuid.UUID, pair_id: str, s
         session.add(card)
         await session.flush()
         return card, True
-    src_key = (spec.source.get("kind"), spec.source.get("key"), spec.source.get("version"))
-    if all((s.get("kind"), s.get("key"), s.get("version")) != src_key for s in card.sources) \
-            and len(card.sources) < MAX_SOURCES:
+    src_key = _source_key(spec.source)
+    if all(_source_key(s) != src_key for s in card.sources) and len(card.sources) < MAX_SOURCES:
         card.sources = [*card.sources, spec.source]
     if spec.example_en and not card.example_en:
         card.example_en = spec.example_en[:200]
@@ -538,15 +552,32 @@ async def dictionary(ctx: Ctx, *, kind: str | None, status: str | None, q: str |
     return {"items": items, "next_cursor": nxt}
 
 
-async def _source_views(catalog: CatalogGateway, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+async def _word_set_titles(ctx: Ctx, set_ids: set[str]) -> dict[str, dict[str, str]]:
+    """Названия наборов из кеша списков (спринт 9): набора нет ни в одном списке — снят с публикации (title null)."""
+    if not set_ids:
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    async with ctx.rt.transaction() as db:
+        for items in (await db.execute(select(WordSetList.items))).scalars().all():
+            for item in items or []:
+                if isinstance(item, dict) and item.get("set_id") in set_ids and _loc(item.get("title")):
+                    out.setdefault(str(item["set_id"]), dict(item["title"]))
+    return out
+
+
+async def _source_views(ctx: Ctx, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    sets = await _word_set_titles(ctx, {str(s["key"]) for s in sources
+                                        if s.get("kind") == "word_set" and isinstance(s.get("key"), str)})
     out = []
     for s in sources:
         kind = str(s.get("kind"))
         title = None
         if kind in SOURCE_TITLE_KIND and isinstance(s.get("key"), str):
-            title = await catalog.title(SOURCE_TITLE_KIND[kind], s["key"])
-        out.append({"kind": kind if kind in ("lesson", "media", "reading", "scenario", "evaluation", "manual")
-                    else "manual", "title": title, "at": s.get("at")})
+            title = await ctx.catalog.title(SOURCE_TITLE_KIND[kind], s["key"])
+        elif kind == "word_set":
+            title = sets.get(str(s.get("key")))
+        out.append({"kind": kind if kind in ("lesson", "media", "reading", "scenario", "evaluation", "manual",
+                                             "word_set") else "manual", "title": title, "at": s.get("at")})
     return out
 
 
@@ -569,7 +600,7 @@ async def detail(ctx: Ctx, card_id: uuid.UUID) -> dict[str, Any]:
         "error": {"correction": err.get("correction"), "evidence": err.get("evidence"),
                   "error_code": card.error_code or "other", "explanation": explanations.label(card.error_code)}
         if err is not None else None,
-        "sources": await _source_views(ctx.catalog, list(card.sources)),
+        "sources": await _source_views(ctx, list(card.sources)),
         "history": [{"at": iso(h.created_at), "grade": h.grade, "mode": h.answer_mode} for h in history],
         "next_review_in_days": None if card.status in ("known", "frozen") else days_until(card.due_at, ctx.now),
         "last_pronunciation": {"at": iso(pron.created_at), "intelligibility": pron.intelligibility}

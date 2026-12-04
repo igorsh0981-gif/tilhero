@@ -63,7 +63,7 @@
 | `GET /internal/v1/sessions/{id}/current` | `LessonStep` (ready → in_progress; paused → авто-продолжение) |
 | `POST /internal/v1/sessions/{id}/steps/{step_id}` `StepAnswer` | `StepResult`; повтор того же ответа — тот же результат; 409 `STEP_NOT_CURRENT {current_step_id}` / `FREE_TEXT_NOT_ALLOWED` / `AI_BUSY` (та же реплика ещё у ИИ — повторить через 2 с, сессия не изменена); 403 `KIDS_NOT_ALLOWED`; 422 `ANSWER_INVALID {field}` |
 | `POST …/steps/{step_id}/hint` | `{hint: Localized}`; 409 `HINTS_NOT_ALLOWED` (проверка, упражнения) |
-| `POST …/simpler?locale=ru\|uz` | `SimplerExplanation` (только этап объяснения, иначе 409 `SIMPLER_NOT_AVAILABLE`; 409 `AI_BUSY`); язык объяснения — `locale`, по умолчанию язык сессии |
+| `POST …/simpler?locale=ru\|uz` | `SimplerExplanation` (только этап объяснения, иначе 409 `SIMPLER_NOT_AVAILABLE`; 409 `AI_BUSY`); язык объяснения — `locale`, по умолчанию язык сессии. Спринт 9: необязательный `Idempotency-Key` — повтор того же нажатия (BFF не дождался ответа) отдаёт сохранённый ответ без нового вызова ИИ (сессия помнит 3 последних ключа, `request_id` ИИ — из ключа) |
 | `POST …/roleplay/retry` | `LessonStep`; 409 `RETRY_NOT_AVAILABLE` (и у сессий без ролевой ситуации — медиа, чтение) |
 | `POST …/pause` \| `resume` \| `cancel` | `LessonSession`; недопустимый переход — 409 `SESSION_STATE {status}` |
 | `POST …/finish` | `LessonSummary` (только с шага `done`, иначе 409 `STEP_NOT_CURRENT`); повтор — тот же итог |
@@ -80,7 +80,8 @@
 ## Таймауты (R1-16, R2-02)
 | Звено | Таймаут | Почему так |
 |---|---|---|
-| telegram-bff → lessons (шаги, старт, «проще», итоги) | 25 с (`LESSONS_TIMEOUT_MS`) | lessons → ai-gateway 20 с (один вызов агента на команду) + локальная работа < 25 с |
+| telegram-bff → lessons (шаги, старт, «проще», команды) | 25 с (`LESSONS_TIMEOUT_MS`), без повторов | lessons → ai-gateway 20 с (один вызов агента на команду) + локальная работа < 25 с |
+| telegram-bff → lessons, assessment: чтение (GET) | 8 с (`LESSONS_READ_TIMEOUT_MS`, спринт 9), повтор — только при ошибке соединения | при чтении ИИ нет: самое долгое — перечитать оценку в итогах (5 с) и catalog (3 с); зависший lessons не держит ученика 2 × 25 с |
 | lessons → ai-gateway `/agents/*/invoke` | 20 с (`AI_TIMEOUT_SECONDS`, без повторов) | превышение — `unavailable`, урок продолжается выбором реплик |
 | lessons → ai-gateway `/internal/v1/status` | 2 с (`AI_STATUS_TIMEOUT_SECONDS`) | клиент runtime таймаут на запрос не принимает — срок задаёт `asyncio.timeout` вокруг `clients.ai_available` в `sessions._ai_mode`; не ответил — режим full |
 | assessment → ai-gateway (оценщик) | ≥ 26 с (настройка assessment) | один вызов оценщика + повтор с ограничениями внутри ai-gateway |
@@ -157,7 +158,7 @@
 - потребляет (только от identity-consent): `user.deletion.requested.v1` (сага), `user.profile.created|updated.v1`
   (проекция `learner_profiles`).
 
-## Данные (миграции 0001, 0002)
+## Данные (миграции 0001–0005)
 `sessions` (частичный UNIQUE незавершённой на ученика, `UNIQUE(user_id, idempotency_key)`, версии контента, план,
 состояние, оценка-копия; 0002 — `reading_id`, kind `reading`, этапы `reading`/`questions`, шаг `reading`, индекс
 `ix_sessions_reading_results` для последних результатов; откат 0002 удаляет сессии чтения), `status_history`
@@ -290,4 +291,88 @@ billing недостижим (нужно пройти все шаги); повт
 **Данные (миграция 0004).** `sessions` + `ai_active_seconds`, `ai_lock_reason`, `billing_hold_id`, `billable_minutes`;
 `pair_rooms` + `billing_payer_user_id`, `billing_hold_id`, `coach_active_seconds`, `billable_minutes`. Сага: у комнат,
 где удалённый — плательщик, плательщик и удержание обнуляются (удержания снимает сага billing).
+
+## Спринт 9 — короткие уроки, подстройка, «Слишком сложно», «Проверить уровень» (docs/sprint9/INTERNAL_API.md §2)
+
+Формы — `bff.ts` («Спринт 9 · поток C» и пометки «спринт 9» в формах спринта 4), `admin.ts` («Спринт 9 · lessons»,
+`SessionCard.session.lesson_format`), события — `lesson.difficulty_reported.v1`, `lesson.level_check.completed.v1`
+(каталог `infra/scripts/gen_event_schemas.py`). Новых вызовов ИИ нет (К13).
+
+**Короткий формат (§2.1, К1–К3, `domain/micro.py`).** Новые сессии урока — `plan.format = micro`: три части
+собираются при старте из зафиксированной версии урока (переписывать контент не нужно). Начатые до выкладки —
+`classic`, доигрываются по-старому (R4; в тестах сменить формат посреди теста — крючок `app.state.lesson_format`).
+**`LESSON_FORMAT`** (`micro` | `classic`, по умолчанию `micro`) — формат **новых** сессий урока: `classic` — урок
+спринта 4 (окно выкладки, `docs/DEPLOYMENT.md` §15: до выкладки telegram-bff и Mini App спринта 9; откат); карточка
+и `GET /internal/v1/lessons/parts` тогда отдают `parts: []` (Mini App показывает этапы урока). Начатые сессии
+доигрываются в своём формате (он в `plan.format`), «Проверка уровня» от настройки не зависит.
+- «Слова»: 0–2 задания повторения (правила спринта 4) → ключевые слова группами по 3–4 (10 → 4+3+3): `word_intro`
+  (слово, перевод, пример, `speech_text` для `/v1/speech`) → по учебному заданию на слово по кругу `meaning_choice`
+  (англ. → перевод), `en_choice` (перевод → англ.), `listen_choice` (озвучка → англ.) → `match_pairs` (5 пар, лёгкий
+  режим — 4; < 4 слов — по всем, ≥ 3) → слова с ошибкой ещё раз (один раз, другим типом) → `part_done`.
+- «Фразы»: `tip` (≤ 2 предложения инструкции объяснения, без разрыва внутри скобок; 1–2 примера; «Объясни проще»
+  как в спринте 4) → по примерам (до 4) попеременно `assemble` (слова фразы перемешаны, перевод — в instruction;
+  пример длиннее 12 слов — его первое предложение с первым предложением перевода) и `gap_fill` (ключевое слово урока
+  в примере → пропуск, 4 варианта из ключевых слов; нет ключевого слова — сборка) → `meaning_choice` по фразе
+  (последний пример) → повтор слов с ошибкой → `part_done`. Нет примеров — `tip` и `meaning_choice` по 3 ключевым словам.
+- «Диалог и проверка»: ролевая игра (нет сценария — пропуск), контрольные задания без подсказок, открытое задание
+  при ИИ и не ребёнку, `done` → finish (оценка — как раньше).
+- Учебные задания: `StepItem.practice = true`, правильность сразу (`StepResult.feedback`), подсказка доступна
+  (отмечается); ключи (верный вариант, порядок, пары) — только в `steps.ref`. Ответ: индекс | слова по порядку |
+  индекс или строка пропуска | `pairs: [[left, right], …]` (все пары; иначе 422 `ANSWER_INVALID {field: pairs}`).
+- В запрос оценки — `practice: [{item_id, type, part, result, hinted, easy, repeat, skip_reason}]` (assessment
+  принимает и не оценивает); у классического урока поля нет.
+- Пауза между частями: `part_done` → `{}` — следующая часть; «Позже» — `POST …/pause` закрывает `part_done` и
+  материализует первый шаг следующей части: продолжение начинается с неё, время паузы не считается.
+- Карточка: `LessonCardDetail.format = micro`, `parts` — минуты частей по числу шагов (20 с — учебное задание,
+  30 с — знакомство и подсказка, 40 с — сборка и реплика, 30 с — контрольное задание; округление до минуты, ≥ 1).
+  Для списков (снимок курса частей не содержит) — `GET /internal/v1/lessons/parts?ids=a,b` (≤ 50; telegram-bff,
+  learning-plan) → `{items: LessonPartsInfo[]}`.
+- Ролевая игра (К5): шаг `roleplay.choices_first` — короткий урок A0–A1, детский профиль или «Слишком сложно»:
+  Mini App сначала показывает варианты, свой ответ — кнопкой; `free_text_allowed` — по прежним правилам.
+- ИИ-минуты (К13, AT-106): удержание при старте — как в спринте 8; в `ai_active_seconds` короткого урока идёт только
+  время ответов своими словами (свободная реплика, понятая ИИ; открытое задание с текстом; «Объясни проще» с ИИ) —
+  выбор вариантов и учебные задания дают `billable_minutes = 0`.
+
+**Подстройка (§2.2, К4)** — `state.adapt {err, ok, clean, easy, forced, easy_since, requeue, repeated, skipped,
+skip_group, rq_kind}`: 2 ошибки подряд в частях 1–2 (учебные задания и повторение; «не знаю» — ошибка) → лёгкий
+режим (3 варианта вместо 4, `auto_hint` сразу — не считается подсказкой ученика, пар на одну меньше); 3 верных подряд
+— выключается; 5 верных подряд без подсказок → оставшиеся учебные задания текущей группы слов пропускаются (шаги
+`result: skipped`, `ref.skip_reason: mastered`; знакомство, пары и повторы — нет). `LessonSession.easy_mode`.
+
+**«Слишком сложно» и «Как вам урок?» (§2.3, `domain/difficulty.py`).**
+| Метод и путь | Ответ |
+|---|---|
+| `POST /internal/v1/sessions/{id}/too-hard {reason: words\|grammar\|speed\|other\|null}` | `LessonTooHard {lesson_level, easy_mode: true, suggested_band}` — незавершённый урок; лёгкий режим до конца сессии (forced), ролевая игра — только варианты (и в classic); событие `source: too_hard`; повтор (и после завершения) — тот же ответ без события; не урок / завершён без отзыва — 409 `SESSION_STATE {status, kind}` |
+| `POST /internal/v1/sessions/{id}/difficulty {rating: hard\|ok\|easy}` | `LessonDifficulty {session_id, rating, lesson_level, suggested_band}` — только завершённый урок; повтор того же — тот же ответ; другой — 409 `DIFFICULTY_ALREADY_SET {rating}`; событие `source: summary` |
+| `GET /admin/v1/lessons/{lesson_id}/difficulty?from=&to=` (`content.read` \| `qa.read`) | `LessonDifficultyStats {too_hard, hard, ok, easy, by_reason}` за период (по умолчанию 30 дней, границы включительно) |
+
+**«Проверить уровень» (§2.4, К9, `domain/levels.py`, `domain/checks.py`).**
+| Метод и путь | Ответ |
+|---|---|
+| `POST /internal/v1/level-checks {band}` (Idempotency-Key) | 201 `LessonSession` (kind `level_check`, `level_band`); 409 `SESSION_ACTIVE` / `LEVEL_CHECK_TOO_SOON {band, next_attempt_at}` / `LEVEL_CHECK_NOT_AVAILABLE {band, items}` / `PAIR_NOT_AVAILABLE` |
+| шаги — общие `/internal/v1/sessions/{id}/…` | `item` (`graded_later`, без подсказок — 409 `HINTS_NOT_ALLOWED`, `feedback: null`) |
+| `POST …/finish`, `GET …/summary` | `LevelCheckResult {session_id, band, correct, total, passed, mistakes[{item_id, prompt_en, your_answer, correct_answer}], next_attempt_at}`; отменённая — 409 `SESSION_STATE` |
+| `GET /internal/v1/level-checks/status?band=&pair_id=` (telegram-bff, learning-plan) | `LevelCheckStatus {band, available, reason: too_soon\|not_available\|null, next_attempt_at, active_session_id, last}` |
+| `GET /admin/v1/level-checks/stats?from=&to=` (`qa.read`) | `LevelCheckStats {levels: [{band, attempts, finished, passed, avg_score_pct}]}` |
+- Задания: контрольные задания (выбор, перевод, пропуск, порядок слов) опубликованных уроков `core` уровня `band`
+  курса пары, аудитория ученика ∈ audience урока (ребёнку — только детские); по одному от урока по кругу (порядок —
+  sha256(seed)), до 10; < 6 — 409. Версии уроков — `content_versions.level_check`; проверка — кодом по ключам.
+- 80 % (8 из 10) → `passed`; событие `lesson.level_check.completed.v1` (learning-plan: засчитанный уровень и рабочий
+  уровень выше). Попытка уровня — раз в 24 ч от старта (`level_check_attempts`; отмена и истечение не сбрасывают).
+- Без ИИ, assessment, billing и минут (`minutes = 0`), `lesson.session.*` не публикуются; правило одной незавершённой
+  сессии действует; в историю занятий и журнал «Контроля диалогов» (список, карточка, `LessonStats`) не входит.
+
+**Админка.** `SessionCard.session.lesson_format {format, part, easy_mode, easy_since, forced, skipped, repeated,
+too_hard, difficulty}`; у шагов — `practice, easy, repeat, skip_reason`.
+
+**Данные (миграция 0005).** `sessions.kind` → varchar(16) + `level_check` (CHECK цели: `level` обязателен), этапы
+`words`/`phrases`, шаги `word_intro`/`tip`/`part_done`; формат и подстройка — в существующих JSON `plan`/`state`;
+`difficulty_reports` (PK сессия + источник), `level_check_attempts` (PK сессия). Сага: отзывы и попытки
+обезличиваются (`user_id → NULL`) — счётчики и статистика остаются. Откат удаляет короткие уроки и проверки уровня.
+
+**Тесты.** `test_ls_micro.py` (сборка частей на всех 32 уроках сида, минимумы, карточка и пакет частей, сквозной
+урок, дети A0, ответы и пары, R4, «проще» на подсказке), `test_ls_adapt.py` (лёгкий режим и выключение, повторы,
+пропуск «освоено», подсказки ломают серию, пауза между частями, «Слишком сложно», «Как вам урок?», счётчики и сага,
+ИИ-минуты только за свои ответы, журнал без проверок уровня), `test_ls_level_check.py` (выбор заданий, 80 %, 24 ч,
+без ИИ/минут/событий занятия, статус, статистика, дети, отмена, сага). Фейковый catalog с модулем A0 — `micro_env`.
 

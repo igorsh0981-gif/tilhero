@@ -33,6 +33,8 @@ const executablePath = chromiumExecutable();
 
 export default defineConfig({
   testDir: "e2e",
+  // the dev server compiles every module before the first test (e2e/warmup.ts): no cold first visits of lazy sections
+  globalSetup: "./e2e/warmup.ts",
   timeout: 45_000,
   expect: { timeout: 7_000 },
   fullyParallel: true,

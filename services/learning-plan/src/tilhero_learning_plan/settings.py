@@ -35,12 +35,19 @@ class Settings(ServiceSettings):
     # Кеш снимка без перепроверки не старше N секунд; событие catalog.version.published.v1 помечает его устаревшим
     # сразу (перепроверка If-None-Match при следующем чтении). TTL — страховка от потерянного события.
     catalog_snapshot_max_age_seconds: int = Field(default=300, ge=0, le=86_400)
-    # Языковая пара → курс (APP-LANG-02: опубликована только ru-en). Неизвестная пара → 409 PAIR_NOT_AVAILABLE.
+    # Языковая пара → курс. Спринт 9 (ревью s3 🟡7): источник — справочник пар catalog (GET /internal/v1/pairs, кеш
+    # как у снимка курса — domain/pairs.py); PAIR_COURSES — только запасной вариант, когда catalog недоступен и кеша
+    # ещё нет. Неизвестная или неопубликованная пара → 409 PAIR_NOT_AVAILABLE.
     pair_courses: dict[str, str] = Field(default_factory=lambda: {"ru-en": "en-core"})
     default_pair: str = "ru-en"
     optional_lessons_max: int = Field(default=8, ge=0, le=50)
     # Спринт 4: Trajectory.lessons_available — уроки проходятся в Mini App; false — уроки отключены флагом
     lessons_available: bool = True
+    # Спринт 9 («Все уроки», CourseTree.levels[].level_check): lessons GET /internal/v1/level-checks/status?band= —
+    # когда можно снова «Проверить уровень». Пусто — не спрашивать (available: true, next_attempt_at: null); lessons
+    # недоступен — то же. Таймаут — на один уровень (запросы по уровням идут параллельно).
+    lessons_url: str = "http://127.0.0.1:8112"
+    lessons_timeout_seconds: float = Field(default=1.5, gt=0, le=10)
 
     @field_validator("pair_courses", mode="before")
     @classmethod
@@ -70,6 +77,8 @@ class Settings(ServiceSettings):
             raise ValueError("CATALOG_URL is required in stage/prod")
         if not self.catalog_url.startswith(("http://", "https://")):
             raise ValueError("CATALOG_URL must be an http(s) URL")
+        if self.lessons_url.strip() and not self.lessons_url.startswith(("http://", "https://")):
+            raise ValueError("LESSONS_URL must be empty or an http(s) URL")
         return self
 
     @model_validator(mode="after")

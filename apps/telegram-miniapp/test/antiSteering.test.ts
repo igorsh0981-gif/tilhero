@@ -132,6 +132,18 @@ describe("anti-steering: the Mini App knows no other way to pay", () => {
     expect(existsSync(join(DIST, "index.html")), "run `npm run build` first").toBe(true);
     const files = filesOf(DIST);
     expect(files.some((f) => f.endsWith(".js"))).toBe(true);
+    // sprint 9: screens are lazy chunks — every chunk the build can load (index.html, static and dynamic imports of every
+    // chunk) is among the scanned files, so a screen fetched later is checked as well as the start bundle
+    const scanned = new Set(files.map((f) => relative(DIST, f).split("\\").join("/")));
+    const js = [...scanned].filter((f) => f.endsWith(".js"));
+    expect(js.length, "the build is split into chunks").toBeGreaterThan(20);
+    const referenced = new Set<string>();
+    for (const m of readFileSync(join(DIST, "index.html"), "utf8").matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)) referenced.add(m[1]!);
+    for (const f of js) {
+      for (const m of readFileSync(join(DIST, f), "utf8").matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']\.\/([^"']+\.js)["']/g)) referenced.add(`assets/${m[1]}`);
+    }
+    expect([...referenced].filter((f) => !scanned.has(f))).toEqual([]);
+    expect(js.filter((f) => f.startsWith("assets/") && !referenced.has(f) && !/^assets\/index-/.test(f))).toEqual([]);
     expect(hits(files)).toEqual([]);
     // the build does contain the Stars payment (the guard above is not vacuous)
     expect(files.some((f) => f.endsWith(".js") && readFileSync(f, "utf8").includes("Telegram Stars"))).toBe(true);

@@ -1,0 +1,25 @@
+[
+  {
+    "module_id": "m0-start",
+    "course_id": "en-core",
+    "title": {
+      "ru": "Первые шаги",
+      "uz": "Birinchi qadamlar"
+    },
+    "goal": {
+      "ru": "Начать с нуля: буквы, числа, цвета, «я, ты, он, она», семья, еда, дни недели и вежливые слова",
+      "uz": "Noldan boshlash: harflar, sonlar, ranglar, «men, sen, u», oila, taom, hafta kunlari va xushmuomala soʻzlar"
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "l-a0-01-letters",
+      "l-a0-02-numbers",
+      "l-a0-03-colors",
+      "l-a0-04-to-be",
+      "l-a0-05-family",
+      "l-a0-06-food-like",
+      "l-a0-07-days-time",
+      "l-a0-08-polite"
+    ]
+  }
+]

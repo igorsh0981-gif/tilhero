@@ -20,7 +20,7 @@ from sqlalchemy import Column, MetaData, String, Table, func, select, update
 
 from tilhero_common.app import Runtime, create_app
 from tilhero_common.db import Database
-from tilhero_common.errors import TransientError
+from tilhero_common.errors import PermanentError, TransientError
 from tilhero_common.messaging import (
     DLQ_STREAM,
     ConsumerSpec,
@@ -109,6 +109,7 @@ def test_subjects_and_reason_classes() -> None:
     assert replay_subject("offers.user_deletion") == "tilhero.replay.offers_user_deletion"
     assert dlq_reason(ValueError("секрет в тексте")) == "handler_error:ValueError"
     assert dlq_reason(transient=True) == "transient_exhausted" and dlq_reason(bad_envelope=True) == "bad_envelope"
+    assert dlq_reason(PermanentError("издатель x")) == "rejected:PermanentError"
     assert ServiceSettings(service_name="x", env="test").nats_dlq_max_age_days == 30
 
 
@@ -158,6 +159,38 @@ async def test_dlq_stream_headers_and_original_bytes(bus: NatsBus) -> None:
     poison = await until(lambda: _changed(bus, durable, msg.seq))
     assert poison.data == b"{not-json" and poison.headers["x-dlq-reason"] == "bad_envelope"
     assert poison.headers["x-event-id"] == ""
+
+
+async def test_permanent_error_goes_to_dlq_on_first_delivery_sprint9(bus: NatsBus) -> None:
+    """Спринт 9 (R3-02): PermanentError — повтор не поможет: сразу в DLQ (`rejected:<класс>`, одна доставка) и
+    подтверждено; in-memory шина — так же."""
+    sfx = uuid.uuid4().hex[:6]
+    durable = f"test.perm_{sfx}"
+    calls = 0
+
+    class UnknownProducer(PermanentError):
+        pass
+
+    async def rejects(env: Envelope) -> None:
+        nonlocal calls
+        calls += 1
+        raise UnknownProducer("producer-secret")
+
+    await subscribe(bus, ConsumerSpec(durable, [f"test{sfx}.perm.v1"], rejects, max_deliver=5, ack_wait_seconds=1.0))
+    env = make_envelope(f"test{sfx}.perm.v1", {"n": 1}, producer="stranger")
+    await bus.publish(env)
+    msg = await until(lambda: last_dlq(bus, durable))
+    assert msg.data == env.to_json().encode()
+    assert msg.headers["x-dlq-reason"] == "rejected:UnknownProducer" and msg.headers["x-dlq-deliveries"] == "1"
+    assert "secret" not in str(msg.headers)
+    await asyncio.sleep(1.5)  # подтверждено: повторной доставки нет
+    assert calls == 1
+
+    mem = InMemoryBus()
+    await mem.subscribe(ConsumerSpec("t.perm", ["x.perm.v1"], rejects, max_deliver=5))
+    calls = 0
+    await mem.publish(make_envelope("x.perm.v1", {}, producer="stranger"))
+    assert calls == 1 and [d for d, _ in mem.dlq] == ["t.perm"]
 
 
 async def test_transient_retry_after_on_real_nats(bus: NatsBus) -> None:

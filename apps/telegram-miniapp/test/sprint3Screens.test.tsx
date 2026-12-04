@@ -60,7 +60,7 @@ function result(over: Partial<DiagnosticResult> = {}): DiagnosticResult {
 /** POST /v1/speech of the fake BFF: ok — a small MP3; down — 503 SPEECH_UNAVAILABLE; limit — 429 tg.speech */
 type SpeechMode = "ok" | "down" | "limit";
 
-function fakeServer(o: { diag?: "none" | "completed"; skillsDown?: boolean; nextAllowedAt?: string | null; speech?: SpeechMode } = {}) {
+function fakeServer(o: { diag?: "none" | "completed"; skillsDown?: boolean; nextAllowedAt?: string | null; nextAllowedReason?: string | null; speech?: SpeechMode; tooSoon?: Record<string, unknown> } = {}) {
   const calls: Array<{ key: string; body: any; headers: Record<string, string> }> = []; // eslint-disable-line @typescript-eslint/no-explicit-any
   let answered = 0;
   let listening = true;
@@ -82,8 +82,9 @@ function fakeServer(o: { diag?: "none" | "completed"; skillsDown?: boolean; next
         if (o.speech === "limit") return err(429, "RATE_LIMITED", { policy: "tg.speech", retry_after: 4 });
         return new Response(new Uint8Array([0xff, 0xfb, 0x14, 0xc0]), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
       case "GET /v1/diagnostics/state":
-        return ok({ pair_id: "ru-en", status: res ? "completed" : "none", session: null, last_result: res, next_allowed_at: o.nextAllowedAt ?? null, audience: "adults" });
+        return ok({ pair_id: "ru-en", status: res ? "completed" : "none", session: null, last_result: res, next_allowed_at: o.nextAllowedAt ?? null, next_allowed_reason: o.nextAllowedReason ?? null, audience: "adults" });
       case "POST /v1/diagnostics/sessions":
+        if (o.tooSoon) return err(409, "DIAGNOSTIC_TOO_SOON", o.tooSoon);
         return ok(session, 201);
       case `GET /v1/diagnostics/sessions/${session.session_id}/next`:
         return ok(items[answered] ? { ...items[answered], position: answered + 1 } : { done: true });
@@ -368,6 +369,9 @@ describe("listening item (ItemView)", () => {
 });
 
 describe("result", () => {
+  // даты повтора в тестах — «3 декабря 2026»: часы закреплены, чтобы тесты не устаревали с календарём
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+  afterEach(() => { vi.useRealTimers(); });
   it("not_assessed with the reason, follow-up only for needs_followup within 24 h, retake date, start of the course without a lesson", async () => {
     const onFollowup = vi.fn();
     mount(<ResultView result={result()} nextAllowedAt="2026-12-03T08:00:00Z" actions onFollowup={onFollowup} onRetake={() => undefined} />);
@@ -398,7 +402,8 @@ describe("result", () => {
 
   it("три результата без оценённой области: повтор недоступен — «слишком много незаконченных проверок»", () => {
     const empty = result({ provisional_level: null, areas: result().areas.map((a) => ({ ...a, status: "not_assessed" as const, band: null, confidence: null, reason: "too_few_items" as const, evidence: [], needs_followup: false })) });
-    mount(<ResultView result={empty} nextAllowedAt="2026-12-03T08:00:00Z" actions onRetake={() => undefined} />);
+    // спринт 9 (D3-04): причину называет diagnostics (next_allowed_reason), а не угадывает экран по результату
+    mount(<ResultView result={empty} nextAllowedAt="2026-12-03T08:00:00Z" nextAllowedReason="too_many_unfinished" actions onRetake={() => undefined} />);
     expect(screen.getByTestId("retake")).toBeDisabled();
     expect(screen.getByTestId("retake-note")).toHaveTextContent("Слишком много незаконченных проверок — следующая будет доступна 3 декабря");
   });
@@ -511,12 +516,35 @@ describe("media — listening only with the licence", () => {
   });
 });
 
-describe("409 DIAGNOSTIC_TOO_SOON — две причины", () => {
-  it("после настоящего результата — дата повтора; после результатов без оценённой области — «слишком много незаконченных»", () => {
-    const st = (r: DiagnosticResult | null) => ({ pair_id: "ru-en", status: "completed" as const, session: null, last_result: r, next_allowed_at: "2026-12-03T08:00:00Z", audience: "adults" as const });
-    expect(tooSoonKey(st(result()))).toBe("dxr.retakeAt");
-    expect(tooSoonKey(st(result({ areas: [] })))).toBe("dx.tooManyUnfinished");
-    expect(tooSoonKey(null)).toBe("dx.tooManyUnfinished");
+describe("409 DIAGNOSTIC_TOO_SOON — две причины (спринт 9: details.reason домена, D3-04)", () => {
+  // даты повтора в тестах — «3 декабря 2026»: часы закреплены, чтобы тесты не устаревали с календарём
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+  afterEach(() => { vi.useRealTimers(); });
+  it("too_many_unfinished — «слишком много незаконченных»; too_soon и неизвестная — дата повтора; без даты — «позже»", () => {
+    const date = "2026-12-03T08:00:00Z";
+    expect(tooSoonKey("too_soon", date)).toBe("dxr.retakeAt");
+    expect(tooSoonKey("too_many_unfinished", date)).toBe("dx.tooManyUnfinished");
+    for (const r of [undefined, null, "", "toString", "__proto__", 3]) expect(tooSoonKey(r, date)).toBe("dxr.retakeAt");
+    expect(tooSoonKey("too_many_unfinished", "")).toBe("err.DIAGNOSTIC_TOO_SOON");
+    expect(tooSoonKey("too_soon", null)).toBe("err.DIAGNOSTIC_TOO_SOON");
+  });
+
+  it.each([
+    ["too_soon", "Пройти снова можно с"], // раньше без результата угадывалось «слишком много незаконченных»
+    ["too_many_unfinished", "Слишком много незаконченных проверок"],
+    [undefined, "Пройти снова можно с"],
+  ] as const)("экран: причину 409 называет домен (%s)", async (reason, text) => {
+    mount(<Diagnostics />, { tooSoon: reason ? { next_allowed_at: "2026-12-03T08:00:00Z", reason } : { next_allowed_at: "2026-12-03T08:00:00Z" } });
+    await userEvent.click(await screen.findByTestId("dx-start"));
+    await waitFor(() => expect(screen.getByTestId("diagnostics")).toHaveTextContent(text));
+  });
+
+  it.each([
+    ["too_many_unfinished", "Слишком много незаконченных проверок"], // при настоящем последнем результате — раньше «можно с»
+    ["too_soon", "Пройти снова можно с"],
+  ] as const)("итоги: подпись под «Пройти снова» — по next_allowed_reason состояния (%s)", async (reason, text) => {
+    mount(<Diagnostics />, { diag: "completed", nextAllowedAt: "2026-12-03T08:00:00Z", nextAllowedReason: reason });
+    expect(await screen.findByTestId("retake-note")).toHaveTextContent(text);
   });
 });
 

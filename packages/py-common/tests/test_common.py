@@ -605,6 +605,67 @@ async def test_body_limit_counts_streamed_bytes_sec9_03() -> None:
 
 
 
+
+async def test_body_limit_per_route_sprint9() -> None:
+    """Спринт 9 (бэклог QA спринта 3): свой лимит тела маршрута (`openapi_extra=body_limit(N)`) — больше общего
+    (загрузка файла) или меньше (строже); и по Content-Length, и по прочитанным байтам (chunked); прочие маршруты —
+    256 КБ; параметры пути и метод учитываются; лимит виден в OpenAPI."""
+    from fastapi import Body
+
+    from tilhero_common.app import BODY_LIMIT_KEY, MAX_BODY_BYTES, body_limit
+
+    router = APIRouter()
+
+    @router.post("/v1/upload/{name}", openapi_extra=body_limit(1_000_000))
+    async def upload(name: str, request: Request) -> dict:
+        return {"name": name, "n": len(await request.body())}
+
+    @router.put("/v1/upload/{name}")  # тот же путь, другой метод — общий лимит
+    async def replace(name: str, request: Request) -> dict:
+        return {"n": len(await request.body())}
+
+    @router.post("/v1/tiny", openapi_extra=body_limit(1024))
+    async def tiny(b: dict = Body(...)) -> dict:
+        return {"keys": len(b)}
+
+    @router.post("/v1/plain")
+    async def plain(request: Request) -> dict:
+        return {"n": len(await request.body())}
+
+    s = settings()
+    app = create_app(s, routers=[router], runtime=Runtime(s))
+
+    def chunked(total: int):
+        async def gen():
+            for _ in range(total // 65_536):
+                yield b"x" * 65_536
+        return gen()
+
+    big = b"x" * (600 * 1024)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+            r = await c.post("/v1/upload/a.ogg", content=big)
+            assert r.status_code == 200 and r.json() == {"name": "a.ogg", "n": len(big)}, r.text
+            r = await c.post("/v1/upload/a.ogg", content=chunked(640 * 1024))  # без Content-Length
+            assert r.status_code == 200 and r.json()["n"] == 640 * 1024
+            for content in (b"x" * 1_000_001, chunked(1_048_576)):
+                r = await c.post("/v1/upload/b", content=content)
+                assert r.status_code == 413 and r.json()["code"] == "PAYLOAD_TOO_LARGE"
+            for method, path in (("PUT", "/v1/upload/a.ogg"), ("POST", "/v1/plain")):
+                r = await c.request(method, path, content=big)
+                assert r.status_code == 413, (method, path)
+                assert (await c.request(method, path, content=b"x" * MAX_BODY_BYTES)).status_code == 200
+            r = await c.post("/v1/tiny", json={"a": "x" * 2000})
+            assert r.status_code == 413 and r.headers["x-trace-id"]
+            assert (await c.post("/v1/tiny", json={"a": 1})).json() == {"keys": 1}
+            assert (await c.post("/v1/nowhere", content=big)).status_code == 413  # неизвестный путь — общий лимит
+    ops = app.openapi()["paths"]
+    assert ops["/v1/upload/{name}"]["post"][BODY_LIMIT_KEY] == 1_000_000
+    assert BODY_LIMIT_KEY not in ops["/v1/upload/{name}"]["put"]
+    for bad in (0, -1, 64 * 1024 * 1024 + 1, True, 1.5):
+        with pytest.raises(ValueError):
+            body_limit(bad)  # type: ignore[arg-type]
+
 # ---------- ревью спринта 1: сбои шины, retention outbox, супервизия потребителя, роли БД ----------
 
 async def test_outbox_survives_bus_outage_and_hanging_publish(db: Database) -> None:
@@ -851,4 +912,33 @@ async def test_service_client_raw_content_body() -> None:
     assert seen["body"] == body and seen["ct"] == "audio/wav" and seen["auth"]
     with pytest.raises(ValueError):
         await client.post("/audio", content=body, json={})
+    await client.aclose()
+
+
+async def test_service_client_call_claims_sprint9() -> None:
+    """Спринт 9 (бэклог QA спринта 4): claims ученика в токене вызова (ai-gateway — `seg`); служебные имена — ошибка."""
+    from tilhero_common.internal_auth import AUDIENCE_CLAIM, audience_claims, call_claims, keyring_for
+
+    tokens: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        tokens.append(request.headers["x-internal-token"])
+        return httpx.Response(503) if len(tokens) == 1 else httpx.Response(200, json={"ok": True})
+
+    s = settings(service_name="lessons")
+    client = ServiceClient(s, target="ai-gateway", base_url="http://g", transport=httpx.MockTransport(handler))
+    assert await client.post("/invoke", json={}, subject="u-1", idempotency_key="k-12345678",
+                             claims=audience_claims("kids")) == {"ok": True}
+    assert len(tokens) == 2  # повтор подписан с теми же claims
+    for token in tokens:
+        p = verify_token(token, keyring_for(s), audience="ai-gateway")
+        assert p.subject == "u-1" and p.claims[AUDIENCE_CLAIM] == "kids" and p.issuer == "lessons"
+    for bad in ({"sub": "other"}, {"aud": "x"}, {"actor": "x"}, {"iat": "1"}):
+        with pytest.raises(ValueError, match="reserved"):
+            await client.get("/x", claims=bad)
+    with pytest.raises(ValueError, match="string"):
+        call_claims({"seg": 1})  # type: ignore[dict-item]
+    with pytest.raises(ValueError):
+        audience_claims("elders")
+    assert len(tokens) == 2  # ни одной попытки с неверными claims
     await client.aclose()

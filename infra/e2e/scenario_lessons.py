@@ -33,6 +33,12 @@ user_id ученика сценария, status = 'paused'), затем `lessons
     удаляется (заметки версий помечены «[e2e Lxxxx]» — по ним уборка находит остатки);
   * апелляции e2e-учеников решаются (остаток прерванного прогона — upheld «уборка»).
 
+Спринт 9: новые сессии урока идут в коротком формате (INTERNAL_API спринта 9 §2.1, plan.format = micro) — повторение
+(0–2 задания) и часть «Слова», подсказка и задания части «Фразы» (бывшие объяснение и проверка понимания: «проще»,
+пауза, подсказка — там же), «Диалог и проверка» — ролевая ситуация и проверка, как раньше. Учебные задания частей 1–2
+сценарий решает по контенту урока (micro_answer); классический формат API не стартует (только сессии до выкладки), его
+доигрывание проверяют тесты lessons. Подстройка, «Слишком сложно», «Проверить уровень» — scenario_words.py.
+
 Печатает PASS/FAIL/SKIP по шагам и «Итого: N/M PASS»; код выхода 1, если хоть один шаг упал. Шаги после сбоя
 критичного шага — SKIP. Причина FAIL — с указанием сервиса (дефект домена / BFF не готов / дефект сценария).
 """
@@ -103,6 +109,9 @@ LLM_AGENTS = ("teaching_coach", "conversation_partner", "independent_evaluator")
 # после золотых тестов; на стенде может быть уже опубликована); duel_host — code, referral_integrity_reviewer — rules
 LLM_ACTIVE = (*LLM_AGENTS, "cooperative_lesson_coach")
 LESSON_STAGES = ["retrieval", "explanation", "roleplay", "assessment", "summary"]
+# спринт 9 (INTERNAL_API §2.1): новые сессии урока — короткий формат; этапы плана сессии по частям
+# «Слова» (retrieval, words), «Фразы» (phrases), «Диалог и проверка» (roleplay, assessment, summary)
+MICRO_STAGES = ["retrieval", "words", "phrases", "roleplay", "assessment", "summary"]
 MARK = "[e2e "  # маркер прогона в заметках версий агентов и причинах апелляций: «[e2e L1A2B]»
 # ключ провайдера в любом виде: sk-ant-…, sk-proj-… (граница слова — чтобы не ловить «task-», «desk-»)
 KEY_RE = re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{6,}")
@@ -264,6 +273,85 @@ def answer_text(view: dict[str, Any], value: Any) -> str:
     return str(value)
 
 
+# ---------------------------------------------------------------- спринт 9: учебные задания короткого урока (micro)
+# Задания частей «Слова» и «Фразы» собирает lessons из контента урока (INTERNAL_API спринта 9 §2.1, domain/micro.py):
+# item_id — mc|ec|lc-kw-<N> (ключевое слово N), pm|as|gf-ex-<N> (пример N), mp-1 (пары). Ключ ученику не отдаётся —
+# верный ответ сценарий берёт из того же контента урока (catalog), как ученик, который помнит слова урока.
+
+MICRO_ITEM_ID = re.compile(r"^(?:(mc|ec|lc)-kw-(\d{1,3})|(pm|as|gf)-ex-(\d{1,3})|mp-1)$")
+_PHRASE_SPLIT = re.compile(r"(?<=[.!?])\s+(?:—\s+)?|\s+—\s+")  # как domain/micro.py: первое предложение примера
+
+
+def is_micro_item(item: dict[str, Any]) -> bool:
+    """Учебное задание короткого урока (правильность сразу): ключ — в контенте урока, а не в контрольных заданиях."""
+    return bool(item.get("practice")) and MICRO_ITEM_ID.fullmatch(str(item.get("item_id") or "")) is not None
+
+
+def _glosses(entry: dict[str, Any]) -> set[str]:
+    g = entry.get("gloss") or {}
+    return {norm(str(v)) for v in (g.get("ru"), g.get("uz")) if v}
+
+
+def micro_answer(item: dict[str, Any], lesson: dict[str, Any], *, right: bool = True) -> dict[str, Any]:
+    """Тело ответа на учебное задание короткого урока: верное — по ключевым словам и примерам урока; неверное — другой
+    вариант, пары со сдвигом, слова фразы в обратном порядке."""
+    m = MICRO_ITEM_ID.fullmatch(str(item["item_id"]))
+    check(m is not None, f"не учебное задание короткого урока: {item['item_id']}")
+    assert m is not None
+    words = lesson.get("key_words") or []
+    examples = lesson.get("examples") or []
+    typ, opts = item["item_type"], list(item.get("options") or [])
+    word = int(m.group(2)) - 1 if m.group(2) else None
+    example = int(m.group(4)) - 1 if m.group(4) else None
+    if typ == "match_pairs":
+        left, rgt = list(item["pairs"]["left"]), list(item["pairs"]["right"])
+        used: set[int] = set()
+        pairs: list[list[int]] = []
+        for a, en in enumerate(left):
+            want: set[str] = set().union(*(_glosses(w) for w in words if w["en"] == en))
+            b = next((j for j, x in enumerate(rgt) if norm(x) in want and j not in used), None)
+            check(b is not None, f"пары: перевода «{en}» нет среди {rgt}")
+            assert b is not None
+            used.add(b)
+            pairs.append([a, b])
+        if not right:  # каждое слово — с переводом соседнего
+            pairs = [[a, pairs[(i + 1) % len(pairs)][1]] for i, (a, _) in enumerate(pairs)]
+        return {"pairs": pairs}
+    if typ == "assemble":
+        check(example is not None and example < len(examples), f"сборка {item['item_id']}: нет примера")
+        assert example is not None
+        en = " ".join(str(examples[example]["en"]).split())
+        cands = [en, *[p for p in _PHRASE_SPLIT.split(en) if p.strip()][:1]]
+        toks = next((x.split() for x in cands if sorted(x.split()) == sorted(opts)), None)
+        check(toks is not None, f"сборка {item['item_id']}: слова {opts} не из примера «{en}»")
+        assert toks is not None
+        if right:
+            return {"answer": toks}
+        rev = list(reversed(toks))
+        return {"answer": rev if rev != toks else toks[1:] + toks[:1]}
+    if typ == "gap_fill":
+        check(example is not None and example < len(examples), f"пропуск {item['item_id']}: нет примера")
+        assert example is not None
+        en = str(examples[example]["en"])
+        pre, _, suf = str(item["prompt_en"]).partition("___")
+        check(en.startswith(pre) and en.endswith(suf) and len(en) > len(pre) + len(suf) - 1,
+              f"пропуск {item['item_id']}: «{item['prompt_en']}» не из примера «{en}»")
+        ans = en[len(pre):len(en) - len(suf)]
+        good = next((k for k, o in enumerate(opts) if o == ans), None)
+        if right:
+            return {"answer": good if good is not None else ans}
+        return {"answer": next(k for k in range(len(opts)) if k != good)}
+    if typ == "meaning_choice":
+        want = _glosses(examples[example]) if example is not None else _glosses(words[int(word or 0)])
+    else:  # en_choice, listen_choice — английское слово
+        want = {norm(str(words[int(word or 0)]["en"]))}
+    good_idx = [k for k, o in enumerate(opts) if norm(o) in want]
+    check(good_idx, f"{typ} {item['item_id']}: верного варианта {sorted(want)} нет среди {opts}")
+    if right:
+        return {"answer": good_idx[0]}
+    return {"answer": next(k for k in range(len(opts)) if k not in good_idx)}
+
+
 # ---------------------------------------------------------------- шаги урока (telegram-bff)
 
 
@@ -406,10 +494,12 @@ def drive(u: s1.U, sid: str, step: dict[str, Any], content: dict[str, Any], *,
           stop: Callable[[dict[str, Any]], bool] = lambda s: s["type"] == "done", outcome: str = "success",
           open_text: str | None = None, seen: list[str] | None = None) -> dict[str, Any]:
     """Прохождение занятия «как ученик»: верные ответы по ключам catalog, выбор реплик к исходу outcome, открытое
-    задание — open_text или «не знаю». Останавливается, когда stop(шаг) истинно. seen — типы пройденных шагов."""
+    задание — open_text или «не знаю». Останавливается, когда stop(шаг) истинно. seen — типы пройденных шагов.
+    Спринт 9: новый урок идёт в коротком формате — учебные задания частей «Слова» и «Фразы» (верно — по ключевым
+    словам и примерам урока, micro_answer), знакомство, подсказка и «Часть готова» — «Дальше»."""
     keys = item_keys(content)
     scn = content.get("scenario")
-    for _ in range(80):
+    for _ in range(120):
         if stop(step) or step["type"] == "done":
             return step
         t = step["type"]
@@ -421,14 +511,17 @@ def drive(u: s1.U, sid: str, step: dict[str, Any], content: dict[str, Any], *,
             continue
         if t == "item":
             key = keys.get(step["item"]["item_id"])
-            v = right_answer(step["item"], key) if key else any_answer(step["item"])
-            r = post_step(u, sid, step, {"answer": v})
+            if key is None and is_micro_item(step["item"]) and content.get("lesson"):
+                r = post_step(u, sid, step, micro_answer(step["item"], content["lesson"]))
+            else:
+                v = right_answer(step["item"], key) if key else any_answer(step["item"])
+                r = post_step(u, sid, step, {"answer": v})
         elif t == "open_answer":
             r = post_step(u, sid, step, {"text": open_text} if open_text else {"dont_know": True})
-        else:  # notice, explanation, listen, roleplay_end — «Дальше»
+        else:  # notice, explanation, listen, roleplay_end; спринт 9 — word_intro, tip, part_done — «Дальше»
             r = post_step(u, sid, step, {})
         step = r["next"]
-    raise StepFailed("занятие не дошло до конца за 80 шагов")
+    raise StepFailed("занятие не дошло до конца за 120 шагов")
 
 
 def finish(u: s1.U, sid: str) -> dict[str, Any]:
@@ -768,6 +861,10 @@ def s_card_start(c: s2.Ctx) -> None:
           and card["active_session_id"] is None and card["scenario_id"] == lesson.get("scenario_id"),
           f"карточка: version {card.get('version')} roleplay_mode {card.get('roleplay_mode')} available "
           f"{card.get('available')} active {card.get('active_session_id')}")
+    # спринт 9: урок проходится в коротком формате — три части с минутами (этапы контента урока — как раньше)
+    check(card.get("format") == "micro" and [p["part"] for p in card.get("parts") or []]
+          == ["words", "phrases", "dialogue"] and all(p["minutes"] >= 1 for p in card["parts"]),
+          f"короткий формат в карточке: {card.get('format')} {card.get('parts')}")
     check(not keys_named(card, "control_items") and not keys_named(card, "answer"), "в карточке урока ключи заданий")
     la.ok("GET", "/v1/lessons/l-no-such-e2e", 404, "LESSON_NOT_AVAILABLE")
     la.ok("POST", "/v1/lessons/l-no-such-e2e/sessions", 404, "LESSON_NOT_AVAILABLE", idem=True)
@@ -778,7 +875,9 @@ def s_card_start(c: s2.Ctx) -> None:
     sid = s["session_id"]
     check(s["kind"] == "lesson" and s["lesson_id"] == lid and s["status"] == "ready" and s["ai_mode"] == "full"
           and s["ai_degraded"] is False and s["started_at"] is None and s["finished_at"] is None
-          and [x["type"] for x in s["stages"]] == LESSON_STAGES, f"сессия: {str(s)[:400]}")
+          and [x["type"] for x in s["stages"]] == MICRO_STAGES and s["format"] == "micro"
+          and s["part"] == {"code": "words", "index": 1, "total": 3} and s["easy_mode"] is False,
+          f"сессия: {str(s)[:400]}")
     rep = la.ok("POST", f"/v1/lessons/{lid}/sessions", 201, idem=key)
     check(rep["session_id"] == sid, f"повтор с тем же Idempotency-Key — другая сессия: {rep['session_id']}")
     other = next(k for k in ("l-01-greetings", "l-02-where-from", "l-04-family") if k != lid)
@@ -807,30 +906,29 @@ def s_explain(c: s2.Ctx) -> None:
     dev: list[str] = []
     step = cur(la, sid)
     s = sess(la, sid)
-    check(s["status"] == "in_progress" and s["started_at"] and s["stage"] == "retrieval", f"после первого шага: "
-          f"{s['status']} {s['stage']}")
+    check(s["status"] == "in_progress" and s["started_at"] and s["stage"] in ("retrieval", "words"),
+          f"после первого шага: {s['status']} {s['stage']}")
     content = content_of(sid)
     m["content"] = content
     check(content["lesson"] and content["lesson"]["lesson_id"] == m["lesson_id"] and content["rubric"],
           f"версии сессии: {content['cv']}")
-    check(step["stage"] == "retrieval", f"первый этап: {step['stage']}")
     body = la.ok("POST", f"/v1/sessions/{sid}/steps/s99", 409, "STEP_NOT_CURRENT", json={})
     check((body.get("details") or {}).get("current_step_id") == step["step_id"], f"STEP_NOT_CURRENT: {body}")
     # повторение (AT-40, INTERNAL_API §2.2 п.1): очереди повторения у нового ученика нет → контрольные задания
-    # опубликованных уроков, чей основной навык — предпосылка текущего; таких уроков нет → notice «повторять нечего»
+    # опубликованных уроков, чей основной навык — предпосылка текущего. Спринт 9 (короткий урок, INTERNAL_API §2.1):
+    # 0–2 задания в начале части «Слова», правильность сразу; повторять нечего — сразу знакомство со словами (notice нет)
     cur_lesson = s3.published("lesson")[m["lesson_id"]]
     prereq = set(cur_lesson.get("prerequisite_skill_ids") or [])
     pool = sorted(k for k, v in s3.published("lesson").items() if v["primary_skill_id"] in prereq
                   and k != m["lesson_id"] and "adults" in v["audience"])
     if not pool:
-        check(step["type"] == "notice" and step["text"]["ru"] and step["text"]["uz"],
-              f"первый урок без уроков-предпосылок: ожидали notice, получили {step['type']}")
-        step = post_step(la, sid, step, {})["next"]
+        check(step["type"] == "word_intro" and step["stage"] == "words",
+              f"первый урок без уроков-предпосылок: ожидали знакомство со словами, получили {step['type']}")
     else:
         n = 0
         while step["stage"] == "retrieval":
-            check(step["type"] == "item" and step["graded_later"] is False and step["hint_available"] is True,
-                  f"задание повторения: {str(step)[:300]}")
+            check(step["type"] == "item" and step["graded_later"] is False and step["hint_available"] is True
+                  and step["item"]["practice"] is True, f"задание повторения: {str(step)[:300]}")
             if n == 0:  # подсказка помечается и отправляет задание в очередь повторения (+1 день)
                 h = la.ok("POST", f"/v1/sessions/{sid}/steps/{step['step_id']}/hint")
                 check(h["hint"]["ru"], f"подсказка повторения: {h}")
@@ -839,19 +937,24 @@ def s_explain(c: s2.Ctx) -> None:
                   f"повторение без обратной связи: {fb['feedback']}")
             n += 1
             step = fb["next"]
-        if not 2 <= n <= 3:
-            dev.append(f"заданий повторения {n} (INTERNAL_API §2.2 п.1: 2–3; уроки-предпосылки {pool}) — дефект lessons: "
-                       "берутся только задания навыка-предпосылки, остальные задания урока не добирают до 2")
+        if not 1 <= n <= 2:
+            dev.append(f"заданий повторения {n} (короткий урок, INTERNAL_API спринта 9 §2.1: 0–2; уроки-предпосылки "
+                       f"{pool})")
         due = s1._psql("SELECT coalesce(string_agg(round(extract(epoch FROM due_at - now()) / 3600)::text, ','), '') "
                        f"FROM lessons.review_items WHERE user_id = '{s1.uid(la.learner_id)}' AND resolved_at IS NULL")
         check(due and all(23 <= int(x) <= 25 for x in due.split(",")), f"очередь повторения (+1 день): {due}")
         print(f"      повторение: {n} задания из уроков-предпосылок {pool}; в очереди повторения {len(due.split(','))}",
               flush=True)
-    check(step["type"] == "explanation" and step["stage"] == "explanation", f"после повторения: {step['type']}")
+    # часть «Слова» (знакомство, учебные задания — верные ответы по контенту урока) → «Часть 1 из 3 готова» → «Дальше»
     lesson = content["lesson"]
-    check(step["instructions"]["ru"] and [e["en"] for e in step["examples"]] == [e["en"] for e in lesson["examples"]]
-          and len(step["key_words"]) == len(lesson["key_words"]) and step["can_simplify"] is True,
-          f"объяснение: {str(step)[:300]}")
+    step = drive(la, sid, step, content, stop=lambda x: x["type"] == "part_done")
+    check(step["type"] == "part_done" and step["part"] == "words" and step["next_part"] == "phrases",
+          f"конец части «Слова»: {str(step)[:300]}")
+    step = post_step(la, sid, step, {})["next"]
+    # подсказка части «Фразы» — бывшее объяснение: первые предложения инструкции, 1–2 примера, «Объясни проще»
+    check(step["type"] == "tip" and step["stage"] == "phrases" and step["text"]["ru"] and step["text"]["uz"]
+          and [e["en"] for e in step["examples"]] == [e["en"] for e in lesson["examples"]][:2]
+          and step["can_simplify"] is True, f"подсказка части «Фразы»: {str(step)[:300]}")
     # «Объясни проще» (fake teaching_coach) — язык ?locale=uz; позиция урока не теряется
     sim_uz = la.ok("POST", f"/v1/sessions/{sid}/simpler", params={"locale": "uz"})
     check(sim_uz["source"] == "ai" and sim_uz["explanation"] and sim_uz["example_en"], f"«проще» (uz): {sim_uz}")
@@ -875,23 +978,26 @@ def s_explain(c: s2.Ctx) -> None:
     check(rs["status"] == "in_progress" and rs["paused_at"] is None, f"продолжение: {rs['status']} {rs['paused_at']}")
     la.ok("POST", f"/v1/sessions/{sid}/resume", 409, "SESSION_STATE")
     check(cur(la, sid)["step_id"] == step["step_id"], "после паузы урок продолжился не с того же шага")
-    # проверка понимания «что значит …» (подсказка помечается, результат показывается, на освоение не влияет)
+    # учебное задание части «Фразы» (спринт 4 — «проверка понимания»): подсказка помечается, правильность — сразу, на
+    # освоение не влияет
     step = post_step(la, sid, step, {})["next"]
-    if step["type"] == "item" and step["item"]["item_type"] == "meaning_check":
-        check(step["graded_later"] is False and step["hint_available"] is True and len(step["item"]["options"]) >= 2
-              and step["item"]["prompt_en"] in [k["en"] for k in lesson["key_words"]],
-              f"проверка понимания: {str(step)[:300]}")
+    if step["type"] == "item" and is_micro_item(step["item"]):
+        check(step["graded_later"] is False and step["hint_available"] is True and step["item"]["practice"] is True,
+              f"учебное задание: {str(step)[:300]}")
         h = la.ok("POST", f"/v1/sessions/{sid}/steps/{step['step_id']}/hint")
         check(h["hint"]["ru"] and h["hint"]["uz"], f"подсказка: {h}")
         st2 = cur(la, sid)
         check(st2["step_id"] == step["step_id"] and st2["hints_used"] == 1, f"подсказка не отмечена: {st2['hints_used']}")
-        r = post_step(la, sid, step, {"answer": 0})
+        r = post_step(la, sid, step, micro_answer(step["item"], lesson))
         fb = r["feedback"]
-        check(fb is not None and isinstance(fb["correct"], bool)
-              and (fb["correct"] or fb["correct_answer"] in step["item"]["options"]), f"обратная связь: {fb}")
+        check(fb == {"correct": True, "correct_answer": None}, f"обратная связь учебного задания: {fb}")
         step = r["next"]
     else:
-        dev.append(f"после объяснения нет проверки понимания (шаг {step['type']})")
+        dev.append(f"после подсказки «Фраз» нет учебного задания (шаг {step['type']})")
+    # остаток части «Фразы» → «Часть 2 из 3 готова» → «Дальше» → «Диалог и проверка»
+    step = drive(la, sid, step, content, stop=lambda x: x["type"] == "roleplay"
+                 or (x["type"] == "item" and x["graded_later"]))
+    check(sess(la, sid)["part"] == {"code": "dialogue", "index": 3, "total": 3}, "часть 3 «Диалог и проверка»")
     m["step"] = step
     check(not dev, "; ".join(dev))
 
@@ -1325,7 +1431,8 @@ def s_kids(c: s2.Ctx) -> None:
         check(s["ai_mode"] == "choices", f"детская сессия: ai_mode {s['ai_mode']}")
         content = content_of(sid)
         step = cur(p, sid)
-        step = drive(p, sid, step, content, stop=lambda x: x["type"] == "explanation")
+        # спринт 9: «Объясни проще» — на подсказке части «Фразы» короткого урока (бывший этап объяснения)
+        step = drive(p, sid, step, content, stop=lambda x: x["type"] in ("explanation", "tip"))
         sim = p.ok("POST", f"/v1/sessions/{sid}/simpler")
         check(sim["source"] == "lesson" and sim["explanation"] is None, f"«проще» ребёнку — без ИИ: {sim}")
         step = drive(p, sid, step, content, stop=lambda x: x["type"] == "roleplay")
@@ -1740,7 +1847,8 @@ def _degraded_lesson(c: s2.Ctx, u: s1.U, reason_code: str, open_text: str | None
         check(s["ai_mode"] == "choices" and s["ai_degraded"] is True,
               f"урок при выключенном ИИ: ai_mode {s['ai_mode']}, ai_degraded {s['ai_degraded']} (INTERNAL_API §2.1)")
     content = content_of(sid)
-    step = drive(u, sid, cur(u, sid), content, stop=lambda x: x["type"] == "explanation")
+    # спринт 9: «Объясни проще» — на подсказке части «Фразы» короткого урока (бывший этап объяснения)
+    step = drive(u, sid, cur(u, sid), content, stop=lambda x: x["type"] in ("explanation", "tip"))
     sim = u.ok("POST", f"/v1/sessions/{sid}/simpler")
     check(sim["source"] == "lesson" and sim["explanation"] is None and sim["example_en"],
           f"«проще» без ИИ — следующий пример урока: {sim}")
@@ -2142,8 +2250,8 @@ STEPS: list[tuple[str, Callable[[s2.Ctx], None], bool]] = [
     ("L04 AT-46 диагностика LA «верно до A2» → следующий урок плана", s_diagnostic, False),
     ("L05 AT-39 карточка урока, старт (Idempotency-Key, повтор — та же сессия), SESSION_ACTIVE, неверные переходы 409",
      s_card_start, False),
-    ("L06 AT-40/42 повторение (первый урок — notice), объяснение, «проще» (fake, ?locale=uz), пауза/продолжение, "
-     "проверка понимания с подсказкой", s_explain, False),
+    ("L06 AT-40/42 повторение (короткий урок спринта 9: 0–2 задания), часть «Слова», подсказка «Фраз», «проще» (fake, "
+     "?locale=uz), пауза/продолжение, учебное задание с подсказкой", s_explain, False),
     ("L07 AT-43/42 ролевая ситуация: инъекция — обычный ход, unclear ×2 → только варианты, повтор ответа, "
      "STEP_NOT_CURRENT, fail → retry с точки восстановления, пауза → ближайшая точка, подсказка, success",
      s_roleplay, False),

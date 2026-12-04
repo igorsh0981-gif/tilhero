@@ -237,6 +237,17 @@ const SAMPLES: Record<string, Sample> = {
   "post /v1/pair-rooms/{room_id}/turns": { domain: "lessons", payload: { choice_id: "c1" }, idem: true },
   "post /v1/pair-rooms/{room_id}/audio": { domain: "lessons", raw: { body: makeWav(), contentType: "audio/wav" } },
   "get /v1/pair-rooms/{room_id}/report": { domain: "lessons" },
+  // спринт 9: короткие уроки, «Слишком сложно», «Как вам урок?», «Проверить уровень», «Все уроки», наборы слов
+  "get /v1/lessons/parts": { query: "ids=l-a1-01,l-a0-02-numbers" },
+  "post /v1/sessions/{id}/too-hard": { payload: { reason: "words" } },
+  "post /v1/sessions/{id}/difficulty": { payload: { rating: "hard" } },
+  "post /v1/level-checks": { payload: { band: "A1" }, idem: true },
+  "get /v1/plan/course": {},
+  "put /v1/plan/level": { payload: { band: "A0" } },
+  "get /v1/memory/word-sets": {},
+  "get /v1/memory/word-sets/{id}": { params: { id: "ws-verbs-a0" } },
+  "post /v1/memory/word-sets/{id}/learn": { params: { id: "ws-verbs-a0" }, payload: { batch: 5 }, idem: true },
+  "post /v1/memory/word-sets/{id}/words/{word_id}/known": { params: { id: "ws-verbs-a0", word_id: "go" } },
   // спринт 8: подписка и покупки за Telegram Stars (billing, канал miniapp)
   "get /v1/billing/catalog": { billing: true },
   "get /v1/billing/subscription": { billing: true },

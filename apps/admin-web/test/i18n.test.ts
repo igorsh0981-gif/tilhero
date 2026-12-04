@@ -3,9 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PERMISSIONS, type RoleCode } from "@tilhero/contracts/admin";
 import { DICTS, fmtCountdown, interpolate, makeFormatters, normLang, pluralForm, translate } from "../src/i18n";
-import { en } from "../src/i18n/en";
+// the whole dictionary: the core (ru.ts / en.ts) and the sections of sprints 3–8 (loaded with their screens, sprint 9)
+import { en, ru } from "../src/i18n/all";
 import { LEARNER } from "../src/i18n/learner";
-import { ru, type MessageKey } from "../src/i18n/ru";
+import type { MessageKey } from "../src/i18n/ru";
 import { GROUPS, NAV_ITEMS } from "../src/state/nav";
 import { CATEGORIES, PRIORITIES, TICKET_STATUSES } from "../src/screens/support/sla";
 import { ESCALATIONS } from "../src/screens/support/Support";
@@ -28,6 +29,8 @@ import * as MEM from "../src/screens/memory/model";
 import * as GM from "../src/screens/game/model";
 import * as SOC from "../src/screens/social/model";
 import * as MNY from "../src/screens/money/model";
+import { WORD_SET_CATEGORIES, WORD_SET_ICONS, WORD_TOPIC_EXTRAS } from "../src/screens/content/wordSets";
+import { TOO_HARD_REASONS } from "../src/screens/content/LessonDifficulty";
 
 const placeholders = (s: string) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
 const CYR = /[Ѐ-ӿ]/;
@@ -339,6 +342,17 @@ describe("i18n dictionaries", () => {
         "no_providers", "stars_sub_days", "stars_sub_max", "til_one_time", "ikpu_format", "package_format", "fiscal_missing", "no_subscription",
         "reason_short", "reason_long", "minutes_range", "below_zero", "period_required", "days_range", "grant_minutes",
       ].map((x) => `mi.${x}`),
+      // sprint 9: word sets, lesson difficulty, level checks, the format of a lesson session
+      ...WORD_SET_CATEGORIES.map((x) => `wcat.${x}`),
+      ...WORD_SET_ICONS.map((x) => `wicon.${x}`),
+      ...WORD_TOPIC_EXTRAS.map((x) => `wtop.${x}`),
+      ...PARTS_OF_SPEECH.map((x) => `pos.${x}`),
+      ...["WORDS_COUNT", "WORD_DUPLICATE", "EXAMPLE_NO_WORD", "CATEGORY_MISMATCH", "POS_MISMATCH", "FORMS_INVALID", "TEXT_TOO_LONG"].map((c) => `ci.${c}`),
+      ...TOO_HARD_REASONS.map((x) => `dif.r.${x}`),
+      ...["easy", "ok", "hard"].map((x) => `dif.${x}`),
+      ...["words", "phrases", "dialogue"].map((x) => `lfm.p.${x}`),
+      ...["words", "phrases"].map((x) => `stage.${x}`),
+      ...["all_lessons", "word_sets"].map((x) => `route.${x}`),
     ];
     expect(want.filter((k) => !has(k))).toEqual([]);
     void OBJECT_TYPES;

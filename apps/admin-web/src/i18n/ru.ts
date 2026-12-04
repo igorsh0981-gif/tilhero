@@ -2,21 +2,20 @@
  * RU dictionary — the source of message keys (MessageKey). Plurals: "one|few|many" with {n}.
  * Every interface string of admin-web lives here or in en.ts (test: no Cyrillic outside src/i18n). Learner-facing
  * texts of the previews (RU/UZ) live in learner.ts.
+ *
+ * Sprint 9 (stream T): this file is the core — the shell, sign-in, the menu with every section title, roles, errors,
+ * the sections of sprints 1–2. The texts of the sections of sprints 3–9 (ru.content / ai / memory / game / social /
+ * money / words.ts) are loaded with the screens that use them (sections.ts, Shell.tsx); MessageKey covers them all.
  */
-import { ruContent } from "./ru.content";
-import { ruAi } from "./ru.ai";
-import { ruMemory } from "./ru.memory";
-import { ruGame } from "./ru.game";
-import { ruSocial } from "./ru.social";
-import { ruMoney } from "./ru.money";
+import type { ruContent } from "./ru.content";
+import type { ruAi } from "./ru.ai";
+import type { ruMemory } from "./ru.memory";
+import type { ruGame } from "./ru.game";
+import type { ruSocial } from "./ru.social";
+import type { ruMoney } from "./ru.money";
+import type { ruWords } from "./ru.words";
 
 export const ru = {
-  ...ruContent,
-  ...ruAi,
-  ...ruMemory,
-  ...ruGame,
-  ...ruSocial,
-  ...ruMoney,
   /* account */
   "account.changePwd": "Сменить пароль",
   "account.idle": "Выход после {n} мин бездействия",
@@ -195,6 +194,7 @@ export const ru = {
   /* cmd */
   "cmd.auditNote": "Команда и причина записываются в журнал аудита",
   "cmd.errReason": "Укажите причину — не короче {n} символов",
+  "cmd.errReasonMax": "Причина — не длиннее {n} символов",
   "cmd.reason": "Причина",
   "cmd.reasonPh": "Почему это нужно — попадёт в журнал аудита",
   /* cmp */
@@ -429,6 +429,7 @@ export const ru = {
   /* eb */
   "eb.app.m": "Ошибка отображения. Данные не изменены. Перезагрузите страницу; если ошибка повторится — сообщите разработчикам время.",
   "eb.app.t": "Админка не открылась",
+  "eb.chunk.m": "Раздел не загрузился — проверьте подключение к сети и обновите раздел. Данные не изменены.",
   "eb.m": "Ошибка отображения. Данные не изменены. Обновите раздел; если ошибка повторится — сообщите разработчикам время и строку ниже.",
   "eb.reload": "Перезагрузить страницу",
   "eb.retry": "Обновить раздел",
@@ -743,7 +744,9 @@ export const ru = {
   "nav.g.comms": "Коммуникации",
   "nav.g.game": "Игра",
   "nav.g.manage": "Управление",
+  "nav.g.money": "Деньги",
   "nav.g.product": "Продукт",
+  "nav.g.social": "Сообщество",
   "nav.label": "Разделы админки",
   "nav.open": "Открыть меню",
   "nav.openTickets": "Открытые обращения",
@@ -766,20 +769,31 @@ export const ru = {
   /* otp */
   "otp.digit": "Цифра {n} из 6",
   /* page */
+  "page.adjustments": "Корректировки",
   "page.agents": "Агенты и скиллы",
   "page.audit": "Аудит",
   "page.config": "Конфигурация интерфейса",
   "page.content": "Уроки и сценарии",
   "page.costs": "Затраты и лимиты",
   "page.events": "События и сезоны",
+  "page.finance": "Финансовый обзор",
+  "page.friends": "Друзья и жалобы",
   "page.game": "Геймификация",
   "page.heroes": "Герои",
   "page.langs": "Языки и курсы",
+  "page.leagues": "Лиги и дуэли",
+  "page.memory": "Память и повторения",
+  "page.moderation": "Модерация",
   "page.news": "Новости и «Что нового»",
   "page.overview": "Обзор",
+  "page.pair_rooms": "Парные комнаты",
+  "page.payments": "Заказы и платежи",
   "page.qa": "Контроль диалогов",
+  "page.reconciliation": "Сверка",
+  "page.referrals": "Реферальные кампании",
   "page.roles": "Роли и доступ",
   "page.support": "Поддержка",
+  "page.tariffs": "Тарифы и товары",
   "page.users": "Ученики",
   /* perm */
   "perm.audit.read": "Аудит",
@@ -847,16 +861,22 @@ export const ru = {
   "role.analyst": "Аналитик",
   "role.auditor": "Аудитор",
   "role.communications": "Коммуникации",
+  "role.content_manager": "Контент-менеджер",
   "role.desc.analyst": "обзор и ученики; агенты ИИ, контроль диалогов и затраты — только чтение",
   "role.desc.auditor": "обзор и журнал аудита; агенты ИИ, контроль диалогов и затраты — чтение",
   "role.desc.communications": "«Что нового», шаблоны уведомлений, рассылки",
+  "role.desc.content_manager": "медиа, права и лицензии, заявки учеников; черновики контента",
+  "role.desc.finance": "тарифы и товары, заказы и платежи, возвраты, сверка, курсы, финансовый обзор; затраты ИИ — чтение",
   "role.desc.methodist": "курс, уроки, сценарии, рубрики; агенты ИИ: версии, тесты, публикация; переоценка и апелляции",
   "role.desc.operations": "конфигурация, поддержка, ученики, аудит; затраты и аварийная остановка ИИ",
+  "role.desc.qa_analyst": "контроль диалогов: журнал, карточки оценок, реплики с причиной; агенты — чтение",
   "role.desc.read_only": "только обзор",
   "role.desc.super_admin": "все права, MFA обязательна",
   "role.desc.support": "ученики и обращения, ответы",
+  "role.finance": "Финансы",
   "role.methodist": "Методист",
   "role.operations": "Операции",
+  "role.qa_analyst": "QA-аналитик",
   "role.read_only": "Только чтение",
   "role.super_admin": "Super Admin",
   "role.support": "Поддержка",
@@ -876,6 +896,7 @@ export const ru = {
   "roles.staff": "Сотрудники",
   "roles.updated": "матрица изменена {t}",
   /* route */
+  "route.all_lessons": "Все уроки",
   "route.badges": "Значки",
   "route.dictionary": "Словарь",
   "route.family": "Семья",
@@ -894,6 +915,7 @@ export const ru = {
   "route.shop": "Магазин",
   "route.subscription": "Подписка",
   "route.til_shop": "Купить тилы",
+  "route.word_sets": "Наборы слов",
   "route.support": "Поддержка",
   /* rv */
   "rv.auditNote": "Нужен свежий код из приложения-аутентификатора; раскрытие записывается в аудит (sensitive.view).",
@@ -1233,4 +1255,14 @@ export const ru = {
   "wn.viewsTotal": "Уникальных учеников увидели",
 } as const;
 
-export type MessageKey = keyof typeof ru;
+/** The keys of this core dictionary — present from the first render. */
+export type CoreKey = keyof typeof ru;
+export type MessageKey =
+  | CoreKey
+  | keyof typeof ruContent
+  | keyof typeof ruAi
+  | keyof typeof ruMemory
+  | keyof typeof ruGame
+  | keyof typeof ruSocial
+  | keyof typeof ruMoney
+  | keyof typeof ruWords;

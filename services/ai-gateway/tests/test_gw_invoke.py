@@ -70,17 +70,59 @@ async def test_kids_refused_for_free_text_agents(env, agent_id: str) -> None:
     assert rows[0]["status"] == "refused" and rows[0]["reason"] == "kids_not_allowed" and rows[0]["attempts"] == 0
 
 
-@pytest.mark.parametrize("claims", [{"age_band": "6-9"}, {"age_band": "10-13"}, {"lrn": None}])
-async def test_kids_refused_by_token_claims_regardless_of_body(env, claims) -> None:
-    """Детский профиль по claims токена (lrn ≠ sub или age_band 6–13) — отказ, даже если тело говорит adults."""
+@pytest.mark.parametrize("claims", [{"age_band": "6-9"}, {"age_band": "10-13"}, {"lrn": None},
+                                    {"seg": "kids"}, {"seg": "adults", "age_band": "6-9"}])
+async def test_kids_by_token_claims_body_must_agree(env, claims) -> None:
+    """Спринт 9: детский профиль по claims токена (`seg` kids, lrn ≠ sub или age_band 6–13 — даже при `seg` adults) —
+    отказ; тело, говорящее adults, — 400 AUDIENCE_MISMATCH (раньше молча становилось kids); тело kids или без
+    аудитории — отказ свободному тексту."""
     learner = uuid.uuid4()
-    account = uuid.uuid4()
+    subject = str(learner)
     if "lrn" in claims:
-        claims = {"lrn": str(learner)}
-        res = await env.ok("conversation_partner", user_id=learner, subject=str(account), claims=claims)
-    else:
-        res = await env.ok("conversation_partner", user_id=learner, subject=str(learner), claims=claims)
+        claims, subject = {"lrn": str(learner)}, str(uuid.uuid4())
+    r = await env.invoke("conversation_partner", user_id=learner, subject=subject, claims=claims, audience="adults")
+    assert r.status_code == 400, r.text
+    assert r.json()["code"] == "AUDIENCE_MISMATCH" and r.json()["details"] == {"token": "kids", "request": "adults"}
+    res = await env.ok("conversation_partner", user_id=learner, subject=subject, claims=claims, audience="kids")
     assert (res["status"], res["reason"]) == ("refused", "kids_not_allowed")
+    body = env.body("conversation_partner", user_id=learner)
+    del body["audience"]
+    r = await env.c.post("/internal/v1/agents/conversation_partner/invoke", json=body,
+                         headers=env.svc("lessons", subject, **claims))
+    assert r.status_code == 200 and (r.json()["status"], r.json()["reason"]) == ("refused", "kids_not_allowed")
+    assert len(await env.usage()) == 2  # 400 не учитывается
+
+
+async def test_audience_from_token_seg_sprint9(env) -> None:
+    """Спринт 9 (бэклог QA спринта 4): режим — из claim `seg`; поле тела — для совместимости (совпадает — ок,
+    расходится — 400); вызывающий старой версии без `seg` — по телу; нигде нет — 422; неизвестный `seg` — 401."""
+    learner = uuid.uuid4()
+
+    async def call(audience: str | None, **claims: str):
+        body = env.body("conversation_partner", user_id=learner)
+        if audience is None:
+            del body["audience"]
+        else:
+            body["audience"] = audience
+        return await env.c.post("/internal/v1/agents/conversation_partner/invoke", json=body,
+                                headers=env.svc("lessons", str(learner), **claims))
+
+    for seg in ("teens", "adults"):
+        for audience in (seg, None):
+            r = await call(audience, seg=seg)
+            assert r.status_code == 200 and r.json()["status"] == "ok", (seg, audience, r.text)
+    r = await call("kids", seg="adults")
+    assert r.status_code == 400 and r.json()["details"] == {"token": "adults", "request": "kids"}
+    r = await call("teens", seg="adults")
+    assert r.status_code == 400 and r.json()["code"] == "AUDIENCE_MISMATCH"
+    # совместимость: токен без seg — по телу (kids — отказ свободному тексту)
+    r = await call("kids")
+    assert r.status_code == 200 and r.json()["reason"] == "kids_not_allowed"
+    r = await call(None)
+    assert r.status_code == 422 and r.json()["code"] == "AUDIENCE_REQUIRED"
+    r = await call("adults", seg="elders")
+    assert r.status_code == 401 and r.json()["code"] == "USER_CONTEXT_INVALID"
+    assert len(await env.usage()) == 5  # 400 / 422 / 401 — до вызова агента, в журнал не попадают
 
 
 async def test_teaching_coach_allowed_for_kids(env) -> None:
@@ -110,8 +152,8 @@ async def test_learner_mismatch_and_validation(env) -> None:
     r = await env.invoke(user_id=uuid.uuid4(), subject=str(learner))
     assert r.status_code == 403 and r.json()["code"] == "USER_CONTEXT_MISMATCH"
     assert (await env.invoke(user_id=learner, subject=str(learner))).status_code == 200
-    assert (await env.invoke(user_id=learner, subject=str(uuid.uuid4()), claims={"lrn": str(learner)})).json()[
-        "reason"] == "kids_not_allowed"  # lrn ≠ sub — детский профиль
+    assert (await env.invoke(user_id=learner, subject=str(uuid.uuid4()), claims={"lrn": str(learner)},
+                             audience="kids")).json()["reason"] == "kids_not_allowed"  # lrn ≠ sub — детский профиль
     calls = len(await env.usage())
     bad = cp_context()
     bad["node"]["transitions"][0]["intent"] = "unclear"

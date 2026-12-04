@@ -7,7 +7,9 @@
 - Уточнение (followup) — отдельная сессия той же версии теста и seed, привязанная к результату; её завершение
   даёт новую ревизию результата по всем ответам (основная сессия + завершённые уточнения). Прежние ревизии
   неизменяемы (триггер results_immutable).
-- Повтор: не чаще retest_days (DIAG_RETEST_DAYS) от последнего результата, где оценена хотя бы одна область.
+- Повтор: не чаще retest_days (DIAG_RETEST_DAYS) от последнего результата, где оценена хотя бы одна область, и не
+  больше UNASSESSED_LIMIT результатов без оценённых областей за retest_days; 409 DIAGNOSTIC_TOO_SOON
+  {next_allowed_at, reason: too_soon | too_many_unfinished} (спринт 9).
 """
 
 from __future__ import annotations
@@ -243,27 +245,40 @@ async def result_revision(session: AsyncSession, user_id: uuid.UUID, result_id: 
 UNASSESSED_LIMIT = 3
 
 
-async def next_allowed_at(session: AsyncSession, user_id: uuid.UUID, pair_id: str, retest_days: int,
-                          now: datetime) -> datetime | None:
-    """Момент, с которого можно начать диагностику снова (решения ревью):
-    - последний результат (ревизия 1), где оценена хотя бы одна область, + retest_days;
+# Причина 409 DIAGNOSTIC_TOO_SOON (`details.reason`, спринт 9 — находка D3-04): Mini App больше не угадывает её по
+# последнему результату
+REASON_TOO_SOON = "too_soon"  # не прошло retest_days после результата с оценённой областью
+REASON_TOO_MANY_UNFINISHED = "too_many_unfinished"  # UNASSESSED_LIMIT результатов без оценённых областей в окне
+
+
+async def retest_block(session: AsyncSession, user_id: uuid.UUID, pair_id: str, retest_days: int,
+                       now: datetime) -> tuple[datetime, str] | None:
+    """Момент, с которого можно начать диагностику снова, и его причина (решения ревью):
+    - последний результат (ревизия 1), где оценена хотя бы одна область, + retest_days — `too_soon`;
     - результаты без оценённых областей (прервали в самом начале) повтор не блокируют, но их не больше
-      UNASSESSED_LIMIT за retest_days: при лимите — самый ранний из них в окне + retest_days.
-    Возвращает наибольший из сроков (может быть в прошлом — тогда повтор уже разрешён)."""
+      UNASSESSED_LIMIT за retest_days: при лимите — самый ранний из них в окне + retest_days — `too_many_unfinished`.
+    Возвращает наибольший из сроков (может быть в прошлом — тогда повтор уже разрешён); при равных — `too_soon`."""
     window = timedelta(days=retest_days)
     rows = (await session.execute(
         select(Result).where(Result.user_id == user_id, Result.pair_id == pair_id, Result.revision == 1)
         .order_by(Result.created_at.desc()).limit(50)
     )).scalars().all()
-    deadlines: list[datetime] = []
+    deadlines: list[tuple[datetime, str]] = []
     last = next((r for r in rows if _assessed(r)), None)
     if last is not None:
-        deadlines.append(last.created_at + window)
+        deadlines.append((last.created_at + window, REASON_TOO_SOON))
     recent = sorted(r.created_at for r in rows if not _assessed(r) and r.created_at > now - window)
     if len(recent) >= UNASSESSED_LIMIT:
         # разрешено, когда в окне останется меньше лимита: выпадет (len − лимит + 1)-й с начала
-        deadlines.append(recent[len(recent) - UNASSESSED_LIMIT] + window)
-    return max(deadlines) if deadlines else None
+        deadlines.append((recent[len(recent) - UNASSESSED_LIMIT] + window, REASON_TOO_MANY_UNFINISHED))
+    # наибольший срок; при равенстве — первая из причин (too_soon)
+    return max(deadlines, key=lambda d: d[0]) if deadlines else None
+
+
+async def next_allowed_at(session: AsyncSession, user_id: uuid.UUID, pair_id: str, retest_days: int,
+                          now: datetime) -> datetime | None:
+    block = await retest_block(session, user_id, pair_id, retest_days, now)
+    return block[0] if block is not None else None
 
 
 # ---------------------------------------------------------------- команды ученика
@@ -284,12 +299,15 @@ async def state(session: AsyncSession, *, user_id: uuid.UUID, pair_id: str, hint
     if current is not None and effective_status(current, now) == "in_progress":
         session_view = session_out(await load_context(session, current), now)
     results = await latest_results(session, user_id, pair_id, limit=1)
-    allowed = await next_allowed_at(session, user_id, pair_id, retest_override or test.config.retest_days, now)
+    block = await retest_block(session, user_id, pair_id, retest_override or test.config.retest_days, now)
+    blocked = block is not None and block[0] > now
     status = "in_progress" if session_view else ("completed" if results else "none")
     return {
         "pair_id": pair_id, "status": status, "session": session_view,
         "last_result": result_out(results[0]) if results else None,
-        "next_allowed_at": allowed if allowed is not None and allowed > now else None,
+        "next_allowed_at": block[0] if block is not None and blocked else None,
+        # спринт 9 (D3-04): причина срока — как details.reason в 409 DIAGNOSTIC_TOO_SOON
+        "next_allowed_reason": block[1] if block is not None and blocked else None,
         "audience": test.audience,
     }
 
@@ -313,10 +331,10 @@ async def create_session(session: AsyncSession, *, user_id: uuid.UUID, pair_id: 
     test = await tests_domain.published(session, pair_id, test_audience(segment))
     if test is None:
         raise pair_not_available(pair_id)
-    allowed = await next_allowed_at(session, user_id, pair_id, retest_override or test.config.retest_days, now)
-    if allowed is not None and allowed > now:
+    block = await retest_block(session, user_id, pair_id, retest_override or test.config.retest_days, now)
+    if block is not None and block[0] > now:
         raise conflict("DIAGNOSTIC_TOO_SOON", "Повторная диагностика пока недоступна",
-                       {"next_allowed_at": allowed.isoformat().replace("+00:00", "Z")})
+                       {"next_allowed_at": block[0].isoformat().replace("+00:00", "Z"), "reason": block[1]})
     await session.execute(
         update(Session).where(Session.user_id == user_id, Session.pair_id == pair_id,
                               Session.status == "in_progress").values(status="abandoned")

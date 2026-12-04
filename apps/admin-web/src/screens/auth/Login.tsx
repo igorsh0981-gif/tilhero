@@ -7,7 +7,7 @@ import { useUiPrefs } from "../../App";
 import { Icon } from "../../ui/Icon";
 import { Btn, Callout, CopyBtn, cx } from "../../ui/kit";
 import { Otp } from "../../ui/Otp";
-import { Qr } from "../../ui/Qr";
+import { LazyQr } from "../../ui/LazyQr";
 import { errText } from "../../ui/errors";
 import { ThemeMenu } from "../../shell/ThemeMenu";
 import { PasswordFields } from "./PasswordFields";
@@ -280,7 +280,7 @@ export function Login({ notice, onDone }: { notice: LoginNotice | null; onDone: 
               <div className="grow">
                 <div className="b">{t("enroll.s1")}</div>
                 <div className="enr-qr">
-                  <Qr data={d.otpauth_uri} label={t("enroll.qr")} />
+                  <LazyQr data={d.otpauth_uri} label={t("enroll.qr")} />
                   <span className="xs muted">{t("enroll.qrNote")}</span>
                 </div>
               </div>

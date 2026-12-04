@@ -25,6 +25,7 @@ import { languageRoutes } from "./routes/languages.js";
 import { learnerRoutes } from "./routes/learners.js";
 import { memoryRoutes } from "./routes/memory.js";
 import { notificationRoutes } from "./routes/notifications.js";
+import { lessonQualityRoutes } from "./routes/lessonQuality.js";
 import { qaRoutes } from "./routes/qa.js";
 import { releaseNoteRoutes } from "./routes/releaseNotes.js";
 import { staffRoutes } from "./routes/staff.js";
@@ -299,6 +300,8 @@ export async function buildApp(config: Config, deps: AppDeps = {}): Promise<App>
   // спринт 8: «Деньги» (billing), вкладка «Тариф» карточки ученика; финансовый обзор (billing + ai-gateway)
   billingRoutes(app, ctx);
   financeRoutes(app, ctx);
+  // спринт 9: сложность урока («Слишком сложно», «Как вам урок?») и статистика «Проверить уровень» (lessons)
+  lessonQualityRoutes(app, ctx);
 
   app.addHook("onClose", async () => {
     redis.off("error", onRedisError);

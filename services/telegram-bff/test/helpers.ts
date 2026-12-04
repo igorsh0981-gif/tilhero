@@ -35,6 +35,7 @@ import { FakeGame } from "./fakeGame.js";
 import { FakeSocial, memberIdOf } from "./fakeSocial.js";
 import { FakeLessons } from "./fakeLessons.js";
 import { FakeMemory, FakeReading } from "./fakeMemory.js";
+import { FakePlan9, FakeWordSets } from "./fakeWords.js";
 
 export const TEST_REDIS_URL = process.env.TEST_REDIS_URL ?? "redis://127.0.0.1:6379/14";
 export const BOT_TOKEN = "7000000001:AAtest-bot-token-for-unit-tests-only-xx";
@@ -59,6 +60,16 @@ const URLS = {
   gamification: "http://gamification.test",
   billing: "http://billing.test",
 } as const;
+
+/**
+ * Спринт 9 (поток T): лимитер выключен (`RATE_LIMITS_ENABLED=false` — пропускает всё и только считает) для наборов,
+ * которые проверяют не лимиты, а проксирование доменов. Причина нестабильности content.test.ts и plan.test.ts (QA
+ * спринта 5): каждый тест входит через POST /v1/session/telegram, а это политика `tg.session_ip` — fail closed
+ * с ожиданием Redis 500 мс. Пока общий Redis стенда занят чужим долгим запросом (полный прогон других наборов), вход
+ * отвечал 503 RATE_LIMIT_UNAVAILABLE и тест падал на `login`. Лимиты, их сбои и fail open / closed проверяют
+ * ratelimit9, security9, session и api — с включённым лимитером.
+ */
+export const NO_RATE_LIMITS = { RATE_LIMITS_ENABLED: "false" } as const;
 
 /** Спринт 8: billing подключается явно (BILLING_URL необязателен — по умолчанию его нет, как до спринта 8). */
 export const BILLING_ENV = { BILLING_URL: URLS.billing } as const;
@@ -285,6 +296,9 @@ export class FakeDomains {
   readonly social7 = new FakeSocial(this.game);
   /** Спринт 8: billing (API ученика Mini App) — test/fakeBilling.ts. */
   readonly billing = new FakeBilling();
+  /** Спринт 9: рабочий уровень и «Все уроки» (learning-plan), наборы слов (memory) — test/fakeWords.ts. */
+  readonly plan9 = new FakePlan9();
+  readonly wordSets = new FakeWordSets();
   private readonly overrides = new Map<string, Handler>();
   private ticketSeq = 3000;
 
@@ -436,7 +450,7 @@ export class FakeDomains {
       case "tts":
         return this.ttsRoute(r);
       case "memory":
-        return this.memory.memory(r);
+        return this.wordSets.route(r) ?? this.memory.memory(r);
       case "gamification":
         return this.social7.gameRoute(r) ?? this.game.route(r);
       case "billing":
@@ -834,7 +848,13 @@ export class FakeDomains {
     if (!r.subject) return domainError(401, "SUBJECT_REQUIRED");
     const id = r.subject;
     const key = `${r.method} ${r.path}`;
-    if (key === "GET /internal/v1/plan/trajectory") return this.content.trajectory(r, this.plans.get(id)?.goal ?? null);
+    if (key === "GET /internal/v1/plan/trajectory") {
+      // спринт 9: после выбора или понижения рабочего уровня траектория начинается с него
+      if (this.plan9.levels.has(id) && !this.content.trajectoryOverride) return json(200, this.plan9.trajectory(id));
+      return this.content.trajectory(r, this.plans.get(id)?.goal ?? null);
+    }
+    const p9 = this.plan9.route(r);
+    if (p9) return p9;
     switch (key) {
       case "GET /internal/v1/me/plan":
         return json(200, { ...this.plan(id, r.query.tz), user_id: id, internal_note: "x" });

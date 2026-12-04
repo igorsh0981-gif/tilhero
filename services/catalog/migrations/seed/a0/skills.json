@@ -1,0 +1,215 @@
+[
+  {
+    "skill_id": "en.voc.alphabet",
+    "course_id": "en-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Буквы и звуки",
+      "uz": "Harflar va tovushlar"
+    },
+    "description": {
+      "ru": "Узнавать английские буквы на слух и называть их",
+      "uz": "Ingliz harflarini eshitib tanish va ularni aytish"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.func.spell-name",
+    "course_id": "en-core",
+    "area": "function",
+    "title": {
+      "ru": "Имя по буквам",
+      "uz": "Ismni harflab aytish"
+    },
+    "description": {
+      "ru": "Назвать своё имя, спросить имя и сказать его по буквам",
+      "uz": "Ismingizni aytish, ismni soʻrash va uni harflab aytish"
+    },
+    "level": "A0",
+    "prerequisites": [
+      "en.voc.alphabet"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.voc.numbers-20",
+    "course_id": "en-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Числа от 1 до 10",
+      "uz": "1 dan 10 gacha sonlar"
+    },
+    "description": {
+      "ru": "Считать до десяти, спросить «сколько?» и назвать возраст",
+      "uz": "Oʻngacha sanash, «nechta?» deb soʻrash va yoshni aytish"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.voc.colors-things",
+    "course_id": "en-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Цвета и предметы",
+      "uz": "Ranglar va narsalar"
+    },
+    "description": {
+      "ru": "Назвать основные цвета и предметы вокруг",
+      "uz": "Asosiy ranglar va atrofdagi narsalarni aytish"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.gram.this-it",
+    "course_id": "en-core",
+    "area": "grammar",
+    "title": {
+      "ru": "This is… и It's…",
+      "uz": "This is… va It's…"
+    },
+    "description": {
+      "ru": "Спросить What's this? и ответить It's a… или This is my…",
+      "uz": "What's this? deb soʻrash va It's a… yoki This is my… deb javob berish"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.gram.subject-pronouns",
+    "course_id": "en-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Я, ты, он, она: I, you, he, she",
+      "uz": "Men, sen, u: I, you, he, she"
+    },
+    "description": {
+      "ru": "Сказать о себе и о других: I am, you are, he is, she is",
+      "uz": "Oʻzingiz va boshqalar haqida aytish: I am, you are, he is, she is"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.func.show-family",
+    "course_id": "en-core",
+    "area": "function",
+    "title": {
+      "ru": "Показать семью",
+      "uz": "Oilani tanishtirish"
+    },
+    "description": {
+      "ru": "Сказать, кто на фото, и назвать имена: This is my mum. Her name is…",
+      "uz": "Rasmda kim ekanini va ismlarini aytish: This is my mum. Her name is…"
+    },
+    "level": "A0",
+    "prerequisites": [
+      "en.gram.this-it",
+      "en.gram.subject-pronouns"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.voc.food-basic",
+    "course_id": "en-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Еда: первые слова",
+      "uz": "Taom: ilk soʻzlar"
+    },
+    "description": {
+      "ru": "Назвать простую еду и напитки: apple, bread, milk, tea",
+      "uz": "Oddiy taom va ichimliklarni aytish: apple, bread, milk, tea"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.func.say-likes",
+    "course_id": "en-core",
+    "area": "function",
+    "title": {
+      "ru": "Люблю и не люблю",
+      "uz": "Yoqtiraman va yoqtirmayman"
+    },
+    "description": {
+      "ru": "Сказать и спросить, что нравится: I like…, I don't like…, Do you like…?",
+      "uz": "Nima yoqishini aytish va soʻrash: I like…, I don't like…, Do you like…?"
+    },
+    "level": "A0",
+    "prerequisites": [
+      "en.voc.food-basic"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.voc.days-time",
+    "course_id": "en-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Дни недели",
+      "uz": "Hafta kunlari"
+    },
+    "description": {
+      "ru": "Назвать дни недели и сказать, какой сегодня день",
+      "uz": "Hafta kunlarini va bugun qaysi kun ekanini aytish"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.func.ask-time",
+    "course_id": "en-core",
+    "area": "function",
+    "title": {
+      "ru": "Который час?",
+      "uz": "Soat necha?"
+    },
+    "description": {
+      "ru": "Спросить время и ответить: It's five o'clock",
+      "uz": "Vaqtni soʻrash va javob berish: It's five o'clock"
+    },
+    "level": "A0",
+    "prerequisites": [
+      "en.voc.numbers-20"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "en.func.polite-words",
+    "course_id": "en-core",
+    "area": "function",
+    "title": {
+      "ru": "Вежливые слова",
+      "uz": "Xushmuomala soʻzlar"
+    },
+    "description": {
+      "ru": "Попросить, поблагодарить, извиниться и обратиться: please, thank you, sorry, excuse me",
+      "uz": "Soʻrash, rahmat aytish, uzr soʻrash va murojaat qilish: please, thank you, sorry, excuse me"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  }
+]

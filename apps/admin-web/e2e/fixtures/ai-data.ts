@@ -345,14 +345,35 @@ export function sessions(): MockSession[] {
   ];
   const turns = (n: number, redacted = false) =>
     Array.from({ length: n }, (_, k) => ({ turn_id: `T${k + 1}`, speaker: (k % 2 ? "character" : "learner") as "learner" | "character", mode: (k === 2 ? "choice" : "text") as "choice" | "text", intent: k % 2 ? null : k === 0 ? "greet" : "order_drink", ai_call_id: k % 2 ? null : `ca000000-0000-4000-8000-00000000000${k + 1}`, redacted: redacted && k % 2 === 0 }));
-  const card = (r: SessionRow, steps: NonNullable<SessionCard["session"]>["steps"], tm: NonNullable<SessionCard["session"]>["turns_meta"], versions: Record<string, number>): MockSession["card"] => ({
+  type Card = NonNullable<SessionCard["session"]>;
+  type Step = Card["steps"][number];
+  /** sprint 9: steps without the short-lesson fields — classic steps (no practice, no easy mode, no repeats) */
+  type StepIn = Omit<Step, "practice" | "easy" | "repeat" | "skip_reason"> & Partial<Pick<Step, "practice" | "easy" | "repeat" | "skip_reason">>;
+  const CLASSIC: Card["lesson_format"] = { format: "classic", part: null, easy_mode: false, easy_since: null, forced: false, skipped: [], repeated: [], too_hard: null, difficulty: null };
+  const card = (r: SessionRow, steps: StepIn[], tm: Card["turns_meta"], versions: Record<string, number>, lesson_format: Card["lesson_format"] = CLASSIC): MockSession["card"] => ({
     ...r,
     user_ref: USER_REF,
     content_versions: versions,
     status_history: hist(r),
-    steps,
+    steps: steps.map((x) => ({ practice: false, easy: false, repeat: false, skip_reason: null, ...x })),
     turns_meta: tm,
+    lesson_format,
   });
+  // sprint 9: a short lesson A0 (3 parts) — two mistakes in a row → easy mode from s4, 5 correct → s9 skipped as
+  // mastered, the word kw-2 repeated at the end of the part, «Слишком сложно» (words) and «Как вам урок?» — hard
+  const at = (m: number) => iso(-2 * DAY + m * MIN);
+  const microSteps: StepIn[] = [
+    { step_id: "s1", stage: "words", type: "word_intro", result: null, hinted: false, answered_at: at(1) },
+    { step_id: "s2", stage: "words", type: "meaning_choice", result: "incorrect", hinted: false, answered_at: at(2), practice: true },
+    { step_id: "s3", stage: "words", type: "en_choice", result: "incorrect", hinted: false, answered_at: at(2), practice: true },
+    { step_id: "s4", stage: "words", type: "listen_choice", result: "correct", hinted: false, answered_at: at(3), practice: true, easy: true },
+    { step_id: "s5", stage: "words", type: "meaning_choice", result: "correct", hinted: false, answered_at: at(3), practice: true, easy: true },
+    { step_id: "s9", stage: "words", type: "en_choice", result: "skipped", hinted: false, answered_at: null, practice: true, easy: true, skip_reason: "mastered" },
+    { step_id: "s10", stage: "words", type: "en_choice", result: "correct", hinted: false, answered_at: at(5), practice: true, easy: true, repeat: true },
+    { step_id: "s11", stage: "words", type: "part_done", result: null, hinted: false, answered_at: at(5) },
+    { step_id: "s12", stage: "phrases", type: "tip", result: null, hinted: false, answered_at: at(6) },
+  ];
+  const microFormat: Card["lesson_format"] = { format: "micro", part: "phrases", easy_mode: true, easy_since: "s4", forced: false, skipped: ["s9"], repeated: ["kw-2"], too_hard: { reason: "words", at: at(7) }, difficulty: "hard" };
   const tr = (r: SessionRow, items: Transcript["turns"], answers: Transcript["answers"] = [], open: string | null = null): Transcript => ({ session_id: r.session_id, turns: items, answers, open_answer: open });
   return [
     {
@@ -374,7 +395,7 @@ export function sessions(): MockSession[] {
       ),
     },
     { row: s2, card: card(s2, [{ step_id: "s1", stage: "roleplay", type: "roleplay", result: null, hinted: true, answered_at: s2.finished_at }], turns(6), { scenario: 2, rubric: 2 }), transcript: tr(s2, [{ turn_id: "T1", speaker: "learner", text: "Can I have tea with milk?", mode: "text", redacted: false }]) },
-    { row: s3, card: card(s3, lessonSteps.slice(0, 4).map((x) => ({ ...x, answered_at: s3.started_at })), turns(4).map((x) => ({ ...x, mode: "choice" as const, ai_call_id: null })), { lesson: 1, rubric: 1 }), transcript: tr(s3, []) },
+    { row: s3, card: card(s3, microSteps, turns(4).map((x) => ({ ...x, mode: "choice" as const, ai_call_id: null })), { lesson: 1, rubric: 1 }, microFormat), transcript: tr(s3, []) },
     { row: s4, card: card(s4, [{ step_id: "s1", stage: "listen", type: "listen", result: null, hinted: false, answered_at: s4.started_at }, { step_id: "s2", stage: "exercises", type: "comprehension", result: "incorrect", hinted: false, answered_at: s4.finished_at }], [], { media_asset: 1, media_exercises: 2 }), transcript: tr(s4, []) },
     { row: s5, card: card(s5, lessonSteps.slice(0, 3).map((x) => ({ ...x })), [], { lesson: 3 }), transcript: tr(s5, []) },
     {

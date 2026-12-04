@@ -4,7 +4,7 @@
  * (kids / teens / adults по возрасту, content.ts) — в state и создание сессии: детям 6–13 — детский тест.
  *
  * Коды доменов передаются как есть (bff.ts): 404 DIAGNOSTIC_SESSION_NOT_FOUND | DIAGNOSTIC_RESULT_NOT_FOUND |
- * DIAGNOSTIC_TEST_NOT_FOUND; 409 DIAGNOSTIC_TOO_SOON {next_allowed_at} | PAIR_NOT_AVAILABLE | ITEM_NOT_CURRENT |
+ * DIAGNOSTIC_TEST_NOT_FOUND; 409 DIAGNOSTIC_TOO_SOON {next_allowed_at, reason} | PAIR_NOT_AVAILABLE | ITEM_NOT_CURRENT |
  * DIAGNOSTIC_SESSION_EXPIRED | DIAGNOSTIC_SESSION_CLOSED {status} | FOLLOWUP_NOT_AVAILABLE {area, reason};
  * 422 DIAGNOSTIC_EMPTY | ANSWER_INVALID; 410 USER_DELETED.
  */
@@ -27,6 +27,7 @@ import {
   DiagnosticResultSchema,
   DiagnosticResultsSchema,
   DiagnosticSessionSchema,
+  DiagnosticStateDomainSchema,
   DiagnosticStateSchema,
   FollowupRequestSchema,
   IdParamsSchema,
@@ -92,8 +93,8 @@ export function diagnosticsRoutes(app: App, ctx: BffContext): void {
       const auth = authOf(req);
       const audience = await ctx.audience.of(ctx, auth);
       const res = await dx.get("/internal/v1/diagnostics/state", { subject: asLearner(auth), query: { pair_id: req.query.pair_id ?? DEFAULT_PAIR, audience } });
-      const st = expectShape(log, SVC, "diagnostic_state", DiagnosticStateSchema, res);
-      return { ...st, last_result: st.last_result ? resultView(log, st.last_result) : null };
+      const st = expectShape(log, SVC, "diagnostic_state", DiagnosticStateDomainSchema, res);
+      return { ...st, next_allowed_reason: st.next_allowed_reason ?? null, last_result: st.last_result ? resultView(log, st.last_result) : null };
     },
   );
 
@@ -105,7 +106,8 @@ export function diagnosticsRoutes(app: App, ctx: BffContext): void {
         tags: TAG,
         summary: "Начать диагностику (новая сессия прерывает незавершённую)",
         description:
-          "Idempotency-Key (UUID) обязателен: повтор с тем же ключом — та же сессия (200). 409 DIAGNOSTIC_TOO_SOON {next_allowed_at}; " +
+          "Idempotency-Key (UUID) обязателен: повтор с тем же ключом — та же сессия (200). 409 DIAGNOSTIC_TOO_SOON {next_allowed_at, " +
+          "reason: too_soon | too_many_unfinished}; " +
           "409 PAIR_NOT_AVAILABLE {pair_id}; 410 USER_DELETED.",
         security: BEARER,
         headers: IdempotencyHeadersSchema,

@@ -10,8 +10,9 @@ base64url, не JSON, не по контракту; 422 AUDIO_INVALID {reason: f
 422 IDEMPOTENCY_KEY_REUSED — тот же request_id с другой метой или аудио; 409 IDEMPOTENCY_IN_PROGRESS.
 
 Идемпотентность: повтор `request_id` за 24 ч → сохранённый результат (Redis, без аудио; отпечаток — хеш меты и
-SHA-256 аудио), заголовок `idempotent-replay: true`. Аудиторию kids задают и claims токена (`lrn` ≠ `sub`, `age_band`
-6–13) — мягкие советы.
+SHA-256 аудио), заголовок `idempotent-replay: true`. Аудитория (спринт 9) — из токена: claim `seg` и детский профиль
+по claims (`lrn` ≠ `sub`, `age_band` 6–13 → kids, мягкие советы); `audience` меты — для совместимости, при
+расхождении с токеном — 400 AUDIENCE_MISMATCH.
 
 Тело больше общего лимита сервисов (256 КиБ, tilhero_common.app) читает `SpeechBodyMiddleware` — снаружи общего
 middleware и только для маршрутов речи: не больше 600 000 байт, байты — в состоянии запроса до его конца.
@@ -21,7 +22,8 @@ middleware и только для маршрутов речи: не больше
 `X-Speech-Meta` = base64url(JSON SpeechTranscribeMeta {request_id, user_id, room_id, audience, language}).
 Ответ 200 SpeechTranscribeResult {text, words, duration_ms, provider, latency_ms}; тишина — пустые text и words.
 Ошибки: 422 SPEECH_META_INVALID {errors}, AUDIO_INVALID {reason}, IDEMPOTENCY_KEY_REUSED; 403 USER_CONTEXT_MISMATCH,
-KIDS_NOT_ALLOWED (audience kids или детский токен — детям в комнате только выбор реплик); 409 IDEMPOTENCY_IN_PROGRESS;
+KIDS_NOT_ALLOWED (аудитория kids по токену или мете — детям в комнате только выбор реплик); 400 AUDIENCE_MISMATCH
+(мета расходится с токеном, спринт 9); 409 IDEMPOTENCY_IN_PROGRESS;
 503 SPEECH_UNAVAILABLE (аварийная остановка, распознаватель не настроен или выключен, tts недоступен или не успел).
 Повтор request_id ≤ 24 ч — сохранённый результат; 503 не сохраняется (повтор распознаёт заново).
 """
@@ -43,8 +45,8 @@ from redis.exceptions import RedisError
 
 from tilhero_ai_gateway.api.common import (
     InvokeCache,
+    audience_of,
     check_user,
-    is_child_token,
     settings_of,
     speech_auth,
     speech_deps_of,
@@ -161,7 +163,8 @@ def _content_type_ok(value: str | None) -> bool:
 
 
 @router.post("/speech/pronunciation",
-             responses={422: {"description": "SPEECH_META_INVALID {errors} | AUDIO_INVALID {reason} | "
+             responses={400: {"description": "AUDIENCE_MISMATCH {token, request}"},
+                        422: {"description": "SPEECH_META_INVALID {errors} | AUDIO_INVALID {reason} | "
                                              "IDEMPOTENCY_KEY_REUSED"},
                         409: {"description": "IDEMPOTENCY_IN_PROGRESS"}})
 async def pronunciation(request: Request, principal: Principal = Depends(speech_auth),
@@ -181,7 +184,7 @@ async def pronunciation(request: Request, principal: Principal = Depends(speech_
         info = parse_wav(bytes(audio))
     except AudioInvalid as exc:
         raise audio_invalid(exc.reason) from None
-    audience = "kids" if is_child_token(principal) else meta.audience
+    audience = audience_of(principal, meta.audience)  # спринт 9: из токена; мета — для совместимости (иначе 400)
     deps = speech_deps_of(request)
     rt = deps.rt
     caller = principal.issuer
@@ -231,7 +234,8 @@ def _audio(request: Request, content_type: str | None) -> tuple[bytes, Any]:
 
 
 @router.post("/speech:transcribe",
-             responses={403: {"description": "CALLER_NOT_ALLOWED | USER_CONTEXT_MISMATCH | KIDS_NOT_ALLOWED"},
+             responses={400: {"description": "AUDIENCE_MISMATCH {token, request}"},
+                        403: {"description": "CALLER_NOT_ALLOWED | USER_CONTEXT_MISMATCH | KIDS_NOT_ALLOWED"},
                         422: {"description": "SPEECH_META_INVALID {errors} | AUDIO_INVALID {reason} | "
                                              "IDEMPOTENCY_KEY_REUSED"},
                         409: {"description": "IDEMPOTENCY_IN_PROGRESS"},
@@ -243,7 +247,7 @@ async def transcribe_turn(request: Request, principal: Principal = Depends(trans
     received = time.monotonic()
     meta = _parse_meta(x_speech_meta, SpeechTranscribeMeta)
     check_user(principal, meta.user_id)
-    if meta.audience == "kids" or is_child_token(principal):
+    if audience_of(principal, meta.audience) == "kids":  # спринт 9: из токена; мета — для совместимости
         raise forbidden("KIDS_NOT_ALLOWED", "Детям в парной комнате доступен только выбор реплик")
     audio, info = _audio(request, content_type)
     deps = transcribe_deps_of(request)

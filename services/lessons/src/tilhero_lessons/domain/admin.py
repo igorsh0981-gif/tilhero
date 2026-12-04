@@ -25,10 +25,10 @@ from tilhero_common import context
 from tilhero_common.errors import not_found, unprocessable
 from tilhero_common.internal_auth import Actor
 from tilhero_common.messaging import emit
-from tilhero_lessons.domain import machine
+from tilhero_lessons.domain import difficulty, machine, micro
 from tilhero_lessons.domain.common import AUDIT_EVENT, PRODUCER, decode_cursor, encode_cursor, iso
 from tilhero_lessons.domain.content import answer_text
-from tilhero_lessons.models import KINDS, Session, StatusHistory, Step, Turn
+from tilhero_lessons.models import JOURNAL_KINDS, Session, StatusHistory, Step, Turn
 
 LESSONS_FLAGS = ("ai_used", "ai_unavailable", "hints", "human_review", "failed")
 OTHER_FLAGS = ("appealed", "flagged")  # ведёт assessment — фильтрует admin-bff
@@ -95,7 +95,8 @@ def _flag_filter(stmt: Select[Any], flag: str) -> Select[Any]:
 async def list_sessions(db: AsyncSession, *, date_from: datetime | None, date_to: datetime | None,
                         kind: str | None, status: str | None, outcome: str | None, flag: str | None,
                         lesson_id: str | None, level: str | None, cursor: str | None, limit: int) -> dict[str, Any]:
-    stmt = select(Session)
+    # спринт 9: «Проверить уровень» — не в журнале «Контроля диалогов» (своя статистика)
+    stmt = select(Session).where(Session.kind != "level_check")
     if date_from is not None:
         stmt = stmt.where(Session.created_at >= date_from)
     if date_to is not None:
@@ -154,9 +155,28 @@ def content_versions(cv: dict[str, Any]) -> dict[str, int]:
 
 async def _get(db: AsyncSession, session_id: uuid.UUID) -> Session:
     s = await db.get(Session, session_id)
-    if s is None:
+    if s is None or s.kind == "level_check":
         raise session_not_found()
     return s
+
+
+async def lesson_format(db: AsyncSession, s: Session) -> dict[str, Any]:
+    """LessonSessionFormat (admin.ts, спринт 9): формат, часть, лёгкий режим, пропуски, повторы, отзывы."""
+    plan = s.plan or {}
+    state = s.state or {}
+    is_micro = micro.is_micro(plan)
+    a = micro.adapt_of(state)
+    cur = int((state.get("cursor") or {}).get("stage", 0))
+    part = (micro.part_info(plan, cur) or {}).get("code") if is_micro else None
+    reports = await difficulty.of_session(db, s.session_id)
+    th = reports.get("too_hard")
+    rated = reports.get("summary")
+    return {"format": "micro" if is_micro else "classic", "part": part,
+            "easy_mode": bool(a["easy"]) if s.kind == "lesson" else False,
+            "easy_since": a["easy_since"] if s.kind == "lesson" else None, "forced": bool(a["forced"]),
+            "skipped": list(a["skipped"]), "repeated": list(a["repeated"]),
+            "too_hard": {"reason": th.reason, "at": iso(th.created_at)} if th is not None else None,
+            "difficulty": rated.rating if rated is not None else None}
 
 
 async def card(db: AsyncSession, session_id: uuid.UUID, *, ref_key: bytes) -> dict[str, Any]:
@@ -174,9 +194,14 @@ async def card(db: AsyncSession, session_id: uuid.UUID, *, ref_key: bytes) -> di
                            for h in history],
         "steps": [{"step_id": st.step_id, "stage": st.stage, "type": st.type, "result": st.result,
                    "hinted": st.hints > 0 or bool((st.ref or {}).get("key_seen")),
-                   "answered_at": iso(st.answered_at)} for st in steps],
+                   "answered_at": iso(st.answered_at),
+                   # спринт 9: учебное задание, лёгкий режим, повтор слова, пропуск «освоено»
+                   "practice": (st.ref or {}).get("src") == "practice",
+                   "easy": bool((st.ref or {}).get("easy")), "repeat": bool((st.ref or {}).get("repeat")),
+                   "skip_reason": (st.ref or {}).get("skip_reason")} for st in steps],
         "turns_meta": [{"turn_id": t.turn_id, "speaker": t.speaker, "mode": t.mode, "intent": t.intent,
                         "ai_call_id": t.ai_call_id, "redacted": t.redacted_at is not None} for t in turns],
+        "lesson_format": await lesson_format(db, s),
     }
 
 
@@ -230,16 +255,18 @@ async def stats(db: AsyncSession, *, period: str, since: datetime) -> dict[str, 
     завершённых за период; by_kind — начатые по видам (все ключи SessionKind: + reading, + duel); ai_degraded_pct — доля
     начатых в упрощённом режиме (ИИ недоступен)."""
     started_rows = (await db.execute(
-        select(Session.kind, Session.status, Session.ai_degraded).where(Session.started_at >= since)
+        select(Session.kind, Session.status, Session.ai_degraded).where(Session.started_at >= since,
+                                                                         Session.kind != "level_check")
     )).all()
-    # ровно виды SessionKind (спринт 7: + duel); парные комнаты — не сессии журнала (admin «Парные комнаты»)
-    by_kind = dict.fromkeys(KINDS, 0)
+    # ровно виды SessionKind (спринт 7: + duel); парные комнаты и (спринт 9) проверки уровня — не сессии журнала
+    by_kind = dict.fromkeys(JOURNAL_KINDS, 0)
     for kind, _, _ in started_rows:
         if kind in by_kind:
             by_kind[kind] += 1
     started = len(started_rows)
     minutes = list((await db.execute(
-        select(Session.minutes).where(Session.status == "completed", Session.finished_at >= since)
+        select(Session.minutes).where(Session.status == "completed", Session.finished_at >= since,
+                                      Session.kind != "level_check")
     )).scalars().all())
     completed_of_started = sum(1 for _, status, _ in started_rows if status == "completed")
     degraded = sum(1 for _, _, d in started_rows if d)

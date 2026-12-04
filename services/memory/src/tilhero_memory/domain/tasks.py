@@ -25,6 +25,7 @@ from tilhero_memory.domain.normalize import (
     letters_of,
     locate,
     normalize,
+    split_alternatives,
     ws,
 )
 from tilhero_memory.models import Card
@@ -81,8 +82,15 @@ def card_task_type(card: Card, *, young: bool, seed: str) -> str:
     return "typed"
 
 
+def from_word_set(card: Card) -> bool:
+    return any(isinstance(s, dict) and s.get("kind") == "word_set" for s in card.sources or [])
+
+
 def _answers(card: Card) -> list[str]:
     base = card.error["correction"] if card.error is not None else card.text_en
+    if card.error is None and from_word_set(card):
+        # спринт 9: слово набора — ответ только само слово (go), не его формы из словаря курса (went, gone)
+        return list(dict.fromkeys([base, *split_alternatives(base)]))
     return list(dict.fromkeys([base, *[a for a in card.answers_en if isinstance(a, str)]]))
 
 

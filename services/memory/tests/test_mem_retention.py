@@ -165,6 +165,29 @@ async def test_postponed_without_activity_then_taken(env, user: uuid.UUID) -> No
     assert s["checks"] == 1
 
 
+async def test_postpone_not_starved_by_active_learners(env, user: uuid.UUID) -> None:  # type: ignore[no-untyped-def]
+    """Проверки активных учеников со сроком ждут повторения и остаются «к сроку»; когда их больше пачки tick, перенос
+    проверки неактивного ученика (срок наступил позже) всё равно случается — проход идёт по всем срокам пачками."""
+    env.settings.tick_batch_size = 2
+    actives = [uuid.uuid4() for _ in range(5)]
+    for a in actives:
+        await demonstrated(env, a)
+    env.now += timedelta(minutes=1)
+    await demonstrated(env, user)  # срок позже всех активных — в конце очереди
+    env.now += timedelta(days=7, minutes=10)
+    for a in actives:
+        await env.publish("lesson.session.completed.v1", {
+            "session_id": str(uuid.uuid4()), "user_id": str(a), "kind": "lesson", "pair_id": "ru-en",
+            "status": "completed", "minutes": 20, "practice_only": False, "local_date": "2026-11-26",
+            "finished_at": "2026-11-26T10:00:00Z"}, "lessons")
+    out = await env.tick()
+    assert out["checks_postponed"] == 1
+    [(_, status, due, _, _, _, postponed)] = await checks(env, user)
+    assert status == "scheduled" and due == env.now + timedelta(days=1) and postponed == 1
+    assert [(await checks(env, a))[0][6] for a in actives] == [0] * len(actives)
+    assert (await env.tick())["checks_postponed"] == 0  # повтор безопасен: перенесённая уже не к сроку
+
+
 def test_item_choice_prefers_unseen_lessons() -> None:
     def item(lid: str, n: int) -> dict[str, Any]:
         return {"lesson_id": lid, "version": 1, "item": {"item_id": f"{lid}-{n}", "type": "single_choice",

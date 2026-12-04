@@ -18,7 +18,7 @@ export const GLOSSARY_LIMITS = { lemma: 60, forms: 8, form: 120, gloss: 80, exam
 export const MIN_CONFIDENCE = 0.5;
 
 const CYRILLIC = /[\u0400-\u04ff]/;
-const BAD_OKINA = /[oOgG]['‘’`]/;
+const BAD_OKINA = /[oOgG]['‘’`](?!clock\b)/;
 
 export interface EntryForm {
   lemma: string;

@@ -488,6 +488,8 @@ export const NOTE_ROUTES = [
   "friends", "leagues", "duels", "referrals",
   // спринт 8: «Подписка» и «Купить тилы» (за Stars)
   "subscription", "til_shop",
+  // спринт 9: «Все уроки» и «Наборы слов» (заметка s9)
+  "all_lessons", "word_sets",
 ] as const;
 export const NOTE_ICONS = [
   "spark", "hero", "calendar", "clock", "bell", "book", "chat", "mic", "star", "flame", "users", "gift", "shield", "globe", "trophy", "news",
@@ -799,15 +801,23 @@ export const DiagnosticResultSchema = Type.Object({
 });
 assertSame<Same<Static<typeof DiagnosticResultSchema>, C.DiagnosticResult>>();
 
-export const DiagnosticStateSchema = Type.Object({
+const DiagnosticTooSoonReasonSchema = Enum(["too_soon", "too_many_unfinished"]);
+assertSame<Same<Static<typeof DiagnosticTooSoonReasonSchema>, C.DiagnosticTooSoonReason>>();
+const diagnosticStateFields = {
   pair_id: Type.String(),
   status: Enum(["none", "in_progress", "completed"]),
   session: Nullable(DiagnosticSessionSchema),
   last_result: Nullable(DiagnosticResultSchema),
   next_allowed_at: Nullable(IsoTime),
   audience: Enum(["adults", "kids"]),
-});
+};
+export const DiagnosticStateSchema = Type.Object({ ...diagnosticStateFields, next_allowed_reason: Nullable(DiagnosticTooSoonReasonSchema) });
 assertSame<Same<Static<typeof DiagnosticStateSchema>, C.DiagnosticState>>();
+/** Ответ diagnostics: причина срока (спринт 9) — у diagnostics, выложенного раньше BFF, её может не быть → null. */
+export const DiagnosticStateDomainSchema = Type.Object({
+  ...diagnosticStateFields,
+  next_allowed_reason: Type.Optional(Nullable(DiagnosticTooSoonReasonSchema)),
+});
 
 export const DiagnosticResultsSchema = itemsOf(DiagnosticResultSchema);
 export const PairQuerySchema = Type.Object({ pair_id: Type.Optional(PairId) }, strict);
@@ -868,7 +878,11 @@ export const CourseSnapshotSkillsSchema = Type.Object({
 });
 
 // ---------- Траектория ----------
-const ReasonCode = Enum(["start_after_diagnostic", "no_diagnostic", "prerequisite_missing", "weak_area", "goal_match", "topic_match", "next_in_course", "repeat"]);
+const ReasonCode = Enum([
+  "start_after_diagnostic", "no_diagnostic", "prerequisite_missing", "weak_area", "goal_match", "topic_match", "next_in_course", "repeat",
+  // спринт 9: рабочий уровень (выбор ученика, «Слишком сложно», засчитанная «Проверка уровня»)
+  "working_level_learner", "working_level_lowered", "level_checked",
+]);
 assertSame<Same<Static<typeof ReasonCode>, C.ReasonCode>>();
 const lessonCardFields = {
   lesson_id: Type.String(),
@@ -1024,8 +1038,20 @@ assertSame<Same<Static<typeof SessionKind>, AI.SessionKind>>();
 const HistoryKind = Enum(["lesson", "scenario", "media", "review", "reading"]);
 const SessionStatus = Enum(["ready", "in_progress", "paused", "completed", "failed", "cancelled"]);
 assertSame<Same<Static<typeof SessionStatus>, C.SessionStatus>>();
-const SessionStage = Enum(["retrieval", "explanation", "roleplay", "assessment", "summary", "listen", "exercises", "reading", "questions"]);
+/** Спринт 9: вид занятия ученика — SessionKind + level_check («Проверить уровень»; в истории и итогах урока его нет). */
+export const LEARNER_SESSION_KINDS = [...SESSION_KINDS, "level_check"] as const;
+const LearnerSessionKind = Enum(LEARNER_SESSION_KINDS);
+assertSame<Same<Static<typeof LearnerSessionKind>, C.LearnerSessionKind>>();
+/** Спринт 9: + words, phrases — части «Слова» и «Фразы» короткого урока. */
+const SessionStage = Enum(["retrieval", "explanation", "roleplay", "assessment", "summary", "listen", "exercises", "reading", "questions", "words", "phrases"]);
 assertSame<Same<Static<typeof SessionStage>, C.SessionStage>>();
+/** Спринт 9 (раздел «Спринт 9 · поток C»): части и формат короткого урока. */
+const LessonPart = Enum(["words", "phrases", "dialogue"]);
+assertSame<Same<Static<typeof LessonPart>, C.LessonPart>>();
+const LessonFormat = Enum(["micro", "classic"]);
+assertSame<Same<Static<typeof LessonFormat>, C.LessonFormat>>();
+const LessonPartMinutesSchema = Type.Object({ part: LessonPart, minutes: Type.Integer({ minimum: 0 }) });
+assertSame<Same<Static<typeof LessonPartMinutesSchema>, C.LessonPartMinutes>>();
 const Outcome = Enum(["success", "alt_success", "fail"]);
 const Voice = Enum(["en-GB", "en-US"]);
 const RubricCriterionCode = Enum(["task", "vocabulary", "grammar", "independence", "pronunciation", "fluency", "comprehension"]);
@@ -1046,13 +1072,39 @@ export const LessonCardDetailSchema = Type.Object({
   available: Type.Boolean(),
   unavailable_reason: Nullable(Enum(["audience", "pair_not_available"])),
   active_session_id: Nullable(Uuid),
+  // спринт 9: короткий формат — три части с минутами
+  format: Type.Literal("micro"),
+  parts: Type.Array(LessonPartMinutesSchema),
 });
 assertSame<Same<Static<typeof LessonCardDetailSchema>, C.LessonCardDetail>>();
+/** Карточка от lessons: у lessons до спринта 9 (и при LESSON_FORMAT=classic — parts []) частей нет — BFF отдаёт
+ *  parts [] (Mini App тогда показывает прежние этапы урока). */
+export const LessonCardDetailDomainSchema = Type.Object({
+  ...LessonCardDetailSchema.properties,
+  format: Type.Optional(Type.Literal("micro")),
+  parts: Type.Optional(Type.Array(LessonPartMinutesSchema)),
+});
+
+/** Спринт 9: части урока для карточек списков (GET /v1/lessons/parts → lessons GET /internal/v1/lessons/parts). */
+export const LessonPartsInfoSchema = Type.Object({
+  lesson_id: Type.String(),
+  version: Type.Integer({ minimum: 1 }),
+  format: Type.Literal("micro"),
+  parts: Type.Array(LessonPartMinutesSchema),
+});
+assertSame<Same<Static<typeof LessonPartsInfoSchema>, C.LessonPartsInfo>>();
+export const LessonPartsListSchema = itemsOf(LessonPartsInfoSchema);
+export const LESSON_PARTS_MAX = 50;
+/** ?ids=a,b — id контента через запятую (≤ 50), как у lessons. */
+export const LessonPartsQuerySchema = Type.Object(
+  { ids: Type.String({ minLength: 2, maxLength: 3300, pattern: "^[a-z0-9][a-z0-9._-]{1,63}(,[a-z0-9][a-z0-9._-]{1,63}){0,49}$" }) },
+  strict,
+);
 
 // ---------- Сессия ----------
 const LESSON_SESSION_PROPS = {
   session_id: Uuid,
-  kind: SessionKind,
+  kind: LearnerSessionKind,
   title: Localized,
   lesson_id: Nullable(Type.String()),
   scenario_id: Nullable(Type.String()),
@@ -1067,6 +1119,11 @@ const LESSON_SESSION_PROPS = {
   finished_at: Nullable(IsoTime),
   expires_at: Nullable(IsoTime),
   minutes: Type.Integer({ minimum: 0 }),
+  // спринт 9: формат, часть короткого урока, лёгкий режим, уровень «Проверки уровня»
+  format: LessonFormat,
+  part: Nullable(Type.Object({ code: LessonPart, index: Type.Integer({ minimum: 1 }), total: Type.Integer({ minimum: 1 }) })),
+  easy_mode: Type.Boolean(),
+  level_band: Nullable(Band),
 };
 // спринт 8: пэйвол — урок «вариантами» по тарифу и остаток ИИ-минут
 const AiLockSchema = Type.Object({ reason: Enum(["no_subscription", "feature_not_in_plan", "minutes_exhausted", "billing_unavailable"]) });
@@ -1077,11 +1134,17 @@ export const LessonSessionSchema = Type.Object({
   ai_minutes_left: Nullable(Type.Integer({ minimum: 0 })),
 });
 assertSame<Same<Static<typeof LessonSessionSchema>, C.LessonSession>>();
-/** Сессия от lessons: поля пэйвола приходят после потока C — до этого их нет (BFF отдаёт null, sessionView). */
+/** Сессия от lessons: поля пэйвола приходят после потока C — до этого их нет (BFF отдаёт null, sessionView).
+ *  Спринт 9 (ревью бэкенда, 🟡 1 — окно выкладки): поля короткого урока у lessons до спринта 9 нет — BFF подставляет
+ *  прежнее поведение (classic, без части, без лёгкого режима, без уровня проверки). */
 export const LessonSessionDomainSchema = Type.Object({
   ...LESSON_SESSION_PROPS,
   ai_locked: Type.Optional(Nullable(AiLockSchema)),
   ai_minutes_left: Type.Optional(Nullable(Type.Integer({ minimum: 0 }))),
+  format: Type.Optional(LessonFormat),
+  part: Type.Optional(LESSON_SESSION_PROPS.part),
+  easy_mode: Type.Optional(Type.Boolean()),
+  level_band: Type.Optional(Nullable(Band)),
 });
 export const ActiveSessionSchema = Type.Object({ session: Nullable(LessonSessionSchema) });
 assertSame<Same<Static<typeof ActiveSessionSchema>, { session: C.LessonSession | null }>>();
@@ -1089,17 +1152,34 @@ assertSame<Same<Static<typeof ActiveSessionSchema>, { session: C.LessonSession |
 // ---------- Шаги ----------
 const StepItemType = Enum([
   "single_choice", "gap_fill", "order_words", "translate_choice", "comprehension", "gap_fill_media", "order_lines", "phrase_meaning", "meaning_check",
+  // спринт 9: учебные задания короткого урока
+  "meaning_choice", "en_choice", "listen_choice", "match_pairs", "assemble",
 ]);
 assertSame<Same<Static<typeof StepItemType>, C.StepItemType>>();
-/** Задание шага: варианты или слова для порядка — ключа ответа нет (схема и явная сборка stepView). */
+/** Задание шага: варианты или слова для порядка — ключа ответа нет (схема и явная сборка stepView). Спринт 9: пары —
+ *  два перемешанных столбца без соответствия; speech_text — только у listen_choice (стимул задания на слух). */
 export const StepItemSchema = Type.Object({
   item_id: Type.String({ minLength: 1, maxLength: 128 }),
   item_type: StepItemType,
   instruction: Localized,
   prompt_en: Type.String(),
   options: Type.Array(Type.String()),
+  speech_text: Nullable(Type.String({ maxLength: 400 })),
+  pairs: Nullable(Type.Object({ left: Type.Array(Type.String(), { maxItems: 8 }), right: Type.Array(Type.String(), { maxItems: 8 }) })),
+  easy: Type.Boolean(),
+  auto_hint: Nullable(Localized),
+  practice: Type.Boolean(),
 });
 assertSame<Same<Static<typeof StepItemSchema>, C.StepItem>>();
+/** Задание от lessons: поля спринта 9 у lessons до спринта 9 нет — BFF подставляет null / false (itemView). */
+export const StepItemDomainSchema = Type.Object({
+  ...StepItemSchema.properties,
+  speech_text: Type.Optional(StepItemSchema.properties.speech_text),
+  pairs: Type.Optional(StepItemSchema.properties.pairs),
+  easy: Type.Optional(Type.Boolean()),
+  auto_hint: Type.Optional(Nullable(Localized)),
+  practice: Type.Optional(Type.Boolean()),
+});
 
 const stepBase = {
   step_id: StepId,
@@ -1139,7 +1219,13 @@ export const RoleplayStepSchema = Type.Object({
     Type.Object({ turn_id: Type.String(), speaker: Enum(["learner", "character"]), text_en: Type.String(), character_id: Nullable(Type.String()) }),
   ),
   unclear_attempts: Type.Integer({ minimum: 0 }),
+  // спринт 9 (К5): сначала варианты, свободный ответ — кнопкой «Ответить своими словами»
+  choices_first: Type.Boolean(),
 });
+/** Шаги от lessons (спринт 9, окно выкладки): у lessons до спринта 9 нет полей задания спринта 9 и choices_first —
+ *  BFF подставляет прежнее поведение (stepView / itemView). Ответ Mini App — по строгим схемам выше. */
+export const ItemStepDomainSchema = Type.Object({ ...ItemStepSchema.properties, item: StepItemDomainSchema });
+export const RoleplayStepDomainSchema = Type.Object({ ...RoleplayStepSchema.properties, choices_first: Type.Optional(Type.Boolean()) });
 export const RoleplayEndStepSchema = Type.Object({ ...stepBase, type: Type.Literal("roleplay_end"), outcome: Outcome, summary: Localized, can_retry: Type.Boolean() });
 export const ListenStepSchema = Type.Object({
   ...stepBase,
@@ -1153,6 +1239,41 @@ export const ListenStepSchema = Type.Object({
 });
 export const OpenAnswerStepSchema = Type.Object({ ...stepBase, type: Type.Literal("open_answer"), prompt: Localized, max_length: Type.Integer({ minimum: 1, maximum: 1000 }) });
 export const DoneStepSchema = Type.Object({ ...stepBase, type: Type.Literal("done") });
+/** Спринт 9 — шаги короткого урока: знакомство с группой слов, подсказка части «Фразы», пауза между частями. */
+export const WordIntroStepSchema = Type.Object({
+  ...stepBase,
+  type: Type.Literal("word_intro"),
+  group: Type.Integer({ minimum: 1 }),
+  groups: Type.Integer({ minimum: 1 }),
+  words: Type.Array(
+    Type.Object({
+      word_id: Type.String({ minLength: 1, maxLength: 64 }),
+      en: Type.String(),
+      gloss: Localized,
+      example_en: Type.String(),
+      example_gloss: Nullable(Localized),
+      speech_text: Type.String({ maxLength: 400 }),
+    }),
+    { maxItems: 8 },
+  ),
+});
+export const TipStepSchema = Type.Object({
+  ...stepBase,
+  type: Type.Literal("tip"),
+  text: Localized,
+  examples: Type.Array(Type.Object({ en: Type.String(), gloss: Localized })),
+  can_simplify: Type.Boolean(),
+});
+export const PartDoneStepSchema = Type.Object({
+  ...stepBase,
+  type: Type.Literal("part_done"),
+  part: LessonPart,
+  part_index: Type.Integer({ minimum: 1 }),
+  parts_total: Type.Integer({ minimum: 1 }),
+  next_part: Nullable(LessonPart),
+  correct: Type.Integer({ minimum: 0 }),
+  total: Type.Integer({ minimum: 0 }),
+});
 
 // ---------- Текст для чтения (спринт 5): шаг reading и GET /v1/practice/readings/{id} ----------
 const ReadingQuestionType = Enum(["single_choice", "true_false", "gap_fill"]);
@@ -1183,16 +1304,20 @@ export const ReadingDetailDomainSchema = Type.Object({
 });
 export const ReadingStepSchema = Type.Object({ ...stepBase, type: Type.Literal("reading"), reading: ReadingViewSchema });
 
-/** Схема шага по дискриминатору `type` — проверка ответа lessons начинается с неё. */
+/** Схема шага от lessons по дискриминатору `type` — проверка ответа lessons начинается с неё (item и roleplay —
+ *  доменные схемы: поля спринта 9 необязательны, см. ItemStepDomainSchema). */
 export const STEP_SCHEMAS = {
   notice: NoticeStepSchema,
   explanation: ExplanationStepSchema,
-  item: ItemStepSchema,
-  roleplay: RoleplayStepSchema,
+  item: ItemStepDomainSchema,
+  roleplay: RoleplayStepDomainSchema,
   roleplay_end: RoleplayEndStepSchema,
   listen: ListenStepSchema,
   open_answer: OpenAnswerStepSchema,
   reading: ReadingStepSchema,
+  word_intro: WordIntroStepSchema,
+  tip: TipStepSchema,
+  part_done: PartDoneStepSchema,
   done: DoneStepSchema,
 } as const;
 export const LessonStepSchema = Type.Union([
@@ -1204,6 +1329,9 @@ export const LessonStepSchema = Type.Union([
   ListenStepSchema,
   OpenAnswerStepSchema,
   ReadingStepSchema,
+  WordIntroStepSchema,
+  TipStepSchema,
+  PartDoneStepSchema,
   DoneStepSchema,
 ]);
 assertSame<Same<Static<typeof LessonStepSchema>, C.LessonStep>>();
@@ -1224,6 +1352,13 @@ export const StepAnswerSchema = Type.Object(
     dont_know: Type.Optional(Type.Boolean()),
     choice_id: Type.Optional(Type.String({ minLength: 1, maxLength: 64, pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]*$" })),
     text: Type.Optional(Type.String({ minLength: 1, maxLength: STEP_TEXT_MAX, pattern: LEARNER_TEXT })),
+    // спринт 9: match_pairs — [индекс left, индекс right] для каждой пары
+    pairs: Type.Optional(
+      Type.Array(
+        Type.Unsafe<[number, number]>({ type: "array", items: { type: "integer", minimum: 0, maximum: 7 }, minItems: 2, maxItems: 2 }),
+        { minItems: 1, maxItems: 8 },
+      ),
+    ),
   },
   strict,
 );
@@ -1440,7 +1575,8 @@ export const DictionaryPageSchema = pageOf(DictionaryCardSchema);
 assertSame<Same<Static<typeof DictionaryPageSchema>, C.Page<C.DictionaryCard>>>();
 
 export const CardSourceSchema = Type.Object({
-  kind: Enum(["lesson", "media", "reading", "scenario", "evaluation", "manual"]),
+  // спринт 9: + word_set — слово набора («Учить 5/10», «Знаю это»)
+  kind: Enum(["lesson", "media", "reading", "scenario", "evaluation", "manual", "word_set"]),
   title: Nullable(Localized),
   at: IsoTime,
 });
@@ -1525,10 +1661,21 @@ export const ReviewSessionSchema = Type.Object({
   started_at: IsoTime,
   finished_at: Nullable(IsoTime),
   minutes: Count,
+  // спринт 9: learn — знакомство со словами набора
+  mode: Enum(["review", "learn"]),
+  word_set_id: Nullable(Type.String({ pattern: CONTENT_ID_PATTERN })),
 });
 assertSame<Same<Static<typeof ReviewSessionSchema>, C.ReviewSession>>();
 export const ActiveReviewSessionSchema = Type.Object({ session: Nullable(ReviewSessionSchema) });
 assertSame<Same<Static<typeof ActiveReviewSessionSchema>, { session: C.ReviewSession | null }>>();
+/** Сессия от memory (спринт 9, окно выкладки): у memory до спринта 9 нет mode и word_set_id — BFF отдаёт «Повторение
+ *  дня» (mode review, word_set_id null; reviewSessionView). */
+export const ReviewSessionDomainSchema = Type.Object({
+  ...ReviewSessionSchema.properties,
+  mode: Type.Optional(ReviewSessionSchema.properties.mode),
+  word_set_id: Type.Optional(ReviewSessionSchema.properties.word_set_id),
+});
+export const ActiveReviewSessionDomainSchema = Type.Object({ session: Nullable(ReviewSessionDomainSchema) });
 
 /** Задание: СТРОГО на всех уровнях — ключа ответа быть не может (поле вне контракта → 503). */
 export const ReviewPromptSchema = Type.Object(
@@ -2363,3 +2510,138 @@ export const PairRoomReportSchema = Type.Object({
   }),
 });
 assertSame<Same<Static<typeof PairRoomReportSchema>, C.PairRoomReport>>();
+
+// =====================================================================================================================
+// Спринт 9 — короткие уроки, «Слишком сложно», «Как вам урок?», «Проверить уровень» (lessons), рабочий уровень и «Все
+// уроки» (learning-plan), наборы слов (memory) — bff.ts «Спринт 9 · поток C / D», INTERNAL_API спринта 9 §2–§5.
+// Ответы доменов сверяются с этими схемами (src/check.ts) до сборки ответа Mini App; ответ собирается явно.
+// =====================================================================================================================
+
+// ---------- «Слишком сложно» и «Как вам урок?» ----------
+const TooHardReason = Enum(["words", "grammar", "speed", "other"]);
+assertSame<Same<Static<typeof TooHardReason>, C.TooHardReason>>();
+/** Тело необязательно: без причины — {} или {reason: null}. */
+export const TooHardRequestSchema = Type.Object({ reason: Type.Optional(Nullable(TooHardReason)) }, strict);
+assertSame<Same<Required<Static<typeof TooHardRequestSchema>>, C.TooHardRequest>>();
+/** lessons POST /internal/v1/sessions/{id}/too-hard */
+export const LessonTooHardSchema = Type.Object({ lesson_level: Band, easy_mode: Type.Literal(true), suggested_band: Band });
+assertSame<Same<Static<typeof LessonTooHardSchema>, C.LessonTooHard>>();
+/** learning-plan POST /internal/v1/plan/level/lower */
+export const PlanLevelLowerResultSchema = Type.Object({ previous_band: Nullable(Band), band: Nullable(Band), changed: Type.Boolean() });
+assertSame<Same<Static<typeof PlanLevelLowerResultSchema>, C.PlanLevelLowerResult>>();
+export const TooHardResultSchema = Type.Object({
+  easy_mode: Type.Boolean(),
+  lesson_level: Band,
+  band: Nullable(Band),
+  previous_band: Nullable(Band),
+  changed: Type.Boolean(),
+  suggested: Nullable(LessonCardSchema),
+});
+assertSame<Same<Static<typeof TooHardResultSchema>, C.TooHardResult>>();
+
+const DifficultyRating = Enum(["hard", "ok", "easy"]);
+assertSame<Same<Static<typeof DifficultyRating>, C.DifficultyRating>>();
+export const DifficultyRequestSchema = Type.Object({ rating: DifficultyRating }, strict);
+assertSame<Same<Static<typeof DifficultyRequestSchema>, C.DifficultyRequest>>();
+/** lessons POST /internal/v1/sessions/{id}/difficulty (BFF ученику — 204) */
+export const LessonDifficultySchema = Type.Object({ session_id: Uuid, rating: DifficultyRating, lesson_level: Band, suggested_band: Band });
+assertSame<Same<Static<typeof LessonDifficultySchema>, C.LessonDifficulty>>();
+
+// ---------- «Проверить уровень» ----------
+export const LevelCheckRequestSchema = Type.Object({ band: Band }, strict);
+assertSame<Same<Static<typeof LevelCheckRequestSchema>, C.LevelCheckRequest>>();
+/** Итог проверки: ошибки с верным ответом — только после завершения (их и отдаёт lessons после finish). */
+export const LevelCheckResultSchema = Type.Object({
+  session_id: Uuid,
+  band: Band,
+  correct: Count,
+  total: Count,
+  passed: Type.Boolean(),
+  mistakes: Type.Array(Type.Object({ item_id: Type.String(), prompt_en: Type.String(), your_answer: Nullable(Type.String()), correct_answer: Type.String() })),
+  next_attempt_at: IsoTime,
+});
+assertSame<Same<Static<typeof LevelCheckResultSchema>, C.LevelCheckResult>>();
+/** POST …/finish и GET …/summary: итоги урока (LessonSummary) или «Проверки уровня» (LevelCheckResult). */
+export const SessionSummarySchema = Type.Union([LessonSummarySchema, LevelCheckResultSchema]);
+assertSame<Same<Static<typeof SessionSummarySchema>, C.LessonSummary | C.LevelCheckResult>>();
+
+// ---------- Рабочий уровень и «Все уроки» ----------
+const WorkingLevelSource = Enum(["diagnostic", "learner", "too_hard", "level_check", "onboarding"]);
+assertSame<Same<Static<typeof WorkingLevelSource>, C.WorkingLevelSource>>();
+const LessonStatus = Enum(["passed", "repeat", "next", "in_plan", "covered", "new"]);
+assertSame<Same<Static<typeof LessonStatus>, C.LessonStatus>>();
+export const CourseTreeLevelSchema = Type.Object({
+  band: Band,
+  covered: Type.Boolean(),
+  level_check: Type.Object({ available: Type.Boolean(), next_attempt_at: Nullable(IsoTime) }),
+  modules: Type.Array(
+    Type.Object({ module_id: Type.String(), title: Localized, lessons: Type.Array(Type.Object({ ...lessonCardFields, status: LessonStatus })) }),
+  ),
+});
+assertSame<Same<Static<typeof CourseTreeLevelSchema>, C.CourseTreeLevel>>();
+export const CourseTreeSchema = Type.Object({
+  pair_id: Type.String(),
+  course_id: Type.String(),
+  working_band: Nullable(Band),
+  working_source: Nullable(WorkingLevelSource),
+  levels: Type.Array(CourseTreeLevelSchema),
+});
+assertSame<Same<Static<typeof CourseTreeSchema>, C.CourseTree>>();
+export const PlanLevelRequestSchema = Type.Object({ band: Band }, strict);
+assertSame<Same<Static<typeof PlanLevelRequestSchema>, C.PlanLevelRequest>>();
+
+// ---------- Наборы слов (memory) ----------
+export const WORD_TOPIC_EXTRA = ["numbers", "colors", "family", "body", "clothes", "house", "city", "weather", "time", "feelings", "sport", "school"] as const;
+const WordSetTopic = Enum([...TOPIC_CODES, ...WORD_TOPIC_EXTRA]);
+assertSame<Same<Static<typeof WordSetTopic>, K.TopicCode | K.WordTopicExtra>>();
+const WordSetCategory = Enum(["pos", "topic"]);
+assertSame<Same<Static<typeof WordSetCategory>, K.WordSetCategory>>();
+export const WORD_SET_ICONS = [
+  "verb", "irregular", "adjective", "preposition", "adverb", "pronoun", "numbers", "colors", "family", "body", "clothes", "food", "house",
+  "weather", "time", "feelings", "city", "work", "sport", "travel", "health", "shopping", "school",
+] as const;
+const WordSetIcon = Enum(WORD_SET_ICONS);
+assertSame<Same<Static<typeof WordSetIcon>, K.WordSetIcon>>();
+const AudienceSegment = Enum(["kids", "teens", "adults"]);
+const wordSetSummaryFields = {
+  set_id: Type.String({ pattern: CONTENT_ID_PATTERN }),
+  version: Type.Integer({ minimum: 1 }),
+  title: Localized,
+  description: Localized,
+  category: WordSetCategory,
+  part_of_speech: Nullable(PartOfSpeech),
+  topic: Nullable(WordSetTopic),
+  level: Band,
+  audience: Type.Array(AudienceSegment),
+  icon: WordSetIcon,
+  order: Count,
+  words_count: Count,
+};
+const wordSetProgressFields = { ...wordSetSummaryFields, total: Count, new: Count, learning: Count, known: Count, due: Count };
+export const WordSetProgressSchema = Type.Object(wordSetProgressFields);
+assertSame<Same<Static<typeof WordSetProgressSchema>, C.WordSetProgress>>();
+export const WordSetListSchema = itemsOf(WordSetProgressSchema);
+const WordSetWordStatus = Enum(["new", "learning", "due", "known"]);
+assertSame<Same<Static<typeof WordSetWordStatus>, C.WordSetWordStatus>>();
+export const WordSetDetailSchema = Type.Object({
+  ...wordSetProgressFields,
+  words: Type.Array(
+    Type.Object({
+      word_id: Type.String({ pattern: CONTENT_ID_PATTERN }),
+      en: Type.String(),
+      part_of_speech: PartOfSpeech,
+      forms: Type.Array(Type.String(), { maxItems: 4 }),
+      gloss: Localized,
+      example_en: Type.String(),
+      example_gloss: Localized,
+      card_id: Nullable(Uuid),
+      status: WordSetWordStatus,
+    }),
+  ),
+});
+assertSame<Same<Static<typeof WordSetDetailSchema>, C.WordSetDetail>>();
+export const WordSetQuerySchema = Type.Object({ category: Type.Optional(WordSetCategory), level: Type.Optional(Band) }, strict);
+export const WordSetParamsSchema = Type.Object({ id: Type.String({ pattern: CONTENT_ID_PATTERN }) }, strict);
+export const WordSetWordParamsSchema = Type.Object({ id: Type.String({ pattern: CONTENT_ID_PATTERN }), word_id: Type.String({ pattern: CONTENT_ID_PATTERN }) }, strict);
+export const WordSetLearnRequestSchema = Type.Object({ batch: Type.Union([Type.Literal(5), Type.Literal(10)]) }, strict);
+assertSame<Same<Static<typeof WordSetLearnRequestSchema>, C.WordSetLearnRequest>>();

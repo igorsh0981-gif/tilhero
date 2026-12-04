@@ -690,8 +690,6 @@ export const ruAi = {
   "att.humanReview": "Оценки ждут ручной проверки",
 
   /* roles and permissions */
-  "role.qa_analyst": "QA-аналитик",
-  "role.desc.qa_analyst": "контроль диалогов: журнал, карточки оценок, реплики с причиной; агенты — чтение",
   "perm.ai.read": "Агенты ИИ: чтение",
   "perm.ai.manage": "Агенты ИИ: черновики и тесты",
   "perm.ai.publish": "Агенты ИИ: публикация, канарейка, модели",

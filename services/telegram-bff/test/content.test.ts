@@ -4,12 +4,15 @@
  */
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
-import { bearer, closeRedis, domainError, idem, json, login, makeHarness, switchTo, type Harness, type LoggedIn } from "./helpers.js";
+import { bearer, closeRedis, domainError, idem, json, login, makeHarness, NO_RATE_LIMITS, switchTo, type Harness, type LoggedIn } from "./helpers.js";
+
+// лимиты здесь не проверяются: вход не зависит от задержек общего Redis (helpers.ts, NO_RATE_LIMITS)
+const harness = (env: Record<string, string> = {}) => makeHarness({ ...NO_RATE_LIMITS, ...env });
 
 let h: Harness;
 let s: LoggedIn;
 beforeEach(async () => {
-  h = await makeHarness();
+  h = await harness();
   s = await login(h);
   h.fake.setAge(s.userId, "18+");
   h.fake.onboard(s.userId);
@@ -45,7 +48,7 @@ describe("GET /v1/languages (AT-31)", () => {
   it("catalog недоступен: есть кеш — последний список; нет — 503", async () => {
     await get("/v1/languages");
     h.fake.down.add("catalog");
-    const h2 = await makeHarness({ PAIRS_CACHE_SECONDS: "0" });
+    const h2 = await harness({ PAIRS_CACHE_SECONDS: "0" });
     try {
       const s2 = await login(h2);
       h2.fake.down.add("catalog");
@@ -76,7 +79,7 @@ describe("GET /v1/skills/map (AT-35)", () => {
   });
 
   it("снимок курса кешируется по ETag: перепроверка If-None-Match → 304 (тело не скачивается заново)", async () => {
-    const h2 = await makeHarness({ COURSE_SNAPSHOT_REVALIDATE_SECONDS: "0" });
+    const h2 = await harness({ COURSE_SNAPSHOT_REVALIDATE_SECONDS: "0" });
     try {
       const s2 = await login(h2);
       for (let i = 0; i < 3; i++) expect((await h2.app.inject({ url: "/v1/skills/map", headers: bearer(s2.access) })).statusCode).toBe(200);
@@ -98,7 +101,7 @@ describe("GET /v1/skills/map (AT-35)", () => {
     expect(res.statusCode).toBe(503);
     expect(res.json()).toMatchObject({ code: "CATALOG_UNAVAILABLE", details: { service: "catalog" } });
 
-    const h2 = await makeHarness({ COURSE_SNAPSHOT_REVALIDATE_SECONDS: "0" });
+    const h2 = await harness({ COURSE_SNAPSHOT_REVALIDATE_SECONDS: "0" });
     try {
       const s2 = await login(h2);
       expect((await h2.app.inject({ url: "/v1/skills/map", headers: bearer(s2.access) })).statusCode).toBe(200);
@@ -255,7 +258,7 @@ describe("claims внутреннего JWT к catalog (защита в глуб
     expect((await get("/v1/media/m-own-coffee", kid.access)).statusCode).toBe(404);
   });
   it("повтор GET при сбое catalog (UPSTREAM_RETRIES) — один раз", async () => {
-    const h2 = await makeHarness({ UPSTREAM_RETRIES: "1" });
+    const h2 = await harness({ UPSTREAM_RETRIES: "1" });
     try {
       const s2 = await login(h2);
       let n = 0;

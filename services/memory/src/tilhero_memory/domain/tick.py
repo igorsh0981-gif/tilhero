@@ -8,7 +8,8 @@
    сверх 500 — следующими tick вечера), к концу дня ≥ 5 карточек к сроку, повторения сегодня не было, напоминания
    сегодня не было → `memory.reviews.due.v1` + reminders_sent; не больше 500 за tick. Детям тоже — адресат
    (опекун), тихие часы и мягкий текст решает notifications.
-3. Проверки удержания: срок наступил, а активности 14 дней нет — срок +1 день (не провал).
+3. Проверки удержания: срок наступил, а активности 14 дней нет — срок +1 день (не провал). Проход — по всем
+   наступившим срокам пачками (проверки активных учеников ждут повторения и не заслоняют остальные).
 4. Сроки хранения: карточки ошибок старше 90 дней → archived, цитата стирается; попытки произношения старше
    180 дней — удаляются; ввод в заданиях завершённых сессий старше 90 дней — стирается; ключи идемпотентности
    старше 7 дней — удаляются.
@@ -23,7 +24,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Any, Final
 
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import and_, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -55,6 +56,7 @@ log = logging.getLogger("tilhero.memory.tick")
 
 TICK_LOCK_CLASS: Final = 0x4D454D54  # 'MEMT'
 IDEMPOTENCY_DAYS: Final = 7
+POSTPONE_MAX_BATCHES: Final = 200  # предохранитель прохода переноса проверок: до 200 × tick_batch_size за tick
 
 
 def _rowcount(result: Any) -> int:
@@ -134,24 +136,41 @@ async def reminders(rt: Runtime, settings: Settings, now: datetime) -> dict[str,
 
 
 async def postpone_checks(rt: Runtime, settings: Settings, now: datetime) -> dict[str, int]:
-    async with rt.transaction() as db:
-        rows = (await db.execute(select(RetentionCheck.check_id, RetentionCheck.user_id).where(
-            RetentionCheck.status == "scheduled", RetentionCheck.due_at <= now)
-            .order_by(RetentionCheck.due_at).limit(settings.tick_batch_size))).all()
-        by_user: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
-        for check_id, user_id in rows:
-            by_user[user_id].append(check_id)
-        moved: list[uuid.UUID] = []
-        for user_id, ids in by_user.items():
-            tz = await learners.timezone_of(db, user_id, settings)
-            if not await learners.active_recently(db, user_id, local_date(now, tz),
-                                                  settings.inactivity_days_for_checks):
-                moved.extend(ids)
-        if moved:
-            await db.execute(update(RetentionCheck).where(
-                RetentionCheck.check_id.in_(moved), RetentionCheck.status == "scheduled",
-            ).values(due_at=now + timedelta(days=1), postponed=RetentionCheck.postponed + 1, updated_at=now))
-    return {"checks_postponed": len(moved)}
+    # Проверки активных учеников со сроком остаются «к сроку» (ждут повторения) — поэтому проход идёт по всем
+    # наступившим срокам пачками по ключу (due_at, check_id), а не по первой пачке: иначе ≥ tick_batch_size проверок
+    # активных учеников навсегда заслоняют проверки неактивных, и перенос (AT-56) перестаёт работать.
+    total = 0
+    after: tuple[datetime, uuid.UUID] | None = None
+    activity: dict[uuid.UUID, bool] = {}
+    for _ in range(POSTPONE_MAX_BATCHES):
+        async with rt.transaction() as db:
+            q = select(RetentionCheck.check_id, RetentionCheck.user_id, RetentionCheck.due_at).where(
+                RetentionCheck.status == "scheduled", RetentionCheck.due_at <= now)
+            if after is not None:
+                q = q.where(or_(RetentionCheck.due_at > after[0],
+                                and_(RetentionCheck.due_at == after[0], RetentionCheck.check_id > after[1])))
+            rows = (await db.execute(q.order_by(RetentionCheck.due_at, RetentionCheck.check_id)
+                                     .limit(settings.tick_batch_size))).all()
+            by_user: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+            for check_id, user_id, _due in rows:
+                by_user[user_id].append(check_id)
+            moved: list[uuid.UUID] = []
+            for user_id, ids in by_user.items():
+                if user_id not in activity:
+                    tz = await learners.timezone_of(db, user_id, settings)
+                    activity[user_id] = await learners.active_recently(db, user_id, local_date(now, tz),
+                                                                       settings.inactivity_days_for_checks)
+                if not activity[user_id]:
+                    moved.extend(ids)
+            if moved:
+                await db.execute(update(RetentionCheck).where(
+                    RetentionCheck.check_id.in_(moved), RetentionCheck.status == "scheduled",
+                ).values(due_at=now + timedelta(days=1), postponed=RetentionCheck.postponed + 1, updated_at=now))
+        total += len(moved)
+        if len(rows) < settings.tick_batch_size:
+            break
+        after = (rows[-1][2], rows[-1][0])
+    return {"checks_postponed": total}
 
 
 async def retention_sweep(rt: Runtime, settings: Settings, now: datetime) -> dict[str, int]:

@@ -5,6 +5,7 @@ import { uzLessons } from "./uz.lessons";
 import { uzMemory } from "./uz.memory";
 import { uzSocial } from "./uz.social";
 import { uzBilling } from "./uz.billing";
+import { uzWords } from "./uz.words";
 
 /** Oʻzbekcha (lotin yozuvi). Exactly the keys of ru.ts; no Cyrillic (test/i18n.test.ts). Apostrophes: ʻ (U+02BB) in
  *  oʻ / gʻ, ʼ (U+02BC) for the tutuq belgisi. Draft translation — checked by the methodologist (prototype note). */
@@ -15,6 +16,7 @@ export const uz: Record<MessageKey, string> = {
   ...uzGame,
   ...uzSocial,
   ...uzBilling,
+  ...uzWords,
   // ---- common ----
   "c.continue": "Davom etish",
   "c.back": "Orqaga",
@@ -56,6 +58,8 @@ export const uz: Record<MessageKey, string> = {
   "boot.deleted.title": "Akkaunt oʻchirildi",
   "boot.deleted.text": "Maʼlumotlar soʻrovingizga koʻra oʻchirildi. Qaytadan boshlash uchun TilHeroʼni yana oching.",
   "boot.net.title": "Aloqa yoʻq",
+  "chunk.title": "Ekran yuklanmadi",
+  "chunk.text": "Internetni tekshiring va «Qayta urinish» tugmasini bosing.",
 
   // ---- parent code ----
   "pin.title": "Ota-ona kodi",

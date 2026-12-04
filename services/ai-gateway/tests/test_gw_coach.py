@@ -68,9 +68,13 @@ async def test_kids_refused_without_provider(scripted) -> None:
     await scripted.publish_coach()
     res = (await scripted.coach(coach_context("clc-kids-refused"), audience="kids")).json()
     assert (res["status"], res["reason"], res["output"]) == ("refused", "kids_not_allowed", None)
-    # детский профиль по claims токена — тоже отказ
-    res = (await scripted.coach(claims={"age_band": "10-13"})).json()
+    # детский профиль по claims токена — тоже отказ (спринт 9: тело обязано совпадать с токеном — иначе 400)
+    res = (await scripted.coach(claims={"age_band": "10-13"}, audience="kids")).json()
     assert res["reason"] == "kids_not_allowed"
+    res = (await scripted.coach(claims={"seg": "kids"}, audience="kids")).json()
+    assert res["reason"] == "kids_not_allowed"
+    r = await scripted.coach(claims={"age_band": "10-13"})
+    assert r.status_code == 400 and r.json()["code"] == "AUDIENCE_MISMATCH"
     assert scripted.provider.calls == []
 
 

@@ -266,7 +266,7 @@ export class FakeMemory {
           tasks,
           cursor: 0,
           checkCorrect: 0,
-          view: { session_id: id, status: "active", total_tasks: tasks.length, done_tasks: 0, cards: 2, new_cards: 1, checks: 1, started_at: AT, finished_at: null, minutes: 0 },
+          view: { session_id: id, status: "active", total_tasks: tasks.length, done_tasks: 0, cards: 2, new_cards: 1, checks: 1, started_at: AT, finished_at: null, minutes: 0, mode: "review", word_set_id: null },
         });
         this.sessionIdem.set(`${l.lrn}:${idem}`, id);
         return json(201, this.sessionOut(this.sessions.get(id)!));
@@ -625,6 +625,10 @@ export class FakeReading {
         finished_at: null,
         expires_at: null,
         minutes: 0,
+        format: "classic",
+        part: null,
+        easy_mode: false,
+        level_band: null,
       };
       this.sessions.set(id, { owner: l.lrn, view, reading: x, cursor: 0 });
       this.idem.set(`${l.lrn}:${idem}`, id);
@@ -640,7 +644,7 @@ export class FakeReading {
         position: 1,
         stage_total: 1,
         type: "item",
-        item: { item_id: "q1", item_type: "single_choice", instruction: L("Верно ли?"), prompt_en: "The cafe is open.", options: ["True", "False"], answer: 0, secret: MEM_SECRET },
+        item: { item_id: "q1", item_type: "single_choice", instruction: L("Верно ли?"), prompt_en: "The cafe is open.", options: ["True", "False"], answer: 0, secret: MEM_SECRET, speech_text: null, pairs: null, easy: false, auto_hint: null, practice: false },
         hint_available: false,
         hints_used: 0,
         graded_later: true,

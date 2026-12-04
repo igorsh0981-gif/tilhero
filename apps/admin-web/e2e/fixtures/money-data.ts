@@ -179,7 +179,12 @@ const TIL = { ru: "100 тилов", uz: "100 til" };
 
 export function orders(): AdminOrderCard[] {
   const t1 = -3 * DAY;
-  const t2 = -9 * DAY;
+  // Stars-заказ № 1042 — всегда в текущем месяце Ташкента (иначе в первые 9 дней месяца в «Финансовом обзоре» за
+  // месяц нет Stars и маржа без пометки «оценка»): 9 дней назад или половина прошедшей части месяца, если она короче
+  const tz = 5 * HOUR;
+  const local = new Date(Date.now() + tz);
+  const sinceMonth = Date.now() - (Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - tz);
+  const t2 = -Math.min(9 * DAY, Math.max(MIN, Math.floor(sinceMonth / 2)));
   const t3 = -40 * MIN;
   return [
     card({

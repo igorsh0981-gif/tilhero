@@ -5,7 +5,7 @@
  * карточка языковой пары из двух доменов и проверка теста диагностики при публикации пары.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ContentRow, ContentVersion, Dashboard, PairCard } from "@tilhero/contracts/admin";
+import type { AdminCourseTree, ContentRow, ContentVersion, Dashboard, PairCard } from "@tilhero/contracts/admin";
 import {
   AUTHOR_ID,
   BLOB_ID,
@@ -18,6 +18,7 @@ import {
   closeRedis,
   contentRowDomain,
   contentVersion,
+  courseTreeDomain,
   diagnosticTestRow,
   domainError,
   json,
@@ -442,6 +443,51 @@ describe("дашборд: блоки content и diagnostics", () => {
     h.fake.down.delete("catalog");
     h.fake.on("catalog", "GET", "/admin/v1/content/summary", () => json(200, { by_kind: {}, in_review: 0, rights_expiring: [], suspended_media: 0, new_media_requests: 0 }));
     expect((await get(s, "/admin/v1/content/summary")).statusCode).toBe(503);
+  });
+});
+
+describe("спринт 9: структура курса одним ответом (GET /admin/v1/content/course/:key/tree)", () => {
+  it("content.read: прокси в catalog с actor, строгий кодек — лишние поля домена не уходят; 404 — как есть", async () => {
+    const { staff, s } = await loginAs(h, "analyst");
+    const res = await get(s, "/admin/v1/content/course/en-core/tree");
+    expect(res.statusCode).toBe(200);
+    const t = res.json() as AdminCourseTree;
+    expect(t.course).toEqual({ key: "en-core", title: { ru: "Английский", uz: "Английский (uz)" }, latest_version: 1, latest_status: "published", published_version: 1, level_start: "A0", level_end: "B1", module_ids: ["m1-meet", "m2-city", "m-missing"] });
+    expect(t.modules.map((m) => [m.key, m.latest_status, m.published_version, m.theme])).toEqual([["m1-meet", "published", 1, "small_talk"], ["m2-city", "draft", null, null]]);
+    expect(t.lessons.map((l) => [l.key, l.kind])).toEqual([["l-a1-01-greetings", "core"], ["l-a1-02-cafe", "optional"]]);
+    expect(t.skills[1]).toEqual({ key: "en.gram.be", title: { ru: "to be", uz: "to be (uz)" }, latest_version: 1, latest_status: "draft", published_version: null, level: null, area: null, prerequisites: ["en.func.greet"] });
+    expect(JSON.stringify(t)).not.toContain("payload_hash");
+    const call = h.fake.callsTo("catalog", "GET", "/internal/v1/content/course/en-core/tree")[0]!;
+    expect(call.actor).toMatchObject({ id: staff.staff_id });
+    expect(call.actor!.permissions).toContain("content.read");
+
+    const missing = await get(s, "/admin/v1/content/course/de-core/tree");
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json().code).toBe("CONTENT_NOT_FOUND");
+    expect((await get(s, "/admin/v1/content/course/EN_CORE!/tree")).statusCode).toBe(422);
+    // общий маршрут карточки ключа курса не перехвачен
+    expect((await get(s, "/admin/v1/content/course/en-core")).statusCode).toBe(200);
+    const ro = await loginAs(h, "read_only");
+    expect((await get(ro.s, "/admin/v1/content/course/en-core/tree")).json()).toMatchObject({ code: "PERMISSION_DENIED", details: { permission: "content.read" } });
+  });
+
+  it.each([
+    ["статус вне перечня", { latest_status: "deleted" }, "course"],
+    ["уровень вне шкалы", { level_start: "C2" }, "course"],
+    ["ключ не по шаблону", { module_ids: ["M1 Meet"] }, "course"],
+    ["область навыка вне перечня", { area: "dancing" }, "skill"],
+    ["вид урока вне перечня", { kind: "bonus" }, "lesson"],
+  ] as const)("ответ catalog не по контракту (%s) → 503 UPSTREAM_UNAVAILABLE", async (_what, change, where) => {
+    const { s } = await loginAs(h, "analyst");
+    const t = courseTreeDomain();
+    const broken =
+      where === "course" ? { course: { ...t.course, ...change } }
+        : where === "skill" ? { skills: [{ ...t.skills[0]!, ...change }] }
+          : { lessons: [{ ...t.lessons[0]!, ...change }] };
+    h.fake.on("catalog", "GET", "/internal/v1/content/course/en-core/tree", () => json(200, courseTreeDomain(broken)));
+    const res = await get(s, "/admin/v1/content/course/en-core/tree");
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toMatchObject({ code: "UPSTREAM_UNAVAILABLE", details: { service: "catalog" } });
   });
 });
 

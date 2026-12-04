@@ -48,8 +48,10 @@ content_kind}` → `TeachingCoachGlossOutput {lemma, part_of_speech, gloss {ru, 
 `lemma = word`, `confidence 0.9` — языковые правила gloss к нему не применяются (заглушка стенда).
 
 Порядок (INTERNAL_API §1.2): агент `llm`+`active` → свободный текст и аудитория kids → `refused: kids_not_allowed`
-(аудитория — из тела: lessons и assessment передают аудиторию сессии; проверка claims токена `lrn` ≠ `sub` /
-`age_band` 6–13 оставлена на будущее — сейчас вызывающие их не передают, ревью R1-07) →
+(спринт 9, бэклог QA спринта 4: аудитория — из токена вызывающего: claim `seg` — его кладут lessons, assessment и
+memory; детский профиль по claims `lrn` ≠ `sub` / `age_band` 6–13 — всегда kids; поле тела `audience` — для
+совместимости: расходится с токеном → 400 `AUDIENCE_MISMATCH {token, request}`, токен без `seg` — по телу, нет нигде —
+422 `AUDIENCE_REQUIRED`; то же у меты речи; раньше режим держался только на теле, ревью R1-07) →
 `budget.ai_enabled = false` или провайдер без ключа → `unavailable: ai_disabled` → версия: опубликованная или
 канареечная (`sha256(user_id + agent_id) mod 100 < canary_percent`); нет опубликованной → `refused: agent_not_active` →
 попытки: основная модель → один повтор с ограничениями (коды нарушений дописываются в rules) → резервная модель;

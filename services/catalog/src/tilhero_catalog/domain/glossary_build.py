@@ -5,8 +5,11 @@
 Таблицы — снимок схемы (sa.table), как в сиде: модели могут измениться, миграции — нет.
 
 Элементы контента: урок — `key_words`, медиа — `phrases` (только если `rights.allowed_uses ∋ dictionary`), текст —
-`glossary`. Пары: урок — пара его курса; медиа и текст — пары с изучаемым языком материала (en), кроме архивных.
-Формы элемента — варианты через « / » («Goodbye! / Bye!» → goodbye, bye), ключ формы — слова через пробел.
+`glossary`, набор слов (спринт 9) — `words` (часть речи — из слова, формы — ещё и `forms`: V2/V3 неправильных
+глаголов — перевод по тапу «went» находит «go»). Пары: урок и набор слов — пара их курса; медиа и текст — пары с
+изучаемым языком материала (en), кроме архивных.
+Формы элемента — варианты через « / » («Goodbye! / Bye!» → goodbye, bye) и дополнительные формы, ключ формы — слова
+через пробел; не больше 8.
 
 Правила для каждой формы (под транзакционной advisory-блокировкой пары — с ai-entries и правками нет гонок):
 - форма свободна → войдёт в новую статью course (лемма, перевод и пример — из элемента; ref — эта версия);
@@ -32,13 +35,22 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_catalog.domain.common import GLOSSARY_CHANGED, emit_event, iso_z
-from tilhero_catalog.domain.text import clean_lemma, contains, form_key, forms_of
+from tilhero_catalog.domain.text import (
+    MAX_FORM_LEN,
+    MAX_FORMS,
+    clean_lemma,
+    contains,
+    form_key,
+    forms_of,
+    normalize_form,
+)
 
 GLOSSARY_LOCK_CLASS: Final = 811_005
 MAX_REFS: Final = 50
 MAX_LEMMA: Final = 60
 MAX_EXAMPLE: Final = 200
-BUILT_KINDS: Final = ("lesson", "media_asset", "reading")
+BUILT_KINDS: Final = ("lesson", "media_asset", "reading", "word_set")
+COURSE_PAIR_KINDS: Final = ("lesson", "word_set")  # словарь — пары курса контента (course_id тела)
 MIGRATION_REASON: Final = "Словарь курса построен по опубликованному контенту (миграция)"
 AI_REPLACED_REASON: Final = "Статья ИИ заменена статьёй из контента курса"
 
@@ -69,12 +81,30 @@ history_t = sa.table(
 
 @dataclass(frozen=True)
 class Item:
-    """Слово или выражение контента для словаря: текст (EN), перевод, пример, пояснение (у глоссария текста)."""
+    """Слово или выражение контента для словаря: текст (EN), перевод, пример, пояснение (у глоссария текста); у слова
+    набора — ещё часть речи и дополнительные формы (V2/V3)."""
 
     text: str
     gloss: dict[str, str]
     example_en: str | None
     note: dict[str, str] | None = None
+    part_of_speech: str | None = None
+    extra_forms: tuple[str, ...] = ()
+
+
+def item_forms(item: Item) -> list[str]:
+    """Нормализованные формы элемента: варианты текста через « / », затем дополнительные — без повторов по ключу,
+    не больше 8 (ограничение статьи)."""
+    out = forms_of(item.text)
+    keys = {form_key(f) for f in out}
+    for raw in item.extra_forms:
+        form = normalize_form(raw)
+        key = form_key(form)
+        if not key or key in keys or len(form) > MAX_FORM_LEN:
+            continue
+        keys.add(key)
+        out.append(form)
+    return out[:MAX_FORMS]
 
 
 @dataclass(frozen=True)
@@ -120,12 +150,18 @@ def content_items(kind: str, payload: dict[str, Any]) -> list[Item]:
         sentences = [str(s["text_en"]) for para in payload["paragraphs"] for s in para["sentences"]]
         return [Item(str(g["en"]), dict(g["gloss"]), _first_containing(sentences, str(g["en"])),
                      dict(g["note"]) if g.get("note") else None) for g in payload["glossary"]]
+    if kind == "word_set":
+        return [Item(str(w["en"]), dict(w["gloss"]), (w.get("example_en") or None),
+                     part_of_speech=str(w["part_of_speech"]) if w.get("part_of_speech") else None,
+                     extra_forms=tuple(str(f) for f in w.get("forms") or []))
+                for w in payload["words"]]
     return []
 
 
 def pairs_for(conn: Connection, kind: str, payload: dict[str, Any]) -> list[str]:
-    """Пары, в словарь которых попадает контент: урок — пара курса; медиа и текст — пары с изучаемым языком en."""
-    if kind == "lesson":
+    """Пары, в словарь которых попадает контент: урок и набор слов — пара курса; медиа и текст — пары с изучаемым
+    языком en."""
+    if kind in COURSE_PAIR_KINDS:
         course_id = payload.get("course_id")
         pair = conn.execute(sa.text(
             "SELECT payload->>'pair_id' FROM content_versions WHERE kind = 'course' AND key = :c "
@@ -175,7 +211,7 @@ def with_ref(refs: list[dict[str, Any]], ref: dict[str, Any]) -> list[dict[str, 
 
 def _apply_item(conn: Connection, pair_id: str, item: Item, ref: dict[str, Any], *, by: str | None, reason: str,
                 now: datetime) -> list[Change]:
-    forms = forms_of(item.text)
+    forms = item_forms(item)
     lemma = clean_lemma(item.text)[:MAX_LEMMA].strip()
     if not forms or not lemma:
         return []
@@ -221,7 +257,7 @@ def _apply_item(conn: Connection, pair_id: str, item: Item, ref: dict[str, Any],
             conn.execute(entries_t.update().where(entries_t.c.entry_id == entry_id).values(**values))
     if free:
         entry_id = uuid.uuid4()
-        pos = "phrase" if any(" " in f for f in free) else None
+        pos = item.part_of_speech or ("phrase" if any(" " in f for f in free) else None)
         conn.execute(entries_t.insert().values(
             entry_id=entry_id, pair_id=pair_id, lemma=lemma, forms=free, part_of_speech=pos, gloss=gloss,
             example_en=example, source="course", review_status="not_required", confidence=None, agent_version=None,
@@ -255,12 +291,14 @@ def build_for_version(conn: Connection, kind: str, key: str, version: int, paylo
 
 
 def build_all_published(conn: Connection, *, now: datetime, reason: str) -> list[Change]:
-    """Все опубликованные версии уроков, медиа и текстов — в порядке публикации (первая публикация главнее)."""
+    """Все опубликованные версии уроков, медиа, текстов и наборов слов — в порядке публикации (первая публикация
+    главнее)."""
     rows = conn.execute(sa.text(
         "SELECT v.kind, v.key, v.version, v.payload FROM content_versions v JOIN content_pointers p "
         "ON p.kind = v.kind AND p.key = v.key AND p.published_version = v.version "
-        "WHERE v.kind IN ('lesson', 'media_asset', 'reading') "
-        "ORDER BY v.published_at, CASE v.kind WHEN 'lesson' THEN 0 WHEN 'media_asset' THEN 1 ELSE 2 END, v.key"
+        "WHERE v.kind IN ('lesson', 'media_asset', 'reading', 'word_set') "
+        "ORDER BY v.published_at, CASE v.kind WHEN 'lesson' THEN 0 WHEN 'media_asset' THEN 1 "
+        "WHEN 'reading' THEN 2 ELSE 3 END, v.key"
     )).all()
     changes: list[Change] = []
     for r in rows:
