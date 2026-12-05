@@ -304,12 +304,16 @@ async def update_version(kind: str, key: str, version: int, body: VersionUpdateI
 @router.post("/{kind}/{key}/versions/{version}/validate")
 async def validate_version(kind: str, key: str, version: int, principal: Principal = Depends(staff_auth),
                            rt: Runtime = Depends(get_runtime)) -> dict:
-    """Сухая проверка в режиме публикации: {ok, errors}."""
+    """Сухая проверка в режиме публикации: {ok, errors} и, если есть, `warnings` (спринт 10: PINYIN_SUSPECT —
+    публикацию не блокируют; у английского контента их не бывает — ответ прежний)."""
     principal.require_permission(CONTENT_READ)
     _key(_kind(kind), key)
     async with rt.transaction() as session:
-        issues = await versions.check(session, kind, key, version, policy_of(rt))
-    return {"ok": not issues, "errors": [i.as_dict() for i in issues]}
+        issues, warnings = await versions.check(session, kind, key, version, policy_of(rt))
+    out: dict[str, Any] = {"ok": not issues, "errors": [i.as_dict() for i in issues]}
+    if warnings:
+        out["warnings"] = [w.as_dict() for w in warnings]
+    return out
 
 
 @router.post("/{kind}/{key}/versions/{version}/submit",

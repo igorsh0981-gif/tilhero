@@ -5,8 +5,11 @@
    диагностики (диагностика — основа: пройденная заново, она снова задаёт уровень по своим полосам);
 2. иначе диагностика: план — по её полосам (как в спринтах 3–8), уровень для ученика — предварительный уровень;
 3. иначе «С нуля» (самооценка `zero` в онбординге, диагностики нет) — A0, источник `onboarding`: не хранится,
-   выводится из плана при чтении (самооценку можно поменять — уровень «С нуля» уйдёт вместе с ней);
-4. иначе уровня нет.
+   выводится из плана при чтении (самооценку можно поменять — уровень «С нуля» уйдёт вместе с ней). Спринт 10:
+   самооценка относится только к паре онбординга (`plan.level_self_pair`, до спринта 10 — ru-en);
+4. спринт 10 (К5, INTERNAL_API §3): другая пара (ученик переключился на неё позже) без диагностики и рабочего
+   уровня — начало курса (`level_start`, A0), источник `onboarding`: тоже выводится при чтении, не хранится;
+5. иначе уровня нет.
 
 Смены (`working_level_history`, неизменяема):
 - ученик (`PUT /internal/v1/plan/level`) — любой уровень курса; засчитанные уровни не ниже выбранного снимаются
@@ -85,9 +88,24 @@ async def effective(session: AsyncSession, user_id: uuid.UUID, pair_id: str, *,
         level = diag.provisional_level if diag.provisional_level in _RANK else None
         return Effective(level, "diagnostic" if level else None, None)
     plan = plan if plan is not None else await session.get(Plan, user_id)
-    if plan is not None and plan.level_self == "zero" and plan.course_pair == pair_id:
-        return Effective("A0", "onboarding", WorkingLevel("A0", "onboarding"))
-    return NONE
+    if plan is None:
+        return NONE
+    # спринт 10: самооценка онбординга — только у пары, выбранной в онбординге (до спринта 10 — ru-en)
+    if pair_id == (plan.level_self_pair or plan.course_pair):
+        if plan.level_self == "zero":
+            return Effective("A0", "onboarding", WorkingLevel("A0", "onboarding"))
+        return NONE
+    # спринт 10 (INTERNAL_API §3): новая пара без диагностики и рабочего уровня — начало курса (level_start, A0)
+    start = await course_start(session, pair_id) or BANDS[0]
+    return Effective(start, "onboarding", WorkingLevel(start, "onboarding"))
+
+
+async def course_start(session: AsyncSession, pair_id: str) -> str | None:
+    """Нижняя ступень курса пары (level_start) по кешу снимка; кеша нет — None (вызывающий берёт A0)."""
+    rows = (await session.execute(select(CourseSnapshotCache.payload).where(CourseSnapshotCache.pair_id == pair_id)
+                                  .order_by(CourseSnapshotCache.checked_at.desc()).limit(1))).scalars().all()
+    start = rows[0].get("level_start") if rows and isinstance(rows[0], dict) else None
+    return start if start in _RANK else None
 
 
 async def course_top(session: AsyncSession, pair_id: str) -> str | None:

@@ -287,6 +287,8 @@ def _evaluator_context(req: EvaluationRequestIn, plan: Plan, hints: int, hinted_
         "turns": turns,
         "hint_usage": {"count": hints, "turn_ids": hinted_turns},
         "cefr_target": plan.level,
+        # спринт 10 (INTERNAL_API §6): китайский — ai-gateway выбирает independent_evaluator_zh; у английского поля нет
+        **({"target_language": "zh"} if req.target_language == "zh" else {}),
     }
 
 
@@ -307,7 +309,8 @@ def compute(req: EvaluationRequestIn, plan: Plan, ai: EvaluatorResult | None, *,
     keys = plan.key_items.values() if plan.evaluate_all else [plan.key_items[i] for i in answers]
     graded = [rules.grade(k, answers[k.item_id].answer if k.item_id in answers else None,
                           hinted=answers[k.item_id].hinted if k.item_id in answers else False,
-                          dont_know=answers[k.item_id].dont_know if k.item_id in answers else False)
+                          dont_know=answers[k.item_id].dont_know if k.item_id in answers else False,
+                          lang=req.target_language)
               for k in keys]
     learner = _learner_turns(req)
     hints, _ = hints_of(req)

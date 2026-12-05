@@ -33,7 +33,9 @@ async def test_list_and_version_with_keys(env) -> None:
     r = await env.c.get(f"{BASE}/tests", headers=h)
     assert r.status_code == 200, r.text
     rows = {row["test_id"]: row for row in r.json()["items"]}
-    assert set(rows) == {"dx-en-adult", "dx-en-kids"}
+    # спринт 10 (INTERNAL_API §2.4): + тест китайского пары ru-zh (миграция 0004)
+    assert set(rows) == {"dx-en-adult", "dx-en-kids", "dx-zh-adult"}
+    assert rows["dx-zh-adult"]["pair_id"] == "ru-zh" and rows["dx-zh-adult"]["audience"] == "adults"
     adult = rows["dx-en-adult"]
     assert adult["pair_id"] == "ru-en" and adult["audience"] == "adults" and adult["published_version"] == 1
     assert adult["versions"] == [{"version": 1, "status": "published", "items": adult["versions"][0]["items"],

@@ -53,12 +53,15 @@ def strength(card: Card, now: datetime) -> str:
 
 
 def dictionary_card(card: Card, now: datetime) -> dict[str, Any]:
-    return {
+    out = {
         "card_id": str(card.card_id), "kind": card.kind, "text_en": card.text_en, "gloss": dict(card.gloss),
         "gloss_source": card.gloss_source, "status": card.status, "strength": strength(card, now),
         "due_at": None if card.status in HIDDEN_DUE else iso(card.due_at),
         "last_reviewed_at": iso(card.last_review_at), "created_at": iso(card.created_at),
     }
+    if card.pinyin is not None:  # спринт 10: карточка китайского (у английской поля нет)
+        out["pinyin"] = card.pinyin
+    return out
 
 
 def admin_row(card: Card, now: datetime) -> dict[str, Any]:

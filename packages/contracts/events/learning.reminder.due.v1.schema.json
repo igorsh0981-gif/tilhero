@@ -47,6 +47,17 @@
           "type": "null"
         }
       ]
+    },
+    "course_pair": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}-[a-z]{2,3}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }

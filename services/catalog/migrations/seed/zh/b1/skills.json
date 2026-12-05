@@ -1,0 +1,655 @@
+[
+  {
+    "skill_id": "zh.b1.vocabulary.home",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Дом и квартира",
+      "uz": "Uy va kvartira"
+    },
+    "description": {
+      "ru": "Описать квартиру и дом: этаж, лифт, кухня, что рядом",
+      "uz": "Kvartira va uyni tasvirlash: qavat, lift, oshxona, yaqinda nima bor"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.voc.home"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.grammar.ba",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Конструкция 把",
+      "uz": "把 qurilmasi"
+    },
+    "description": {
+      "ru": "Сказать, что сделали с предметом и куда его положили: 我把书放在桌子上",
+      "uz": "Narsa bilan nima qilinganini va uni qayerga qoʻyganingizni aytish: 我把书放在桌子上"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.vocabulary.home"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.gram.ba"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.grammar.yibian",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "一边…一边…: два дела сразу",
+      "uz": "一边…一边…: ikki ishni birga qilish"
+    },
+    "description": {
+      "ru": "Сказать, что делаете два дела одновременно, и назвать результат: 洗干净, 打扫干净",
+      "uz": "Ikki ishni bir vaqtda qilishni aytish va natijani aytish: 洗干净, 打扫干净"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.neighbors",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Разговор с соседями",
+      "uz": "Qoʻshnilar bilan suhbat"
+    },
+    "description": {
+      "ru": "Вежливо обращаться к соседям (阿姨, 叔叔), просить о помощи и о тишине",
+      "uz": "Qoʻshnilarga hurmat bilan murojaat qilish (阿姨, 叔叔), yordam va jimlik soʻrash"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.vocabulary.home"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.read.people"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.grammar.haishi",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "还是 и 或者: «или»",
+      "uz": "还是 va 或者: «yoki»"
+    },
+    "description": {
+      "ru": "Спросить «А или Б?» с 还是 и сказать «А или Б — всё равно» с 或者",
+      "uz": "还是 bilan «A yoki B?» deb soʻrash va 或者 bilan «A yoki B — farqi yoʻq» deyish"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.shop-online",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Покупки онлайн",
+      "uz": "Onlayn xaridlar"
+    },
+    "description": {
+      "ru": "Выбрать товар и цвет, узнать цену, сказать, довольны ли, и обменять покупку",
+      "uz": "Mahsulot va rangni tanlash, narxni bilish, mamnunlikni aytish va xaridni almashtirish"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.grammar.haishi"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.grammar.bei",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Пассив с 被",
+      "uz": "被 bilan majhul nisbat"
+    },
+    "description": {
+      "ru": "Сказать, что с вещью сделал кто-то другой: 我的伞被朋友借走了",
+      "uz": "Narsa bilan boshqa kimdir nima qilganini aytish: 我的伞被朋友借走了"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.grammar.ba"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.gram.bei"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.vocabulary.study",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Учёба и экзамены",
+      "uz": "Oʻqish va imtihonlar"
+    },
+    "description": {
+      "ru": "Говорить о занятиях, оценках, уровне языка и подготовке к экзаменам",
+      "uz": "Darslar, baholar, til darajasi va imtihonga tayyorgarlik haqida gapirish"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.voc.study"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.grammar.de-complement",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Как сделано: 得 + оценка",
+      "uz": "Qanday bajarilgan: 得 + baho"
+    },
+    "description": {
+      "ru": "Сказать, как выполнено действие: 他回答得很好, 她复习得很认真",
+      "uz": "Harakat qanday bajarilganini aytish: 他回答得很好, 她复习得很认真"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.vocabulary.office",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Офис и коллеги",
+      "uz": "Ofis va hamkasblar"
+    },
+    "description": {
+      "ru": "Назвать места и людей на работе, говорить о совещаниях и письмах, 关于 — «о чём»",
+      "uz": "Ishdagi joylar va odamlarni aytish, yigʻilish va xatlar haqida gapirish, 关于 — «nima haqida»"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.voc.work"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.grammar.cai-jiu",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "才 и 就: поздно или рано",
+      "uz": "才 va 就: kech yoki erta"
+    },
+    "description": {
+      "ru": "Назвать время с 刻 и 半 и сказать, что что-то случилось позже или раньше, чем ждали: 他九点才来 / 他七点就来了",
+      "uz": "刻 va 半 bilan vaqtni aytish va biror narsa kutilgandan kech yoki erta boʻlganini aytish: 他九点才来 / 他七点就来了"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.requests",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Просьбы и одолжения",
+      "uz": "Iltimos va qarzga soʻrash"
+    },
+    "description": {
+      "ru": "Попросить одолжить вещь и воспользоваться ею (借, 用一下), напомнить о деле, вежливо согласиться и отказать",
+      "uz": "Narsani qarzga soʻrash va undan foydalanish (借, 用一下), ishni eslatish, xushmuomala rozi boʻlish va rad etish"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.grammar.ba"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.plans",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Планы: 打算, 决定",
+      "uz": "Rejalar: 打算, 决定"
+    },
+    "description": {
+      "ru": "Рассказать о планах на выходные и на будущее, пригласить друга и сказать о решении",
+      "uz": "Dam olish kunlari va kelajak rejalarini aytish, doʻstni taklif qilish va qaror haqida aytish"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.grammar.result",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Результат действия: 完, 好, 到, 懂",
+      "uz": "Harakat natijasi: 完, 好, 到, 懂"
+    },
+    "description": {
+      "ru": "Сказать, закончено ли действие и какой результат: 写完了, 做好了, 找到了, 听懂了, 没写完",
+      "uz": "Harakat tugagan-tugamaganini va natijasini aytish: 写完了, 做好了, 找到了, 听懂了, 没写完"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.vocabulary.study"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.grammar.sequence",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Порядок действий: 先…然后…, 一…就…",
+      "uz": "Harakatlar tartibi: 先…然后…, 一…就…"
+    },
+    "description": {
+      "ru": "Сказать, что сначала, что потом и что происходит сразу после: 先买票，然后进站; 我一到家就睡觉",
+      "uz": "Avval nima, keyin nima va nima darhol keyin boʻlishini aytish: 先买票，然后进站; 我一到家就睡觉"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.tickets",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Билеты и вокзал",
+      "uz": "Chiptalar va vokzal"
+    },
+    "description": {
+      "ru": "Купить билет, спросить про остановку и автобус, рассказать, как ехать: 先…然后…, 经过",
+      "uz": "Chipta olish, bekat va avtobus haqida soʻrash, qanday borishni aytish: 先…然后…, 经过"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.grammar.sequence"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.travel"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.function.airport",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "В аэропорту",
+      "uz": "Aeroportda"
+    },
+    "description": {
+      "ru": "Пройти регистрацию: паспорт, чемодан, сколько ждать и что обязательно: 必须, 注意, 多久",
+      "uz": "Roʻyxatdan oʻtish: pasport, chamadon, qancha kutish va nima shart: 必须, 注意, 多久"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.function.tickets"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.travel"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.grammar.degree",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Степень: 比较, 更, 特别, 极了",
+      "uz": "Daraja: 比较, 更, 特别, 极了"
+    },
+    "description": {
+      "ru": "Сказать, насколько что-то: 比较贵, 更大, 特别好, 漂亮极了",
+      "uz": "Narsa qanchalik ekanini aytish: 比较贵, 更大, 特别好, 漂亮极了"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.hotel",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "В гостинице",
+      "uz": "Mehmonxonada"
+    },
+    "description": {
+      "ru": "Заселиться в гостиницу, выбрать номер и сказать о пожеланиях: 只, 比较, 而且",
+      "uz": "Mehmonxonaga joylashish, xona tanlash va istaklarni aytish: 只, 比较, 而且"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.function.airport"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.read.travel"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.function.directions",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Как пройти: карта и направления",
+      "uz": "Qanday borish: xarita va yoʻnalishlar"
+    },
+    "description": {
+      "ru": "Спросить дорогу и объяснить по карте: 往东走, 一直走, 走五百米, 在…和…中间",
+      "uz": "Yoʻl soʻrash va xarita boʻyicha tushuntirish: 往东走, 一直走, 走五百米, 在…和…中间"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.impressions",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Фото и впечатления",
+      "uz": "Suratlar va taassurotlar"
+    },
+    "description": {
+      "ru": "Рассказать о поездке и впечатлениях, показать фото: 漂亮极了, 有名, 可爱",
+      "uz": "Safar va taassurotlar haqida gapirish, suratlarni koʻrsatish: 漂亮极了, 有名, 可爱"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.grammar.degree"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.grammar.ruguo",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "如果…就…: «если…, то…»",
+      "uz": "如果…就…: «agar…, unda…»"
+    },
+    "description": {
+      "ru": "Сказать о проблеме в пути, успокоить и предложить выход: 如果下雨，我们就坐地铁; 别担心, 放心",
+      "uz": "Yoʻldagi muammo haqida aytish, tinchlantirish va yechim taklif qilish: 如果下雨，我们就坐地铁; 别担心, 放心"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.function.directions"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.vocabulary.body",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Тело и самочувствие",
+      "uz": "Tana va sogʻliq"
+    },
+    "description": {
+      "ru": "Назвать части тела и симптомы и сказать врачу, что болит: 腿疼, 发烧, 感冒, 不舒服",
+      "uz": "Tana aʼzolari va belgilarni aytish, shifokorga nima ogʻriyotganini aytish: 腿疼, 发烧, 感冒, 不舒服"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.pharmacy",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "В аптеке",
+      "uz": "Dorixonada"
+    },
+    "description": {
+      "ru": "Купить лекарство, сравнить два вида и спросить о действии: 这种, 跟…一样, 影响",
+      "uz": "Dori sotib olish, ikki turini solishtirish va taʼsiri haqida soʻrash: 这种, 跟…一样, 影响"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.vocabulary.body"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.grammar.chule",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "除了…还/都…",
+      "uz": "除了…还/都…"
+    },
+    "description": {
+      "ru": "Сказать «кроме…, ещё…» и «все, кроме…»: 除了跑步，我还喜欢游泳; 除了我，大家都去了",
+      "uz": "«…dan tashqari yana…» va «…dan boshqa hammasi» deyish: 除了跑步，我还喜欢游泳; 除了我，大家都去了"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.vocabulary.sport",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Спорт и привычки",
+      "uz": "Sport va odatlar"
+    },
+    "description": {
+      "ru": "Рассказать о спорте и привычках: 锻炼, 经常, 总是, 习惯, 骑",
+      "uz": "Sport va odatlar haqida gapirish: 锻炼, 经常, 总是, 习惯, 骑"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.vocabulary.food",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Еда и диета",
+      "uz": "Ovqat va parhez"
+    },
+    "description": {
+      "ru": "Говорить о еде, вкусе и здоровом питании: 甜, 新鲜, 饿, 饱, 胖, 瘦; 又…又…",
+      "uz": "Ovqat, taʼm va sogʻlom ovqatlanish haqida gapirish: 甜, 新鲜, 饿, 饱, 胖, 瘦; 又…又…"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.rest",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Сон и отдых",
+      "uz": "Uyqu va dam olish"
+    },
+    "description": {
+      "ru": "Рассказать, как вы отдыхаете и спите, и сказать «как только…, сразу…»: 我一回家就睡觉",
+      "uz": "Qanday dam olishingiz va uxlashingizni aytish va «…bilanoq darhol…» deyish: 我一回家就睡觉"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.grammar.sequence"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.grammar.yinggai",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Советы: 应该, 为了, 虽然…但是…",
+      "uz": "Maslahatlar: 应该, 为了, 虽然…但是…"
+    },
+    "description": {
+      "ru": "Дать совет и объяснить зачем: 你应该多休息; 为了健康……; 虽然……，但是……",
+      "uz": "Maslahat berish va nima uchunligini tushuntirish: 你应该多休息; 为了健康……; 虽然……，但是……"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.vocabulary.body"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.festivals",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Праздники и пожелания",
+      "uz": "Bayramlar va tilaklar"
+    },
+    "description": {
+      "ru": "Рассказать о празднике (春节, 中秋节), поздравить и пожелать: 祝你……",
+      "uz": "Bayram haqida gapirish (春节, 中秋节), tabriklash va tilak bildirish: 祝你……"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.function.guests",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "В гостях",
+      "uz": "Mehmonda"
+    },
+    "description": {
+      "ru": "Прийти в гости с подарком, похвалить дом (……啊！) и ответить на угощение (自己来)",
+      "uz": "Sovgʻa bilan mehmonga borish, uyni maqtash (……啊！) va mehmondoʻstlikka javob berish (自己来)"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.function.festivals"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.vocabulary.feelings",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Чувства",
+      "uz": "His-tuygʻular"
+    },
+    "description": {
+      "ru": "Назвать чувства и спросить о них, поддержать: 生气, 难过, 奇怪, 敢, 愿意; 多么……啊！",
+      "uz": "His-tuygʻularni aytish va soʻrash, qoʻllab-quvvatlash: 生气, 难过, 奇怪, 敢, 愿意; 多么……啊！"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.read.people"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.grammar.opinion",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Мнение: 觉得, 认为, 以为",
+      "uz": "Fikr: 觉得, 认为, 以为"
+    },
+    "description": {
+      "ru": "Высказать мнение, согласиться и возразить: 我认为……; 我同意; 我以为……，其实……",
+      "uz": "Fikr bildirish, rozi boʻlish va eʼtiroz bildirish: 我认为……; 我同意; 我以为……，其实……"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.grammar.degree"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.b1.grammar.yuelaiyue",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Изменения: 越来越",
+      "uz": "Oʻzgarishlar: 越来越"
+    },
+    "description": {
+      "ru": "Рассказать о временах года и климате и об изменениях: 越来越冷, 越看越喜欢, 变化很大",
+      "uz": "Fasllar va iqlim, oʻzgarishlar haqida gapirish: 越来越冷, 越看越喜欢, 变化很大"
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.gram.yuelaiyue"
+    ]
+  },
+  {
+    "skill_id": "zh.b1.function.past",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Рассказ о прошлом",
+      "uz": "Oʻtmish haqida hikoya"
+    },
+    "description": {
+      "ru": "Рассказать о прошлом и сравнить с настоящим: 以前……，现在……; 过; 又 и 再",
+      "uz": "Oʻtmish haqida gapirish va hozirgi bilan solishtirish: 以前……，现在……; 过; 又 va 再"
+    },
+    "level": "B1",
+    "prerequisites": [
+      "zh.b1.grammar.sequence"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.read.people"
+    ]
+  }
+]

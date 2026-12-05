@@ -69,7 +69,8 @@ AI_ENTRY = {"pair_id": "ru-en", "surface": "cat", "lemma": "cat", "part_of_speec
 
 # (метод, путь, разрешённые вызывающие, тело)
 INTERNAL = [
-    ("GET", "/internal/v1/pairs", {"telegram-bff", "learning-plan", "diagnostics", "lessons"}, None),
+    # спринт 10: справочник пар читает и memory (пара → курс, изучаемый язык)
+    ("GET", "/internal/v1/pairs", {"telegram-bff", "learning-plan", "diagnostics", "lessons", "memory"}, None),
     ("GET", "/internal/v1/courses/en-core/snapshot", {"telegram-bff", "learning-plan", "diagnostics", "lessons"},
      None),
     ("GET", "/internal/v1/scenarios?audience=adults", {"telegram-bff", "lessons"}, None),

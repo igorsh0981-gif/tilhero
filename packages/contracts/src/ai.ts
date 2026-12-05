@@ -10,7 +10,8 @@
  */
 import type { AudienceSegment, Band, Localized } from "./content.js";
 
-/** 17 агентов LinguaFlow (agent_id постоянен, меняются только версии). */
+/** 17 агентов LinguaFlow (agent_id постоянен, меняются только версии); спринт 10 — + 3 агента китайского языка `*_zh`
+ *  (раздел «Спринт 10» ниже): у каждого свои версии и золотые тесты, английские агенты не меняются. */
 export type AgentId =
   | "learning_orchestrator"
   | "diagnostic_assessor"
@@ -28,7 +29,11 @@ export type AgentId =
   | "duel_host"
   | "referral_integrity_reviewer"
   | "media_lesson_designer"
-  | "language_pathway_advisor";
+  | "language_pathway_advisor"
+  // спринт 10 (К13): агенты китайского языка — выбираются шлюзом по context.target_language = "zh"
+  | "teaching_coach_zh"
+  | "conversation_partner_zh"
+  | "independent_evaluator_zh";
 
 /** llm — инструкции и модель через ai-gateway; rules — детерминированные правила; code — логика сервиса. */
 export type AgentImplementation = "llm" | "rules" | "code";
@@ -118,12 +123,22 @@ export interface ConversationPartnerContext {
     node_id: string;
     speaker: string;
     line_en: string;
-    transitions: Array<{ intent: string; description_en: string; examples_en: string[] }>;
+    /** спринт 10: пиньинь line_en (только target_language "zh") */
+    line_pinyin?: string | null;
+    transitions: Array<{
+      intent: string;
+      description_en: string;
+      examples_en: string[];
+      /** спринт 10: пиньинь examples_en — по одному на пример (только target_language "zh") */
+      examples_pinyin?: string[] | null;
+    }>;
   };
   /** последние ≤ 6 реплик сцены */
   history: Array<{ speaker: "learner" | "character"; text: string }>;
-  learner_turn: string; // ≤ 500
+  learner_turn: string; // ≤ 500; спринт 10, zh — иероглифы или пиньинь
   attempts_on_node: number;
+  /** спринт 10 (раздел «Спринт 10»): язык пары; "zh" — шлюз вызывает conversation_partner_zh. Нет поля — "en" */
+  target_language?: TargetLanguage;
 }
 export interface ConversationPartnerOutput {
   /** один из node.transitions[].intent, либо unclear / off_topic */
@@ -137,10 +152,23 @@ export interface ConversationPartnerOutput {
 // ---------------------------------------------------------------------------------------------------------------------
 
 export interface TeachingCoachContext {
-  lesson: { lesson_id: string; title_en: string; goal_en: string; level: Band; key_words: string[]; examples_en: string[] };
+  lesson: {
+    lesson_id: string;
+    title_en: string;
+    goal_en: string;
+    level: Band;
+    key_words: string[];
+    examples_en: string[];
+    /** спринт 10: пиньинь key_words — по одному на слово (только target_language "zh") */
+    key_words_pinyin?: string[] | null;
+    /** спринт 10: пиньинь examples_en — по одному на пример (только target_language "zh") */
+    examples_pinyin?: string[] | null;
+  };
   request: "simpler_example" | "explain_again";
   explain_locale: "ru" | "uz";
   already_shown: string[]; // примеры, уже показанные ученику
+  /** спринт 10: язык пары; "zh" — шлюз вызывает teaching_coach_zh. Нет поля — "en" (gloss_word — только английский) */
+  target_language?: TargetLanguage;
 }
 /** teaching_coach v2 (спринт 5): перевод слова или выражения из опубликованного контента, которого нет в словаре курса.
  *  Вызывающий — memory (перевод по тапу). Текста ученика во входе нет — детям разрешено. Ответ кешируется в словаре
@@ -186,6 +214,8 @@ export interface IndependentEvaluatorContext {
   turns: Array<{ turn_id: string; speaker: "learner" | "character" | "task"; text: string }>;
   hint_usage: { count: number; turn_ids: string[] };
   cefr_target: Band;
+  /** спринт 10: язык пары; "zh" — шлюз вызывает independent_evaluator_zh. Нет поля — "en" */
+  target_language?: TargetLanguage;
 }
 export interface ConfirmedError {
   turn_id: string; // T{n} реплики ученика или item_id задания
@@ -596,3 +626,35 @@ export interface AiProviderStatus {
     last_error: { code: string; at: string } | null;
   };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Спринт 10 · поток E — китайский язык (docs/sprint10/INTERNAL_API.md §6, К13). Агенты `teaching_coach_zh`,
+// `conversation_partner_zh`, `independent_evaluator_zh` — отдельные agent_id (свои версии, канарейка, золотые тесты;
+// английские агенты и их версии не меняются). Контексты и выводы — те же формы (ConversationPartnerContext →
+// ConversationPartnerOutput и т. д.); различие — `context.target_language`:
+//  - вызывающий (lessons, assessment) зовёт прежний путь `/agents/{conversation_partner|teaching_coach|
+//    independent_evaluator}/invoke`; при `target_language: "zh"` шлюз выбирает агента `<agent_id>_zh` (в
+//    AgentInvokeResult — agent_id и prompt_version zh-агента). Вызов `/agents/<id>_zh/invoke` напрямую — только с
+//    `target_language: "zh"`, английский агент — только с "en" (иначе 422 CONTEXT_INVALID); у gloss_word и
+//    cooperative_lesson_coach поля нет (только английский);
+//  - для zh поля `*_en` с текстом на изучаемом языке (line_en, examples_en, key_words, examples_en урока, реплики
+//    history/turns) несут упрощённые иероглифы, рядом необязательные `*_pinyin` (тоновыми знаками; длина списка = длине
+//    парного); описательные `*_en` — по-прежнему русская локализация; `*_pinyin` при "en" — 422 CONTEXT_INVALID;
+//  - для "en" поле можно не передавать: шлюз не пересылает модели ни `target_language: "en"`, ни пустые `*_pinyin` —
+//    вход английских агентов байт-в-байт прежний;
+//  - zh-агент без опубликованной версии (сид — черновики, публикует владелец после золотых тестов) → `refused:
+//    agent_not_active` без вызова провайдера (как coach спринта 7 до публикации): урок идёт без ИИ — варианты;
+//  - выводы — формат английских версий (отдельных полей пиньиня в выводе нет): reply_en / example_en — только иероглифы
+//    (их можно озвучить голосом zh-CN); исправления оценщика `correction` — «иероглифы (pinyin)»; объяснение коуча —
+//    на explain_locale, китайские слова — иероглифы с пиньинем в скобках; example_gloss коуча — «пиньинь example_en —
+//    перевод»; цитата ошибки `evidence` — дословно из ответа ученика (иероглифы или пиньинь);
+//  - safety_quality_gate для zh (wrong_language, too_many_words): reply_en / example_en — есть иероглифы, нет кириллицы
+//    и латиницы; correction — есть иероглифы, нет кириллицы; evidence с кириллицей — ошибка отбрасывается
+//    (`evidence_dropped`); доля кириллицы в объяснении и переводе коуча (example_gloss — часть после « — ») — по буквам
+//    кириллицы и латиницы (иероглифы не считаются): ru ≥ 0,5, uz ≤ 0,2; «≤ 25 слов» реплики
+//    персонажа на A0–A2 — по иероглифам; ≤ 240 символов — как в английском. Повтор с ограничениями — тексты правил
+//    для китайского.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Изучаемый язык пары в контексте агента (спринт 10); по умолчанию "en". */
+export type TargetLanguage = "en" | "zh";

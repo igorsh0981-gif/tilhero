@@ -1,0 +1,429 @@
+[
+  {
+    "skill_id": "zh.a2.function.daily-routine",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Мой день",
+      "uz": "Mening kunim"
+    },
+    "description": {
+      "ru": "Рассказать о распорядке дня: 每天早上七点起床, 八点上班, 晚上休息",
+      "uz": "Kun tartibi haqida gapirish: 每天早上七点起床, 八点上班, 晚上休息"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.function.tell-time"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.read.routine"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.function.transport",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Транспорт и дорога",
+      "uz": "Transport va yoʻl"
+    },
+    "description": {
+      "ru": "Сказать, на чём и как быстро добраться: 坐公共汽车去机场, 走路去, 出租车很快",
+      "uz": "Nima bilan va qanchalik tez borishni aytish: 坐公共汽车去机场, 走路去, 出租车很快"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.function.transport"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.travel"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.function.directions",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Где и как далеко",
+      "uz": "Qayerda va qanchalik uzoq"
+    },
+    "description": {
+      "ru": "Расстояние и направление: 离……远/近, 往右边走, 在……旁边, 从……到……",
+      "uz": "Masofa va yoʻnalish: 离……远/近, 往右边走, 在……旁边, 从……到……"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.function.ask-where"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.travel"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.grammar.duration",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Сколько длится действие",
+      "uz": "Ish qancha davom etadi"
+    },
+    "description": {
+      "ru": "Длительность и количество раз после глагола: 等了一个小时, 学习两个小时, 去两次",
+      "uz": "Davomiylik va marta soni feʼldan keyin: 等了一个小时, 学习两个小时, 去两次"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.function.tell-time"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a2.grammar.le-guo",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "了 и 过: сделал и бывал",
+      "uz": "了 va 过: qildim va boʻlganman"
+    },
+    "description": {
+      "ru": "Опыт и завершённое действие: 我去过北京, 我没去过, 我还没看完呢",
+      "uz": "Tajriba va tugagan ish: 我去过北京, 我没去过, 我还没看完呢"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.grammar.le"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.gram.le",
+      "zh.gram.guo"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.grammar.modal-verbs",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "要, 可以, 会, 能",
+      "uz": "要, 可以, 会, 能"
+    },
+    "description": {
+      "ru": "Хочу, можно, умею, могу и запрет 别: 我可以进来吗？ 我会游泳。别说话！",
+      "uz": "Xohlayman, mumkin, bilaman, qila olaman va 别 taqiqi: 我可以进来吗？ 我会游泳。别说话！"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.grammar.modal-verbs"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a2.function.describe-people",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Семья и внешность",
+      "uz": "Oila va tashqi koʻrinish"
+    },
+    "description": {
+      "ru": "Братья и сёстры, рост и глаза: 我哥哥很高, 她的眼睛很大, 男老师",
+      "uz": "Aka-uka va opa-singillar, boʻy va koʻzlar: 我哥哥很高, 她的眼睛很大, 男老师"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.function.talk-family"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.people"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.function.health",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Самочувствие и врач",
+      "uz": "Sogʻliq va shifokor"
+    },
+    "description": {
+      "ru": "Сказать, что заболели, понять совет врача: 我生病了, 你要多休息, 吃药",
+      "uz": "Kasal boʻlganingizni aytish, shifokor maslahatini tushunish: 我生病了, 你要多休息, 吃药"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a2.grammar.modal-verbs"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.read.health"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.function.sport",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Спорт",
+      "uz": "Sport"
+    },
+    "description": {
+      "ru": "Любимый спорт и предложение вместе: 我最喜欢踢足球, 我们一起打篮球吧",
+      "uz": "Sevimli sport va birga oʻynash taklifi: 我最喜欢踢足球, 我们一起打篮球吧"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.function.likes-wants"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.hobbies"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.grammar.de-complement",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Как делают: 得 и 正在",
+      "uz": "Qanday qiladi: 得 va 正在"
+    },
+    "description": {
+      "ru": "Оценка действия и действие сейчас: 他说汉语说得很好, 她正在跳舞呢",
+      "uz": "Ishga baho va hozirgi ish: 他说汉语说得很好, 她正在跳舞呢"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a2.function.sport"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a2.function.invite",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Пригласить и поздравить",
+      "uz": "Taklif qilish va tabriklash"
+    },
+    "description": {
+      "ru": "Приглашение, поздравление и подарок: 你来吧！生日快乐！欢迎！我送你一本书",
+      "uz": "Taklif, tabrik va sovgʻa: 你来吧！生日快乐！欢迎！我送你一本书"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.function.likes-wants"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.hobbies"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.grammar.bi",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Сравнение с 比",
+      "uz": "比 bilan solishtirish"
+    },
+    "description": {
+      "ru": "A 比 B + прилагательное: 哥哥比我高, 他比我大两岁, 我没有他高",
+      "uz": "A 比 B + sifat: 哥哥比我高, 他比我大两岁, 我没有他高"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a2.function.describe-people"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.gram.bi"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.vocabulary.numbers",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Большие числа и счётные слова",
+      "uz": "Katta sonlar va hisob soʻzlari"
+    },
+    "description": {
+      "ru": "百, 千, 两 и счётные слова: 两百块, 一件衣服, 一张票, 两次, 四公斤",
+      "uz": "百, 千, 两 va hisob soʻzlari: 两百块, 一件衣服, 一张票, 两次, 四公斤"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.voc.numbers"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.grammar.zhe",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Состояние: 着",
+      "uz": "Holat: 着"
+    },
+    "description": {
+      "ru": "着 после глагола — действие держится как состояние: 门开着, 他在门外等着",
+      "uz": "Feʼldan keyin 着 — ish holat sifatida davom etadi: 门开着, 他在门外等着"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a2.grammar.le-guo"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a2.function.hotel",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "В гостинице",
+      "uz": "Mehmonxonada"
+    },
+    "description": {
+      "ru": "Заселиться и узнать номер: 我要一个房间, 住三天, 您的房间是三零八号",
+      "uz": "Joylashish va xona raqamini bilish: 我要一个房间, 住三天, 您的房间是三零八号"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a2.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.travel"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.function.shopping",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Одежда, цвет и цена",
+      "uz": "Kiyim, rang va narx"
+    },
+    "description": {
+      "ru": "Выбрать вещь и поторговаться: 我要红的, 这件衣服多少钱？太贵了！便宜一点儿吧",
+      "uz": "Narsa tanlash va savdolashish: 我要红的, 这件衣服多少钱？太贵了！便宜一点儿吧"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.function.ask-price"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.shopping",
+      "zh.read.shopping"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.function.restaurant",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "В ресторане",
+      "uz": "Restoranda"
+    },
+    "description": {
+      "ru": "Заказать еду и напитки, похвалить блюдо: 给我一杯咖啡, 很好吃, 再来一个",
+      "uz": "Taom va ichimlik buyurtma qilish, taomni maqtash: 给我一杯咖啡, 很好吃, 再来一个"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.function.order-food"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a2.function.weather",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Погода по месяцам",
+      "uz": "Oylar boʻyicha ob-havo"
+    },
+    "description": {
+      "ru": "Ясно, пасмурно, снег и прогноз: 今天是晴天, 明天可能下雪, 一月非常冷",
+      "uz": "Ochiq, bulutli, qor va bashorat: 今天是晴天, 明天可能下雪, 一月非常冷"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a1.function.talk-weather"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.weather"
+    ]
+  },
+  {
+    "skill_id": "zh.a2.grammar.result",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Результат действия: 完, 懂",
+      "uz": "Ish natijasi: 完, 懂"
+    },
+    "description": {
+      "ru": "Результат сразу после глагола: 做完, 看完, 听懂, 没听懂",
+      "uz": "Natija feʼldan keyin darhol: 做完, 看完, 听懂, 没听懂"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a2.grammar.le-guo"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a2.function.study",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Учёба и экзамен",
+      "uz": "Oʻqish va imtihon"
+    },
+    "description": {
+      "ru": "Урок, вопрос и экзамен: 我有一个问题, 请回答, 题太多了, 我没做完",
+      "uz": "Dars, savol va imtihon: 我有一个问题, 请回答, 题太多了, 我没做完"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a2.grammar.result"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a2.grammar.because",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Причина и уступка",
+      "uz": "Sabab va toʻsiqsizlik"
+    },
+    "description": {
+      "ru": "因为……所以……, 虽然……但是……, 为什么: 因为我生病了，所以没来",
+      "uz": "因为……所以……, 虽然……但是……, 为什么: 因为我生病了，所以没来"
+    },
+    "level": "A2",
+    "prerequisites": [
+      "zh.a2.function.daily-routine"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  }
+]

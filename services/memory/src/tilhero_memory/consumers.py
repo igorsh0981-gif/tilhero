@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tilhero_common.app import Runtime
 from tilhero_common.messaging import Envelope
 from tilhero_memory.clients import CatalogGateway
-from tilhero_memory.domain import cards, glossary, learners, retention, word_sets
+from tilhero_memory.domain import cards, glossary, learners, pairs, retention, word_sets
 from tilhero_memory.domain.context import now_of, settings_of
 
 ASSESSMENT_COMPLETED: Final = "assessment.completed.v1"
@@ -95,10 +95,14 @@ def register(rt: Runtime, catalog: CatalogGateway) -> None:
     rt.add_consumer("memory.user_deletion", [DELETION_REQUESTED], on_deletion)
     async def on_version(session: AsyncSession, env: Envelope) -> None:
         """Спринт 9: публикация, откат или архив набора слов — кеш списков наборов перепроверяется при следующем
-        чтении (снятый с публикации набор пропадает у учеников, карточки остаются). Другие виды — без действия."""
+        чтении (снятый с публикации набор пропадает у учеников, карточки остаются). Спринт 10: курс — справочник пар.
+        Другие виды — без действия."""
         if trusted(env) and env.payload.get("kind") == "word_set":
             marked = await word_sets.mark_stale(session)
             log.info("word set lists marked stale", extra={"action": env.payload.get("action"), "lists": marked})
+        elif trusted(env) and env.payload.get("kind") == "course":
+            # спринт 10: публикация курса (в т. ч. курса новой пары) — справочник пар перепроверяется
+            await pairs.mark_stale(session)
 
     rt.add_consumer("memory.glossary", [GLOSSARY_CHANGED], on_glossary)
     rt.add_consumer("memory.catalog", [VERSION_PUBLISHED], on_version)

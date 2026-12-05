@@ -39,12 +39,16 @@ class Settings(ServiceSettings):
     identity_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
 
     default_pair_id: str = "ru-en"
-    # спринт 9 (наборы слов): курс пары для GET /internal/v1/word-sets?course_id= (memory не читает справочник пар)
-    pair_courses: dict[str, str] = Field(default_factory=lambda: {"ru-en": "en-core"})
-    # кеш списка наборов без перепроверки (If-None-Match); событие публикации набора помечает его устаревшим сразу
+    # «пара → курс» (наборы слов) и изучаемый язык пары. Спринт 10 (§4): источник — справочник пар catalog
+    # (GET /internal/v1/pairs, кеш как в learning-plan — domain/pairs.py); PAIR_COURSES — запасной вариант, когда
+    # catalog недоступен и кеша ещё нет
+    pair_courses: dict[str, str] = Field(default_factory=lambda: {"ru-en": "en-core", "ru-zh": "zh-core"})
+    # кеш списка наборов (и справочника пар) без перепроверки; событие публикации помечает его устаревшим сразу
     word_sets_max_age_seconds: int = Field(default=300, ge=0, le=86_400)
     default_timezone: str = "Asia/Tashkent"
     review_voice: str = Field(default="en-US", pattern="^(en-GB|en-US)$")
+    # спринт 10: голос заданий «Повторения» на китайском (варианты tts: zh-CN — женский, zh-CN-m — мужской)
+    review_voice_zh: str = Field(default="zh-CN", pattern="^(zh-CN|zh-CN-m)$")
 
     # Вход n8n `memory-tick`: `Authorization: Bearer <SCHEDULER_TOKEN>`. Пусто — вход выключен.
     scheduler_token: SecretStr = SecretStr("")

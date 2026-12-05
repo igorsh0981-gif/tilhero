@@ -1,4 +1,5 @@
-"""Реестр 17 агентов LinguaFlow (ai.ts `AgentId`, INTERNAL_API §1.1). Источник сида таблицы `agents` (миграция 0001).
+"""Реестр агентов: 17 агентов LinguaFlow (ai.ts `AgentId`, INTERNAL_API §1.1) и 3 агента китайского (спринт 10:
+`*_zh`, строки добавляет миграция 0010). Источник сида таблицы `agents` (миграция 0001).
 
 `llm` + `active` — агенты спринта через ai-gateway (`teaching_coach`, `conversation_partner`, `independent_evaluator`);
 `code` — логика сервисов (`learning_orchestrator` — lessons, `curriculum_planner` — learning-plan,
@@ -43,8 +44,13 @@ AGENT_IDS: Final[tuple[str, ...]] = (
     "referral_integrity_reviewer",
     "media_lesson_designer",
     "language_pathway_advisor",
+    # спринт 10 (К13): агенты китайского языка — отдельные версии и золотые тесты, английские не меняются
+    "teaching_coach_zh",
+    "conversation_partner_zh",
+    "independent_evaluator_zh",
 )
-ACTIVE_LLM: Final = ("teaching_coach", "conversation_partner", "independent_evaluator", "cooperative_lesson_coach")
+ACTIVE_LLM: Final = ("teaching_coach", "conversation_partner", "independent_evaluator", "cooperative_lesson_coach",
+                     "teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh")
 
 
 def _a(agent_id: str, title: tuple[str, str], purpose: tuple[str, str], owner_role: str, implementation: str,
@@ -121,6 +127,19 @@ AGENTS: Final[tuple[dict[str, Any], ...]] = (
     _a("language_pathway_advisor", ("Советник языкового пути", "Til yoʻli maslahatchisi"),
        ("Предлагает следующую языковую пару", "Keyingi til juftligini taklif qiladi"),
        "methodist", "llm", "planned", 9),
+    # спринт 10 (К13, миграция 0010): китайский язык (HSK 1–3) — те же формы контекста и вывода, что у английских
+    _a("teaching_coach_zh", ("Преподаватель (китайский)", "Oʻqituvchi (xitoy tili)"),
+       ("Объясняет проще и даёт пример из урока китайского: иероглифы и пиньинь, объяснения на ru/uz",
+        "Xitoy tili darsidan soddaroq tushuntiradi va misol beradi: ierogliflar va pinyin, izohlar ru/uz tilida"),
+       "methodist", "llm"),
+    _a("conversation_partner_zh", ("Собеседник (китайский)", "Suhbatdosh (xitoy tili)"),
+       ("Ведёт ролевую ситуацию на китайском; ответ ученика — иероглифами или пиньинем",
+        "Xitoy tilida rolli vaziyatni olib boradi; oʻquvchi ierogliflar yoki pinyin bilan javob beradi"),
+       "methodist", "llm", free_text=True),
+    _a("independent_evaluator_zh", ("Независимый оценщик (китайский)", "Mustaqil baholovchi (xitoy tili)"),
+       ("Оценивает ответы на китайском по рубрике и доказательствам; исправления — иероглифы и пиньинь",
+        "Xitoy tilidagi javoblarni rubrika va dalillar boʻyicha baholaydi; tuzatishlar — ierogliflar va pinyin"),
+       "methodist", "llm", free_text=True),
 )
 
 LLM_AGENT_IDS: Final[frozenset[str]] = frozenset(a["agent_id"] for a in AGENTS if a["implementation"] == "llm")
@@ -162,6 +181,10 @@ AGENTS_SPRINT6: Final[tuple[dict[str, Any], ...]] = (
 SPRINT7_AGENTS: Final = ("cooperative_lesson_coach", "duel_host", "referral_integrity_reviewer")
 # агенты спринта 7, переставшие быть LLM: их пустая маршрутизация версий удаляется (0008), откат её возвращает
 SPRINT7_NOT_LLM: Final = ("duel_host", "referral_integrity_reviewer")
+
+# Спринт 10 (миграция 0010, INTERNAL_API §6): агенты китайского — строки реестра добавляются миграцией (до неё их не
+# было; откат удаляет строки, версии, кейсы и вызовы этих агентов); версии 1 — черновики сида (накладка 0010)
+SPRINT10_ZH_AGENTS: Final = ("teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh")
 
 # Модели и цены по умолчанию (PLAN «Модели по умолчанию», прайс Anthropic на 19.11.2026), $ за 1 млн токенов
 MODELS: Final[tuple[dict[str, Any], ...]] = (

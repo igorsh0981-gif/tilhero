@@ -1,4 +1,4 @@
-"""Модели learning-plan — зеркало миграций 0001–0008 (UNIQUE, индексы и CHECK объявлены и здесь: тест schema_drift).
+"""Модели learning-plan — зеркало миграций 0001–0009 (UNIQUE, индексы и CHECK объявлены и здесь: тест schema_drift).
 
 user_id везде — ученик (learner) из `sub` внутреннего токена; PII сервис не хранит.
 """
@@ -54,7 +54,10 @@ class Plan(Base):
         CheckConstraint("cardinality(topics) <= 5", name="ck_plans_topics"),
         CheckConstraint("ui_lang IN ('ru','uz')", name="ck_plans_ui_lang"),
         CheckConstraint("explain_lang IN ('ru','uz')", name="ck_plans_explain_lang"),
-        CheckConstraint("course_pair IN ('ru-en')", name="ck_plans_course_pair"),
+        # спринт 10 (миграция 0009): активная пара — любая пара справочника catalog (шаблон), не только ru-en
+        CheckConstraint("course_pair ~ '^[a-z]{2,3}-[a-z]{2,3}$'", name="ck_plans_course_pair"),
+        CheckConstraint("level_self_pair IS NULL OR level_self_pair ~ '^[a-z]{2,3}-[a-z]{2,3}$'",
+                        name="ck_plans_level_self_pair"),
         CheckConstraint("preset IN ('daily','weekdays','three_per_week','custom')", name="ck_plans_preset"),
         CheckConstraint(
             "cardinality(days) BETWEEN 1 AND 7 AND days <@ ARRAY[1,2,3,4,5,6,7]::smallint[]", name="ck_plans_days"
@@ -71,7 +74,10 @@ class Plan(Base):
     topics: Mapped[list[str]] = mapped_column(ARRAY(Text()), nullable=False, server_default=text("'{}'::text[]"))
     ui_lang: Mapped[str] = mapped_column(String(2), nullable=False)
     explain_lang: Mapped[str] = mapped_column(String(2), nullable=False)
-    course_pair: Mapped[str] = mapped_column(String(8), nullable=False)
+    course_pair: Mapped[str] = mapped_column(String(16), nullable=False)
+    # спринт 10: пара, к которой относится самооценка онбординга (level_self): «С нуля» — только для неё; до конца
+    # онбординга следует за course_pair (ученик выбирает язык в онбординге), потом — пара на момент правки level_self
+    level_self_pair: Mapped[str | None] = mapped_column(String(16))
     preset: Mapped[str] = mapped_column(String(16), nullable=False)
     days: Mapped[list[int]] = mapped_column(ARRAY(SmallInteger()), nullable=False)
     preferred_time: Mapped[time] = mapped_column(Time(), nullable=False)

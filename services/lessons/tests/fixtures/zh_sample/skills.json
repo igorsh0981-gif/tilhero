@@ -1,0 +1,76 @@
+[
+ {
+  "skill_id": "zh.a0.func.greetings",
+  "course_id": "zh-core",
+  "area": "function",
+  "title": {
+   "ru": "Приветствия",
+   "uz": "Salomlashish"
+  },
+  "description": {
+   "ru": "Приветствия",
+   "uz": "Salomlashish"
+  },
+  "level": "A0",
+  "prerequisites": [],
+  "rubric_id": "r-lesson-core",
+  "diagnostic_tags": []
+ },
+ {
+  "skill_id": "zh.a1.func.introduce",
+  "course_id": "zh-core",
+  "area": "function",
+  "title": {
+   "ru": "Рассказ о себе",
+   "uz": "Oʻzi haqida"
+  },
+  "description": {
+   "ru": "Рассказ о себе",
+   "uz": "Oʻzi haqida"
+  },
+  "level": "A1",
+  "prerequisites": [
+   "zh.a0.func.greetings"
+  ],
+  "rubric_id": "r-lesson-core",
+  "diagnostic_tags": []
+ },
+ {
+  "skill_id": "zh.a1.voc.numbers",
+  "course_id": "zh-core",
+  "area": "vocabulary",
+  "title": {
+   "ru": "Числа",
+   "uz": "Sonlar"
+  },
+  "description": {
+   "ru": "Числа",
+   "uz": "Sonlar"
+  },
+  "level": "A1",
+  "prerequisites": [
+   "zh.a1.func.introduce"
+  ],
+  "rubric_id": "r-lesson-core",
+  "diagnostic_tags": []
+ },
+ {
+  "skill_id": "zh.a2.voc.transport",
+  "course_id": "zh-core",
+  "area": "vocabulary",
+  "title": {
+   "ru": "Транспорт",
+   "uz": "Transport"
+  },
+  "description": {
+   "ru": "Транспорт",
+   "uz": "Transport"
+  },
+  "level": "A2",
+  "prerequisites": [
+   "zh.a1.voc.numbers"
+  ],
+  "rubric_id": "r-lesson-core",
+  "diagnostic_tags": []
+ }
+]

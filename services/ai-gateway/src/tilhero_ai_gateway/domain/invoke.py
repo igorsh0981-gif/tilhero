@@ -36,6 +36,10 @@
 бюджет — потолок комнаты `room_cap_usd` и месяц (budget.Scope.room), дневной лимит ученика и лимит урока не
 применяются. До публикации версии (черновик сида) — `refused: agent_not_active`: lessons ведёт комнату по сценарию с
 выбором реплик.
+
+Спринт 10 (INTERNAL_API §6): агенты китайского `*_zh` (выбор агента по `target_language` — api/internal.py) идут тем же
+конвейером; без опубликованной версии (сид — черновики) — `refused: agent_not_active` без вызова провайдера: урок
+идёт без ИИ (варианты), как до публикации коуча спринта 7.
 """
 
 from __future__ import annotations
@@ -53,7 +57,7 @@ from typing import Any, Final
 
 from sqlalchemy import select, update
 
-from tilhero_ai_gateway.contracts import PAIR_SESSION, output_contract_errors, request_kind
+from tilhero_ai_gateway.contracts import PAIR_SESSION, agent_language, output_contract_errors, request_kind
 from tilhero_ai_gateway.domain import budget as budgets
 from tilhero_ai_gateway.domain import degradation, jsonschema_lite, tiers
 from tilhero_ai_gateway.domain.common import usd
@@ -349,7 +353,8 @@ async def _attempts(deps: Deps, req: InvokeRequest, version: VersionSnapshot, co
         else:
             prompt: Prompt = build_prompt(instructions=version.instructions, rules=version.rules,
                                           output_schema=version.output_schema, schema_version=version.schema_version,
-                                          locale=req.locale, context=context, constraints=constraints or None)
+                                          locale=req.locale, context=context, constraints=constraints or None,
+                                          language=agent_language(req.agent_id))
             estimate = budgets.estimate_cost(model, input_chars=len(prompt.system) + len(prompt.user),
                                              max_output_tokens=version.max_output_tokens)
             if outcome.cost + estimate > version.max_cost_usd:

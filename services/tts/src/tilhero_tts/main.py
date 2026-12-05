@@ -1,6 +1,7 @@
-"""tts: серверная озвучка фраз контента и распознавание речи для оценки произношения (релиз 5.1). Без БД и шины:
-Redis — кеш MP3 (отдельный бинарный клиент: общий клиент Runtime декодирует ответы в строки). Голоса Piper и модель
-faster-whisper грузятся при старте — без них сервис не стартует."""
+"""tts: серверная озвучка фраз контента (английский — Piper, китайский — Kokoro v1.1-zh, спринт 10) и распознавание
+речи для оценки произношения (релиз 5.1). Без БД и шины: Redis — кеш MP3 (отдельный бинарный клиент: общий клиент
+Runtime декодирует ответы в строки). Голоса Piper, модель Kokoro и модель faster-whisper грузятся при старте — без них
+сервис не стартует."""
 
 from __future__ import annotations
 
@@ -16,13 +17,13 @@ from tilhero_tts.asr import FakeRecognizer, WhisperRecognizer, build_recognizer
 from tilhero_tts.recognize import AudioBodyMiddleware
 from tilhero_tts.recognize import router as recognize_router
 from tilhero_tts.settings import Settings, get_settings
-from tilhero_tts.synth import FakeSynthesizer, PiperSynthesizer, build_synthesizer
+from tilhero_tts.synth import Synthesizer, build_synthesizer
 
 log = logging.getLogger("tilhero.tts")
 
 
 def build_app(settings: Settings | None = None, runtime: Runtime | None = None, *,
-              synth: FakeSynthesizer | PiperSynthesizer | None = None,
+              synth: Synthesizer | None = None,
               recognizer: FakeRecognizer | WhisperRecognizer | None = None) -> FastAPI:
     settings = settings or get_settings()
     runtime = runtime or Runtime(settings)

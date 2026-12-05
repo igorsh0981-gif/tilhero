@@ -1,0 +1,5839 @@
+[
+  {
+    "scenario_id": "zh-sc-a0-01-tones",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Чай для мамы",
+      "uz": "Oyim uchun choy"
+    },
+    "task": {
+      "ru": "Вы пришли домой. Поздоровайтесь с мамой, ответьте, как дела, и скажите, будете ли вы чай.",
+      "uz": "Siz uyga keldingiz. Oyingiz bilan salomlashing, ahvolingizni ayting va choy ichasizmi — javob bering."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "food"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "mama",
+        "name": "妈妈",
+        "role": {
+          "ru": "Мама",
+          "uz": "Oyi"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "mama",
+        "line_en": "你好！",
+        "line_pinyin": "nǐ hǎo!",
+        "gloss": {
+          "ru": "Здравствуй!",
+          "uz": "Salom!"
+        },
+        "hint": {
+          "ru": "Поздоровайтесь: 你好 nǐ hǎo или 妈妈，你好！",
+          "uz": "Salomlashing: 你好 nǐ hǎo yoki 妈妈，你好！"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "greet",
+            "description": {
+              "ru": "Поздоровайтесь с мамой",
+              "uz": "Oyingiz bilan salomlashing"
+            },
+            "examples_en": [
+              "妈妈，你好！",
+              "你好，妈妈！"
+            ],
+            "examples_pinyin": [
+              "māma, nǐ hǎo!",
+              "nǐ hǎo, māma!"
+            ],
+            "to": "how"
+          },
+          {
+            "intent": "greet_short",
+            "description": {
+              "ru": "Поздоровайтесь коротко",
+              "uz": "Qisqa salomlashing"
+            },
+            "examples_en": [
+              "你好！",
+              "妈妈好！"
+            ],
+            "examples_pinyin": [
+              "nǐ hǎo!",
+              "māma hǎo!"
+            ],
+            "to": "how"
+          }
+        ],
+        "end": null
+      },
+      "how": {
+        "speaker": "mama",
+        "line_en": "你好吗？",
+        "line_pinyin": "nǐ hǎo ma?",
+        "gloss": {
+          "ru": "Как дела?",
+          "uz": "Ahvoling yaxshimi?"
+        },
+        "hint": {
+          "ru": "Ответьте 好 — «хорошо» или спросите маму в ответ: 妈妈，你好吗？",
+          "uz": "好 — «yaxshi» deb javob bering yoki oyingizdan ham soʻrang: 妈妈，你好吗？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "fine",
+            "description": {
+              "ru": "Скажите, что всё хорошо",
+              "uz": "Hammasi yaxshi ekanini ayting"
+            },
+            "examples_en": [
+              "好！",
+              "好！妈妈，你好吗？"
+            ],
+            "examples_pinyin": [
+              "hǎo!",
+              "hǎo! māma, nǐ hǎo ma?"
+            ],
+            "to": "tea"
+          },
+          {
+            "intent": "ask_back",
+            "description": {
+              "ru": "Спросите маму, как у неё дела",
+              "uz": "Oyingizning ahvolini soʻrang"
+            },
+            "examples_en": [
+              "妈妈，你好吗？",
+              "你好吗，妈妈？"
+            ],
+            "examples_pinyin": [
+              "māma, nǐ hǎo ma?",
+              "nǐ hǎo ma, māma?"
+            ],
+            "to": "tea"
+          }
+        ],
+        "end": null
+      },
+      "tea": {
+        "speaker": "mama",
+        "line_en": "好！喝茶吗？",
+        "line_pinyin": "hǎo! hē chá ma?",
+        "gloss": {
+          "ru": "Хорошо! Будешь чай?",
+          "uz": "Yaxshi! Choy ichasanmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 喝茶！ — «буду чай!» — или спросите маму: 妈妈喝茶吗？",
+          "uz": "Javob bering: 喝茶！ — «choy ichaman!» — yoki oyingizdan soʻrang: 妈妈喝茶吗？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что будете пить чай",
+              "uz": "Choy ichishingizni ayting"
+            },
+            "examples_en": [
+              "喝茶！",
+              "好！喝茶！"
+            ],
+            "examples_pinyin": [
+              "hē chá!",
+              "hǎo! hē chá!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "ask_mom",
+            "description": {
+              "ru": "Спросите, пьёт ли чай мама",
+              "uz": "Oyingiz choy ichadimi — soʻrang"
+            },
+            "examples_en": [
+              "妈妈喝茶吗？",
+              "妈妈，喝茶吗？"
+            ],
+            "examples_pinyin": [
+              "māma hē chá ma?",
+              "māma, hē chá ma?"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "mama",
+        "line_en": "好！喝茶！",
+        "line_pinyin": "hǎo! hē chá!",
+        "gloss": {
+          "ru": "Хорошо! Пей чай!",
+          "uz": "Yaxshi! Choy ich!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы поздоровались с мамой, ответили на «你好吗？» и согласились выпить чаю.",
+            "uz": "Siz oyingiz bilan salomlashdingiz, «你好吗？» savoliga javob berdingiz va choy ichishga rozi boʻldingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "mama",
+        "line_en": "妈妈喝茶！你喝茶吗？",
+        "line_pinyin": "māma hē chá! nǐ hē chá ma?",
+        "gloss": {
+          "ru": "Мама пьёт чай! А ты будешь чай?",
+          "uz": "Oying choy ichadi! Sen-chi, choy ichasanmi?"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы спросили маму про чай — хорошо. В следующий раз ответьте и за себя: 喝茶！",
+            "uz": "Siz oyingizdan choy haqida soʻradingiz — yaxshi. Keyingi safar oʻzingiz ham javob bering: 喝茶！"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик поздоровался, ответил на вопрос и сказал, что будет пить чай, с верными тонами.",
+        "uz": "Oʻquvchi salomlashdi, savolga javob berdi va toʻgʻri tonlar bilan choy ichishini aytdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a0.listening.tones",
+      "zh.a0.reading.pinyin"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a0-02-initials",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Первый день в школе",
+      "uz": "Maktabdagi birinchi kun"
+    },
+    "task": {
+      "ru": "Вы пришли в языковую школу. Поздоровайтесь с учителем Ваном, скажите, что вы студент, и узнайте, едет ли он в Китай.",
+      "uz": "Siz til maktabiga keldingiz. Van oʻqituvchi bilan salomlashing, talaba ekaningizni ayting va u Xitoyga boradimi — bilib oling."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wang",
+        "name": "王老师",
+        "role": {
+          "ru": "Учитель Ван",
+          "uz": "Van oʻqituvchi"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wang",
+        "line_en": "你好！我是王老师。",
+        "line_pinyin": "nǐ hǎo! wǒ shì Wáng lǎoshī.",
+        "gloss": {
+          "ru": "Здравствуйте! Я учитель Ван.",
+          "uz": "Salom! Men Van oʻqituvchiman."
+        },
+        "hint": {
+          "ru": "Поздоровайтесь и скажите, кто вы: 你好！我是学生。",
+          "uz": "Salomlashing va kim ekaningizni ayting: 你好！我是学生。"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "greet_student",
+            "description": {
+              "ru": "Поздоровайтесь и скажите, что вы студент",
+              "uz": "Salomlashing va talaba ekaningizni ayting"
+            },
+            "examples_en": [
+              "你好，王老师！我是学生。",
+              "你好！我是学生。"
+            ],
+            "examples_pinyin": [
+              "nǐ hǎo, Wáng lǎoshī! wǒ shì xuésheng.",
+              "nǐ hǎo! wǒ shì xuésheng."
+            ],
+            "to": "ask"
+          },
+          {
+            "intent": "greet",
+            "description": {
+              "ru": "Поздоровайтесь с учителем",
+              "uz": "Oʻqituvchi bilan salomlashing"
+            },
+            "examples_en": [
+              "王老师，你好！",
+              "你好，老师！"
+            ],
+            "examples_pinyin": [
+              "Wáng lǎoshī, nǐ hǎo!",
+              "nǐ hǎo, lǎoshī!"
+            ],
+            "to": "ask"
+          }
+        ],
+        "end": null
+      },
+      "ask": {
+        "speaker": "wang",
+        "line_en": "你是学生吗？",
+        "line_pinyin": "nǐ shì xuésheng ma?",
+        "gloss": {
+          "ru": "Вы студент?",
+          "uz": "Siz talabamisiz?"
+        },
+        "hint": {
+          "ru": "Ответьте «да» словом 是: 是，我是学生。",
+          "uz": "是 soʻzi bilan «ha» deb javob bering: 是，我是学生。"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что вы студент",
+              "uz": "Talaba ekaningizni ayting"
+            },
+            "examples_en": [
+              "是，我是学生。",
+              "我是学生。"
+            ],
+            "examples_pinyin": [
+              "shì, wǒ shì xuésheng.",
+              "wǒ shì xuésheng."
+            ],
+            "to": "china"
+          },
+          {
+            "intent": "yes_ask",
+            "description": {
+              "ru": "Ответьте и спросите учителя",
+              "uz": "Javob bering va oʻqituvchidan soʻrang"
+            },
+            "examples_en": [
+              "是。你是老师吗？",
+              "我是学生，你是老师吗？"
+            ],
+            "examples_pinyin": [
+              "shì. nǐ shì lǎoshī ma?",
+              "wǒ shì xuésheng, nǐ shì lǎoshī ma?"
+            ],
+            "to": "china"
+          }
+        ],
+        "end": null
+      },
+      "china": {
+        "speaker": "wang",
+        "line_en": "我是老师。我去中国。你去中国吗？",
+        "line_pinyin": "wǒ shì lǎoshī. wǒ qù Zhōngguó. nǐ qù Zhōngguó ma?",
+        "gloss": {
+          "ru": "Я учитель. Я еду в Китай. А вы едете в Китай?",
+          "uz": "Men oʻqituvchiman. Men Xitoyga boraman. Siz Xitoyga borasizmi?"
+        },
+        "hint": {
+          "ru": "Скажите, что едете: 我去中国！ — или переспросите: 老师去中国吗？",
+          "uz": "Borishingizni ayting: 我去中国！ — yoki qayta soʻrang: 老师去中国吗？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "go",
+            "description": {
+              "ru": "Скажите, что тоже едете в Китай",
+              "uz": "Siz ham Xitoyga borishingizni ayting"
+            },
+            "examples_en": [
+              "我去中国！",
+              "去，我去中国。"
+            ],
+            "examples_pinyin": [
+              "wǒ qù Zhōngguó!",
+              "qù, wǒ qù Zhōngguó."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "ask_again",
+            "description": {
+              "ru": "Переспросите учителя",
+              "uz": "Oʻqituvchidan qayta soʻrang"
+            },
+            "examples_en": [
+              "老师去中国吗？",
+              "王老师去中国吗？"
+            ],
+            "examples_pinyin": [
+              "lǎoshī qù Zhōngguó ma?",
+              "Wáng lǎoshī qù Zhōngguó ma?"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wang",
+        "line_en": "好！学生去中国，老师去中国！",
+        "line_pinyin": "hǎo! xuésheng qù Zhōngguó, lǎoshī qù Zhōngguó!",
+        "gloss": {
+          "ru": "Отлично! Студент едет в Китай, учитель едет в Китай!",
+          "uz": "Ajoyib! Talaba Xitoyga boradi, oʻqituvchi Xitoyga boradi!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы поздоровались, сказали, что вы студент, и поедете в Китай вместе с учителем.",
+            "uz": "Siz salomlashdingiz, talaba ekaningizni aytdingiz va oʻqituvchi bilan Xitoyga borasiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wang",
+        "line_en": "是，我去中国。",
+        "line_pinyin": "shì, wǒ qù Zhōngguó.",
+        "gloss": {
+          "ru": "Да, я еду в Китай.",
+          "uz": "Ha, men Xitoyga boraman."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы узнали, что учитель едет в Китай. Скажите и о себе: 我去中国。",
+            "uz": "Siz oʻqituvchi Xitoyga borishini bildingiz. Oʻzingiz haqingizda ham ayting: 我去中国。"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик поздоровался, сказал, что он студент, и задал вопрос с 吗.",
+        "uz": "Oʻquvchi salomlashdi, talaba ekanini aytdi va 吗 bilan savol berdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a0.listening.initials",
+      "zh.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a0-03-finals",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "В гостях у Ли Юэ",
+      "uz": "Li Yuenikida mehmonda"
+    },
+    "task": {
+      "ru": "Вы в гостях у подруги. Ответьте, как дела, выберите напиток и поздоровайтесь с её дочерью.",
+      "uz": "Siz dugonangiznikida mehmondasiz. Ahvolingizni ayting, ichimlik tanlang va qizi bilan salomlashing."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "food"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "liyue",
+        "name": "李月",
+        "role": {
+          "ru": "Подруга",
+          "uz": "Dugona"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "liyue",
+        "line_en": "你好！你好吗？",
+        "line_pinyin": "nǐ hǎo! nǐ hǎo ma?",
+        "gloss": {
+          "ru": "Привет! Как дела?",
+          "uz": "Salom! Ahvoling yaxshimi?"
+        },
+        "hint": {
+          "ru": "Ответьте 我很好 и спросите в ответ: 你呢？",
+          "uz": "我很好 deb javob bering va qayta soʻrang: 你呢？"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "fine_ask",
+            "description": {
+              "ru": "Ответьте и спросите в ответ",
+              "uz": "Javob bering va qayta soʻrang"
+            },
+            "examples_en": [
+              "我很好，你呢？",
+              "很好！你呢？"
+            ],
+            "examples_pinyin": [
+              "wǒ hěn hǎo, nǐ ne?",
+              "hěn hǎo! nǐ ne?"
+            ],
+            "to": "water"
+          },
+          {
+            "intent": "fine",
+            "description": {
+              "ru": "Скажите, что всё хорошо",
+              "uz": "Hammasi yaxshi ekanini ayting"
+            },
+            "examples_en": [
+              "我很好。",
+              "你好！我很好。"
+            ],
+            "examples_pinyin": [
+              "wǒ hěn hǎo.",
+              "nǐ hǎo! wǒ hěn hǎo."
+            ],
+            "to": "water"
+          }
+        ],
+        "end": null
+      },
+      "water": {
+        "speaker": "liyue",
+        "line_en": "我很好。你喝水吗？水很热。",
+        "line_pinyin": "wǒ hěn hǎo. nǐ hē shuǐ ma? shuǐ hěn rè.",
+        "gloss": {
+          "ru": "У меня всё хорошо. Будешь воду? Она горячая.",
+          "uz": "Men yaxshiman. Suv ichasanmi? Suv issiq."
+        },
+        "hint": {
+          "ru": "Скажите 我喝水 — или выберите чай: 我喝茶。",
+          "uz": "我喝水 deng — yoki choy tanlang: 我喝茶。"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "water",
+            "description": {
+              "ru": "Согласитесь выпить горячей воды",
+              "uz": "Issiq suv ichishga rozi boʻling"
+            },
+            "examples_en": [
+              "好，我喝水。",
+              "我喝热水。"
+            ],
+            "examples_pinyin": [
+              "hǎo, wǒ hē shuǐ.",
+              "wǒ hē rè shuǐ."
+            ],
+            "to": "daughter"
+          },
+          {
+            "intent": "tea",
+            "description": {
+              "ru": "Попросите чай",
+              "uz": "Choy soʻrang"
+            },
+            "examples_en": [
+              "我喝茶。",
+              "你喝茶吗？"
+            ],
+            "examples_pinyin": [
+              "wǒ hē chá.",
+              "nǐ hē chá ma?"
+            ],
+            "to": "daughter"
+          }
+        ],
+        "end": null
+      },
+      "daughter": {
+        "speaker": "liyue",
+        "line_en": "她是我女儿。",
+        "line_pinyin": "tā shì wǒ nǚ'ér.",
+        "gloss": {
+          "ru": "Это моя дочь.",
+          "uz": "Bu mening qizim."
+        },
+        "hint": {
+          "ru": "Поздоровайтесь с девочкой: 你好！",
+          "uz": "Qizcha bilan salomlashing: 你好！"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "greet",
+            "description": {
+              "ru": "Поздоровайтесь с дочерью",
+              "uz": "Qizi bilan salomlashing"
+            },
+            "examples_en": [
+              "你好！",
+              "你好，你好吗？"
+            ],
+            "examples_pinyin": [
+              "nǐ hǎo!",
+              "nǐ hǎo, nǐ hǎo ma?"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "ask",
+            "description": {
+              "ru": "Переспросите подругу",
+              "uz": "Dugonangizdan qayta soʻrang"
+            },
+            "examples_en": [
+              "她是你女儿吗？",
+              "你女儿好吗？"
+            ],
+            "examples_pinyin": [
+              "tā shì nǐ nǚ'ér ma?",
+              "nǐ nǚ'ér hǎo ma?"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "liyue",
+        "line_en": "好！我女儿很好。",
+        "line_pinyin": "hǎo! wǒ nǚ'ér hěn hǎo.",
+        "gloss": {
+          "ru": "Хорошо! У моей дочки всё хорошо.",
+          "uz": "Yaxshi! Qizim yaxshi."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы ответили «у меня всё хорошо», спросили в ответ с 呢 и поздоровались с дочерью подруги.",
+            "uz": "Siz «men yaxshiman» deb javob berdingiz, 呢 bilan qayta soʻradingiz va dugonangiz qizi bilan salomlashdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "liyue",
+        "line_en": "是，她是我女儿。",
+        "line_pinyin": "shì, tā shì wǒ nǚ'ér.",
+        "gloss": {
+          "ru": "Да, это моя дочь.",
+          "uz": "Ha, bu mening qizim."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы переспросили — тоже хорошо. А с девочкой можно сразу поздороваться: 你好！",
+            "uz": "Siz qayta soʻradingiz — bu ham yaxshi. Qizcha bilan esa darhol salomlashsa boʻladi: 你好！"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик ответил на «你好吗？», спросил в ответ с 呢 и поздоровался с дочерью подруги.",
+        "uz": "Oʻquvchi «你好吗？» savoliga javob berdi, 呢 bilan qayta soʻradi va dugonasining qizi bilan salomlashdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a0.listening.finals",
+      "zh.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a0-04-yi-bu",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Кто едет в Китай?",
+      "uz": "Xitoyga kim boradi?"
+    },
+    "task": {
+      "ru": "Учитель Ван собирает группу в Китай. Ответьте с 不, скажите, едете ли вы, и расскажите про другого студента.",
+      "uz": "Van oʻqituvchi Xitoyga guruh yigʻyapti. 不 bilan javob bering, borasizmi — ayting va boshqa talaba haqida gapiring."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "travel"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wang",
+        "name": "王老师",
+        "role": {
+          "ru": "Учитель Ван",
+          "uz": "Van oʻqituvchi"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wang",
+        "line_en": "你好！你是老师吗？",
+        "line_pinyin": "nǐ hǎo! nǐ shì lǎoshī ma?",
+        "gloss": {
+          "ru": "Здравствуйте! Вы учитель?",
+          "uz": "Salom! Siz oʻqituvchimisiz?"
+        },
+        "hint": {
+          "ru": "Скажите, что вы не учитель: 我不是老师，我是学生。",
+          "uz": "Oʻqituvchi emasligingizni ayting: 我不是老师，我是学生。"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "no_student",
+            "description": {
+              "ru": "Скажите, что вы студент, а не учитель",
+              "uz": "Oʻqituvchi emas, talaba ekaningizni ayting"
+            },
+            "examples_en": [
+              "我不是老师，我是学生。",
+              "不是，我是学生。"
+            ],
+            "examples_pinyin": [
+              "wǒ bú shì lǎoshī, wǒ shì xuésheng.",
+              "bú shì, wǒ shì xuésheng."
+            ],
+            "to": "count"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Ответьте «нет»",
+              "uz": "«Yoʻq» deb javob bering"
+            },
+            "examples_en": [
+              "我不是老师。",
+              "不是。"
+            ],
+            "examples_pinyin": [
+              "wǒ bú shì lǎoshī.",
+              "bú shì."
+            ],
+            "to": "count"
+          }
+        ],
+        "end": null
+      },
+      "count": {
+        "speaker": "wang",
+        "line_en": "好。我们去中国。一个老师，十个学生。你去吗？",
+        "line_pinyin": "hǎo. wǒmen qù Zhōngguó. yí gè lǎoshī, shí gè xuésheng. nǐ qù ma?",
+        "gloss": {
+          "ru": "Хорошо. Мы едем в Китай: один учитель и десять студентов. Вы едете?",
+          "uz": "Yaxshi. Biz Xitoyga boramiz: bitta oʻqituvchi va oʻnta talaba. Siz borasizmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 我去！ — или 我不去。",
+          "uz": "Javob bering: 我去！ — yoki 我不去。"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "go",
+            "description": {
+              "ru": "Скажите, что едете",
+              "uz": "Borishingizni ayting"
+            },
+            "examples_en": [
+              "我去！",
+              "去，我去中国！"
+            ],
+            "examples_pinyin": [
+              "wǒ qù!",
+              "qù, wǒ qù Zhōngguó!"
+            ],
+            "to": "he"
+          },
+          {
+            "intent": "not_go",
+            "description": {
+              "ru": "Скажите, что не едете",
+              "uz": "Bormasligingizni ayting"
+            },
+            "examples_en": [
+              "我不去。",
+              "不去，我很冷。"
+            ],
+            "examples_pinyin": [
+              "wǒ bú qù.",
+              "bú qù, wǒ hěn lěng."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "he": {
+        "speaker": "wang",
+        "line_en": "好！你去。他去吗？",
+        "line_pinyin": "hǎo! nǐ qù. tā qù ma?",
+        "gloss": {
+          "ru": "Отлично! Вы едете. А он едет?",
+          "uz": "Ajoyib! Siz borasiz. U-chi, boradimi?"
+        },
+        "hint": {
+          "ru": "Ответьте про него: 他去 — или 他不去。",
+          "uz": "U haqida javob bering: 他去 — yoki 他不去。"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "he_goes",
+            "description": {
+              "ru": "Скажите, что он едет",
+              "uz": "U borishini ayting"
+            },
+            "examples_en": [
+              "他去！",
+              "他去，我们去中国！"
+            ],
+            "examples_pinyin": [
+              "tā qù!",
+              "tā qù, wǒmen qù Zhōngguó!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "he_not",
+            "description": {
+              "ru": "Скажите, что он не едет",
+              "uz": "U bormasligini ayting"
+            },
+            "examples_en": [
+              "他不去。",
+              "他不去中国。"
+            ],
+            "examples_pinyin": [
+              "tā bú qù.",
+              "tā bú qù Zhōngguó."
+            ],
+            "to": "end_success"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wang",
+        "line_en": "好。我们去中国！",
+        "line_pinyin": "hǎo. wǒmen qù Zhōngguó!",
+        "gloss": {
+          "ru": "Хорошо. Едем в Китай!",
+          "uz": "Yaxshi. Xitoyga boramiz!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы ответили «нет» с 不 (bú shì), сказали, что едете, и рассказали про другого студента.",
+            "uz": "Siz 不 (bú shì) bilan «yoʻq» dedingiz, borishingizni aytdingiz va boshqa talaba haqida gapirdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wang",
+        "line_en": "你不去吗？好。",
+        "line_pinyin": "nǐ bú qù ma? hǎo.",
+        "gloss": {
+          "ru": "Не едете? Хорошо.",
+          "uz": "Bormaysizmi? Yaxshi."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы верно ответили с 不. В следующий раз попробуйте поехать с группой: 我去！",
+            "uz": "Siz 不 bilan toʻgʻri javob berdingiz. Keyingi safar guruh bilan borib koʻring: 我去！"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик ответил «нет» с 不 (bú shì) и сказал, кто едет в Китай.",
+        "uz": "Oʻquvchi 不 (bú shì) bilan «yoʻq» deb javob berdi va Xitoyga kim borishini aytdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a0.speaking.tone-change",
+      "zh.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a0-05-strokes",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Чай у учителя Вана",
+      "uz": "Van oʻqituvchinikida choy"
+    },
+    "task": {
+      "ru": "Вы в гостях у учителя Вана. Ответьте на вопросы о Китае и о себе и выберите, что выпить.",
+      "uz": "Siz Van oʻqituvchinikida mehmondasiz. Xitoy va oʻzingiz haqidagi savollarga javob bering va nima ichishni tanlang."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "food"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wang",
+        "name": "王老师",
+        "role": {
+          "ru": "Учитель Ван",
+          "uz": "Van oʻqituvchi"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wang",
+        "line_en": "你好！中国大吗？",
+        "line_pinyin": "nǐ hǎo! Zhōngguó dà ma?",
+        "gloss": {
+          "ru": "Здравствуйте! Китай большой?",
+          "uz": "Salom! Xitoy kattami?"
+        },
+        "hint": {
+          "ru": "Ответьте: 中国很大！",
+          "uz": "Javob bering: 中国很大！"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "big",
+            "description": {
+              "ru": "Скажите, что Китай большой",
+              "uz": "Xitoy katta ekanini ayting"
+            },
+            "examples_en": [
+              "中国很大！",
+              "很大，中国很大。"
+            ],
+            "examples_pinyin": [
+              "Zhōngguó hěn dà!",
+              "hěn dà, Zhōngguó hěn dà."
+            ],
+            "to": "person"
+          },
+          {
+            "intent": "short",
+            "description": {
+              "ru": "Ответьте коротко",
+              "uz": "Qisqa javob bering"
+            },
+            "examples_en": [
+              "很大！",
+              "大！中国大！"
+            ],
+            "examples_pinyin": [
+              "hěn dà!",
+              "dà! Zhōngguó dà!"
+            ],
+            "to": "person"
+          }
+        ],
+        "end": null
+      },
+      "person": {
+        "speaker": "wang",
+        "line_en": "你是中国人吗？",
+        "line_pinyin": "nǐ shì Zhōngguó rén ma?",
+        "gloss": {
+          "ru": "Вы китаец?",
+          "uz": "Siz xitoylikmisiz?"
+        },
+        "hint": {
+          "ru": "Ответьте с 不: 我不是中国人。",
+          "uz": "不 bilan javob bering: 我不是中国人。"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Скажите, что вы не китаец",
+              "uz": "Xitoylik emasligingizni ayting"
+            },
+            "examples_en": [
+              "我不是中国人。",
+              "不是，我不是中国人。"
+            ],
+            "examples_pinyin": [
+              "wǒ bú shì Zhōngguó rén.",
+              "bú shì, wǒ bú shì Zhōngguó rén."
+            ],
+            "to": "tea"
+          },
+          {
+            "intent": "ask_back",
+            "description": {
+              "ru": "Ответьте и спросите учителя",
+              "uz": "Javob bering va oʻqituvchidan soʻrang"
+            },
+            "examples_en": [
+              "我不是。你是中国人吗？",
+              "不是。老师是中国人吗？"
+            ],
+            "examples_pinyin": [
+              "wǒ bú shì. nǐ shì Zhōngguó rén ma?",
+              "bú shì. lǎoshī shì Zhōngguó rén ma?"
+            ],
+            "to": "tea"
+          }
+        ],
+        "end": null
+      },
+      "tea": {
+        "speaker": "wang",
+        "line_en": "我是中国人。喝一口茶！",
+        "line_pinyin": "wǒ shì Zhōngguó rén. hē yì kǒu chá!",
+        "gloss": {
+          "ru": "Я китаец. Выпейте глоток чаю!",
+          "uz": "Men xitoylikman. Bir qultum choy iching!"
+        },
+        "hint": {
+          "ru": "Согласитесь: 好，我喝一口。 — или попросите воду: 我喝水。",
+          "uz": "Rozi boʻling: 好，我喝一口。 — yoki suv soʻrang: 我喝水。"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ok",
+            "description": {
+              "ru": "Согласитесь выпить чаю",
+              "uz": "Choy ichishga rozi boʻling"
+            },
+            "examples_en": [
+              "好，我喝一口。",
+              "好！我喝茶。"
+            ],
+            "examples_pinyin": [
+              "hǎo, wǒ hē yì kǒu.",
+              "hǎo! wǒ hē chá."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "water",
+            "description": {
+              "ru": "Попросите воду",
+              "uz": "Suv soʻrang"
+            },
+            "examples_en": [
+              "我喝一口水。",
+              "我不喝茶，我喝水。"
+            ],
+            "examples_pinyin": [
+              "wǒ hē yì kǒu shuǐ.",
+              "wǒ bù hē chá, wǒ hē shuǐ."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wang",
+        "line_en": "好！茶很热。",
+        "line_pinyin": "hǎo! chá hěn rè.",
+        "gloss": {
+          "ru": "Хорошо! Чай горячий.",
+          "uz": "Yaxshi! Choy issiq."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали про Китай, ответили, кто вы, и выпили чаю с учителем.",
+            "uz": "Siz Xitoy haqida gapirdingiz, kimligingizni aytdingiz va oʻqituvchi bilan choy ichdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wang",
+        "line_en": "好，喝水。",
+        "line_pinyin": "hǎo, hē shuǐ.",
+        "gloss": {
+          "ru": "Хорошо, пейте воду.",
+          "uz": "Yaxshi, suv iching."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы выбрали воду — тоже ответ. В Китае гостям почти всегда предлагают чай: 喝茶！",
+            "uz": "Siz suvni tanladingiz — bu ham javob. Xitoyda mehmonga deyarli doim choy taklif qilishadi: 喝茶！"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик ответил про Китай с 很大, сказал, китаец ли он, и выбрал напиток.",
+        "uz": "Oʻquvchi Xitoy haqida 很大 bilan javob berdi, xitoylikmi — aytdi va ichimlik tanladi."
+      }
+    },
+    "skill_ids": [
+      "zh.a0.writing.strokes",
+      "zh.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a0-06-phrases",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Опоздание на урок",
+      "uz": "Darsga kechikish"
+    },
+    "task": {
+      "ru": "Вы опоздали на урок. Извинитесь перед учителем, поблагодарите за чай и попрощайтесь в конце.",
+      "uz": "Siz darsga kechikdingiz. Oʻqituvchidan kechirim soʻrang, choy uchun rahmat ayting va oxirida xayrlashing."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wang",
+        "name": "王老师",
+        "role": {
+          "ru": "Учитель Ван",
+          "uz": "Van oʻqituvchi"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wang",
+        "line_en": "你好！请坐。",
+        "line_pinyin": "nǐ hǎo! qǐng zuò.",
+        "gloss": {
+          "ru": "Здравствуйте! Садитесь, пожалуйста.",
+          "uz": "Salom! Marhamat, oʻtiring."
+        },
+        "hint": {
+          "ru": "Вы опоздали — извинитесь: 对不起，老师！",
+          "uz": "Siz kechikdingiz — kechirim soʻrang: 对不起，老师！"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "sorry",
+            "description": {
+              "ru": "Извинитесь за опоздание",
+              "uz": "Kechikkaningiz uchun kechirim soʻrang"
+            },
+            "examples_en": [
+              "对不起，老师！",
+              "老师，对不起！"
+            ],
+            "examples_pinyin": [
+              "duìbuqǐ, lǎoshī!",
+              "lǎoshī, duìbuqǐ!"
+            ],
+            "to": "tea"
+          },
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите и извинитесь",
+              "uz": "Rahmat ayting va kechirim soʻrang"
+            },
+            "examples_en": [
+              "谢谢老师！",
+              "谢谢！对不起！"
+            ],
+            "examples_pinyin": [
+              "xièxie lǎoshī!",
+              "xièxie! duìbuqǐ!"
+            ],
+            "to": "tea"
+          }
+        ],
+        "end": null
+      },
+      "tea": {
+        "speaker": "wang",
+        "line_en": "没关系。请坐，请喝茶。",
+        "line_pinyin": "méi guānxi. qǐng zuò, qǐng hē chá.",
+        "gloss": {
+          "ru": "Ничего страшного. Садитесь, пейте чай.",
+          "uz": "Hechqisi yoʻq. Oʻtiring, choy iching."
+        },
+        "hint": {
+          "ru": "Поблагодарите: 谢谢！",
+          "uz": "Rahmat ayting: 谢谢！"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите учителя",
+              "uz": "Oʻqituvchiga rahmat ayting"
+            },
+            "examples_en": [
+              "谢谢！",
+              "谢谢老师！"
+            ],
+            "examples_pinyin": [
+              "xièxie!",
+              "xièxie lǎoshī!"
+            ],
+            "to": "bye"
+          },
+          {
+            "intent": "thanks_offer",
+            "description": {
+              "ru": "Поблагодарите и предложите чай учителю",
+              "uz": "Rahmat ayting va oʻqituvchiga ham choy taklif qiling"
+            },
+            "examples_en": [
+              "谢谢！老师，请喝茶。",
+              "谢谢，老师请坐！"
+            ],
+            "examples_pinyin": [
+              "xièxie! lǎoshī, qǐng hē chá.",
+              "xièxie, lǎoshī qǐng zuò!"
+            ],
+            "to": "bye"
+          }
+        ],
+        "end": null
+      },
+      "bye": {
+        "speaker": "wang",
+        "line_en": "不客气。好，再见！",
+        "line_pinyin": "bú kèqi. hǎo, zàijiàn!",
+        "gloss": {
+          "ru": "Не за что. Ну, до свидания!",
+          "uz": "Arzimaydi. Xoʻp, xayr!"
+        },
+        "hint": {
+          "ru": "Попрощайтесь: 老师，再见！",
+          "uz": "Xayrlashing: 老师，再见！"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "bye",
+            "description": {
+              "ru": "Попрощайтесь с учителем",
+              "uz": "Oʻqituvchi bilan xayrlashing"
+            },
+            "examples_en": [
+              "老师，再见！",
+              "谢谢老师，再见！"
+            ],
+            "examples_pinyin": [
+              "lǎoshī, zàijiàn!",
+              "xièxie lǎoshī, zàijiàn!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "thanks_only",
+            "description": {
+              "ru": "Ещё раз поблагодарите",
+              "uz": "Yana rahmat ayting"
+            },
+            "examples_en": [
+              "谢谢！",
+              "谢谢，谢谢！"
+            ],
+            "examples_pinyin": [
+              "xièxie!",
+              "xièxie, xièxie!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wang",
+        "line_en": "再见！",
+        "line_pinyin": "zàijiàn!",
+        "gloss": {
+          "ru": "До свидания!",
+          "uz": "Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы извинились, поблагодарили за чай и вежливо попрощались.",
+            "uz": "Siz kechirim soʻradingiz, choy uchun rahmat aytdingiz va xushmuomalalik bilan xayrlashdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wang",
+        "line_en": "不客气！再见！",
+        "line_pinyin": "bú kèqi! zàijiàn!",
+        "gloss": {
+          "ru": "Не за что! До свидания!",
+          "uz": "Arzimaydi! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы поблагодарили, но не попрощались. Скажите в конце: 再见！",
+            "uz": "Siz rahmat aytdingiz, lekin xayrlashmadingiz. Oxirida ayting: 再见！"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик извинился, поблагодарил и попрощался подходящими фразами.",
+        "uz": "Oʻquvchi kechirim soʻradi, rahmat aytdi va mos iboralar bilan xayrlashdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a0.function.first-phrases",
+      "zh.a0.listening.tones"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-01-name",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Знакомство в клубе",
+      "uz": "Klubda tanishuv"
+    },
+    "task": {
+      "ru": "Первый день в языковом клубе. Назовите своё имя, скажите, что рады знакомству, и узнайте имя учителя.",
+      "uz": "Til klubidagi birinchi kun. Ismingizni ayting, tanishganingizdan xursand ekaningizni bildiring va oʻqituvchining ismini bilib oling."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wangfang",
+        "name": "王方",
+        "role": {
+          "ru": "Участница клуба",
+          "uz": "Klub aʼzosi"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wangfang",
+        "line_en": "你好！我叫王方。你叫什么名字？",
+        "line_pinyin": "nǐ hǎo! wǒ jiào Wáng Fāng. nǐ jiào shénme míngzi?",
+        "gloss": {
+          "ru": "Привет! Меня зовут Ван Фан. Как тебя зовут?",
+          "uz": "Salom! Mening ismim Van Fan. Isming nima?"
+        },
+        "hint": {
+          "ru": "Назовите имя: 我叫…… Можно взять имя 李明.",
+          "uz": "Ismingizni ayting: 我叫…… 李明 ismini olsa ham boʻladi."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "name",
+            "description": {
+              "ru": "Назовите своё имя",
+              "uz": "Ismingizni ayting"
+            },
+            "examples_en": [
+              "我叫李明。",
+              "你好！我叫李明。"
+            ],
+            "examples_pinyin": [
+              "wǒ jiào Lǐ Míng.",
+              "nǐ hǎo! wǒ jiào Lǐ Míng."
+            ],
+            "to": "glad"
+          },
+          {
+            "intent": "name_de",
+            "description": {
+              "ru": "Назовите имя с 的",
+              "uz": "的 bilan ismingizni ayting"
+            },
+            "examples_en": [
+              "我的名字是李明。",
+              "你好，王方！我的名字是李明。"
+            ],
+            "examples_pinyin": [
+              "wǒ de míngzi shì Lǐ Míng.",
+              "nǐ hǎo, Wáng Fāng! wǒ de míngzi shì Lǐ Míng."
+            ],
+            "to": "glad"
+          }
+        ],
+        "end": null
+      },
+      "glad": {
+        "speaker": "wangfang",
+        "line_en": "李明，认识你很高兴！",
+        "line_pinyin": "Lǐ Míng, rènshi nǐ hěn gāoxìng!",
+        "gloss": {
+          "ru": "Ли Мин, рада знакомству!",
+          "uz": "Li Min, tanishganimdan xursandman!"
+        },
+        "hint": {
+          "ru": "Ответьте тем же: 认识你很高兴！",
+          "uz": "Xuddi shunday javob bering: 认识你很高兴！"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "glad",
+            "description": {
+              "ru": "Скажите, что тоже рады",
+              "uz": "Siz ham xursand ekaningizni ayting"
+            },
+            "examples_en": [
+              "认识你很高兴！",
+              "我很高兴！"
+            ],
+            "examples_pinyin": [
+              "rènshi nǐ hěn gāoxìng!",
+              "wǒ hěn gāoxìng!"
+            ],
+            "to": "teacher"
+          },
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите и скажите, что рады",
+              "uz": "Rahmat ayting va xursand ekaningizni bildiring"
+            },
+            "examples_en": [
+              "谢谢！认识你很高兴。",
+              "谢谢，我很高兴！"
+            ],
+            "examples_pinyin": [
+              "xièxie! rènshi nǐ hěn gāoxìng.",
+              "xièxie, wǒ hěn gāoxìng!"
+            ],
+            "to": "teacher"
+          }
+        ],
+        "end": null
+      },
+      "teacher": {
+        "speaker": "wangfang",
+        "line_en": "她是我的老师。",
+        "line_pinyin": "tā shì wǒ de lǎoshī.",
+        "gloss": {
+          "ru": "Это мой учитель.",
+          "uz": "Bu mening oʻqituvchim."
+        },
+        "hint": {
+          "ru": "Спросите, как её зовут: 她叫什么名字？",
+          "uz": "Uning ismini soʻrang: 她叫什么名字？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask_name",
+            "description": {
+              "ru": "Спросите имя учителя",
+              "uz": "Oʻqituvchining ismini soʻrang"
+            },
+            "examples_en": [
+              "她叫什么名字？",
+              "老师叫什么名字？"
+            ],
+            "examples_pinyin": [
+              "tā jiào shénme míngzi?",
+              "lǎoshī jiào shénme míngzi?"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "greet",
+            "description": {
+              "ru": "Поздоровайтесь с учителем",
+              "uz": "Oʻqituvchi bilan salomlashing"
+            },
+            "examples_en": [
+              "老师，你好！",
+              "你好！认识你很高兴！"
+            ],
+            "examples_pinyin": [
+              "lǎoshī, nǐ hǎo!",
+              "nǐ hǎo! rènshi nǐ hěn gāoxìng!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wangfang",
+        "line_en": "她叫李月。",
+        "line_pinyin": "tā jiào Lǐ Yuè.",
+        "gloss": {
+          "ru": "Её зовут Ли Юэ.",
+          "uz": "Uning ismi Li Yue."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы назвали своё имя, сказали, что рады знакомству, и спросили имя учителя.",
+            "uz": "Siz ismingizni aytdingiz, tanishganingizdan xursand ekaningizni bildirdingiz va oʻqituvchining ismini soʻradingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wangfang",
+        "line_en": "李老师，他叫李明。",
+        "line_pinyin": "Lǐ lǎoshī, tā jiào Lǐ Míng.",
+        "gloss": {
+          "ru": "Учитель Ли, его зовут Ли Мин.",
+          "uz": "Li oʻqituvchi, uning ismi Li Min."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы вежливо поздоровались. Чтобы узнать имя, спросите: 她叫什么名字？",
+            "uz": "Siz xushmuomalalik bilan salomlashdingiz. Ismini bilish uchun soʻrang: 她叫什么名字？"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал имя, ответил 认识你很高兴 и спросил чужое имя с 什么.",
+        "uz": "Oʻquvchi ismini aytdi, 认识你很高兴 deb javob berdi va 什么 bilan boshqa odamning ismini soʻradi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.introduce",
+      "zh.a1.grammar.question-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-02-country",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "В чайной",
+      "uz": "Choyxonada"
+    },
+    "task": {
+      "ru": "В чайной вы знакомитесь с Ли Мином из Пекина. Скажите, откуда вы, и поговорите о китайском языке.",
+      "uz": "Choyxonada pekinlik Li Min bilan tanishasiz. Qayerlik ekaningizni ayting va xitoy tili haqida gaplashing."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam"
+    ],
+    "topics": [
+      "small_talk",
+      "travel"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "liming",
+        "name": "李明",
+        "role": {
+          "ru": "Посетитель чайной",
+          "uz": "Choyxona mehmoni"
+        },
+        "voice": "zh-CN-m"
+      },
+      {
+        "id": "wangfang",
+        "name": "王方",
+        "role": {
+          "ru": "Участница клуба",
+          "uz": "Klub aʼzosi"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "liming",
+        "line_en": "你好！我叫李明，我是北京人。你是哪儿人？",
+        "line_pinyin": "nǐ hǎo! wǒ jiào Lǐ Míng, wǒ shì Běijīng rén. nǐ shì nǎr rén?",
+        "gloss": {
+          "ru": "Привет! Меня зовут Ли Мин, я из Пекина. А ты откуда?",
+          "uz": "Salom! Mening ismim Li Min, men pekinlikman. Sen qayerliksan?"
+        },
+        "hint": {
+          "ru": "Скажите, откуда вы: 我是塔什干人 или 我是乌兹别克斯坦人.",
+          "uz": "Qayerlik ekaningizni ayting: 我是塔什干人 yoki 我是乌兹别克斯坦人."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "city",
+            "description": {
+              "ru": "Назовите свой город",
+              "uz": "Shahringizni ayting"
+            },
+            "examples_en": [
+              "我是塔什干人。",
+              "你好！我是塔什干人。"
+            ],
+            "examples_pinyin": [
+              "wǒ shì Tǎshígān rén.",
+              "nǐ hǎo! wǒ shì Tǎshígān rén."
+            ],
+            "to": "lang"
+          },
+          {
+            "intent": "country",
+            "description": {
+              "ru": "Назовите страну или другой город",
+              "uz": "Mamlakat yoki boshqa shaharni ayting"
+            },
+            "examples_en": [
+              "我是乌兹别克斯坦人。",
+              "我是撒马尔罕人。"
+            ],
+            "examples_pinyin": [
+              "wǒ shì Wūzībiékèsītǎn rén.",
+              "wǒ shì Sāmǎ'ěrhǎn rén."
+            ],
+            "to": "lang"
+          }
+        ],
+        "end": null
+      },
+      "lang": {
+        "speaker": "liming",
+        "line_en": "很好！你会说汉语吗？",
+        "line_pinyin": "hěn hǎo! nǐ huì shuō Hànyǔ ma?",
+        "gloss": {
+          "ru": "Здорово! Ты говоришь по-китайски?",
+          "uz": "Zoʻr! Xitoycha gapira olasanmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 会 — «умею» или 不会 — «не умею».",
+          "uz": "Javob bering: 会 — «uddalayman» yoki 不会 — «uddalay olmayman»."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что говорите",
+              "uz": "Gapira olishingizni ayting"
+            },
+            "examples_en": [
+              "会，我会说汉语。",
+              "我会说汉语。"
+            ],
+            "examples_pinyin": [
+              "huì, wǒ huì shuō Hànyǔ.",
+              "wǒ huì shuō Hànyǔ."
+            ],
+            "to": "friend"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Скажите, что пока не говорите",
+              "uz": "Hozircha gapira olmasligingizni ayting"
+            },
+            "examples_en": [
+              "我不会说汉语。",
+              "不会，我是学生。"
+            ],
+            "examples_pinyin": [
+              "wǒ bú huì shuō Hànyǔ.",
+              "bú huì, wǒ shì xuésheng."
+            ],
+            "to": "friend"
+          }
+        ],
+        "end": null
+      },
+      "friend": {
+        "speaker": "liming",
+        "line_en": "她是王方。她和我是北京人。",
+        "line_pinyin": "tā shì Wáng Fāng. tā hé wǒ shì Běijīng rén.",
+        "gloss": {
+          "ru": "Это Ван Фан. Мы с ней из Пекина.",
+          "uz": "Bu Van Fan. U bilan ikkalamiz pekinlikmiz."
+        },
+        "hint": {
+          "ru": "Поздоровайтесь с Ван Фан и скажите, что рады знакомству.",
+          "uz": "Van Fan bilan salomlashing va tanishganingizdan xursand ekaningizni ayting."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "greet",
+            "description": {
+              "ru": "Поздоровайтесь с Ван Фан",
+              "uz": "Van Fan bilan salomlashing"
+            },
+            "examples_en": [
+              "王方，你好！认识你很高兴。",
+              "你好！我很高兴。"
+            ],
+            "examples_pinyin": [
+              "Wáng Fāng, nǐ hǎo! rènshi nǐ hěn gāoxìng.",
+              "nǐ hǎo! wǒ hěn gāoxìng."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "ask",
+            "description": {
+              "ru": "Спросите про Ван Фан",
+              "uz": "Van Fan haqida soʻrang"
+            },
+            "examples_en": [
+              "她会说汉语吗？",
+              "她是老师吗？"
+            ],
+            "examples_pinyin": [
+              "tā huì shuō Hànyǔ ma?",
+              "tā shì lǎoshī ma?"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wangfang",
+        "line_en": "你好！认识你很高兴！",
+        "line_pinyin": "nǐ hǎo! rènshi nǐ hěn gāoxìng!",
+        "gloss": {
+          "ru": "Привет! Рада знакомству!",
+          "uz": "Salom! Tanishganimdan xursandman!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали, откуда вы, ответили про китайский и познакомились с Ван Фан.",
+            "uz": "Siz qayerlik ekaningizni aytdingiz, xitoy tili haqida javob berdingiz va Van Fan bilan tanishdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "liming",
+        "line_en": "她是北京人，她会说汉语！",
+        "line_pinyin": "tā shì Běijīng rén, tā huì shuō Hànyǔ!",
+        "gloss": {
+          "ru": "Она из Пекина — конечно, говорит по-китайски!",
+          "uz": "U pekinlik — albatta, xitoycha gapiradi!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы задали вопрос — хорошо. Не забудьте поздороваться: 你好！认识你很高兴。",
+            "uz": "Siz savol berdingiz — yaxshi. Salomlashishni unutmang: 你好！认识你很高兴。"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал, откуда он, ответил с 会 / 不会 и поздоровался с новой знакомой.",
+        "uz": "Oʻquvchi qayerlik ekanini aytdi, 会 / 不会 bilan javob berdi va yangi tanishi bilan salomlashdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.where-from",
+      "zh.a1.grammar.modal-verbs"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-03-job",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Встреча выпускников",
+      "uz": "Bitiruvchilar uchrashuvi"
+    },
+    "task": {
+      "ru": "Вы встретили одноклассницу Ван Фан. Расскажите, кем вы работаете или где учитесь, и спросите о её работе.",
+      "uz": "Siz sinfdoshingiz Van Fanni uchratdingiz. Kim boʻlib ishlashingiz yoki qayerda oʻqishingizni ayting va uning ishi haqida soʻrang."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "work"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wangfang",
+        "name": "王方",
+        "role": {
+          "ru": "Одноклассница",
+          "uz": "Sinfdosh"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wangfang",
+        "line_en": "你好！你做什么工作？",
+        "line_pinyin": "nǐ hǎo! nǐ zuò shénme gōngzuò?",
+        "gloss": {
+          "ru": "Привет! Кем ты работаешь?",
+          "uz": "Salom! Kim boʻlib ishlaysan?"
+        },
+        "hint": {
+          "ru": "Скажите, кто вы: 我是医生 / 我是老师 / 我是学生.",
+          "uz": "Kim ekaningizni ayting: 我是医生 / 我是老师 / 我是学生."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "job",
+            "description": {
+              "ru": "Расскажите о работе",
+              "uz": "Ishingiz haqida gapiring"
+            },
+            "examples_en": [
+              "我是医生，我在医院工作。",
+              "我是老师，我在学校工作。"
+            ],
+            "examples_pinyin": [
+              "wǒ shì yīshēng, wǒ zài yīyuàn gōngzuò.",
+              "wǒ shì lǎoshī, wǒ zài xuéxiào gōngzuò."
+            ],
+            "to": "classmate"
+          },
+          {
+            "intent": "student",
+            "description": {
+              "ru": "Скажите, что учитесь",
+              "uz": "Oʻqishingizni ayting"
+            },
+            "examples_en": [
+              "我不工作，我是学生。",
+              "我是学生。"
+            ],
+            "examples_pinyin": [
+              "wǒ bù gōngzuò, wǒ shì xuésheng.",
+              "wǒ shì xuésheng."
+            ],
+            "to": "classmate"
+          }
+        ],
+        "end": null
+      },
+      "classmate": {
+        "speaker": "wangfang",
+        "line_en": "很好！我们的同学李明是医生。",
+        "line_pinyin": "hěn hǎo! wǒmen de tóngxué Lǐ Míng shì yīshēng.",
+        "gloss": {
+          "ru": "Здорово! А наш одноклассник Ли Мин — врач.",
+          "uz": "Zoʻr! Sinfdoshimiz Li Min esa shifokor."
+        },
+        "hint": {
+          "ru": "Спросите о её работе: 你呢？你做什么工作？",
+          "uz": "Uning ishi haqida soʻrang: 你呢？你做什么工作？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask_back",
+            "description": {
+              "ru": "Спросите о её работе",
+              "uz": "Uning ishi haqida soʻrang"
+            },
+            "examples_en": [
+              "你呢？",
+              "你做什么工作？"
+            ],
+            "examples_pinyin": [
+              "nǐ ne?",
+              "nǐ zuò shénme gōngzuò?"
+            ],
+            "to": "her"
+          },
+          {
+            "intent": "guess",
+            "description": {
+              "ru": "Спросите, не учитель ли она",
+              "uz": "U oʻqituvchimi — soʻrang"
+            },
+            "examples_en": [
+              "你是老师吗？",
+              "你在学校工作吗？"
+            ],
+            "examples_pinyin": [
+              "nǐ shì lǎoshī ma?",
+              "nǐ zài xuéxiào gōngzuò ma?"
+            ],
+            "to": "her"
+          }
+        ],
+        "end": null
+      },
+      "her": {
+        "speaker": "wangfang",
+        "line_en": "我是老师，我在北京的学校工作。",
+        "line_pinyin": "wǒ shì lǎoshī, wǒ zài Běijīng de xuéxiào gōngzuò.",
+        "gloss": {
+          "ru": "Я учитель, работаю в школе в Пекине.",
+          "uz": "Men oʻqituvchiman, Pekindagi maktabda ishlayman."
+        },
+        "hint": {
+          "ru": "Ответьте 很好！ и попрощайтесь: 再见！",
+          "uz": "很好！ deb javob bering va xayrlashing: 再见！"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "good_bye",
+            "description": {
+              "ru": "Порадуйтесь за неё и попрощайтесь",
+              "uz": "Uning uchun quvoning va xayrlashing"
+            },
+            "examples_en": [
+              "很好！再见！",
+              "很好！再见，王方！"
+            ],
+            "examples_pinyin": [
+              "hěn hǎo! zàijiàn!",
+              "hěn hǎo! zàijiàn, Wáng Fāng!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "bye",
+            "description": {
+              "ru": "Просто попрощайтесь",
+              "uz": "Shunchaki xayrlashing"
+            },
+            "examples_en": [
+              "再见！",
+              "好，再见！"
+            ],
+            "examples_pinyin": [
+              "zàijiàn!",
+              "hǎo, zàijiàn!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wangfang",
+        "line_en": "再见！",
+        "line_pinyin": "zàijiàn!",
+        "gloss": {
+          "ru": "Пока!",
+          "uz": "Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали о работе или учёбе и узнали, где работает одноклассница.",
+            "uz": "Siz ishingiz yoki oʻqishingiz haqida gapirdingiz va sinfdoshingiz qayerda ishlashini bildingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wangfang",
+        "line_en": "再见，同学！",
+        "line_pinyin": "zàijiàn, tóngxué!",
+        "gloss": {
+          "ru": "Пока, одноклассник!",
+          "uz": "Xayr, sinfdosh!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы попрощались. В следующий раз откликнитесь на рассказ: 很好！",
+            "uz": "Siz xayrlashdingiz. Keyingi safar hikoyaga munosabat bildiring: 很好！"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик рассказал о работе или учёбе с 在 и спросил о работе собеседницы.",
+        "uz": "Oʻquvchi 在 bilan ishi yoki oʻqishi haqida gapirdi va suhbatdoshning ishi haqida soʻradi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.talk-job",
+      "zh.a1.grammar.zai"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-04-family",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Семейные истории",
+      "uz": "Oila haqida suhbat"
+    },
+    "task": {
+      "ru": "Подруга рассказывает о семье. Скажите, сколько человек в вашей семье, есть ли у вас дети, и спросите, как зовут её подругу.",
+      "uz": "Dugonangiz oilasi haqida gapiradi. Oilangizda necha kishi borligini, farzandlaringiz bormi — ayting va uning dugonasining ismini soʻrang."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam"
+    ],
+    "topics": [
+      "small_talk",
+      "home"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "liyue",
+        "name": "李月",
+        "role": {
+          "ru": "Подруга",
+          "uz": "Dugona"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "liyue",
+        "line_en": "我家有四个人。你家呢？",
+        "line_pinyin": "wǒ jiā yǒu sì gè rén. nǐ jiā ne?",
+        "gloss": {
+          "ru": "У меня в семье четыре человека. А у тебя?",
+          "uz": "Oilamiz toʻrt kishi. Seniki-chi?"
+        },
+        "hint": {
+          "ru": "Скажите, сколько вас: 我家有三个人 / 我家有八个人.",
+          "uz": "Necha kishi ekaningizni ayting: 我家有三个人 / 我家有八个人."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "count",
+            "description": {
+              "ru": "Скажите, сколько человек в семье",
+              "uz": "Oilangizda necha kishi borligini ayting"
+            },
+            "examples_en": [
+              "我家有三个人。",
+              "我家有五个人。"
+            ],
+            "examples_pinyin": [
+              "wǒ jiā yǒu sān gè rén.",
+              "wǒ jiā yǒu wǔ gè rén."
+            ],
+            "to": "kids"
+          },
+          {
+            "intent": "big",
+            "description": {
+              "ru": "Расскажите о большой семье",
+              "uz": "Katta oilangiz haqida ayting"
+            },
+            "examples_en": [
+              "我家有十个人！",
+              "我家有八个人。"
+            ],
+            "examples_pinyin": [
+              "wǒ jiā yǒu shí gè rén!",
+              "wǒ jiā yǒu bā gè rén."
+            ],
+            "to": "kids"
+          }
+        ],
+        "end": null
+      },
+      "kids": {
+        "speaker": "liyue",
+        "line_en": "很好！你有儿子吗？",
+        "line_pinyin": "hěn hǎo! nǐ yǒu érzi ma?",
+        "gloss": {
+          "ru": "Здорово! У тебя есть сын?",
+          "uz": "Zoʻr! Oʻgʻling bormi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 我有一个儿子 или 我没有儿子.",
+          "uz": "Javob bering: 我有一个儿子 yoki 我没有儿子."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "have",
+            "description": {
+              "ru": "Скажите, что есть",
+              "uz": "Borligini ayting"
+            },
+            "examples_en": [
+              "我有一个儿子。",
+              "有，我有一个儿子和一个女儿。"
+            ],
+            "examples_pinyin": [
+              "wǒ yǒu yí gè érzi.",
+              "yǒu, wǒ yǒu yí gè érzi hé yí gè nǚ'ér."
+            ],
+            "to": "friend"
+          },
+          {
+            "intent": "not",
+            "description": {
+              "ru": "Скажите, что нет",
+              "uz": "Yoʻqligini ayting"
+            },
+            "examples_en": [
+              "我没有儿子。",
+              "没有，我有一个女儿。"
+            ],
+            "examples_pinyin": [
+              "wǒ méiyǒu érzi.",
+              "méiyǒu, wǒ yǒu yí gè nǚ'ér."
+            ],
+            "to": "friend"
+          }
+        ],
+        "end": null
+      },
+      "friend": {
+        "speaker": "liyue",
+        "line_en": "他是我的儿子，她是我的朋友。",
+        "line_pinyin": "tā shì wǒ de érzi, tā shì wǒ de péngyou.",
+        "gloss": {
+          "ru": "Это мой сын, а это моя подруга.",
+          "uz": "Bu mening oʻgʻlim, bu esa dugonam."
+        },
+        "hint": {
+          "ru": "Спросите, как зовут её подругу: 你朋友叫什么名字？",
+          "uz": "Dugonasining ismini soʻrang: 你朋友叫什么名字？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask_friend",
+            "description": {
+              "ru": "Спросите имя подруги",
+              "uz": "Dugonasining ismini soʻrang"
+            },
+            "examples_en": [
+              "你朋友叫什么名字？",
+              "你的朋友叫什么名字？"
+            ],
+            "examples_pinyin": [
+              "nǐ péngyou jiào shénme míngzi?",
+              "nǐ de péngyou jiào shénme míngzi?"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "ask_son",
+            "description": {
+              "ru": "Спросите имя сына",
+              "uz": "Oʻgʻlining ismini soʻrang"
+            },
+            "examples_en": [
+              "你儿子叫什么名字？",
+              "你的儿子叫什么名字？"
+            ],
+            "examples_pinyin": [
+              "nǐ érzi jiào shénme míngzi?",
+              "nǐ de érzi jiào shénme míngzi?"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "liyue",
+        "line_en": "她叫王方，她是北京人。",
+        "line_pinyin": "tā jiào Wáng Fāng, tā shì Běijīng rén.",
+        "gloss": {
+          "ru": "Её зовут Ван Фан, она из Пекина.",
+          "uz": "Uning ismi Van Fan, u pekinlik."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали о своей семье с 有 / 没有 и узнали имя подруги.",
+            "uz": "Siz 有 / 没有 bilan oilangiz haqida gapirdingiz va dugonaning ismini bildingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "liyue",
+        "line_en": "我儿子叫李明。",
+        "line_pinyin": "wǒ érzi jiào Lǐ Míng.",
+        "gloss": {
+          "ru": "Моего сына зовут Ли Мин.",
+          "uz": "Oʻgʻlimning ismi Li Min."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы спросили про сына — хорошо. Имя подруги тоже можно узнать: 你朋友叫什么名字？",
+            "uz": "Siz oʻgʻli haqida soʻradingiz — yaxshi. Dugonaning ismini ham bilsa boʻladi: 你朋友叫什么名字？"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик рассказал о семье с 有 / 没有 и счётным словом 个 и спросил имя.",
+        "uz": "Oʻquvchi 有 / 没有 va 个 hisob soʻzi bilan oilasi haqida gapirdi va ism soʻradi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.talk-family",
+      "zh.a1.grammar.you-mei"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-05-age",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Соседи в парке",
+      "uz": "Bogʻdagi qoʻshnilar"
+    },
+    "task": {
+      "ru": "В парке вы встречаете соседа Ван Мина с дочкой. Скажите свой возраст, спросите возраст девочки и расскажите о своей семье.",
+      "uz": "Bogʻda qoʻshningiz Van Minni qizchasi bilan uchratasiz. Yoshingizni ayting, qizchaning yoshini soʻrang va oilangiz haqida gapiring."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wangming",
+        "name": "王明",
+        "role": {
+          "ru": "Сосед",
+          "uz": "Qoʻshni"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wangming",
+        "line_en": "你好！我叫王明。你多大？",
+        "line_pinyin": "nǐ hǎo! wǒ jiào Wáng Míng. nǐ duō dà?",
+        "gloss": {
+          "ru": "Привет! Я Ван Мин. Сколько тебе лет?",
+          "uz": "Salom! Men Van Min. Necha yoshdasan?"
+        },
+        "hint": {
+          "ru": "Назовите возраст: 我十五岁 / 我二十岁.",
+          "uz": "Yoshingizni ayting: 我十五岁 / 我二十岁."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "age",
+            "description": {
+              "ru": "Назовите свой возраст",
+              "uz": "Yoshingizni ayting"
+            },
+            "examples_en": [
+              "我十五岁。",
+              "我二十岁。"
+            ],
+            "examples_pinyin": [
+              "wǒ shíwǔ suì.",
+              "wǒ èrshí suì."
+            ],
+            "to": "daughter"
+          },
+          {
+            "intent": "age_back",
+            "description": {
+              "ru": "Назовите возраст и спросите в ответ",
+              "uz": "Yoshingizni ayting va qayta soʻrang"
+            },
+            "examples_en": [
+              "我十六岁，你呢？",
+              "我三十岁。你多大？"
+            ],
+            "examples_pinyin": [
+              "wǒ shíliù suì, nǐ ne?",
+              "wǒ sānshí suì. nǐ duō dà?"
+            ],
+            "to": "daughter"
+          }
+        ],
+        "end": null
+      },
+      "daughter": {
+        "speaker": "wangming",
+        "line_en": "我三十九岁。她是我女儿。",
+        "line_pinyin": "wǒ sānshíjiǔ suì. tā shì wǒ nǚ'ér.",
+        "gloss": {
+          "ru": "Мне тридцать девять. А это моя дочка.",
+          "uz": "Men oʻttiz toʻqqiz yoshdaman. Bu esa qizim."
+        },
+        "hint": {
+          "ru": "Спросите возраст девочки: 你女儿几岁？ — или её саму: 你几岁？",
+          "uz": "Qizchaning yoshini soʻrang: 你女儿几岁？ — yoki uning oʻzidan: 你几岁？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask_dad",
+            "description": {
+              "ru": "Спросите папу о возрасте дочери",
+              "uz": "Dadasidan qizining yoshini soʻrang"
+            },
+            "examples_en": [
+              "你女儿几岁？",
+              "她几岁？"
+            ],
+            "examples_pinyin": [
+              "nǐ nǚ'ér jǐ suì?",
+              "tā jǐ suì?"
+            ],
+            "to": "six"
+          },
+          {
+            "intent": "ask_girl",
+            "description": {
+              "ru": "Спросите девочку",
+              "uz": "Qizchaning oʻzidan soʻrang"
+            },
+            "examples_en": [
+              "你好！你几岁？",
+              "你几岁？"
+            ],
+            "examples_pinyin": [
+              "nǐ hǎo! nǐ jǐ suì?",
+              "nǐ jǐ suì?"
+            ],
+            "to": "six"
+          }
+        ],
+        "end": null
+      },
+      "six": {
+        "speaker": "wangming",
+        "line_en": "她六岁。你有儿子和女儿吗？",
+        "line_pinyin": "tā liù suì. nǐ yǒu érzi hé nǚ'ér ma?",
+        "gloss": {
+          "ru": "Ей шесть лет. А у тебя есть дети?",
+          "uz": "U olti yoshda. Sening farzandlaring bormi?"
+        },
+        "hint": {
+          "ru": "Расскажите о детях в своей семье: 我有一个女儿 / 我没有儿子和女儿.",
+          "uz": "Oilangizdagi bolalar haqida ayting: 我有一个女儿 / 我没有儿子和女儿."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "have",
+            "description": {
+              "ru": "Расскажите о ребёнке и его возрасте",
+              "uz": "Farzandingiz va uning yoshi haqida ayting"
+            },
+            "examples_en": [
+              "我有一个女儿，她九岁。",
+              "我有一个儿子，他七岁。"
+            ],
+            "examples_pinyin": [
+              "wǒ yǒu yí gè nǚ'ér, tā jiǔ suì.",
+              "wǒ yǒu yí gè érzi, tā qī suì."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "none",
+            "description": {
+              "ru": "Скажите, что детей нет",
+              "uz": "Farzandingiz yoʻqligini ayting"
+            },
+            "examples_en": [
+              "我没有儿子和女儿。",
+              "没有，我是学生。"
+            ],
+            "examples_pinyin": [
+              "wǒ méiyǒu érzi hé nǚ'ér.",
+              "méiyǒu, wǒ shì xuésheng."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wangming",
+        "line_en": "很好！再见！",
+        "line_pinyin": "hěn hǎo! zàijiàn!",
+        "gloss": {
+          "ru": "Здорово! Пока!",
+          "uz": "Zoʻr! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы назвали возраст, спросили возраст девочки с 几 и рассказали о своей семье.",
+            "uz": "Siz yoshingizni aytdingiz, 几 bilan qizchaning yoshini soʻradingiz va oilangiz haqida gapirdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wangming",
+        "line_en": "好。再见！",
+        "line_pinyin": "hǎo. zàijiàn!",
+        "gloss": {
+          "ru": "Понятно. Пока!",
+          "uz": "Tushunarli. Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы верно ответили с 没有. Можно ещё рассказать, сколько человек в семье: 我家有……个人.",
+            "uz": "Siz 没有 bilan toʻgʻri javob berdingiz. Oilada necha kishi borligini ham aytsa boʻladi: 我家有……个人."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал свой возраст, спросил возраст ребёнка с 几 и рассказал о семье.",
+        "uz": "Oʻquvchi yoshini aytdi, 几 bilan bolaning yoshini soʻradi va oilasi haqida gapirdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.age",
+      "zh.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-06-who",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Чьи это вещи?",
+      "uz": "Bu narsalar kimniki?"
+    },
+    "task": {
+      "ru": "После урока учительница Ли спрашивает, чья это книга и кто на фото. Отвечайте с 是 и 不是.",
+      "uz": "Darsdan keyin Li oʻqituvchi bu kitob kimniki va rasmdagi kim ekanini soʻraydi. 是 va 不是 bilan javob bering."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "li",
+        "name": "李老师",
+        "role": {
+          "ru": "Учительница Ли",
+          "uz": "Li oʻqituvchi"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "li",
+        "line_en": "这是你的书吗？",
+        "line_pinyin": "zhè shì nǐ de shū ma?",
+        "gloss": {
+          "ru": "Это твоя книга?",
+          "uz": "Bu sening kitobingmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 是，这是我的书 — или 不是.",
+          "uz": "Javob bering: 是，这是我的书 — yoki 不是."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что книга ваша",
+              "uz": "Kitob sizniki ekanini ayting"
+            },
+            "examples_en": [
+              "是，这是我的书。",
+              "是，谢谢老师！"
+            ],
+            "examples_pinyin": [
+              "shì, zhè shì wǒ de shū.",
+              "shì, xièxie lǎoshī!"
+            ],
+            "to": "who"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Скажите, что книга не ваша",
+              "uz": "Kitob sizniki emasligini ayting"
+            },
+            "examples_en": [
+              "不是。那本书是我的。",
+              "不是，这不是我的书。"
+            ],
+            "examples_pinyin": [
+              "bú shì. nà běn shū shì wǒ de.",
+              "bú shì, zhè bú shì wǒ de shū."
+            ],
+            "to": "who"
+          }
+        ],
+        "end": null
+      },
+      "who": {
+        "speaker": "li",
+        "line_en": "好。那是谁？",
+        "line_pinyin": "hǎo. nà shì shéi?",
+        "gloss": {
+          "ru": "Хорошо. А кто это там на фото?",
+          "uz": "Yaxshi. Rasmdagi u kim?"
+        },
+        "hint": {
+          "ru": "Скажите, кто это: 那是我的同学 / 她是王方.",
+          "uz": "Kim ekanini ayting: 那是我的同学 / 她是王方."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "classmate",
+            "description": {
+              "ru": "Скажите, что это ваш одноклассник",
+              "uz": "Bu sinfdoshingiz ekanini ayting"
+            },
+            "examples_en": [
+              "那是我的同学。",
+              "她是我的同学王方。"
+            ],
+            "examples_pinyin": [
+              "nà shì wǒ de tóngxué.",
+              "tā shì wǒ de tóngxué Wáng Fāng."
+            ],
+            "to": "all"
+          },
+          {
+            "intent": "unknown",
+            "description": {
+              "ru": "Скажите, что не знаете её",
+              "uz": "Uni tanimasligingizni ayting"
+            },
+            "examples_en": [
+              "我不认识她。",
+              "她是谁？我不认识。"
+            ],
+            "examples_pinyin": [
+              "wǒ bú rènshi tā.",
+              "tā shì shéi? wǒ bú rènshi."
+            ],
+            "to": "all"
+          }
+        ],
+        "end": null
+      },
+      "all": {
+        "speaker": "li",
+        "line_en": "你们都是学生吗？",
+        "line_pinyin": "nǐmen dōu shì xuésheng ma?",
+        "gloss": {
+          "ru": "Вы все студенты?",
+          "uz": "Hammangiz talabamisiz?"
+        },
+        "hint": {
+          "ru": "Ответьте с 都: 我们都是学生.",
+          "uz": "都 bilan javob bering: 我们都是学生."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "all",
+            "description": {
+              "ru": "Скажите, что вы все студенты",
+              "uz": "Hammangiz talaba ekaningizni ayting"
+            },
+            "examples_en": [
+              "是，我们都是学生。",
+              "我们都是学生。"
+            ],
+            "examples_pinyin": [
+              "shì, wǒmen dōu shì xuésheng.",
+              "wǒmen dōu shì xuésheng."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "not_all",
+            "description": {
+              "ru": "Скажите, что не все",
+              "uz": "Hammasi emasligini ayting"
+            },
+            "examples_en": [
+              "不是，她是老师。",
+              "我是学生，她不是。"
+            ],
+            "examples_pinyin": [
+              "bú shì, tā shì lǎoshī.",
+              "wǒ shì xuésheng, tā bú shì."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "li",
+        "line_en": "好，谢谢！再见！",
+        "line_pinyin": "hǎo, xièxie! zàijiàn!",
+        "gloss": {
+          "ru": "Хорошо, спасибо! До свидания!",
+          "uz": "Yaxshi, rahmat! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы ответили на вопросы с 是 и 不是, сказали, кто это, и использовали 都.",
+            "uz": "Siz 是 va 不是 bilan savollarga javob berdingiz, kim ekanini aytdingiz va 都 ni ishlatdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "li",
+        "line_en": "她是老师？好，谢谢！",
+        "line_pinyin": "tā shì lǎoshī? hǎo, xièxie!",
+        "gloss": {
+          "ru": "Она учитель? Хорошо, спасибо!",
+          "uz": "U oʻqituvchimi? Yaxshi, rahmat!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы ответили «нет» — тоже верно. Потренируйте ещё 都: 我们都是学生.",
+            "uz": "Siz «yoʻq» deb javob berdingiz — bu ham toʻgʻri. 都 ni yana mashq qiling: 我们都是学生."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик ответил на вопросы с 是 / 不是, сказал, кто это, и использовал 都.",
+        "uz": "Oʻquvchi 是 / 不是 bilan savollarga javob berdi, bu kim ekanini aytdi va 都 ni ishlatdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.ask-who",
+      "zh.a1.grammar.shi"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-07-date",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Когда едем в Пекин?",
+      "uz": "Pekinga qachon boramiz?"
+    },
+    "task": {
+      "ru": "Вы с другом планируете поездку. Назовите сегодняшнюю дату и день недели и договоритесь, когда ехать в Пекин.",
+      "uz": "Doʻstingiz bilan safarni rejalashtiryapsiz. Bugungi sana va hafta kunini ayting va Pekinga qachon borishni kelishib oling."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam",
+      "travel"
+    ],
+    "topics": [
+      "small_talk",
+      "travel"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "liming",
+        "name": "李明",
+        "role": {
+          "ru": "Друг",
+          "uz": "Doʻst"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "liming",
+        "line_en": "今天几月几日？",
+        "line_pinyin": "jīntiān jǐ yuè jǐ rì?",
+        "gloss": {
+          "ru": "Какое сегодня число?",
+          "uz": "Bugun nechanchi sana?"
+        },
+        "hint": {
+          "ru": "Назовите дату: 今天十二月四日.",
+          "uz": "Sanani ayting: 今天十二月四日."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "date",
+            "description": {
+              "ru": "Назовите дату",
+              "uz": "Sanani ayting"
+            },
+            "examples_en": [
+              "今天十二月四日。",
+              "十二月四日。"
+            ],
+            "examples_pinyin": [
+              "jīntiān shí'èr yuè sì rì.",
+              "shí'èr yuè sì rì."
+            ],
+            "to": "weekday"
+          },
+          {
+            "intent": "date_year",
+            "description": {
+              "ru": "Назовите дату с годом",
+              "uz": "Yili bilan sanani ayting"
+            },
+            "examples_en": [
+              "今天是二零二六年十二月四日。",
+              "今天是十二月四日。"
+            ],
+            "examples_pinyin": [
+              "jīntiān shì èr líng èr liù nián shí'èr yuè sì rì.",
+              "jīntiān shì shí'èr yuè sì rì."
+            ],
+            "to": "weekday"
+          }
+        ],
+        "end": null
+      },
+      "weekday": {
+        "speaker": "liming",
+        "line_en": "今天星期几？",
+        "line_pinyin": "jīntiān xīngqī jǐ?",
+        "gloss": {
+          "ru": "А какой сегодня день недели?",
+          "uz": "Bugun haftaning qaysi kuni?"
+        },
+        "hint": {
+          "ru": "Ответьте: 今天星期五.",
+          "uz": "Javob bering: 今天星期五."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "fri",
+            "description": {
+              "ru": "Скажите, что сегодня пятница",
+              "uz": "Bugun juma ekanini ayting"
+            },
+            "examples_en": [
+              "今天星期五。",
+              "星期五。"
+            ],
+            "examples_pinyin": [
+              "jīntiān xīngqīwǔ.",
+              "xīngqīwǔ."
+            ],
+            "to": "when"
+          },
+          {
+            "intent": "other_day",
+            "description": {
+              "ru": "Назовите другой день",
+              "uz": "Boshqa kunni ayting"
+            },
+            "examples_en": [
+              "今天星期六！",
+              "今天星期四。"
+            ],
+            "examples_pinyin": [
+              "jīntiān xīngqīliù!",
+              "jīntiān xīngqīsì."
+            ],
+            "to": "when"
+          }
+        ],
+        "end": null
+      },
+      "when": {
+        "speaker": "liming",
+        "line_en": "我们下个星期去北京，好吗？",
+        "line_pinyin": "wǒmen xià gè xīngqī qù Běijīng, hǎo ma?",
+        "gloss": {
+          "ru": "Поедем в Пекин на следующей неделе, хорошо?",
+          "uz": "Keyingi hafta Pekinga boramiz, xoʻpmi?"
+        },
+        "hint": {
+          "ru": "Согласитесь: 好！ — или предложите другой месяц: 下个月去，好吗？",
+          "uz": "Rozi boʻling: 好！ — yoki boshqa oyni taklif qiling: 下个月去，好吗？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "agree",
+            "description": {
+              "ru": "Согласитесь",
+              "uz": "Rozi boʻling"
+            },
+            "examples_en": [
+              "好！下个星期去北京！",
+              "好，我们去北京！"
+            ],
+            "examples_pinyin": [
+              "hǎo! xià gè xīngqī qù Běijīng!",
+              "hǎo, wǒmen qù Běijīng!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "next_month",
+            "description": {
+              "ru": "Предложите другое время",
+              "uz": "Boshqa vaqtni taklif qiling"
+            },
+            "examples_en": [
+              "下个星期我不去。下个月去，好吗？",
+              "我们一月去，好吗？"
+            ],
+            "examples_pinyin": [
+              "xià gè xīngqī wǒ bú qù. xià gè yuè qù, hǎo ma?",
+              "wǒmen yī yuè qù, hǎo ma?"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "liming",
+        "line_en": "好！下个星期去北京！",
+        "line_pinyin": "hǎo! xià gè xīngqī qù Běijīng!",
+        "gloss": {
+          "ru": "Отлично! На следующей неделе — в Пекин!",
+          "uz": "Zoʻr! Keyingi hafta — Pekinga!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы назвали дату и день недели и договорились ехать на следующей неделе.",
+            "uz": "Siz sana va hafta kunini aytdingiz va keyingi hafta borishga kelishdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "liming",
+        "line_en": "好，我们下个月去。",
+        "line_pinyin": "hǎo, wǒmen xià gè yuè qù.",
+        "gloss": {
+          "ru": "Ладно, поедем в следующем месяце.",
+          "uz": "Xoʻp, keyingi oy boramiz."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы предложили другое время — и договорились. Отличная практика 下个月!",
+            "uz": "Siz boshqa vaqtni taklif qildingiz va kelishdingiz. 下个月 uchun ajoyib mashq!"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал дату и день недели и договорился о поездке с 下个星期 / 下个月.",
+        "uz": "Oʻquvchi sana va hafta kunini aytdi va 下个星期 / 下个月 bilan safarni kelishdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.vocabulary.dates",
+      "zh.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-08-time",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Когда вы в школе?",
+      "uz": "Maktabda qachon boʻlasiz?"
+    },
+    "task": {
+      "ru": "Вы пришли в языковую школу. Скажите учительнице Ли, когда вы бываете в школе, который час, и вежливо согласитесь подождать.",
+      "uz": "Siz til maktabiga keldingiz. Li oʻqituvchiga maktabda qachon boʻlishingizni, soat nechaligini ayting va xushmuomalalik bilan kutishga rozi boʻling."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "li",
+        "name": "李老师",
+        "role": {
+          "ru": "Учительница Ли",
+          "uz": "Li oʻqituvchi"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "li",
+        "line_en": "你好！你什么时候在学校？",
+        "line_pinyin": "nǐ hǎo! nǐ shénme shíhou zài xuéxiào?",
+        "gloss": {
+          "ru": "Здравствуйте! Когда вы бываете в школе?",
+          "uz": "Salom! Maktabda qachon boʻlasiz?"
+        },
+        "hint": {
+          "ru": "Скажите время: 我上午在学校 / 我下午三点在学校.",
+          "uz": "Vaqtni ayting: 我上午在学校 / 我下午三点在学校."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "morning",
+            "description": {
+              "ru": "Скажите, что утром",
+              "uz": "Ertalab ekanini ayting"
+            },
+            "examples_en": [
+              "我上午在学校。",
+              "我上午九点在学校。"
+            ],
+            "examples_pinyin": [
+              "wǒ shàngwǔ zài xuéxiào.",
+              "wǒ shàngwǔ jiǔ diǎn zài xuéxiào."
+            ],
+            "to": "now"
+          },
+          {
+            "intent": "afternoon",
+            "description": {
+              "ru": "Скажите, что днём",
+              "uz": "Tushdan keyin ekanini ayting"
+            },
+            "examples_en": [
+              "我下午在学校。",
+              "我下午三点在学校。"
+            ],
+            "examples_pinyin": [
+              "wǒ xiàwǔ zài xuéxiào.",
+              "wǒ xiàwǔ sān diǎn zài xuéxiào."
+            ],
+            "to": "now"
+          }
+        ],
+        "end": null
+      },
+      "now": {
+        "speaker": "li",
+        "line_en": "好。现在几点？",
+        "line_pinyin": "hǎo. xiànzài jǐ diǎn?",
+        "gloss": {
+          "ru": "Хорошо. А сейчас который час?",
+          "uz": "Yaxshi. Hozir soat necha?"
+        },
+        "hint": {
+          "ru": "Скажите время: 现在十点.",
+          "uz": "Vaqtni ayting: 现在十点."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ten",
+            "description": {
+              "ru": "Скажите, что десять утра",
+              "uz": "Ertalab soat oʻn ekanini ayting"
+            },
+            "examples_en": [
+              "现在十点。",
+              "现在上午十点。"
+            ],
+            "examples_pinyin": [
+              "xiànzài shí diǎn.",
+              "xiànzài shàngwǔ shí diǎn."
+            ],
+            "to": "wait"
+          },
+          {
+            "intent": "noon",
+            "description": {
+              "ru": "Скажите, что полдень",
+              "uz": "Tush payti ekanini ayting"
+            },
+            "examples_en": [
+              "现在中午十二点。",
+              "十二点。"
+            ],
+            "examples_pinyin": [
+              "xiànzài zhōngwǔ shí'èr diǎn.",
+              "shí'èr diǎn."
+            ],
+            "to": "wait"
+          }
+        ],
+        "end": null
+      },
+      "wait": {
+        "speaker": "li",
+        "line_en": "好。王老师现在不在，请坐十分钟。",
+        "line_pinyin": "hǎo. Wáng lǎoshī xiànzài bú zài, qǐng zuò shí fēnzhōng.",
+        "gloss": {
+          "ru": "Хорошо. Учителя Вана сейчас нет, посидите, пожалуйста, десять минут.",
+          "uz": "Yaxshi. Van oʻqituvchi hozir yoʻq, iltimos, oʻn daqiqa oʻtirib turing."
+        },
+        "hint": {
+          "ru": "Поблагодарите: 好，谢谢！ — или спросите: 他什么时候在？",
+          "uz": "Rahmat ayting: 好，谢谢！ — yoki soʻrang: 他什么时候在？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите",
+              "uz": "Rahmat ayting"
+            },
+            "examples_en": [
+              "好，谢谢！",
+              "谢谢老师！"
+            ],
+            "examples_pinyin": [
+              "hǎo, xièxie!",
+              "xièxie lǎoshī!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "ask_when",
+            "description": {
+              "ru": "Спросите, когда будет учитель",
+              "uz": "Oʻqituvchi qachon boʻlishini soʻrang"
+            },
+            "examples_en": [
+              "王老师什么时候在？",
+              "他什么时候在学校？"
+            ],
+            "examples_pinyin": [
+              "Wáng lǎoshī shénme shíhou zài?",
+              "tā shénme shíhou zài xuéxiào?"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "li",
+        "line_en": "不客气！请坐。",
+        "line_pinyin": "bú kèqi! qǐng zuò.",
+        "gloss": {
+          "ru": "Не за что! Садитесь.",
+          "uz": "Arzimaydi! Oʻtiring."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы сказали, когда бываете в школе, назвали время и вежливо согласились подождать.",
+            "uz": "Siz maktabda qachon boʻlishingizni, vaqtni aytdingiz va xushmuomalalik bilan kutishga rozi boʻldingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "li",
+        "line_en": "他中午在学校。请坐！",
+        "line_pinyin": "tā zhōngwǔ zài xuéxiào. qǐng zuò!",
+        "gloss": {
+          "ru": "Он будет в полдень. Садитесь!",
+          "uz": "U tushda maktabda boʻladi. Oʻtiring!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы спросили, когда будет учитель, — хорошо. Не забывайте благодарить: 谢谢！",
+            "uz": "Siz oʻqituvchi qachon boʻlishini soʻradingiz — yaxshi. Rahmat aytishni unutmang: 谢谢！"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал время с частью дня и сказал, когда бывает в школе.",
+        "uz": "Oʻquvchi kun qismi bilan vaqtni aytdi va maktabda qachon boʻlishini aytdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.tell-time",
+      "zh.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-09-days",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Где ты был вчера?",
+      "uz": "Kecha qayerda eding?"
+    },
+    "task": {
+      "ru": "Однокурсник спрашивает о вчерашнем дне и о завтрашних планах. Ответьте с 了, 没 и 不.",
+      "uz": "Kursdoshingiz kechagi kun va ertangi rejalar haqida soʻraydi. 了, 没 va 不 bilan javob bering."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "liming",
+        "name": "李明",
+        "role": {
+          "ru": "Однокурсник",
+          "uz": "Kursdosh"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "liming",
+        "line_en": "你昨天在哪儿？",
+        "line_pinyin": "nǐ zuótiān zài nǎr?",
+        "gloss": {
+          "ru": "Где ты был вчера?",
+          "uz": "Kecha qayerda eding?"
+        },
+        "hint": {
+          "ru": "Скажите: 我昨天在家 / 我昨天去北京了.",
+          "uz": "Ayting: 我昨天在家 / 我昨天去北京了."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "home",
+            "description": {
+              "ru": "Скажите, что были дома",
+              "uz": "Uyda boʻlganingizni ayting"
+            },
+            "examples_en": [
+              "我昨天在家。",
+              "我在家，我没去学校。"
+            ],
+            "examples_pinyin": [
+              "wǒ zuótiān zài jiā.",
+              "wǒ zài jiā, wǒ méi qù xuéxiào."
+            ],
+            "to": "tomorrow"
+          },
+          {
+            "intent": "trip",
+            "description": {
+              "ru": "Скажите, что ездили в Пекин",
+              "uz": "Pekinga borganingizni ayting"
+            },
+            "examples_en": [
+              "我昨天去北京了。",
+              "我去北京了，今天回家了。"
+            ],
+            "examples_pinyin": [
+              "wǒ zuótiān qù Běijīng le.",
+              "wǒ qù Běijīng le, jīntiān huí jiā le."
+            ],
+            "to": "tomorrow"
+          }
+        ],
+        "end": null
+      },
+      "tomorrow": {
+        "speaker": "liming",
+        "line_en": "你明天去学校吗？",
+        "line_pinyin": "nǐ míngtiān qù xuéxiào ma?",
+        "gloss": {
+          "ru": "Завтра пойдёшь в школу?",
+          "uz": "Ertaga maktabga borasanmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 我明天去 — или 我明天不去.",
+          "uz": "Javob bering: 我明天去 — yoki 我明天不去."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "go",
+            "description": {
+              "ru": "Скажите, что пойдёте",
+              "uz": "Borishingizni ayting"
+            },
+            "examples_en": [
+              "我明天去。",
+              "去！我明天去学校学习。"
+            ],
+            "examples_pinyin": [
+              "wǒ míngtiān qù.",
+              "qù! wǒ míngtiān qù xuéxiào xuéxí."
+            ],
+            "to": "late"
+          },
+          {
+            "intent": "not",
+            "description": {
+              "ru": "Скажите, что не пойдёте",
+              "uz": "Bormasligingizni ayting"
+            },
+            "examples_en": [
+              "我明天不去。",
+              "明天星期日，我不去。"
+            ],
+            "examples_pinyin": [
+              "wǒ míngtiān bú qù.",
+              "míngtiān xīngqīrì, wǒ bú qù."
+            ],
+            "to": "late"
+          }
+        ],
+        "end": null
+      },
+      "late": {
+        "speaker": "liming",
+        "line_en": "好。现在十一点了，我回家睡觉了！",
+        "line_pinyin": "hǎo. xiànzài shíyī diǎn le, wǒ huí jiā shuìjiào le!",
+        "gloss": {
+          "ru": "Ладно. Уже одиннадцать — я пошёл домой спать!",
+          "uz": "Xoʻp. Soat oʻn bir boʻldi — men uyga uxlagani ketdim!"
+        },
+        "hint": {
+          "ru": "Попрощайтесь: 好，再见！",
+          "uz": "Xayrlashing: 好，再见！"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "bye",
+            "description": {
+              "ru": "Попрощайтесь",
+              "uz": "Xayrlashing"
+            },
+            "examples_en": [
+              "好，再见！",
+              "再见，李明！"
+            ],
+            "examples_pinyin": [
+              "hǎo, zàijiàn!",
+              "zàijiàn, Lǐ Míng!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "study",
+            "description": {
+              "ru": "Скажите, что пойдёте учиться",
+              "uz": "Oʻqishga ketishingizni ayting"
+            },
+            "examples_en": [
+              "我回家学习。再见！",
+              "我不睡觉，我学习。"
+            ],
+            "examples_pinyin": [
+              "wǒ huí jiā xuéxí. zàijiàn!",
+              "wǒ bú shuìjiào, wǒ xuéxí."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "liming",
+        "line_en": "再见！",
+        "line_pinyin": "zàijiàn!",
+        "gloss": {
+          "ru": "Пока!",
+          "uz": "Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали о вчерашнем дне и о планах на завтра и попрощались.",
+            "uz": "Siz kechagi kun va ertangi rejalar haqida gapirdingiz va xayrlashdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "liming",
+        "line_en": "你学习？很好！再见！",
+        "line_pinyin": "nǐ xuéxí? hěn hǎo! zàijiàn!",
+        "gloss": {
+          "ru": "Учиться? Молодец! Пока!",
+          "uz": "Oʻqiysanmi? Barakalla! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы рассказали о планах — отлично. Попрощаться можно и коротко: 好，再见！",
+            "uz": "Siz rejalaringiz haqida gapirdingiz — aʼlo. Qisqa xayrlashsa ham boʻladi: 好，再见！"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик рассказал о вчерашнем дне с 了 / 没 и о планах на завтра с 不.",
+        "uz": "Oʻquvchi kechagi kun haqida 了 / 没 bilan va ertangi rejalar haqida 不 bilan gapirdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.daily-plans",
+      "zh.a1.grammar.le"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-10-places",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "У вокзала",
+      "uz": "Vokzal yonida"
+    },
+    "task": {
+      "ru": "Вы приехали в Пекин. Спросите прохожую, где магазин и кафе, проверьте, что поняли, и скажите, где вы живёте.",
+      "uz": "Siz Pekinga keldingiz. Yoʻlovchidan doʻkon va kafe qayerdaligini soʻrang, toʻgʻri tushunganingizni tekshiring va qayerda yashashingizni ayting."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam",
+      "travel"
+    ],
+    "topics": [
+      "travel",
+      "shopping"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wangfang",
+        "name": "王方",
+        "role": {
+          "ru": "Прохожая",
+          "uz": "Yoʻlovchi"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wangfang",
+        "line_en": "你好！你去哪儿？",
+        "line_pinyin": "nǐ hǎo! nǐ qù nǎr?",
+        "gloss": {
+          "ru": "Здравствуйте! Куда вы идёте?",
+          "uz": "Salom! Qayerga ketyapsiz?"
+        },
+        "hint": {
+          "ru": "Скажите, куда идёте: 我去商店 / 我去饭馆 — и спросите, где это.",
+          "uz": "Qayerga ketayotganingizni ayting: 我去商店 / 我去饭馆 — va u qayerdaligini soʻrang."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "shop",
+            "description": {
+              "ru": "Спросите, где магазин",
+              "uz": "Doʻkon qayerdaligini soʻrang"
+            },
+            "examples_en": [
+              "我去商店。商店在哪儿？",
+              "商店在哪儿？"
+            ],
+            "examples_pinyin": [
+              "wǒ qù shāngdiàn. shāngdiàn zài nǎr?",
+              "shāngdiàn zài nǎr?"
+            ],
+            "to": "where"
+          },
+          {
+            "intent": "cafe",
+            "description": {
+              "ru": "Спросите, где кафе",
+              "uz": "Kafe qayerdaligini soʻrang"
+            },
+            "examples_en": [
+              "我去饭馆。饭馆在哪儿？",
+              "饭馆在哪儿？"
+            ],
+            "examples_pinyin": [
+              "wǒ qù fànguǎn. fànguǎn zài nǎr?",
+              "fànguǎn zài nǎr?"
+            ],
+            "to": "where"
+          }
+        ],
+        "end": null
+      },
+      "where": {
+        "speaker": "wangfang",
+        "line_en": "商店在火车站后面，饭馆在火车站前面。",
+        "line_pinyin": "shāngdiàn zài huǒchēzhàn hòumiàn, fànguǎn zài huǒchēzhàn qiánmiàn.",
+        "gloss": {
+          "ru": "Магазин за вокзалом, а кафе — перед вокзалом.",
+          "uz": "Doʻkon vokzal orqasida, kafe esa vokzal oldida."
+        },
+        "hint": {
+          "ru": "Переспросите, чтобы проверить: 饭馆在火车站前面吗？ — или поблагодарите: 谢谢！",
+          "uz": "Tekshirish uchun qayta soʻrang: 饭馆在火车站前面吗？ — yoki rahmat ayting: 谢谢！"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "check",
+            "description": {
+              "ru": "Переспросите, чтобы проверить",
+              "uz": "Tekshirish uchun qayta soʻrang"
+            },
+            "examples_en": [
+              "饭馆在火车站前面吗？",
+              "商店在火车站后面吗？"
+            ],
+            "examples_pinyin": [
+              "fànguǎn zài huǒchēzhàn qiánmiàn ma?",
+              "shāngdiàn zài huǒchēzhàn hòumiàn ma?"
+            ],
+            "to": "live"
+          },
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите",
+              "uz": "Rahmat ayting"
+            },
+            "examples_en": [
+              "谢谢！",
+              "好，谢谢你！"
+            ],
+            "examples_pinyin": [
+              "xièxie!",
+              "hǎo, xièxie nǐ!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "live": {
+        "speaker": "wangfang",
+        "line_en": "是。你住在北京吗？",
+        "line_pinyin": "shì. nǐ zhù zài Běijīng ma?",
+        "gloss": {
+          "ru": "Да. А вы живёте в Пекине?",
+          "uz": "Ha. Siz Pekinda yashaysizmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 我不住在北京，我住在塔什干.",
+          "uz": "Javob bering: 我不住在北京，我住在塔什干."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tashkent",
+            "description": {
+              "ru": "Скажите, что живёте в Ташкенте",
+              "uz": "Toshkentda yashashingizni ayting"
+            },
+            "examples_en": [
+              "我不住在北京，我住在塔什干。",
+              "不，我住在塔什干。"
+            ],
+            "examples_pinyin": [
+              "wǒ bú zhù zài Běijīng, wǒ zhù zài Tǎshígān.",
+              "bù, wǒ zhù zài Tǎshígān."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "beijing",
+            "description": {
+              "ru": "Скажите, что живёте в Пекине",
+              "uz": "Pekinda yashashingizni ayting"
+            },
+            "examples_en": [
+              "是，我住在北京。",
+              "我住在火车站后面。"
+            ],
+            "examples_pinyin": [
+              "shì, wǒ zhù zài Běijīng.",
+              "wǒ zhù zài huǒchēzhàn hòumiàn."
+            ],
+            "to": "end_success"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wangfang",
+        "line_en": "好！再见！",
+        "line_pinyin": "hǎo! zàijiàn!",
+        "gloss": {
+          "ru": "Хорошо! До свидания!",
+          "uz": "Yaxshi! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы спросили дорогу, проверили ответ и рассказали, где живёте.",
+            "uz": "Siz yoʻl soʻradingiz, javobni tekshirdingiz va qayerda yashashingizni aytdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wangfang",
+        "line_en": "不客气！再见！",
+        "line_pinyin": "bú kèqi! zàijiàn!",
+        "gloss": {
+          "ru": "Не за что! До свидания!",
+          "uz": "Arzimaydi! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы узнали дорогу и поблагодарили. Можно ещё переспросить, чтобы проверить: 饭馆在火车站前面吗？",
+            "uz": "Siz yoʻlni bildingiz va rahmat aytdingiz. Tekshirish uchun qayta soʻrasa ham boʻladi: 饭馆在火车站前面吗？"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик спросил дорогу с 在哪儿, понял ответ с 前面 / 后面 и сказал, где живёт.",
+        "uz": "Oʻquvchi 在哪儿 bilan yoʻl soʻradi, 前面 / 后面 bilan javobni tushundi va qayerda yashashini aytdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.vocabulary.places",
+      "zh.a1.grammar.zai"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-11-where",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Утренние сборы",
+      "uz": "Ertalabki tayyorgarlik"
+    },
+    "task": {
+      "ru": "Вы опаздываете в школу и не можете найти вещи. Спросите маму, где они, и попрощайтесь.",
+      "uz": "Maktabga kechikyapsiz va narsalaringizni topa olmayapsiz. Oyingizdan ular qayerdaligini soʻrang va xayrlashing."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam"
+    ],
+    "topics": [
+      "home"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "mama",
+        "name": "妈妈",
+        "role": {
+          "ru": "Мама",
+          "uz": "Oyi"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "mama",
+        "line_en": "现在八点了！你的东西呢？",
+        "line_pinyin": "xiànzài bā diǎn le! nǐ de dōngxi ne?",
+        "gloss": {
+          "ru": "Уже восемь! А где твои вещи?",
+          "uz": "Soat sakkiz boʻldi! Narsalaring qani?"
+        },
+        "hint": {
+          "ru": "Спросите, где ваша чашка: 我的杯子在哪儿？",
+          "uz": "Piyolangiz qayerdaligini soʻrang: 我的杯子在哪儿？"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "cup",
+            "description": {
+              "ru": "Спросите про чашку",
+              "uz": "Piyola haqida soʻrang"
+            },
+            "examples_en": [
+              "妈妈，我的杯子在哪儿？",
+              "我的杯子呢？"
+            ],
+            "examples_pinyin": [
+              "māma, wǒ de bēizi zài nǎr?",
+              "wǒ de bēizi ne?"
+            ],
+            "to": "found"
+          },
+          {
+            "intent": "computer",
+            "description": {
+              "ru": "Спросите про компьютер",
+              "uz": "Kompyuter haqida soʻrang"
+            },
+            "examples_en": [
+              "我的电脑在哪儿？",
+              "妈妈，我的电脑呢？"
+            ],
+            "examples_pinyin": [
+              "wǒ de diànnǎo zài nǎr?",
+              "māma, wǒ de diànnǎo ne?"
+            ],
+            "to": "found"
+          }
+        ],
+        "end": null
+      },
+      "found": {
+        "speaker": "mama",
+        "line_en": "杯子在桌子上，电脑在椅子上。",
+        "line_pinyin": "bēizi zài zhuōzi shàng, diànnǎo zài yǐzi shàng.",
+        "gloss": {
+          "ru": "Чашка на столе, компьютер на стуле.",
+          "uz": "Piyola stol ustida, kompyuter stul ustida."
+        },
+        "hint": {
+          "ru": "Поблагодарите: 好，谢谢妈妈！ — или спросите про книгу: 我的书呢？",
+          "uz": "Rahmat ayting: 好，谢谢妈妈！ — yoki kitob haqida soʻrang: 我的书呢？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите маму",
+              "uz": "Oyingizga rahmat ayting"
+            },
+            "examples_en": [
+              "好，谢谢妈妈！",
+              "谢谢！杯子在桌子上。"
+            ],
+            "examples_pinyin": [
+              "hǎo, xièxie māma!",
+              "xièxie! bēizi zài zhuōzi shàng."
+            ],
+            "to": "book"
+          },
+          {
+            "intent": "book",
+            "description": {
+              "ru": "Спросите про книгу",
+              "uz": "Kitob haqida soʻrang"
+            },
+            "examples_en": [
+              "我的书呢？",
+              "我的书在哪儿？"
+            ],
+            "examples_pinyin": [
+              "wǒ de shū ne?",
+              "wǒ de shū zài nǎr?"
+            ],
+            "to": "book"
+          }
+        ],
+        "end": null
+      },
+      "book": {
+        "speaker": "mama",
+        "line_en": "你的书在桌子下！你去学校吗？",
+        "line_pinyin": "nǐ de shū zài zhuōzi xià! nǐ qù xuéxiào ma?",
+        "gloss": {
+          "ru": "Твоя книга под столом! Идёшь в школу?",
+          "uz": "Kitobing stol ostida! Maktabga ketyapsanmi?"
+        },
+        "hint": {
+          "ru": "Ответьте и попрощайтесь: 去！妈妈，再见！",
+          "uz": "Javob bering va xayrlashing: 去！妈妈，再见！"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "go",
+            "description": {
+              "ru": "Скажите, что идёте, и попрощайтесь",
+              "uz": "Ketayotganingizni ayting va xayrlashing"
+            },
+            "examples_en": [
+              "去！妈妈，再见！",
+              "我去学校了，再见！"
+            ],
+            "examples_pinyin": [
+              "qù! māma, zàijiàn!",
+              "wǒ qù xuéxiào le, zàijiàn!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "later",
+            "description": {
+              "ru": "Скажите, что пойдёте позже",
+              "uz": "Keyinroq borishingizni ayting"
+            },
+            "examples_en": [
+              "我九点去。",
+              "我现在不去。"
+            ],
+            "examples_pinyin": [
+              "wǒ jiǔ diǎn qù.",
+              "wǒ xiànzài bú qù."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "mama",
+        "line_en": "再见！",
+        "line_pinyin": "zàijiàn!",
+        "gloss": {
+          "ru": "Пока!",
+          "uz": "Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы спросили, где ваши вещи, поняли ответ с 上 и 下 и вовремя ушли в школу.",
+            "uz": "Siz narsalaringiz qayerdaligini soʻradingiz, 上 va 下 bilan javobni tushundingiz va maktabga oʻz vaqtida ketdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "mama",
+        "line_en": "现在八点了，去学校！",
+        "line_pinyin": "xiànzài bā diǎn le, qù xuéxiào!",
+        "gloss": {
+          "ru": "Уже восемь — иди в школу!",
+          "uz": "Soat sakkiz boʻldi — maktabga bor!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы нашли вещи. В следующий раз не забудьте попрощаться: 妈妈，再见！",
+            "uz": "Siz narsalaringizni topdingiz. Keyingi safar xayrlashishni unutmang: 妈妈，再见！"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик спросил, где его вещи, понял ответ с 上 и 下 и попрощался.",
+        "uz": "Oʻquvchi narsalari qayerdaligini soʻradi, 上 va 下 bilan javobni tushundi va xayrlashdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.ask-where",
+      "zh.a1.grammar.zai"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-12-transport",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Встреча в Пекине",
+      "uz": "Pekindagi uchrashuv"
+    },
+    "task": {
+      "ru": "Друг встречает вас в Пекине. Расскажите, как вы приехали, решите, как ехать дальше, и скажите водителю адрес.",
+      "uz": "Doʻstingiz sizni Pekinda kutib oladi. Qanday kelganingizni ayting, keyin qanday borishni hal qiling va haydovchiga manzilni ayting."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam",
+      "travel"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "liming",
+        "name": "李明",
+        "role": {
+          "ru": "Друг из Пекина",
+          "uz": "Pekinlik doʻst"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "liming",
+        "line_en": "你好！你来了！你怎么来北京？",
+        "line_pinyin": "nǐ hǎo! nǐ lái le! nǐ zěnme lái Běijīng?",
+        "gloss": {
+          "ru": "Привет! Ты приехал! Как ты добрался до Пекина?",
+          "uz": "Salom! Kelding! Pekinga qanday kelding?"
+        },
+        "hint": {
+          "ru": "Скажите, как приехали: 我坐飞机来 — 来, потому что вы уже здесь.",
+          "uz": "Qanday kelganingizni ayting: 我坐飞机来 — 来, chunki siz allaqachon shu yerdasiz."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "plane",
+            "description": {
+              "ru": "Скажите, что прилетели",
+              "uz": "Samolyotda kelganingizni ayting"
+            },
+            "examples_en": [
+              "我坐飞机来。",
+              "我坐飞机来北京了。"
+            ],
+            "examples_pinyin": [
+              "wǒ zuò fēijī lái.",
+              "wǒ zuò fēijī lái Běijīng le."
+            ],
+            "to": "home"
+          },
+          {
+            "intent": "greet_plane",
+            "description": {
+              "ru": "Поздоровайтесь и скажите, как приехали",
+              "uz": "Salomlashing va qanday kelganingizni ayting"
+            },
+            "examples_en": [
+              "你好，李明！我坐飞机来。",
+              "你好！我坐飞机来了。"
+            ],
+            "examples_pinyin": [
+              "nǐ hǎo, Lǐ Míng! wǒ zuò fēijī lái.",
+              "nǐ hǎo! wǒ zuò fēijī lái le."
+            ],
+            "to": "home"
+          }
+        ],
+        "end": null
+      },
+      "home": {
+        "speaker": "liming",
+        "line_en": "好！我们怎么去我家？坐出租车吗？",
+        "line_pinyin": "hǎo! wǒmen zěnme qù wǒ jiā? zuò chūzūchē ma?",
+        "gloss": {
+          "ru": "Отлично! Как поедем ко мне домой? На такси?",
+          "uz": "Zoʻr! Uyimga qanday boramiz? Taksidami?"
+        },
+        "hint": {
+          "ru": "Согласитесь: 好，坐出租车去 — или спросите: 你家在哪儿？",
+          "uz": "Rozi boʻling: 好，坐出租车去 — yoki soʻrang: 你家在哪儿？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "taxi",
+            "description": {
+              "ru": "Согласитесь ехать на такси",
+              "uz": "Taksida borishga rozi boʻling"
+            },
+            "examples_en": [
+              "好，坐出租车去。",
+              "我们坐出租车去你家。"
+            ],
+            "examples_pinyin": [
+              "hǎo, zuò chūzūchē qù.",
+              "wǒmen zuò chūzūchē qù nǐ jiā."
+            ],
+            "to": "driver"
+          },
+          {
+            "intent": "where",
+            "description": {
+              "ru": "Спросите, где его дом",
+              "uz": "Uning uyi qayerdaligini soʻrang"
+            },
+            "examples_en": [
+              "你家在哪儿？",
+              "你家在火车站前面吗？"
+            ],
+            "examples_pinyin": [
+              "nǐ jiā zài nǎr?",
+              "nǐ jiā zài huǒchēzhàn qiánmiàn ma?"
+            ],
+            "to": "driver"
+          }
+        ],
+        "end": null
+      },
+      "driver": {
+        "speaker": "liming",
+        "line_en": "我家在北京火车站后面。出租车来了！",
+        "line_pinyin": "wǒ jiā zài Běijīng huǒchēzhàn hòumiàn. chūzūchē lái le!",
+        "gloss": {
+          "ru": "Мой дом за Пекинским вокзалом. Вот и такси!",
+          "uz": "Uyim Pekin vokzali orqasida. Mana, taksi keldi!"
+        },
+        "hint": {
+          "ru": "Скажите водителю, куда ехать: 请去火车站！",
+          "uz": "Haydovchiga qayerga borishni ayting: 请去火车站！"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tell",
+            "description": {
+              "ru": "Скажите водителю, куда ехать",
+              "uz": "Haydovchiga qayerga borishni ayting"
+            },
+            "examples_en": [
+              "请去火车站，谢谢！",
+              "我们去北京火车站。"
+            ],
+            "examples_pinyin": [
+              "qǐng qù huǒchēzhàn, xièxie!",
+              "wǒmen qù Běijīng huǒchēzhàn."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "let_him",
+            "description": {
+              "ru": "Предоставьте это другу",
+              "uz": "Buni doʻstingizga qoʻyib bering"
+            },
+            "examples_en": [
+              "好，我们坐出租车。",
+              "出租车来了！好！"
+            ],
+            "examples_pinyin": [
+              "hǎo, wǒmen zuò chūzūchē.",
+              "chūzūchē lái le! hǎo!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "liming",
+        "line_en": "好！我们回家！",
+        "line_pinyin": "hǎo! wǒmen huí jiā!",
+        "gloss": {
+          "ru": "Отлично! Едем домой!",
+          "uz": "Zoʻr! Uyga ketdik!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали, как приехали, договорились ехать на такси и сами сказали, куда ехать.",
+            "uz": "Siz qanday kelganingizni aytdingiz, taksida borishga kelishdingiz va qayerga borishni oʻzingiz aytdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "liming",
+        "line_en": "好。请去火车站！",
+        "line_pinyin": "hǎo. qǐng qù huǒchēzhàn!",
+        "gloss": {
+          "ru": "Хорошо. (Водителю:) На вокзал, пожалуйста!",
+          "uz": "Yaxshi. (Haydovchiga:) Vokzalga, iltimos!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Ли Мин сам назвал адрес. В следующий раз скажите сами: 请去火车站！",
+            "uz": "Li Min manzilni oʻzi aytdi. Keyingi safar oʻzingiz ayting: 请去火车站！"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал, как приехал (坐飞机来), согласился ехать на такси и назвал место.",
+        "uz": "Oʻquvchi qanday kelganini (坐飞机来) aytdi, taksida borishga rozi boʻldi va joyni aytdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.transport",
+      "zh.a1.grammar.question-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-13-food",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Обед в кафе",
+      "uz": "Kafeda tushlik"
+    },
+    "task": {
+      "ru": "Вы с подругой в кафе. Скажите, что будете есть и пить, и закажите фрукты.",
+      "uz": "Dugonangiz bilan kafedasiz. Nima yeyishingiz va ichishingizni ayting va meva buyurtma qiling."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam",
+      "travel"
+    ],
+    "topics": [
+      "food"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wangfang",
+        "name": "王方",
+        "role": {
+          "ru": "Подруга",
+          "uz": "Dugona"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wangfang",
+        "line_en": "这个饭馆很好！你吃什么？",
+        "line_pinyin": "zhè gè fànguǎn hěn hǎo! nǐ chī shénme?",
+        "gloss": {
+          "ru": "Это кафе хорошее! Что ты будешь есть?",
+          "uz": "Bu kafe yaxshi! Nima yeysan?"
+        },
+        "hint": {
+          "ru": "Скажите, что вы едите: 我吃米饭 / 我吃中国菜.",
+          "uz": "Nima yeyishingizni ayting: 我吃米饭 / 我吃中国菜."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "rice",
+            "description": {
+              "ru": "Выберите рис",
+              "uz": "Guruchni tanlang"
+            },
+            "examples_en": [
+              "我吃米饭。",
+              "我吃米饭和菜。"
+            ],
+            "examples_pinyin": [
+              "wǒ chī mǐfàn.",
+              "wǒ chī mǐfàn hé cài."
+            ],
+            "to": "drink"
+          },
+          {
+            "intent": "dish",
+            "description": {
+              "ru": "Выберите китайское блюдо",
+              "uz": "Xitoy taomini tanlang"
+            },
+            "examples_en": [
+              "我吃中国菜。",
+              "我吃这个菜。"
+            ],
+            "examples_pinyin": [
+              "wǒ chī Zhōngguó cài.",
+              "wǒ chī zhè gè cài."
+            ],
+            "to": "drink"
+          }
+        ],
+        "end": null
+      },
+      "drink": {
+        "speaker": "wangfang",
+        "line_en": "好。你喝什么？茶吗？",
+        "line_pinyin": "hǎo. nǐ hē shénme? chá ma?",
+        "gloss": {
+          "ru": "Хорошо. Что будешь пить? Чай?",
+          "uz": "Yaxshi. Nima ichasan? Choymi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 我喝茶 или 我喝水.",
+          "uz": "Javob bering: 我喝茶 yoki 我喝水."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tea",
+            "description": {
+              "ru": "Выберите чай",
+              "uz": "Choyni tanlang"
+            },
+            "examples_en": [
+              "我喝茶。",
+              "好，喝茶。"
+            ],
+            "examples_pinyin": [
+              "wǒ hē chá.",
+              "hǎo, hē chá."
+            ],
+            "to": "fruit"
+          },
+          {
+            "intent": "water",
+            "description": {
+              "ru": "Выберите воду",
+              "uz": "Suvni tanlang"
+            },
+            "examples_en": [
+              "我不喝茶，我喝水。",
+              "我喝水。"
+            ],
+            "examples_pinyin": [
+              "wǒ bù hē chá, wǒ hē shuǐ.",
+              "wǒ hē shuǐ."
+            ],
+            "to": "fruit"
+          }
+        ],
+        "end": null
+      },
+      "fruit": {
+        "speaker": "wangfang",
+        "line_en": "我们吃一些水果吗？",
+        "line_pinyin": "wǒmen chī yì xiē shuǐguǒ ma?",
+        "gloss": {
+          "ru": "Возьмём немного фруктов?",
+          "uz": "Bir oz meva olamizmi?"
+        },
+        "hint": {
+          "ru": "Согласитесь и закажите: 好！请来一些苹果。",
+          "uz": "Rozi boʻling va buyurtma qiling: 好！请来一些苹果。"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "order",
+            "description": {
+              "ru": "Закажите фрукты",
+              "uz": "Meva buyurtma qiling"
+            },
+            "examples_en": [
+              "好！请来一些苹果。",
+              "好，我们吃一些水果。"
+            ],
+            "examples_pinyin": [
+              "hǎo! qǐng lái yì xiē píngguǒ.",
+              "hǎo, wǒmen chī yì xiē shuǐguǒ."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Откажитесь",
+              "uz": "Rad eting"
+            },
+            "examples_en": [
+              "我不吃水果。",
+              "不吃了，谢谢。"
+            ],
+            "examples_pinyin": [
+              "wǒ bù chī shuǐguǒ.",
+              "bù chī le, xièxie."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wangfang",
+        "line_en": "好！苹果很大！",
+        "line_pinyin": "hǎo! píngguǒ hěn dà!",
+        "gloss": {
+          "ru": "Отлично! Яблоки большие!",
+          "uz": "Zoʻr! Olmalar katta!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы выбрали еду и напиток и заказали фрукты с 一些.",
+            "uz": "Siz taom va ichimlik tanladingiz va 一些 bilan meva buyurtma qildingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wangfang",
+        "line_en": "好，不吃了。",
+        "line_pinyin": "hǎo, bù chī le.",
+        "gloss": {
+          "ru": "Ладно, не будем.",
+          "uz": "Xoʻp, yemaymiz."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы отказались от фруктов — тоже ответ. Потренируйте заказ: 请来一些苹果。",
+            "uz": "Siz mevadan voz kechdingiz — bu ham javob. Buyurtmani mashq qiling: 请来一些苹果。"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик выбрал еду и напиток с 吃 / 喝 и заказал фрукты с 一些.",
+        "uz": "Oʻquvchi 吃 / 喝 bilan taom va ichimlik tanladi va 一些 bilan meva buyurtma qildi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.vocabulary.food",
+      "zh.a1.function.order-food"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-14-shop",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "На рынке",
+      "uz": "Bozorda"
+    },
+    "task": {
+      "ru": "Вы на рынке одежды. Спросите цену, поторгуйтесь и купите вещь.",
+      "uz": "Siz kiyim bozoridasiz. Narxni soʻrang, savdolashing va narsani sotib oling."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam",
+      "travel"
+    ],
+    "topics": [
+      "shopping"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wangming",
+        "name": "王明",
+        "role": {
+          "ru": "Продавец",
+          "uz": "Sotuvchi"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wangming",
+        "line_en": "你好！你买什么？",
+        "line_pinyin": "nǐ hǎo! nǐ mǎi shénme?",
+        "gloss": {
+          "ru": "Здравствуйте! Что покупаете?",
+          "uz": "Salom! Nima olasiz?"
+        },
+        "hint": {
+          "ru": "Скажите, что смотрите одежду, и спросите цену: 这个多少钱？",
+          "uz": "Kiyim koʻrayotganingizni ayting va narxni soʻrang: 这个多少钱？"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "clothes",
+            "description": {
+              "ru": "Скажите, что ищете одежду",
+              "uz": "Kiyim qidirayotganingizni ayting"
+            },
+            "examples_en": [
+              "我买衣服。这个多少钱？",
+              "你好！我买衣服。"
+            ],
+            "examples_pinyin": [
+              "wǒ mǎi yīfu. zhè gè duōshao qián?",
+              "nǐ hǎo! wǒ mǎi yīfu."
+            ],
+            "to": "price"
+          },
+          {
+            "intent": "ask_price",
+            "description": {
+              "ru": "Сразу спросите цену",
+              "uz": "Darhol narxni soʻrang"
+            },
+            "examples_en": [
+              "这些衣服多少钱？",
+              "这个多少钱？"
+            ],
+            "examples_pinyin": [
+              "zhè xiē yīfu duōshao qián?",
+              "zhè gè duōshao qián?"
+            ],
+            "to": "price"
+          }
+        ],
+        "end": null
+      },
+      "price": {
+        "speaker": "wangming",
+        "line_en": "这个很漂亮！九十块。",
+        "line_pinyin": "zhè gè hěn piàoliang! jiǔshí kuài.",
+        "gloss": {
+          "ru": "Эта очень красивая! Девяносто юаней.",
+          "uz": "Bu juda chiroyli! Toʻqson yuan."
+        },
+        "hint": {
+          "ru": "Скажите, что денег мало: 我的钱很少 — или купите: 好，我买。",
+          "uz": "Pulingiz ozligini ayting: 我的钱很少 — yoki sotib oling: 好，我买。"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "bargain",
+            "description": {
+              "ru": "Поторгуйтесь",
+              "uz": "Savdolashing"
+            },
+            "examples_en": [
+              "九十块？我的钱很少。",
+              "我的钱很少，六十块，好吗？"
+            ],
+            "examples_pinyin": [
+              "jiǔshí kuài? wǒ de qián hěn shǎo.",
+              "wǒ de qián hěn shǎo, liùshí kuài, hǎo ma?"
+            ],
+            "to": "deal"
+          },
+          {
+            "intent": "buy",
+            "description": {
+              "ru": "Сразу купите",
+              "uz": "Darhol sotib oling"
+            },
+            "examples_en": [
+              "好，我买。",
+              "很漂亮！我买。"
+            ],
+            "examples_pinyin": [
+              "hǎo, wǒ mǎi.",
+              "hěn piàoliang! wǒ mǎi."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "deal": {
+        "speaker": "wangming",
+        "line_en": "好，七十块。",
+        "line_pinyin": "hǎo, qīshí kuài.",
+        "gloss": {
+          "ru": "Ладно, семьдесят.",
+          "uz": "Xoʻp, yetmish."
+        },
+        "hint": {
+          "ru": "Согласитесь: 好，我买！ — или ещё поторгуйтесь: 六十五块？",
+          "uz": "Rozi boʻling: 好，我买！ — yoki yana savdolashing: 六十五块？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "agree",
+            "description": {
+              "ru": "Согласитесь",
+              "uz": "Rozi boʻling"
+            },
+            "examples_en": [
+              "好，我买！",
+              "七十块，好！"
+            ],
+            "examples_pinyin": [
+              "hǎo, wǒ mǎi!",
+              "qīshí kuài, hǎo!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "more",
+            "description": {
+              "ru": "Предложите ещё меньше",
+              "uz": "Yana kamroq taklif qiling"
+            },
+            "examples_en": [
+              "六十块，好吗？",
+              "六十五块？"
+            ],
+            "examples_pinyin": [
+              "liùshí kuài, hǎo ma?",
+              "liùshíwǔ kuài?"
+            ],
+            "to": "end_success"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wangming",
+        "line_en": "好！谢谢！再见！",
+        "line_pinyin": "hǎo! xièxie! zàijiàn!",
+        "gloss": {
+          "ru": "Договорились! Спасибо! До свидания!",
+          "uz": "Kelishdik! Rahmat! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы спросили цену, поторговались и купили одежду.",
+            "uz": "Siz narxni soʻradingiz, savdolashdingiz va kiyim sotib oldingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wangming",
+        "line_en": "谢谢！再见！",
+        "line_pinyin": "xièxie! zàijiàn!",
+        "gloss": {
+          "ru": "Спасибо! До свидания!",
+          "uz": "Rahmat! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Покупка есть! На рынке в Китае можно торговаться: 我的钱很少，六十块，好吗？",
+            "uz": "Xarid qilindi! Xitoy bozorida savdolashsa boʻladi: 我的钱很少，六十块，好吗？"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик спросил цену с 多少钱, поторговался и купил вещь.",
+        "uz": "Oʻquvchi 多少钱 bilan narx soʻradi, savdolashdi va narsani sotib oldi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.ask-price",
+      "zh.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-15-weather",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Погода в Пекине и Ташкенте",
+      "uz": "Pekin va Toshkentdagi ob-havo"
+    },
+    "task": {
+      "ru": "Подруга из Пекина спрашивает о погоде. Расскажите о погоде в Ташкенте, спросите про завтра и скажите, когда приедете.",
+      "uz": "Pekinlik dugonangiz ob-havo haqida soʻraydi. Toshkentdagi ob-havo haqida gapiring, ertangi kun haqida soʻrang va qachon borishingizni ayting."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam",
+      "travel"
+    ],
+    "topics": [
+      "small_talk",
+      "travel"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "liyue",
+        "name": "李月",
+        "role": {
+          "ru": "Подруга из Пекина",
+          "uz": "Pekinlik dugona"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "liyue",
+        "line_en": "你好！塔什干天气怎么样？",
+        "line_pinyin": "nǐ hǎo! Tǎshígān tiānqì zěnmeyàng?",
+        "gloss": {
+          "ru": "Привет! Какая погода в Ташкенте?",
+          "uz": "Salom! Toshkentda ob-havo qanday?"
+        },
+        "hint": {
+          "ru": "Скажите: 塔什干很热 / 塔什干太热了！",
+          "uz": "Ayting: 塔什干很热 / 塔什干太热了！"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "hot",
+            "description": {
+              "ru": "Скажите, что жарко",
+              "uz": "Issiq ekanini ayting"
+            },
+            "examples_en": [
+              "塔什干太热了！",
+              "今天很热。"
+            ],
+            "examples_pinyin": [
+              "Tǎshígān tài rè le!",
+              "jīntiān hěn rè."
+            ],
+            "to": "beijing"
+          },
+          {
+            "intent": "cold",
+            "description": {
+              "ru": "Скажите, что холодно",
+              "uz": "Sovuq ekanini ayting"
+            },
+            "examples_en": [
+              "今天很冷。",
+              "塔什干今天不热。"
+            ],
+            "examples_pinyin": [
+              "jīntiān hěn lěng.",
+              "Tǎshígān jīntiān bú rè."
+            ],
+            "to": "beijing"
+          }
+        ],
+        "end": null
+      },
+      "beijing": {
+        "speaker": "liyue",
+        "line_en": "北京太冷了！今天下雨了。",
+        "line_pinyin": "Běijīng tài lěng le! jīntiān xià yǔ le.",
+        "gloss": {
+          "ru": "В Пекине слишком холодно! Сегодня пошёл дождь.",
+          "uz": "Pekinda juda sovuq! Bugun yomgʻir yogʻdi."
+        },
+        "hint": {
+          "ru": "Спросите про завтра: 明天会下雨吗？",
+          "uz": "Ertangi kun haqida soʻrang: 明天会下雨吗？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tomorrow",
+            "description": {
+              "ru": "Спросите про завтрашнюю погоду",
+              "uz": "Ertangi ob-havo haqida soʻrang"
+            },
+            "examples_en": [
+              "明天会下雨吗？",
+              "明天天气怎么样？"
+            ],
+            "examples_pinyin": [
+              "míngtiān huì xià yǔ ma?",
+              "míngtiān tiānqì zěnmeyàng?"
+            ],
+            "to": "plan"
+          },
+          {
+            "intent": "care",
+            "description": {
+              "ru": "Посочувствуйте и спросите, дома ли она",
+              "uz": "Hamdardlik bildiring va uydami — soʻrang"
+            },
+            "examples_en": [
+              "太冷了！你在家吗？",
+              "下雨了？你去学校吗？"
+            ],
+            "examples_pinyin": [
+              "tài lěng le! nǐ zài jiā ma?",
+              "xià yǔ le? nǐ qù xuéxiào ma?"
+            ],
+            "to": "plan"
+          }
+        ],
+        "end": null
+      },
+      "plan": {
+        "speaker": "liyue",
+        "line_en": "明天不会下雨。你什么时候来北京？",
+        "line_pinyin": "míngtiān bú huì xià yǔ. nǐ shénme shíhou lái Běijīng?",
+        "gloss": {
+          "ru": "Завтра дождя не будет. А когда ты приедешь в Пекин?",
+          "uz": "Ertaga yomgʻir yogʻmaydi. Pekinga qachon kelasan?"
+        },
+        "hint": {
+          "ru": "Скажите, когда: 我下个月来 / 我七月来.",
+          "uz": "Qachonligini ayting: 我下个月来 / 我七月来."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "when",
+            "description": {
+              "ru": "Скажите, когда приедете",
+              "uz": "Qachon kelishingizni ayting"
+            },
+            "examples_en": [
+              "我下个月来。",
+              "我七月来北京。"
+            ],
+            "examples_pinyin": [
+              "wǒ xià gè yuè lái.",
+              "wǒ qī yuè lái Běijīng."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "joke",
+            "description": {
+              "ru": "Пошутите про холод",
+              "uz": "Sovuq haqida hazillashing"
+            },
+            "examples_en": [
+              "北京太冷了，我不去！",
+              "北京太冷，我七月去。"
+            ],
+            "examples_pinyin": [
+              "Běijīng tài lěng le, wǒ bú qù!",
+              "Běijīng tài lěng, wǒ qī yuè qù."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "liyue",
+        "line_en": "好！我很高兴！",
+        "line_pinyin": "hǎo! wǒ hěn gāoxìng!",
+        "gloss": {
+          "ru": "Отлично! Я очень рада!",
+          "uz": "Zoʻr! Juda xursandman!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали о погоде, спросили про завтра с 会 и сказали, когда приедете.",
+            "uz": "Siz ob-havo haqida gapirdingiz, 会 bilan ertangi kun haqida soʻradingiz va qachon kelishingizni aytdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "liyue",
+        "line_en": "七月来！七月北京很热！",
+        "line_pinyin": "qī yuè lái! qī yuè Běijīng hěn rè!",
+        "gloss": {
+          "ru": "Приезжай в июле! В июле в Пекине жарко!",
+          "uz": "Iyulda kel! Iyulda Pekinda issiq!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы пошутили про холод — тоже ответ. Попробуйте прямо назвать время приезда: 我七月来.",
+            "uz": "Siz sovuq haqida hazillashdingiz — bu ham javob. Kelish vaqtini toʻgʻridan-toʻgʻri aytib koʻring: 我七月来."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик описал погоду с 太……了 / 很, спросил о завтрашней погоде и назвал время приезда.",
+        "uz": "Oʻquvchi 太……了 / 很 bilan ob-havoni tasvirladi, ertangi ob-havo haqida soʻradi va kelish vaqtini aytdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.talk-weather",
+      "zh.a1.grammar.question-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-16-phone",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Звонок в офис",
+      "uz": "Ofisga qoʻngʻiroq"
+    },
+    "task": {
+      "ru": "Вы звоните господину Вану, но трубку берёт секретарь. Спросите господина Вана и договоритесь, когда позвонить.",
+      "uz": "Van janobga qoʻngʻiroq qilasiz, lekin telefonni kotiba oladi. Van janobni soʻrang va qachon qoʻngʻiroq qilishni kelishib oling."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "work"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "li",
+        "name": "李小姐",
+        "role": {
+          "ru": "Секретарь",
+          "uz": "Kotiba"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "li",
+        "line_en": "喂，你好！",
+        "line_pinyin": "wèi, nǐ hǎo!",
+        "gloss": {
+          "ru": "Алло, здравствуйте!",
+          "uz": "Allo, salom!"
+        },
+        "hint": {
+          "ru": "Поздоровайтесь и спросите господина Вана: 王先生在吗？",
+          "uz": "Salomlashing va Van janobni soʻrang: 王先生在吗？"
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask",
+            "description": {
+              "ru": "Спросите господина Вана",
+              "uz": "Van janobni soʻrang"
+            },
+            "examples_en": [
+              "你好！王先生在吗？",
+              "喂，你好！王先生在吗？"
+            ],
+            "examples_pinyin": [
+              "nǐ hǎo! Wáng xiānsheng zài ma?",
+              "wèi, nǐ hǎo! Wáng xiānsheng zài ma?"
+            ],
+            "to": "not_here"
+          },
+          {
+            "intent": "intro",
+            "description": {
+              "ru": "Представьтесь и спросите его",
+              "uz": "Oʻzingizni tanishtiring va uni soʻrang"
+            },
+            "examples_en": [
+              "你好！我叫李明。王先生在吗？",
+              "你好，我是他的朋友。他在吗？"
+            ],
+            "examples_pinyin": [
+              "nǐ hǎo! wǒ jiào Lǐ Míng. Wáng xiānsheng zài ma?",
+              "nǐ hǎo, wǒ shì tā de péngyou. tā zài ma?"
+            ],
+            "to": "not_here"
+          }
+        ],
+        "end": null
+      },
+      "not_here": {
+        "speaker": "li",
+        "line_en": "王先生现在不在，他在医院。",
+        "line_pinyin": "Wáng xiānsheng xiànzài bú zài, tā zài yīyuàn.",
+        "gloss": {
+          "ru": "Господина Вана сейчас нет, он в больнице.",
+          "uz": "Van janob hozir yoʻq, u kasalxonada."
+        },
+        "hint": {
+          "ru": "Скажите, когда позвоните: 我下午打电话 — или спросите: 他什么时候在？",
+          "uz": "Qachon qoʻngʻiroq qilishingizni ayting: 我下午打电话 — yoki soʻrang: 他什么时候在？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "call_later",
+            "description": {
+              "ru": "Скажите, когда позвоните",
+              "uz": "Qachon qoʻngʻiroq qilishingizni ayting"
+            },
+            "examples_en": [
+              "好，我下午打电话。",
+              "我明天打电话，谢谢！"
+            ],
+            "examples_pinyin": [
+              "hǎo, wǒ xiàwǔ dǎ diànhuà.",
+              "wǒ míngtiān dǎ diànhuà, xièxie!"
+            ],
+            "to": "can"
+          },
+          {
+            "intent": "when",
+            "description": {
+              "ru": "Спросите, когда он будет",
+              "uz": "U qachon boʻlishini soʻrang"
+            },
+            "examples_en": [
+              "他什么时候在？",
+              "他下午在吗？"
+            ],
+            "examples_pinyin": [
+              "tā shénme shíhou zài?",
+              "tā xiàwǔ zài ma?"
+            ],
+            "to": "can"
+          }
+        ],
+        "end": null
+      },
+      "can": {
+        "speaker": "li",
+        "line_en": "他下午三点在。你下午能打电话吗？",
+        "line_pinyin": "tā xiàwǔ sān diǎn zài. nǐ xiàwǔ néng dǎ diànhuà ma?",
+        "gloss": {
+          "ru": "Он будет в три часа дня. Вы сможете позвонить днём?",
+          "uz": "U kunduzi soat uchda boʻladi. Kunduzi qoʻngʻiroq qila olasizmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 能 — «смогу» или 不能 — «не смогу».",
+          "uz": "Javob bering: 能 — «qila olaman» yoki 不能 — «qila olmayman»."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "can",
+            "description": {
+              "ru": "Скажите, что сможете",
+              "uz": "Qila olishingizni ayting"
+            },
+            "examples_en": [
+              "能，我三点打电话。",
+              "能！谢谢你，再见！"
+            ],
+            "examples_pinyin": [
+              "néng, wǒ sān diǎn dǎ diànhuà.",
+              "néng! xièxie nǐ, zàijiàn!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "cannot",
+            "description": {
+              "ru": "Скажите, что не сможете",
+              "uz": "Qila olmasligingizni ayting"
+            },
+            "examples_en": [
+              "我下午不能。我明天打电话。",
+              "不能，我下午工作。"
+            ],
+            "examples_pinyin": [
+              "wǒ xiàwǔ bù néng. wǒ míngtiān dǎ diànhuà.",
+              "bù néng, wǒ xiàwǔ gōngzuò."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "li",
+        "line_en": "好，再见！",
+        "line_pinyin": "hǎo, zàijiàn!",
+        "gloss": {
+          "ru": "Хорошо, до свидания!",
+          "uz": "Yaxshi, xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы начали звонок с 喂, спросили нужного человека и договорились позвонить в три.",
+            "uz": "Siz qoʻngʻiroqni 喂 bilan boshladingiz, kerakli kishini soʻradingiz va soat uchda qoʻngʻiroq qilishga kelishdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "li",
+        "line_en": "好，明天打电话。再见！",
+        "line_pinyin": "hǎo, míngtiān dǎ diànhuà. zàijiàn!",
+        "gloss": {
+          "ru": "Хорошо, позвоните завтра. До свидания!",
+          "uz": "Yaxshi, ertaga qoʻngʻiroq qiling. Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы вежливо сказали, что не сможете, — тоже верно. Договориться можно и на завтра.",
+            "uz": "Siz xushmuomalalik bilan qila olmasligingizni aytdingiz — bu ham toʻgʻri. Ertaga ham kelishsa boʻladi."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик начал звонок с 喂, спросил нужного человека с 在吗 и договорился о звонке с 能.",
+        "uz": "Oʻquvchi qoʻngʻiroqni 喂 bilan boshladi, 在吗 bilan kerakli kishini soʻradi va 能 bilan qoʻngʻiroqni kelishdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.phone-call",
+      "zh.a1.grammar.modal-verbs"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-17-likes",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Кошка или собака?",
+      "uz": "Mushukmi yoki it?"
+    },
+    "task": {
+      "ru": "Новая подруга показывает свою кошку. Скажите, кого вы любите, есть ли у вас дома животные и что вы хотите делать завтра.",
+      "uz": "Yangi dugonangiz mushugini koʻrsatadi. Kimni yaxshi koʻrishingizni, uyingizda hayvon bormi va ertaga nima qilishni xohlashingizni ayting."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam"
+    ],
+    "topics": [
+      "small_talk",
+      "hobbies"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "wangfang",
+        "name": "王方",
+        "role": {
+          "ru": "Новая подруга",
+          "uz": "Yangi dugona"
+        },
+        "voice": "zh-CN"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "wangfang",
+        "line_en": "这是我的猫。你喜欢猫吗？",
+        "line_pinyin": "zhè shì wǒ de māo. nǐ xǐhuan māo ma?",
+        "gloss": {
+          "ru": "Это моя кошка. Ты любишь кошек?",
+          "uz": "Bu mening mushugim. Mushuklarni yaxshi koʻrasanmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 我喜欢猫 / 我不喜欢猫，我喜欢狗.",
+          "uz": "Javob bering: 我喜欢猫 / 我不喜欢猫，我喜欢狗."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "like",
+            "description": {
+              "ru": "Скажите, что любите кошек",
+              "uz": "Mushuklarni yaxshi koʻrishingizni ayting"
+            },
+            "examples_en": [
+              "我很喜欢猫！",
+              "喜欢！你的猫很漂亮。"
+            ],
+            "examples_pinyin": [
+              "wǒ hěn xǐhuan māo!",
+              "xǐhuan! nǐ de māo hěn piàoliang."
+            ],
+            "to": "dog"
+          },
+          {
+            "intent": "dog",
+            "description": {
+              "ru": "Скажите, что больше любите собак",
+              "uz": "Itlarni koʻproq yaxshi koʻrishingizni ayting"
+            },
+            "examples_en": [
+              "我不喜欢猫，我喜欢狗。",
+              "我喜欢狗。"
+            ],
+            "examples_pinyin": [
+              "wǒ bù xǐhuan māo, wǒ xǐhuan gǒu.",
+              "wǒ xǐhuan gǒu."
+            ],
+            "to": "dog"
+          }
+        ],
+        "end": null
+      },
+      "dog": {
+        "speaker": "wangfang",
+        "line_en": "我爱我的猫！你家有狗吗？",
+        "line_pinyin": "wǒ ài wǒ de māo! nǐ jiā yǒu gǒu ma?",
+        "gloss": {
+          "ru": "Я обожаю свою кошку! А у тебя дома есть собака?",
+          "uz": "Men mushugimni juda yaxshi koʻraman! Uyingda it bormi?"
+        },
+        "hint": {
+          "ru": "Ответьте с 有 или 没有: 我家有狗 / 我家没有狗.",
+          "uz": "有 yoki 没有 bilan javob bering: 我家有狗 / 我家没有狗."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "have",
+            "description": {
+              "ru": "Скажите, что есть",
+              "uz": "Borligini ayting"
+            },
+            "examples_en": [
+              "有，我家有狗。",
+              "我家有狗和猫！"
+            ],
+            "examples_pinyin": [
+              "yǒu, wǒ jiā yǒu gǒu.",
+              "wǒ jiā yǒu gǒu hé māo!"
+            ],
+            "to": "want"
+          },
+          {
+            "intent": "none",
+            "description": {
+              "ru": "Скажите, что нет",
+              "uz": "Yoʻqligini ayting"
+            },
+            "examples_en": [
+              "我家没有狗。",
+              "没有，我家有猫。"
+            ],
+            "examples_pinyin": [
+              "wǒ jiā méiyǒu gǒu.",
+              "méiyǒu, wǒ jiā yǒu māo."
+            ],
+            "to": "want"
+          }
+        ],
+        "end": null
+      },
+      "want": {
+        "speaker": "wangfang",
+        "line_en": "明天星期六。你想做什么？",
+        "line_pinyin": "míngtiān xīngqīliù. nǐ xiǎng zuò shénme?",
+        "gloss": {
+          "ru": "Завтра суббота. Что ты хочешь делать?",
+          "uz": "Ertaga shanba. Nima qilmoqchisan?"
+        },
+        "hint": {
+          "ru": "Скажите, что хотите: 我想去饭馆 / 我想睡觉！",
+          "uz": "Nima xohlashingizni ayting: 我想去饭馆 / 我想睡觉！"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "plan",
+            "description": {
+              "ru": "Предложите куда-то пойти",
+              "uz": "Biror joyga borishni taklif qiling"
+            },
+            "examples_en": [
+              "我想去饭馆。",
+              "我想去商店买衣服。"
+            ],
+            "examples_pinyin": [
+              "wǒ xiǎng qù fànguǎn.",
+              "wǒ xiǎng qù shāngdiàn mǎi yīfu."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "sleep",
+            "description": {
+              "ru": "Скажите, что хотите отдохнуть",
+              "uz": "Dam olishni xohlashingizni ayting"
+            },
+            "examples_en": [
+              "我想睡觉！",
+              "我想在家睡觉。"
+            ],
+            "examples_pinyin": [
+              "wǒ xiǎng shuìjiào!",
+              "wǒ xiǎng zài jiā shuìjiào."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "wangfang",
+        "line_en": "好！我们去！",
+        "line_pinyin": "hǎo! wǒmen qù!",
+        "gloss": {
+          "ru": "Отлично! Пойдём вместе!",
+          "uz": "Zoʻr! Birga boramiz!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали, кого любите, ответили с 有 / 没有 и сказали, что хотите делать.",
+            "uz": "Siz kimni yaxshi koʻrishingizni aytdingiz, 有 / 没有 bilan javob berdingiz va nima qilishni xohlashingizni aytdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wangfang",
+        "line_en": "睡觉？好！星期日我们去饭馆。",
+        "line_pinyin": "shuìjiào? hǎo! xīngqīrì wǒmen qù fànguǎn.",
+        "gloss": {
+          "ru": "Спать? Хорошо! А в воскресенье пойдём в кафе.",
+          "uz": "Uxlaysanmi? Yaxshi! Yakshanba kuni kafega boramiz."
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Отдых — тоже план! Попробуйте предложить что-то вместе: 我想去饭馆.",
+            "uz": "Dam olish ham reja! Birgalikda biror narsa taklif qilib koʻring: 我想去饭馆."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал, что любит, ответил с 有 / 没有 и сказал, что хочет делать, с 想.",
+        "uz": "Oʻquvchi nimani yaxshi koʻrishini aytdi, 有 / 没有 bilan javob berdi va 想 bilan nima qilishni xohlashini aytdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.likes-wants",
+      "zh.a1.grammar.modal-verbs"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "zh-sc-a1-18-movies",
+    "pair_id": "ru-zh",
+    "title": {
+      "ru": "Пойдём в кино?",
+      "uz": "Kinoga boramizmi?"
+    },
+    "task": {
+      "ru": "Однокурсник зовёт вас в кино. Скажите, что вы любите смотреть, договоритесь о времени и ответьте, видели ли вы подругу.",
+      "uz": "Kursdoshingiz sizni kinoga taklif qiladi. Nimani koʻrishni yaxshi koʻrishingizni ayting, vaqtni kelishib oling va dugonangizni koʻrdingizmi — javob bering."
+    },
+    "goals": [
+      "daily",
+      "study",
+      "exam"
+    ],
+    "topics": [
+      "movies",
+      "hobbies"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "liming",
+        "name": "李明",
+        "role": {
+          "ru": "Однокурсник",
+          "uz": "Kursdosh"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "liming",
+        "line_en": "你喜欢看电影吗？",
+        "line_pinyin": "nǐ xǐhuan kàn diànyǐng ma?",
+        "gloss": {
+          "ru": "Ты любишь смотреть фильмы?",
+          "uz": "Kino koʻrishni yaxshi koʻrasanmi?"
+        },
+        "hint": {
+          "ru": "Ответьте: 喜欢 — или 我喜欢看电视.",
+          "uz": "Javob bering: 喜欢 — yoki 我喜欢看电视."
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "like",
+            "description": {
+              "ru": "Скажите, что любите кино",
+              "uz": "Kinoni yaxshi koʻrishingizni ayting"
+            },
+            "examples_en": [
+              "喜欢！我很喜欢看电影。",
+              "我喜欢看中国电影。"
+            ],
+            "examples_pinyin": [
+              "xǐhuan! wǒ hěn xǐhuan kàn diànyǐng.",
+              "wǒ xǐhuan kàn Zhōngguó diànyǐng."
+            ],
+            "to": "when"
+          },
+          {
+            "intent": "other",
+            "description": {
+              "ru": "Скажите, что любите другое",
+              "uz": "Boshqa narsani yaxshi koʻrishingizni ayting"
+            },
+            "examples_en": [
+              "我喜欢看电视。",
+              "我不喜欢看电影，我喜欢读书。"
+            ],
+            "examples_pinyin": [
+              "wǒ xǐhuan kàn diànshì.",
+              "wǒ bù xǐhuan kàn diànyǐng, wǒ xǐhuan dú shū."
+            ],
+            "to": "when"
+          }
+        ],
+        "end": null
+      },
+      "when": {
+        "speaker": "liming",
+        "line_en": "明天下午我们去看电影，好吗？",
+        "line_pinyin": "míngtiān xiàwǔ wǒmen qù kàn diànyǐng, hǎo ma?",
+        "gloss": {
+          "ru": "Пойдём завтра днём в кино, хорошо?",
+          "uz": "Ertaga kunduzi kinoga boramiz, xoʻpmi?"
+        },
+        "hint": {
+          "ru": "Согласитесь и спросите время: 好！几点？",
+          "uz": "Rozi boʻling va vaqtni soʻrang: 好！几点？"
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "time",
+            "description": {
+              "ru": "Согласитесь и спросите время",
+              "uz": "Rozi boʻling va vaqtni soʻrang"
+            },
+            "examples_en": [
+              "好！几点？",
+              "好，我们几点去？"
+            ],
+            "examples_pinyin": [
+              "hǎo! jǐ diǎn?",
+              "hǎo, wǒmen jǐ diǎn qù?"
+            ],
+            "to": "friend"
+          },
+          {
+            "intent": "other_day",
+            "description": {
+              "ru": "Предложите другой день",
+              "uz": "Boshqa kunni taklif qiling"
+            },
+            "examples_en": [
+              "明天下午我不能。星期日，好吗？",
+              "明天我学习。星期日能去吗？"
+            ],
+            "examples_pinyin": [
+              "míngtiān xiàwǔ wǒ bù néng. xīngqīrì, hǎo ma?",
+              "míngtiān wǒ xuéxí. xīngqīrì néng qù ma?"
+            ],
+            "to": "friend"
+          }
+        ],
+        "end": null
+      },
+      "friend": {
+        "speaker": "liming",
+        "line_en": "下午三点。你看见王方了吗？她想去。",
+        "line_pinyin": "xiàwǔ sān diǎn. nǐ kànjiàn Wáng Fāng le ma? tā xiǎng qù.",
+        "gloss": {
+          "ru": "В три часа. Ты видел Ван Фан? Она хочет пойти.",
+          "uz": "Soat uchda. Van Fanni koʻrdingmi? U ham bormoqchi."
+        },
+        "hint": {
+          "ru": "Ответьте с 看见: 我看见她了 / 我没看见她.",
+          "uz": "看见 bilan javob bering: 我看见她了 / 我没看见她."
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "saw",
+            "description": {
+              "ru": "Скажите, что видели её",
+              "uz": "Uni koʻrganingizni ayting"
+            },
+            "examples_en": [
+              "我看见她了，她在学校。",
+              "看见了，她在商店。"
+            ],
+            "examples_pinyin": [
+              "wǒ kànjiàn tā le, tā zài xuéxiào.",
+              "kànjiàn le, tā zài shāngdiàn."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "not_saw",
+            "description": {
+              "ru": "Скажите, что не видели",
+              "uz": "Koʻrmaganingizni ayting"
+            },
+            "examples_en": [
+              "我没看见她。",
+              "没看见。我打电话。"
+            ],
+            "examples_pinyin": [
+              "wǒ méi kànjiàn tā.",
+              "méi kànjiàn. wǒ dǎ diànhuà."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "liming",
+        "line_en": "好！我们三个人去看电影！",
+        "line_pinyin": "hǎo! wǒmen sān gè rén qù kàn diànyǐng!",
+        "gloss": {
+          "ru": "Отлично! Пойдём в кино втроём!",
+          "uz": "Zoʻr! Uchovlon kinoga boramiz!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали, что любите смотреть, договорились о времени и ответили с 看见了.",
+            "uz": "Siz nimani koʻrishni yaxshi koʻrishingizni aytdingiz, vaqtni kelishdingiz va 看见了 bilan javob berdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "liming",
+        "line_en": "好，你打电话。我们三个人去！",
+        "line_pinyin": "hǎo, nǐ dǎ diànhuà. wǒmen sān gè rén qù!",
+        "gloss": {
+          "ru": "Хорошо, позвони ей. Пойдём втроём!",
+          "uz": "Yaxshi, unga qoʻngʻiroq qil. Uchovlon boramiz!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы верно ответили с 没看见. Договорились о кино!",
+            "uz": "Siz 没看见 bilan toʻgʻri javob berdingiz. Kinoga kelishdingiz!"
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик рассказал, что любит смотреть, договорился о времени и ответил с 看见了 / 没看见.",
+        "uz": "Oʻquvchi nimani koʻrishni yaxshi koʻrishini aytdi, vaqtni kelishdi va 看见了 / 没看见 bilan javob berdi."
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.free-time",
+      "zh.a1.function.likes-wants"
+    ],
+    "rubric_id": "r-roleplay"
+  }
+]

@@ -19,7 +19,7 @@ async def test_registry_of_17_agents(env) -> None:
     await env.ok("conversation_partner", audience="kids")
     await env.run_tests("teaching_coach", 1)  # золотые вызовы не входят в calls_7d
     items = (await env.c.get("/admin/v1/ai/agents", headers=env.h(ANALYST))).json()["items"]
-    assert len(items) == 17
+    assert len(items) == 20  # спринт 10: 17 агентов LinguaFlow + 3 агента китайского
     by_id = {a["agent_id"]: a for a in items}
     cp = by_id["conversation_partner"]
     assert cp["published"]["version"] == 1 and cp["published"]["model_id"] == "claude-haiku-5-5"
@@ -40,6 +40,11 @@ async def test_registry_of_17_agents(env) -> None:
         "code", "lessons", "active", None)
     assert (referral["implementation"], referral["implemented_in"], referral["availability"],
             referral["rollout"]) == ("rules", "social", "active", None)
+    # спринт 10 (0010): агенты китайского — LLM, активны, версии ещё нет (сид тестов без накладки)
+    for agent_id in ("teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh"):
+        zh = by_id[agent_id]
+        assert (zh["implementation"], zh["availability"], zh["published"]) == ("llm", "active", None), agent_id
+        assert zh["rollout"] is not None
     r = await env.c.get("/admin/v1/ai/agents/nope", headers=env.h(ANALYST))
     assert r.status_code == 404 and r.json()["code"] == "AGENT_NOT_FOUND"
 

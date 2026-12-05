@@ -209,7 +209,7 @@ async def test_learners_see_release_note_once_at_next_login(env) -> None:
 
 async def existing_after_s6(env, welcome: str, lang: str, age: str) -> dict:
     """Ученик занимается давно и уже видел знакомство и заметку 6.1 своего сегмента: при следующем входе — заметки
-    релизов 9 и 7 своего сегмента (новая первой; релиз 8 — черновики), один раз."""
+    релизов 10 (только 14+), 9 и 7 своего сегмента (новые первыми; релиз 8 — черновики), один раз."""
     user = uuid.uuid4()
     s6 = await active_note(env, "s6-heroes-kids" if age == "kids" else "s6-heroes")
     await env.seen(user, [welcome, s6["release_note_id"]])
@@ -217,9 +217,10 @@ async def existing_after_s6(env, welcome: str, lang: str, age: str) -> dict:
     assert r.status_code == 200, r.text
     body = r.json()
     kids = "-kids" if age == "kids" else ""
+    s10 = [] if age == "kids" else ["s10-zh"]
     assert body["mode"] == "updates", body
-    assert [x["slug"] for x in body["notes"]] == [f"s9-words{kids}", f"s7-social{kids}"], body
-    n = body["notes"][1]
+    assert [x["slug"] for x in body["notes"]] == [*s10, f"s9-words{kids}", f"s7-social{kids}"], body
+    n = body["notes"][-1]
     assert (await env.seen(user, [x["release_note_id"] for x in body["notes"]])).status_code == 204
     assert await ids_for_me(env, user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age) == ("none", [])
     return n

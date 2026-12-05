@@ -1,0 +1,74 @@
+[
+  {
+    "skill_id": "zh.a1.function.greet",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Приветствие и прощание",
+      "uz": "Salomlashish va xayrlashish"
+    },
+    "description": {
+      "ru": "Здороваться, благодарить и прощаться: 你好, 谢谢, 再见",
+      "uz": "Salomlashish, rahmat aytish va xayrlashish: 你好, 谢谢, 再见"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a1.function.name",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Имя: представиться и спросить",
+      "uz": "Ism: tanishtirish va soʻrash"
+    },
+    "description": {
+      "ru": "Назвать своё имя и спросить имя собеседника: 我叫……, 你叫什么名字？",
+      "uz": "Ismingizni aytish va suhbatdoshning ismini soʻrash: 我叫……, 你叫什么名字？"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.function.greet"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a1.grammar.shi",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Связка 是 и отрицание 不是",
+      "uz": "是 bogʻlamasi va 不是 inkori"
+    },
+    "description": {
+      "ru": "Предложения «A 是 B» и «A 不是 B»: 我是学生, 我不是老师",
+      "uz": "«A 是 B» va «A 不是 B» gaplari: 我是学生, 我不是老师"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a1.vocabulary.country",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Страны и национальность",
+      "uz": "Mamlakatlar va millat"
+    },
+    "description": {
+      "ru": "Спросить и сказать, откуда человек: 你是哪国人？我是俄罗斯人。",
+      "uz": "Odam qayerdanligini soʻrash va aytish: 你是哪国人？我是俄罗斯人。"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.grammar.shi"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  }
+]

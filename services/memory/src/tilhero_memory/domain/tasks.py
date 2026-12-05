@@ -8,6 +8,12 @@
 | верно вводом / сборкой с подсказкой «первая буква», или почти верно (опечатка) | hard |
 | верно вводом / сборкой без подсказки | good |
 `easy` не ставится никогда.
+
+Спринт 10 (К8, INTERNAL_API спринта 10 §4): у китайского — только задания с выбором (`domain/zh.py`): знакомство →
+узнавание (meaning_choice, listen_choice — оценка hard, как у английского) → «воспроизведение» выбором (hanzi_choice —
+иероглифы по переводу, pinyin_choice — пиньинь по иероглифам; верно без раскрытия — good: у китайского это высшая
+ступень задания). В содержимом задания китайского — `lang: "zh"`, пиньинь (`prompt.pinyin`, `prompt.example_pinyin`,
+`options_pinyin`); у английского содержимое не меняется.
 """
 
 from __future__ import annotations
@@ -16,7 +22,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Final
 
-from tilhero_memory.domain import explanations
+from tilhero_memory.domain import explanations, zh
 from tilhero_memory.domain.common import digest, seeded_order, seeded_pick
 from tilhero_memory.domain.normalize import (
     check_gap,
@@ -31,10 +37,17 @@ from tilhero_memory.domain.normalize import (
 from tilhero_memory.models import Card
 
 CHOICE_TASKS: Final = frozenset({"meaning_choice", "listen_choice"})
+# спринт 10: «воспроизведение» китайского выбором
+ZH_CHOICE_TASKS: Final = frozenset({"hanzi_choice", "pinyin_choice"})
+ZH_TASKS: Final = frozenset({"intro", "meaning_choice", "listen_choice", *ZH_CHOICE_TASKS})
 TEXT_TASKS: Final = frozenset({"typed", "cloze", "error_fix"})
-GRADED_CARD_TASKS: Final = frozenset({"meaning_choice", "listen_choice", "typed", "cloze", "assemble", "error_fix"})
+GRADED_CARD_TASKS: Final = frozenset({"meaning_choice", "listen_choice", "typed", "cloze", "assemble", "error_fix",
+                                      *ZH_CHOICE_TASKS})
 ANSWER_MODE: Final = {"meaning_choice": "choice", "listen_choice": "listen", "typed": "typed", "cloze": "typed",
-                      "error_fix": "typed", "assemble": "assemble", "intro": "manual"}
+                      "error_fix": "typed", "assemble": "assemble", "intro": "manual", "hanzi_choice": "choice",
+                      "pinyin_choice": "choice"}
+EN: Final = "en"
+MAX_OPTIONS: Final = 4
 CHECK_CHOICE: Final = frozenset({"single_choice", "translate_choice"})
 MAX_LETTER_TILES: Final = 12
 RECOGNITION_STABILITY: Final = 3.0
@@ -62,9 +75,22 @@ def _payload(p: dict[str, Any], *, answer_kind: str, hints: list[str], options: 
             "hints": hints, "check": check}
 
 
-def card_task_type(card: Card, *, young: bool, seed: str) -> str:
+def zh_production(card: Card, seed: str) -> str:
+    """Китайский: «воспроизведение» выбором — пиньинь по иероглифам (если у карточки есть пиньинь) или иероглифы по
+    переводу."""
+    return "pinyin_choice" if card.pinyin and seeded_pick(seed + ":prod", 2) == 1 else "hanzi_choice"
+
+
+def card_task_type(card: Card, *, young: bool, seed: str, lang: str = EN) -> str:
     """Тип задания по стадии: new → intro; learning / review с S < 3 → узнавание; review с S ≥ 3 → воспроизведение
-    (дети 6–9 — сборка); карточка ошибки → error_fix (цитата стёрта — typed по исправлению с объяснением)."""
+    (дети 6–9 — сборка); карточка ошибки → error_fix (цитата стёрта — typed по исправлению с объяснением).
+    Спринт 10: китайский — только выбор (воспроизведение — hanzi_choice / pinyin_choice)."""
+    if lang == zh.ZH:
+        if card.fsrs_state == "new":
+            return "intro"
+        if card.kind == "error" or card.fsrs_state == "learning" or (card.stability or 0) < RECOGNITION_STABILITY:
+            return "meaning_choice" if seeded_pick(seed + ":rec", 2) == 0 else "listen_choice"
+        return zh_production(card, seed)
     if card.kind == "error":
         if young:
             return "assemble"
@@ -152,7 +178,87 @@ def _assemble_target(text: str, phrase: bool) -> list[str]:
     return letters_of(text)
 
 
-def build_card_task(card: Card, task_type: str, *, seed: str, locale: str, pool: list[dict[str, Any]]) -> Built:
+def _zh_payload(p: dict[str, Any], *, answer_kind: str, hints: list[str], options: list[str] | None = None,
+                options_pinyin: list[str] | None = None, check: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Содержимое задания китайского: как у английского + lang, пиньинь вариантов (по одному на вариант или [])."""
+    return {**_payload(p, answer_kind=answer_kind, hints=hints, options=options, check=check), "lang": zh.ZH,
+            "options_pinyin": options_pinyin or []}
+
+
+def zh_prompt(**fields: Any) -> dict[str, Any]:
+    return prompt(**{"pinyin": None, "example_pinyin": None, **fields})
+
+
+def _zh_candidates(card: Card, pool: list[dict[str, Any]]) -> dict[str, str]:
+    """Иероглифы → пиньинь (карточка, варианты урока/набора и карточки ученика той же пары)."""
+    out: dict[str, str] = {}
+    for d in [{"en": card.text_en, "pinyin": card.pinyin}, *card.distractors, *pool]:
+        en, py = d.get("en"), d.get("pinyin")
+        if isinstance(en, str) and isinstance(py, str) and py.strip() and normalize(en) not in out:
+            out[normalize(en)] = py.strip()
+    return out
+
+
+def _pinyin_options(card: Card, pool: list[dict[str, Any]], seed: str) -> tuple[list[str], int]:
+    """Верный пиньинь + до 2 тоновых вариантов + пиньинь других слов (всего ≤ 4), без дублей; порядок — по seed."""
+    right = str(card.pinyin or "").strip()
+    seen = {zh.norm_pinyin(right)}
+    tones = seeded_order(seed + ":tones", zh.tone_variants(right), key=lambda t: t)[:2]
+    others: list[str] = []
+    for py in _zh_candidates(card, pool).values():
+        n = zh.norm_pinyin(py)
+        if n not in seen:
+            seen.add(n)
+            others.append(py)
+    picked: list[str] = []
+    for t in tones:
+        if zh.norm_pinyin(t) not in {zh.norm_pinyin(x) for x in picked}:
+            picked.append(t)
+    picked += [o for o in seeded_order(seed + ":distractors", others, key=lambda t: t)
+               if zh.norm_pinyin(o) not in {zh.norm_pinyin(x) for x in picked}]
+    options = seeded_order(seed + ":options", [right, *picked[:MAX_OPTIONS - 1]], key=lambda t: t)
+    return options, options.index(right)
+
+
+def build_zh_task(card: Card, task_type: str, *, seed: str, locale: str, pool: list[dict[str, Any]]) -> Built:
+    """Задания китайского (только выбор). Ключ — у сервиса; иероглифы ответа в задании на слух — стимул (как у
+    английского listen_choice)."""
+    gloss = dict(card.gloss)
+    reveal_only = ["reveal"]
+    if task_type == "intro":
+        p = zh_prompt(text_en=card.text_en, pinyin=card.pinyin, gloss=gloss, example_en=card.example_en,
+                      example_pinyin=card.example_pinyin)
+        return Built(task_type, _zh_payload(p, answer_kind="none", hints=[]), {"lang": zh.ZH})
+    if task_type == "pinyin_choice" and card.pinyin:
+        options, correct = _pinyin_options(card, pool, seed)
+        return Built(task_type, _zh_payload(zh_prompt(text_en=card.text_en), answer_kind="choice", hints=reveal_only,
+                                            options=options),
+                     {"correct": correct, "display": options[correct], "lang": zh.ZH})
+    if task_type == "meaning_choice":
+        options, correct = _options(card, pool, seed, english=False, locale=locale)
+        p = zh_prompt(text_en=card.text_en, pinyin=card.pinyin)
+        return Built(task_type, _zh_payload(p, answer_kind="choice", hints=reveal_only, options=options),
+                     {"correct": correct, "display": options[correct], "lang": zh.ZH})
+    # listen_choice — иероглифы на слух (варианты с пиньинем); hanzi_choice — иероглифы по переводу (без пиньиня
+    # вариантов: иначе это сопоставление пиньиня); pinyin_choice без пиньиня у карточки — тоже hanzi_choice
+    typ = "listen_choice" if task_type == "listen_choice" else "hanzi_choice"
+    options, correct = _options(card, pool, seed, english=True, locale=locale)
+    if typ == "listen_choice":
+        by_text = _zh_candidates(card, pool)
+        p = zh_prompt(speech_text=card.text_en)
+        payload = _zh_payload(p, answer_kind="choice", hints=reveal_only, options=options,
+                              options_pinyin=[by_text.get(normalize(o), "") for o in options])
+    else:
+        payload = _zh_payload(zh_prompt(gloss=gloss, pinyin=card.pinyin), answer_kind="choice", hints=reveal_only,
+                              options=options)
+    return Built(typ, payload, {"correct": correct, "display": options[correct], "lang": zh.ZH})
+
+
+def build_card_task(card: Card, task_type: str, *, seed: str, locale: str, pool: list[dict[str, Any]],
+                    lang: str = EN) -> Built:
+    if lang == zh.ZH:
+        return build_zh_task(card, task_type if task_type in ZH_TASKS else "hanzi_choice", seed=seed, locale=locale,
+                             pool=pool)
     gloss = dict(card.gloss)
     reveal_only = ["reveal"]
     full = ["first_letter", "reveal"]
@@ -195,14 +301,28 @@ def build_card_task(card: Card, task_type: str, *, seed: str, locale: str, pool:
 
 
 def build_check_task(item: dict[str, Any], *, check_id: str, skill_title: dict[str, str] | None, position: int,
-                     of: int, seed: str) -> Built:
-    """Контрольное задание урока без подсказок; верный ответ — только в конце блока проверки."""
+                     of: int, seed: str, lang: str = EN) -> Built:
+    """Контрольное задание урока без подсказок; верный ответ — только в конце блока проверки. Спринт 10: у китайского
+    — пиньинь задания и вариантов (ControlItem.prompt_pinyin / options_pinyin), сборка — без пробелов."""
     typ = str(item["type"])
     options = [str(o) for o in item.get("options") or []]
     check = {"check_id": check_id, "skill_title": skill_title, "position": position, "of": of}
-    p = prompt(instruction=item.get("instruction"), prompt_en=item.get("prompt_en"))
     key: dict[str, Any] = {"type": typ, "answer": item.get("answer"), "prompt_en": item.get("prompt_en"),
                            "options": options}
+    if lang == zh.ZH:
+        key["lang"] = zh.ZH
+        raw_py = item.get("options_pinyin")
+        opt_py = [str(x) for x in raw_py] if isinstance(raw_py, list) and len(raw_py) == len(options) else []
+        prompt_py = item.get("prompt_pinyin") if isinstance(item.get("prompt_pinyin"), str) else None
+        p = zh_prompt(instruction=item.get("instruction"), prompt_en=item.get("prompt_en"), pinyin=prompt_py)
+        if typ in CHECK_CHOICE:
+            return Built("check_item", _zh_payload(p, answer_kind="choice", hints=[], options=options,
+                                                   options_pinyin=opt_py, check=check), key)
+        target = [str(w) for w in item.get("answer") or []]
+        shown = _shuffle_tiles(options or target, seed)
+        key["options"] = shown
+        return Built("check_item", _zh_payload(p, answer_kind="order", hints=[], options=shown, check=check), key)
+    p = prompt(instruction=item.get("instruction"), prompt_en=item.get("prompt_en"))
     if typ in CHECK_CHOICE:
         return Built("check_item", _payload(p, answer_kind="choice", hints=[], options=options, check=check), key)
     if typ == "order_words":
@@ -213,10 +333,13 @@ def build_check_task(item: dict[str, Any], *, check_id: str, skill_title: dict[s
     return Built("check_item", _payload(p, answer_kind="text", hints=[], check=check), key)
 
 
-def valid_check_item(item: Any) -> bool:
+def valid_check_item(item: Any, lang: str = EN) -> bool:
+    """Спринт 10 (К8): у китайского задания с вводом текста (gap_fill) в проверку не берутся."""
     if not isinstance(item, dict) or not isinstance(item.get("item_id"), str):
         return False
     typ, answer, options = item.get("type"), item.get("answer"), item.get("options") or []
+    if lang == zh.ZH and typ not in (*CHECK_CHOICE, "order_words"):
+        return False
     if typ in CHECK_CHOICE:
         return isinstance(answer, int) and not isinstance(answer, bool) and 0 <= answer < len(options)
     if typ in ("gap_fill", "order_words"):
@@ -290,7 +413,12 @@ def _check_item(key: dict[str, Any], body: dict[str, Any], given: str) -> Checke
         text = str(body["text"])
         return Checked("correct" if check_gap(text, key["answer"]) else "incorrect", text[:200])
     seq = _sequence(options, body["order"])
-    return Checked("correct" if check_order(seq, key["answer"]) else "incorrect", " ".join(seq)[:200])
+    return Checked("correct" if check_order(seq, key["answer"]) else "incorrect", _joiner(key).join(seq)[:200])
+
+
+def _joiner(key: dict[str, Any]) -> str:
+    """Склейка слов фразы: у китайского — без пробелов (К2)."""
+    return "" if key.get("lang") == zh.ZH else " "
 
 
 def correct_check_answer(key: dict[str, Any]) -> str:
@@ -299,7 +427,7 @@ def correct_check_answer(key: dict[str, Any]) -> str:
         return str(options[answer])
     if typ == "gap_fill":
         return str(answer[0])
-    return " ".join(str(w) for w in answer)
+    return _joiner(key).join(str(w) for w in answer)
 
 
 def grade_for(task_type: str, result: str, hints: list[str]) -> str:
@@ -308,6 +436,8 @@ def grade_for(task_type: str, result: str, hints: list[str]) -> str:
         return "again"
     if task_type in CHOICE_TASKS:
         return "hard"
+    if task_type in ZH_CHOICE_TASKS:
+        return "good"  # спринт 10: «воспроизведение» китайского выбором (ввода текста нет, К8)
     if result == "almost" or "first_letter" in hints:
         return "hard"
     return "good"

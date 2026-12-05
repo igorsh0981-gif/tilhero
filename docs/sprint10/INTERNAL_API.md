@@ -205,3 +205,33 @@
 Миграция `0013_release_10`: заметка `s10-zh` (подростки, взрослые; RU/UZ), иллюстрация `s10-zh`
 (`apps/telegram-miniapp/public/whatsnew/s10-zh.webp`), переход — новый маршрут `languages` («Мои языки»).
 Детской заметки нет (К17).
+
+## Уточнения исполнителя — поток C (lessons, assessment, diagnostics)
+- **Английский байт-в-байт**: поля спринта 10 (`lang`, `*_pinyin`, `strokes`, `left_pinyin`, `text_pinyin`,
+  `target_language`) появляются только у занятий пары с целевым `zh` (`plan.lang = "zh"`, по `pair.target` из кеша пар);
+  у английских ответов lessons, запросов в assessment и ai-gateway их нет. Нет поля = английский / без пиньиня.
+- **Варианты шагов (§2.2)**: тоновые варианты — реальные слоги (таблица слогов с тонами по иероглифам GB2312 из словаря
+  pypinyin, зашита в `domain/pinyin.py`); не меняются слоги 一 / 不 (тон в контенте — как произносится) и лёгкого тона;
+  вариант, звучащий так же из-за сандхи третьего тона (nǐ hǎo ↔ ní hǎo), не предлагается. `hanzi_choice` — без слов с
+  тем же переводом; `listen_choice` — без слов с тем же звучанием. Нет тоновых вариантов (吗, 给, 一) — тоновый шаг
+  заменяется следующим подходящим; в группе слов — не меньше одного тонового шага, если он строится.
+- **Пропуск слова** — подстрокой по границам токенов (`好` внутри токена `你好` не ключевое слово); перевод фразы — в
+  instruction (в китайском на место пропуска часто встаёт и другое слово). **Сборка** — первое предложение, если
+  пример длиннее 12 слов (как в спринте 9). Верный ответ сборки в feedback — предложение контента без пробелов.
+- **Лёгкий режим**: auto_hint — пиньинь ответа (`hanzi_choice`), первый слог (`gap_fill`, `assemble`), первый слог
+  без тона (`pinyin_choice`), напоминание о тонах (`tone_choice`; ответ-тон не раскрывается), перевод (`listen_choice`,
+  как у английского); Mini App в лёгком режиме показывает поля пиньиня и при выключенном «Показывать пиньинь».
+- **Проверка уровня zh**: последняя полоса пары (выше нет core-уроков аудитории) — `LEVEL_CHECK_NOT_AVAILABLE` / status
+  `not_available` (защита в глубину; у английского — как в спринте 9, фильтр в learning-plan).
+- **ИИ** (по согласованию с E): `context.target_language = "zh"` (+ `node.line_pinyin`, `transitions[].examples_pinyin`
+  у conversation_partner; `lesson.key_words_pinyin`, `lesson.examples_pinyin` у teaching_coach; у оценщика — только
+  target_language). Ответы zh-агентов — иероглифы без пиньиня (`text_pinyin` / `example_pinyin` = null). Реплики
+  «Давайте выберем ответ» / «Повторите» — по-китайски (请选一个回答。 / 对不起，请再说一遍。) с пиньинем.
+- **assessment**: `EvaluationRequest.target_language` (en | zh, по умолчанию en); у zh `order_words` сравнивается
+  склейкой без пробелов и знаков препинания (строка-ответ тоже); `practice[].type` + tone_choice, pinyin_choice,
+  hanzi_choice. Выкладка — assessment раньше lessons (старый assessment ответит 422 на `target_language`).
+- **diagnostics**: банк — `migrations/seed/zh/dx-zh-adult.v1.json` (в подкаталоге: миграция 0002 читает только
+  `seed/*.json` и не меняется), публикация — миграция `0004_seed_zh_test` (идемпотентна). Задание: необязательные
+  `prompt_pinyin`, `passage_pinyin`, `options_pinyin` (проверки PINYIN_FORMAT, PINYIN_MISMATCH, PINYIN_UNEXPECTED,
+  OPTIONS_PINYIN_INVALID); в пиньине задания допустим пропуск `___`. A2–B1 — без пиньиня (распознавание иероглифов).
+  Навыки — по тегам `zh.*` (skill_ids пустые; карта навыков обновится, когда у навыков zh-core будут diagnostic_tags).

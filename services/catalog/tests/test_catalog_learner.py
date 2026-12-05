@@ -27,8 +27,11 @@ async def test_pairs_for_services(env) -> None:
     items = r.json()["items"]
     assert all(set(i) == PAIR_FIELDS for i in items)
     status = {i["pair_id"]: i["status"] for i in items}
+    # спринт 10: ru-zh — из 0007 (planned, пока нет сида китайского; аудитории teens, adults)
     assert status == {"en-kk": "planned", "en-uz": "planned", "ru-en": "published", "ru-kk": "planned",
-                      "ru-uz": "planned"}
+                      "ru-uz": "planned", "ru-zh": "planned"}
+    assert {i["pair_id"]: i["audiences"] for i in items} == {
+        "en-kk": None, "en-uz": None, "ru-en": None, "ru-kk": None, "ru-uz": None, "ru-zh": ["teens", "adults"]}
     assert next(i for i in items if i["pair_id"] == "ru-en")["course_id"] == "en-core"
     r = await env.c.get("/internal/v1/pairs", headers=env.svc("notifications"))
     assert r.status_code == 403 and r.json()["code"] == "CALLER_NOT_ALLOWED"

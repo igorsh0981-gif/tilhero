@@ -1,5 +1,8 @@
 """API ученика (Mini App → telegram-bff → memory), INTERNAL_API §1.10, формы bff.ts «Спринт 5».
 
+Спринт 10 (INTERNAL_API спринта 10 §4): обзор, словарь, журнал ошибок, «Повторение дня», наборы слов, добавление
+карточки и перевод принимают `pair_id` (по умолчанию — пара проекции плана, затем ru-en).
+
 Ученик — `lrn` внутреннего токена, аккаунт — `sub` (никогда из пути или тела): чужие карточки и сессии — 404.
 Ключи ответов наружу не уходят; верный ответ проверки удержания — только в конце блока.
 """
@@ -46,9 +49,11 @@ async def list_cards(kind: Literal["word", "phrase", "error"] | None = Query(def
                      q: str | None = Query(default=None, max_length=60),
                      cursor: str | None = Query(default=None, max_length=300),
                      limit: int = Query(default=20, ge=1, le=100),
+                     pair_id: str | None = Depends(pair_param),
                      ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
-    """Page<DictionaryCard> — свои карточки (без archived), новые первыми; q — по английскому и переводу."""
-    return await cards.dictionary(ctx, kind=kind, status=status, q=q, cursor=cursor, limit=limit)
+    """Page<DictionaryCard> — свои карточки пары (без archived), новые первыми; q — по тексту, пиньиню и переводу.
+    Спринт 10: pair_id — по умолчанию пара проекции плана."""
+    return await cards.dictionary(ctx, kind=kind, status=status, q=q, cursor=cursor, limit=limit, pair_hint=pair_id)
 
 
 @router.post("/cards/lookup", responses=_COMMON)
@@ -64,11 +69,12 @@ async def lookup_cards(body: LookupIn, pair_id: str | None = Depends(pair_param)
     422: {"description": "WORD_NOT_IN_CONTENT | GLOSS_UNAVAILABLE | CARDS_LIMIT {limit} | IDEMPOTENCY_KEY_*"},
     503: {"description": "CATALOG_UNAVAILABLE"}})
 async def add_card(body: AddCardIn, key: str | None = Header(default=None, alias="Idempotency-Key"),
+                   pair_id: str | None = Depends(pair_param),
                    ctx: Ctx = Depends(learner_ctx)) -> JSONResponse:
     """DictionaryCard: только слово или фраза опубликованного контента (проверяется catalog), свой текст — нельзя."""
     k = idempotency_key(key)
     source = body.source.model_dump(exclude={"text_en"})
-    status, card = await cards.add_manual(ctx, str(body.text_en), source, k)
+    status, card = await cards.add_manual(ctx, str(body.text_en), source, k, pair_id)
     return JSONResponse(card, status_code=status)
 
 
@@ -102,12 +108,14 @@ async def delete_card(card_id: uuid.UUID, ctx: Ctx = Depends(learner_ctx)) -> Re
 @router.get("/errors", responses={**_COMMON, 400: {"description": "INVALID_CURSOR"}})
 async def errors_journal(cursor: str | None = Query(default=None, max_length=300),
                          limit: int = Query(default=20, ge=1, le=100),
+                         pair_id: str | None = Depends(pair_param),
                          ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
-    """Page<ErrorJournalItem> — без цитаты ошибки; у детей журнала нет."""
+    """Page<ErrorJournalItem> — без цитаты ошибки; у детей журнала нет. Спринт 10 — по паре (по умолчанию — пара
+    проекции плана)."""
     async with ctx.rt.transaction() as db:
         await learners.ensure_not_deleted(db, ctx.user_id)
-        prof = await learners.profile(db, ctx.learner, ctx.settings)
-    return await cards.errors_journal(ctx, cursor=cursor, limit=limit, kids=prof.kids)
+        prof = await learners.profile(db, ctx.learner, ctx.settings, pair_id)
+    return await cards.errors_journal(ctx, cursor=cursor, limit=limit, kids=prof.kids, pair_id=prof.pair_id)
 
 
 # ---------------------------------------------------------------- «Повторение дня»
@@ -222,12 +230,13 @@ async def word_known(set_id: str = Path(max_length=64, pattern=_SET_ID),
 @router.post("/translate", responses={**_COMMON, 404: {"description": "CONTENT_NOT_FOUND"},
                                       422: {"description": "WORD_NOT_IN_CONTENT"},
                                       503: {"description": "CATALOG_UNAVAILABLE"}})
-async def translate(body: TranslateIn, ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
+async def translate(body: TranslateIn, pair_id: str | None = Depends(pair_param),
+                    ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
     """WordGloss: словарь курса → кеш → teaching_coach (gloss_word). Только слово из этого опубликованного текста."""
     ref = body.ref.model_dump(exclude_none=True)
     async with ctx.rt.transaction() as db:
         await learners.ensure_not_deleted(db, ctx.user_id)
-        prof = await learners.profile(db, ctx.learner, ctx.settings)
+        prof = await learners.profile(db, ctx.learner, ctx.settings, pair_id)
     resolved = await glossary.resolve(ctx, prof, body.text, ref)
     entry = resolved.entry
     keys = [normalize(body.text)]
@@ -241,7 +250,8 @@ async def translate(body: TranslateIn, ctx: Ctx = Depends(learner_ctx)) -> dict[
 @router.post("/pronunciation", responses={
     **_COMMON, 403: {"description": "VOICE_CONSENT_REQUIRED {who: self | guardian} | CALLER_NOT_ALLOWED"},
     404: {"description": "CARD_NOT_FOUND | CONTENT_NOT_FOUND"},
-    422: {"description": "AUDIO_INVALID {reason: format | too_short | too_long | too_large} | REFERENCE_INVALID"},
+    422: {"description": "AUDIO_INVALID {reason: format | too_short | too_long | too_large} | REFERENCE_INVALID | "
+                         "LANGUAGE_NOT_SUPPORTED {language} (спринт 10: китайский)"},
     503: {"description": "SPEECH_UNAVAILABLE | CATALOG_UNAVAILABLE"}})
 async def assess_pronunciation(request: Request,
                                target_kind: Literal["card", "sentence"] | None = Query(default=None),

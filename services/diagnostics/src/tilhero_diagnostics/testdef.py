@@ -6,6 +6,11 @@ audio_text_en|null, options[], answer: index | string[]}`. Ключ ответа
 
 Ошибки проверки — список `{path, code, message}` (как ContentValidationError админки); любая ошибка — тест
 не публикуется, миграция сида падает.
+
+Спринт 10 (тест китайского, INTERNAL_API §2.4): необязательные поля задания `prompt_pinyin`, `passage_pinyin`,
+`options_pinyin` (по одному на вариант) — пиньинь текстов на изучаемом языке (иероглифов): тоновые знаки без цифр
+(PINYIN_FORMAT), число слогов = числу иероглифов (PINYIN_MISMATCH). Ученику уходят, только если заданы (у английских
+тестов их нет — задание прежнее).
 """
 
 from __future__ import annotations
@@ -17,6 +22,8 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
+
+from tilhero_diagnostics import pinyin
 
 BANDS: tuple[str, ...] = ("A0", "A1", "A2", "B1", "B2")
 TEST_AREAS: tuple[str, ...] = ("vocabulary", "grammar", "reading", "listening")
@@ -30,6 +37,8 @@ CONFIG_KEYS = frozenset({"areas", "items_per_area", "start_band", "min_items_ass
 CONFIG_OPTIONAL = {"min_correct_per_band": 2}
 ITEM_KEYS = frozenset({"item_id", "area", "band", "tags", "skill_ids", "type", "instruction", "prompt_en",
                        "passage_en", "audio_text_en", "options", "answer"})
+# спринт 10: пиньинь текстов китайского (необязательные)
+ITEM_OPTIONAL = frozenset({"prompt_pinyin", "passage_pinyin", "options_pinyin"})
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,63}$")
 REF_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
@@ -72,6 +81,10 @@ class Item:
     audio_text_en: str | None
     options: tuple[str, ...]
     answer: int | tuple[str, ...]
+    # спринт 10: пиньинь (тест китайского); None — не показывается
+    prompt_pinyin: str | None = None
+    passage_pinyin: str | None = None
+    options_pinyin: tuple[str, ...] | None = None
 
     @property
     def band_index(self) -> int:
@@ -91,8 +104,8 @@ class Item:
         return isinstance(answer, int) and not isinstance(answer, bool) and 0 <= answer < len(self.options)
 
     def public(self, position: int) -> dict[str, Any]:
-        """DiagnosticItem (bff.ts) — без ключа ответа, тегов и полосы."""
-        return {
+        """DiagnosticItem (bff.ts) — без ключа ответа, тегов и полосы; пиньинь (спринт 10) — только если задан."""
+        out: dict[str, Any] = {
             "item_id": self.item_id,
             "area": self.area,
             "type": self.type,
@@ -103,6 +116,13 @@ class Item:
             "options": list(self.options),
             "position": position,
         }
+        if self.prompt_pinyin is not None:
+            out["prompt_pinyin"] = self.prompt_pinyin
+        if self.passage_pinyin is not None:
+            out["passage_pinyin"] = self.passage_pinyin
+        if self.options_pinyin is not None:
+            out["options_pinyin"] = list(self.options_pinyin)
+        return out
 
 
 @dataclass(frozen=True)
@@ -246,7 +266,7 @@ def _item(errs: _Errors, idx: int, raw: Any, config: TestConfig | None, kids: bo
         errs.add(p, "ITEM_INVALID", "Задание — объект")
         return None
     before = len(errs.items)
-    for field in sorted(set(raw) - ITEM_KEYS):
+    for field in sorted(set(raw) - ITEM_KEYS - ITEM_OPTIONAL):
         errs.add(f"{p}.{field}", "UNKNOWN_FIELD", "Неизвестное поле")
     for field in sorted(ITEM_KEYS - set(raw)):
         errs.add(f"{p}.{field}", "REQUIRED", "Обязательное поле")
@@ -314,12 +334,44 @@ def _item(errs: _Errors, idx: int, raw: Any, config: TestConfig | None, kids: bo
             key = answer
         else:
             errs.add(f"{p}.answer", "ANSWER_INVALID", "Ключ — индекс варианта")
+    prompt_pin = _pinyin(errs, f"{p}.prompt_pinyin", raw.get("prompt_pinyin"), prompt)
+    if raw.get("passage_pinyin") is not None and passage is None:
+        errs.add(f"{p}.passage_pinyin", "PINYIN_UNEXPECTED", "Пиньинь текста — только у read_choice с текстом")
+    passage_pin = _pinyin(errs, f"{p}.passage_pinyin", raw.get("passage_pinyin"), passage)
+    options_pin = _options_pinyin(errs, f"{p}.options_pinyin", raw.get("options_pinyin"), options)
     if len(errs.items) != before or key is None:
         return None
     assert isinstance(item_id, str) and isinstance(prompt, str)
     return Item(item_id=item_id, area=str(area), band=str(band), tags=tags, skill_ids=skills, type=str(typ),
                 instruction={"ru": instruction["ru"], "uz": instruction["uz"]}, prompt_en=prompt,
-                passage_en=passage, audio_text_en=audio, options=tuple(options), answer=key)
+                passage_en=passage, audio_text_en=audio, options=tuple(options), answer=key,
+                prompt_pinyin=prompt_pin, passage_pinyin=passage_pin, options_pinyin=options_pin)
+
+
+def _pinyin(errs: _Errors, path: str, value: Any, text: str | None) -> str | None:
+    """Пиньинь текста задания (спринт 10): необязателен; тоновые знаки без цифр, слогов — сколько иероглифов."""
+    if value is None:
+        return None
+    pin = _text(errs, path, value, max_len=MAX_PASSAGE)
+    if pin is None:
+        return None
+    if pinyin.syllables(pin) is None:
+        errs.add(path, "PINYIN_FORMAT", "Пиньинь — латиница с тоновыми знаками (без цифр тонов)")
+        return None
+    if text is not None and pinyin.HANZI.search(text) and not pinyin.matches(text, pin):
+        errs.add(path, "PINYIN_MISMATCH", "Слогов пиньиня должно быть столько же, сколько иероглифов")
+        return None
+    return pin
+
+
+def _options_pinyin(errs: _Errors, path: str, value: Any, options: Any) -> tuple[str, ...] | None:
+    if value is None:
+        return None
+    if not isinstance(value, list) or not isinstance(options, list) or len(value) != len(options):
+        errs.add(path, "OPTIONS_PINYIN_INVALID", "Пиньинь — по одному на вариант")
+        return None
+    out = [_pinyin(errs, f"{path}[{j}]", v, str(options[j])) for j, v in enumerate(value)]
+    return tuple(x for x in out if x is not None) if all(x is not None for x in out) else None
 
 
 def validate(raw: Any) -> TestDef:

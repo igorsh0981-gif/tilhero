@@ -21,6 +21,9 @@ Result = Literal["correct", "almost", "incorrect"]
 
 _APOSTROPHES: Final = str.maketrans({"’": "'", "‘": "'", "`": "'", "ʼ": "'"})
 _TRAILING: Final = ".!?…"
+# спринт 10: китайский (иероглифы — К1, К2)
+_TRAILING_ZH: Final = "。！？"
+_HAN: Final = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 _QUOTES: Final = "\"«»“”„‟‹›"
 _PLACEHOLDER = re.compile(r"…|\.\.\.")
 # пунктуация внутри фразы (для сравнения ввода): точки, запятые, двоеточия, скобки, кавычки, многоточие, тире
@@ -41,12 +44,14 @@ def _base(value: str) -> str:
 
 
 def normalize(value: str) -> str:
-    """Ключ карточки / форма словаря курса (§1.6)."""
+    """Ключ карточки / форма словаря курса (§1.6). Спринт 10: у текста с иероглифами отбрасываются и полноширинные
+    концевые знаки (。！？)."""
     s = _base(value)
+    trailing = _TRAILING + _TRAILING_ZH if _HAN.search(s) else _TRAILING
     while True:
         prev = s
         s = s.strip()
-        while s and s[-1] in _TRAILING:
+        while s and s[-1] in trailing:
             s = s[:-1].rstrip()
         if len(s) >= 1 and s[0] in _QUOTES:
             s = s[1:]
@@ -146,11 +151,17 @@ def letters_of(value: str) -> list[str]:
 
 def locate(sentence: str, candidates: Iterable[str]) -> tuple[int, int] | None:
     """Позиция первой из форм в предложении по границам слов (без регистра; апострофы ’ ‘ ` ʼ = ') — индексы
-    в ИСХОДНОЙ строке: замена апострофов посимвольная, длина не меняется."""
+    в ИСХОДНОЙ строке: замена апострофов посимвольная, длина не меняется. Спринт 10 (К2): форма с иероглифами —
+    подстрокой (в китайском нет пробелов между словами)."""
     base = sentence.translate(_APOSTROPHES)
     for cand in candidates:
         c = _PLACEHOLDER.sub("", normalize(cand)).strip()
         if not c:
+            continue
+        if _HAN.search(c):
+            i = base.find(c)
+            if i >= 0:
+                return i, i + len(c)
             continue
         m = re.search(rf"(?<![\w']){re.escape(c)}(?![\w'])", base, flags=re.IGNORECASE)
         if m:

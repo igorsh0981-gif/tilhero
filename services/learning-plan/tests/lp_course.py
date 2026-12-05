@@ -131,6 +131,8 @@ class FakeCatalog:
     pairs: list[dict[str, Any]] | Any = field(default_factory=pairs)
     pairs_down: bool = False
     pair_calls: list[dict[str, Any]] = field(default_factory=list)
+    # спринт 10: снимки других курсов (course_id → CourseSnapshot), например zh-core (lp_zh.py)
+    courses: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def etag(self) -> str:
@@ -151,6 +153,13 @@ class FakeCatalog:
                            "iss": claims["iss"], "aud": claims["aud"], "sub": claims.get("sub")})
         if self.down:
             return httpx.Response(503, json={"code": "UNAVAILABLE", "message": "x", "trace_id": "t", "details": {}})
+        for course_id, snap in self.courses.items():
+            if request.url.path == f"/internal/v1/courses/{course_id}/snapshot":
+                tag = f'W/"{snap["snapshot_version"]}"'
+                if request.headers.get("if-none-match") == tag:
+                    return httpx.Response(304, headers={"ETag": tag})
+                return httpx.Response(200, content=json.dumps(snap).encode(),
+                                      headers={"ETag": tag, "content-type": "application/json"})
         if request.url.path != SNAPSHOT_PATH or self.snapshot is None:
             return httpx.Response(404, json={"code": "COURSE_NOT_FOUND", "message": "x", "trace_id": "t",
                                              "details": {}})

@@ -9,6 +9,10 @@
  *  - Идентификаторы: [a-z0-9][a-z0-9._-]{1,63} (нижний регистр), стабильны между версиями.
  *  - Уровни — CEFR-подобные полосы A0 (нулевой), A1, A2, B1, B2. Это внутренняя шкала курса, не сертификат CEFR.
  *  - Аудитория — `audience`: kids (6–13), teens (14–17), adults (18+); пусто запрещено.
+ *  - Спринт 10 (китайский, К1): поля `en` / `*_en` — «текст на изучаемом языке курса» (для пары ru-zh — упрощённые
+ *    иероглифы); рядом необязательные `pinyin` / `*_pinyin` и разбиение на слова `tokens` / `*_tokens` (обязательны для
+ *    курса с целевым языком zh, проверки — catalog INTERNAL_API §1.3). Все поля спринта 10 необязательны: в теле
+ *    английского контента их нет (catalog не записывает пустые), старые клиенты работают без изменений.
  */
 
 export interface Localized {
@@ -43,7 +47,7 @@ export type LocaleCheck = "missing" | "draft" | "checked";
 export interface Language {
   code: string; // BCP 47: en, ru, uz, kk
   name: { ru: string; uz: string; en: string };
-  script: "Latn" | "Cyrl";
+  script: "Latn" | "Cyrl" | "Hans"; // Hans — спринт 10 (zh)
   variants: string[]; // en-GB, en-US
   asr: { provider: string; model: string } | null;
   tts: { provider: string; voices: string[] } | null;
@@ -63,6 +67,8 @@ export interface LanguagePair {
   status: PairStatus;
   release_at: string | null;
   course_id: string | null;
+  /** спринт 10: кому доступна пара (ru-zh — teens, adults); null или нет поля — всем */
+  audiences?: AudienceSegment[] | null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -78,6 +84,8 @@ export interface CoursePayload {
   level_end: Band;
   /** порядок модулей */
   module_ids: string[];
+  /** спринт 10: подписи полос уровня для ученика (zh-core: A0 «Пиньинь и тоны», A1 «HSK 1» …); null — коды полос */
+  level_labels?: CourseLevelLabels | null;
 }
 
 export type SkillArea = "vocabulary" | "grammar" | "reading" | "listening" | "speaking" | "writing" | "function";
@@ -118,11 +126,16 @@ export interface KeyWord {
   en: string; // слово или фраза ≤ 60
   gloss: Localized;
   example_en: string; // ≤ 160
+  pinyin?: string | null; // спринт 10 (zh)
+  example_pinyin?: string | null; // спринт 10 (zh)
+  example_tokens?: string[] | null; // спринт 10 (zh): разбиение примера, ≤ 30
 }
 
 export interface Example {
   en: string; // ≤ 200
   gloss: Localized;
+  pinyin?: string | null; // спринт 10 (zh)
+  tokens?: string[] | null; // спринт 10 (zh): разбиение на слова, ≤ 30
 }
 
 export type ControlItemType = "single_choice" | "gap_fill" | "order_words" | "translate_choice";
@@ -137,6 +150,8 @@ export interface ControlItem {
   prompt_en: string;
   options: string[]; // для gap_fill/order_words — пусто или слова для порядка
   answer: number | string[];
+  prompt_pinyin?: string | null; // спринт 10 (zh)
+  options_pinyin?: string[] | null; // спринт 10 (zh): по одному на вариант
 }
 
 export interface LessonPayload {
@@ -192,7 +207,7 @@ export interface ScenarioCharacter {
   id: string;
   name: string; // имя персонажа (EN)
   role: Localized; // «Администратор гостиницы»
-  voice: "en-GB" | "en-US";
+  voice: Voice; // спринт 10: + zh-CN, zh-CN-m (голос языка пары сценария)
 }
 
 export interface ScenarioTransition {
@@ -201,6 +216,7 @@ export interface ScenarioTransition {
   description: Localized; // что должен сделать ученик
   examples_en: string[]; // 1..4 образца реплик ученика
   to: string; // node_id
+  examples_pinyin?: string[] | null; // спринт 10 (zh): по одному на образец
 }
 
 export interface ScenarioNode {
@@ -213,6 +229,7 @@ export interface ScenarioNode {
   event: string | null; // сюжетное событие (`price_changed`, `room_unavailable`)
   transitions: ScenarioTransition[]; // пусто только у конечного узла
   end: { outcome: "success" | "alt_success" | "fail"; summary: Localized } | null;
+  line_pinyin?: string | null; // спринт 10 (zh)
 }
 
 export interface ScenarioPayload {
@@ -232,6 +249,8 @@ export interface ScenarioPayload {
   completion: { criteria: Localized };
   skill_ids: string[];
   rubric_id: string;
+  /** спринт 10: языковая пара сценария (ru-zh); null или нет поля — ru-en */
+  pair_id?: string | null;
 }
 
 /** Результат тестового прогона сценария (catalog, AT-28). Публикация — только при ok=true. */
@@ -408,6 +427,8 @@ export interface GlossaryEntry {
   archived_at: string | null;
   updated_by: string | null;
   updated_at: string;
+  /** спринт 10: пиньинь леммы (статьи пары с изучаемым zh — из контента); у английских статей — null */
+  pinyin?: string | null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -437,6 +458,9 @@ export interface WordSetWord {
   /** ≤ 160, содержит en или одну из forms (без учёта регистра, по границе слова) */
   example_en: string;
   example_gloss: Localized; // ≤ 200
+  pinyin?: string | null; // спринт 10 (zh)
+  example_pinyin?: string | null; // спринт 10 (zh)
+  example_tokens?: string[] | null; // спринт 10 (zh): разбиение примера, ≤ 30
 }
 
 export interface WordSetPayload {
@@ -480,3 +504,21 @@ export interface PublishedWordSet {
   payload: WordSetPayload;
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Спринт 10 — китайский язык (пара ru-zh, курс zh-core, HSK 1–3; INTERNAL_API спринта 10 §1). Поля `en` / `*_en` —
+// текст на изучаемом языке (К1): у курса с целевым языком zh — упрощённые иероглифы; пиньинь — авторский, тоновыми
+// знаками (К3); `tokens` — слова предложения в порядке текста, знаки препинания — отдельными элементами,
+// `tokens.join("")` = текст без пробелов (К2). Чтение и медиа — только английский (без изменений).
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Голос озвучки: английский en-GB / en-US; китайский zh-CN (женский) / zh-CN-m (мужской) — Kokoro в tts (К12). */
+export type Voice = "en-GB" | "en-US" | "zh-CN" | "zh-CN-m";
+
+/** Подписи полос уровня курса (К4): уровни — те же полосы A0–B2, ученику показывается подпись («HSK 1» вместо A1). */
+export interface CourseLevelLabels {
+  A0?: Localized | null;
+  A1?: Localized | null;
+  A2?: Localized | null;
+  B1?: Localized | null;
+  B2?: Localized | null;
+}

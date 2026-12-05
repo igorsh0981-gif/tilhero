@@ -1,0 +1,1152 @@
+[
+  {
+    "lesson_id": "zh-l-a1-01-nihao",
+    "course_id": "zh-core",
+    "module_id": "zh-m1-meet",
+    "title": {
+      "ru": "Привет! 你好！",
+      "uz": "Salom! 你好！"
+    },
+    "goal": {
+      "ru": "Поздороваться, поблагодарить и попрощаться",
+      "uz": "Salomlashish, rahmat aytish va xayrlashish"
+    },
+    "level": "A1",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "primary_skill_id": "zh.a1.function.greet",
+    "secondary_skill_ids": [],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните четыре тона: mā má mǎ mà. Произнесите их вслух по очереди.",
+          "uz": "Toʻrt tonni eslang: mā má mǎ mà. Ularni navbat bilan ovoz chiqarib ayting."
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "你好 (nǐ hǎo) — «здравствуйте», дословно «ты хорош». Учителю и старшим говорят вежливо: 您好 (nín hǎo). Два третьих тона подряд: первый звучит как второй — ní hǎo, но пишется nǐ hǎo.",
+          "uz": "你好 (nǐ hǎo) — «salom», soʻzma-soʻz «sen yaxshi». Oʻqituvchi va kattalarga hurmat bilan: 您好 (nín hǎo). Ketma-ket ikki uchinchi ton: birinchisi ikkinchi tondek eshitiladi — ní hǎo, lekin nǐ hǎo deb yoziladi."
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы пришли в языковой клуб. Поздоровайтесь с учительницей Ли и назовите себя.",
+          "uz": "Rolli oʻyin: siz til klubiga keldingiz. Li oʻqituvchi bilan salomlashing va oʻzingizni tanishtiring."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ и соберите фразу из слов.",
+          "uz": "Yordamsiz tekshiruv: javobni tanlang va soʻzlardan gap tuzing."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: 你好！谢谢！再见！",
+          "uz": "Ovoz chiqarib ayting: 你好！谢谢！再见！"
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "你",
+        "gloss": {
+          "ru": "ты",
+          "uz": "sen"
+        },
+        "example_en": "你好！",
+        "pinyin": "nǐ",
+        "example_pinyin": "nǐ hǎo!",
+        "example_tokens": [
+          "你好",
+          "！"
+        ]
+      },
+      {
+        "en": "好",
+        "gloss": {
+          "ru": "хороший; хорошо",
+          "uz": "yaxshi"
+        },
+        "example_en": "老师好！",
+        "pinyin": "hǎo",
+        "example_pinyin": "lǎoshī hǎo!",
+        "example_tokens": [
+          "老师",
+          "好",
+          "！"
+        ]
+      },
+      {
+        "en": "你好",
+        "gloss": {
+          "ru": "здравствуй, привет",
+          "uz": "salom"
+        },
+        "example_en": "你好，王明！",
+        "pinyin": "nǐ hǎo",
+        "example_pinyin": "nǐ hǎo, Wáng Míng!",
+        "example_tokens": [
+          "你好",
+          "，",
+          "王明",
+          "！"
+        ]
+      },
+      {
+        "en": "您",
+        "gloss": {
+          "ru": "Вы (вежливо)",
+          "uz": "Siz (hurmat bilan)"
+        },
+        "example_en": "您好！",
+        "pinyin": "nín",
+        "example_pinyin": "nín hǎo!",
+        "example_tokens": [
+          "您好",
+          "！"
+        ]
+      },
+      {
+        "en": "老师",
+        "gloss": {
+          "ru": "учитель",
+          "uz": "oʻqituvchi"
+        },
+        "example_en": "老师，您好！",
+        "pinyin": "lǎoshī",
+        "example_pinyin": "lǎoshī, nín hǎo!",
+        "example_tokens": [
+          "老师",
+          "，",
+          "您好",
+          "！"
+        ]
+      },
+      {
+        "en": "谢谢",
+        "gloss": {
+          "ru": "спасибо",
+          "uz": "rahmat"
+        },
+        "example_en": "谢谢老师！",
+        "pinyin": "xièxie",
+        "example_pinyin": "xièxie lǎoshī!",
+        "example_tokens": [
+          "谢谢",
+          "老师",
+          "！"
+        ]
+      },
+      {
+        "en": "再见",
+        "gloss": {
+          "ru": "до свидания",
+          "uz": "xayr"
+        },
+        "example_en": "老师再见！",
+        "pinyin": "zàijiàn",
+        "example_pinyin": "lǎoshī zàijiàn!",
+        "example_tokens": [
+          "老师",
+          "再见",
+          "！"
+        ]
+      },
+      {
+        "en": "不客气",
+        "gloss": {
+          "ru": "не за что, пожалуйста",
+          "uz": "arzimaydi"
+        },
+        "example_en": "不客气，再见！",
+        "pinyin": "bú kèqi",
+        "example_pinyin": "bú kèqi, zàijiàn!",
+        "example_tokens": [
+          "不客气",
+          "，",
+          "再见",
+          "！"
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "en": "你好！",
+        "gloss": {
+          "ru": "Привет!",
+          "uz": "Salom!"
+        },
+        "pinyin": "nǐ hǎo!",
+        "tokens": [
+          "你好",
+          "！"
+        ]
+      },
+      {
+        "en": "老师，您好！",
+        "gloss": {
+          "ru": "Здравствуйте, учитель!",
+          "uz": "Assalomu alaykum, ustoz!"
+        },
+        "pinyin": "lǎoshī, nín hǎo!",
+        "tokens": [
+          "老师",
+          "，",
+          "您好",
+          "！"
+        ]
+      },
+      {
+        "en": "谢谢你！",
+        "gloss": {
+          "ru": "Спасибо тебе!",
+          "uz": "Senga rahmat!"
+        },
+        "pinyin": "xièxie nǐ!",
+        "tokens": [
+          "谢谢",
+          "你",
+          "！"
+        ]
+      },
+      {
+        "en": "不客气！",
+        "gloss": {
+          "ru": "Не за что!",
+          "uz": "Arzimaydi!"
+        },
+        "pinyin": "bú kèqi!",
+        "tokens": [
+          "不客气",
+          "！"
+        ]
+      },
+      {
+        "en": "王老师，再见！",
+        "gloss": {
+          "ru": "До свидания, учитель Ван!",
+          "uz": "Xayr, Van ustoz!"
+        },
+        "pinyin": "Wáng lǎoshī, zàijiàn!",
+        "tokens": [
+          "王",
+          "老师",
+          "，",
+          "再见",
+          "！"
+        ]
+      }
+    ],
+    "scenario_id": "zh-sc-a1-01-club",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "zh-l-a1-01-c1",
+        "type": "single_choice",
+        "skill_id": "zh.a1.function.greet",
+        "instruction": {
+          "ru": "Выберите ответ на приветствие.",
+          "uz": "Salomga javobni tanlang."
+        },
+        "prompt_en": "老师：你好！",
+        "options": [
+          "老师好！",
+          "再见！",
+          "不客气！"
+        ],
+        "answer": 0,
+        "prompt_pinyin": "lǎoshī: nǐ hǎo!",
+        "options_pinyin": [
+          "lǎoshī hǎo!",
+          "zàijiàn!",
+          "bú kèqi!"
+        ]
+      },
+      {
+        "item_id": "zh-l-a1-01-c2",
+        "type": "translate_choice",
+        "skill_id": "zh.a1.function.greet",
+        "instruction": {
+          "ru": "Как сказать по-китайски: «спасибо»?",
+          "uz": "Xitoycha qanday aytiladi: «rahmat»?"
+        },
+        "prompt_en": "王明：……！",
+        "options": [
+          "谢谢",
+          "再见",
+          "您好"
+        ],
+        "answer": 0,
+        "prompt_pinyin": "Wáng Míng: …!",
+        "options_pinyin": [
+          "xièxie",
+          "zàijiàn",
+          "nín hǎo"
+        ]
+      },
+      {
+        "item_id": "zh-l-a1-01-c3",
+        "type": "order_words",
+        "skill_id": "zh.a1.function.greet",
+        "instruction": {
+          "ru": "Соберите ответ из слов.",
+          "uz": "Soʻzlardan javob tuzing."
+        },
+        "prompt_en": "老师：谢谢你！",
+        "options": [
+          "再见",
+          "不客气",
+          "老师"
+        ],
+        "answer": [
+          "不客气",
+          "老师",
+          "再见"
+        ],
+        "prompt_pinyin": "lǎoshī: xièxie nǐ!",
+        "options_pinyin": [
+          "zàijiàn",
+          "bú kèqi",
+          "lǎoshī"
+        ]
+      },
+      {
+        "item_id": "zh-l-a1-01-c4",
+        "type": "single_choice",
+        "skill_id": "zh.a1.function.greet",
+        "instruction": {
+          "ru": "Что ответить на «спасибо»?",
+          "uz": "«Rahmat»ga nima deb javob beriladi?"
+        },
+        "prompt_en": "王明：谢谢！",
+        "options": [
+          "不客气！",
+          "你好！",
+          "老师！"
+        ],
+        "answer": 0,
+        "prompt_pinyin": "Wáng Míng: xièxie!",
+        "options_pinyin": [
+          "bú kèqi!",
+          "nǐ hǎo!",
+          "lǎoshī!"
+        ]
+      }
+    ],
+    "hints": [
+      {
+        "ru": "您 (nín) — вежливое «Вы»: так обращаются к учителю и старшим.",
+        "uz": "您 (nín) — hurmatli «Siz»: oʻqituvchi va kattalarga shunday murojaat qilinadi."
+      },
+      {
+        "ru": "Лёгкий тон пишется без знака: xièxie, bú kèqi.",
+        "uz": "Yengil ton belgisiz yoziladi: xièxie, bú kèqi."
+      }
+    ]
+  },
+  {
+    "lesson_id": "zh-l-a1-02-name",
+    "course_id": "zh-core",
+    "module_id": "zh-m1-meet",
+    "title": {
+      "ru": "Как вас зовут?",
+      "uz": "Ismingiz nima?"
+    },
+    "goal": {
+      "ru": "Назвать своё имя и спросить имя собеседника",
+      "uz": "Ismingizni aytish va suhbatdoshning ismini soʻrash"
+    },
+    "level": "A1",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "primary_skill_id": "zh.a1.function.name",
+    "secondary_skill_ids": [],
+    "prerequisite_skill_ids": [
+      "zh.a1.function.greet"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните: как поздороваться с учителем? 老师，您好！",
+          "uz": "Eslang: oʻqituvchi bilan qanday salomlashiladi? 老师，您好！"
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Имя называют глаголом 叫 (jiào): 我叫王明 — «меня зовут Ван Мин». Вопрос: 你叫什么名字？ — порядок слов как в ответе, 什么 (shénme, «что») стоит на месте имени.",
+          "uz": "Ism 叫 (jiào) feʼli bilan aytiladi: 我叫王明 — «mening ismim Van Min». Savol: 你叫什么名字？ — soʻz tartibi javobdagidek, 什么 (shénme, «nima») ism oʻrnida turadi."
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: в языковом клубе учительница Ли спрашивает ваше имя.",
+          "uz": "Rolli oʻyin: til klubida Li oʻqituvchi ismingizni soʻraydi."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ и соберите вопрос из слов.",
+          "uz": "Yordamsiz tekshiruv: javobni tanlang va soʻzlardan savol tuzing."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: 你好！我叫…… — и своё имя.",
+          "uz": "Ovoz chiqarib ayting: 你好！我叫…… — va ismingizni."
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "我",
+        "gloss": {
+          "ru": "я",
+          "uz": "men"
+        },
+        "example_en": "我叫王明。",
+        "pinyin": "wǒ",
+        "example_pinyin": "wǒ jiào Wáng Míng.",
+        "example_tokens": [
+          "我",
+          "叫",
+          "王明",
+          "。"
+        ]
+      },
+      {
+        "en": "叫",
+        "gloss": {
+          "ru": "звать (по имени)",
+          "uz": "atamoq, ismi … boʻlmoq"
+        },
+        "example_en": "她叫李月。",
+        "pinyin": "jiào",
+        "example_pinyin": "tā jiào Lǐ Yuè.",
+        "example_tokens": [
+          "她",
+          "叫",
+          "李月",
+          "。"
+        ]
+      },
+      {
+        "en": "什么",
+        "gloss": {
+          "ru": "что, какой",
+          "uz": "nima, qanday"
+        },
+        "example_en": "你叫什么名字？",
+        "pinyin": "shénme",
+        "example_pinyin": "nǐ jiào shénme míngzi?",
+        "example_tokens": [
+          "你",
+          "叫",
+          "什么",
+          "名字",
+          "？"
+        ]
+      },
+      {
+        "en": "名字",
+        "gloss": {
+          "ru": "имя",
+          "uz": "ism"
+        },
+        "example_en": "他叫什么名字？",
+        "pinyin": "míngzi",
+        "example_pinyin": "tā jiào shénme míngzi?",
+        "example_tokens": [
+          "他",
+          "叫",
+          "什么",
+          "名字",
+          "？"
+        ]
+      },
+      {
+        "en": "我叫……",
+        "gloss": {
+          "ru": "меня зовут …",
+          "uz": "mening ismim …"
+        },
+        "example_en": "你好！我叫李月。",
+        "pinyin": "wǒ jiào …",
+        "example_pinyin": "nǐ hǎo! wǒ jiào Lǐ Yuè.",
+        "example_tokens": [
+          "你好",
+          "！",
+          "我",
+          "叫",
+          "李月",
+          "。"
+        ]
+      },
+      {
+        "en": "你叫什么名字？",
+        "gloss": {
+          "ru": "как тебя зовут?",
+          "uz": "ismingiz nima?"
+        },
+        "example_en": "你好！你叫什么名字？",
+        "pinyin": "nǐ jiào shénme míngzi?",
+        "example_pinyin": "nǐ hǎo! nǐ jiào shénme míngzi?",
+        "example_tokens": [
+          "你好",
+          "！",
+          "你",
+          "叫",
+          "什么",
+          "名字",
+          "？"
+        ]
+      },
+      {
+        "en": "他",
+        "gloss": {
+          "ru": "он",
+          "uz": "u (erkak)"
+        },
+        "example_en": "他叫王明。",
+        "pinyin": "tā",
+        "example_pinyin": "tā jiào Wáng Míng.",
+        "example_tokens": [
+          "他",
+          "叫",
+          "王明",
+          "。"
+        ]
+      },
+      {
+        "en": "她",
+        "gloss": {
+          "ru": "она",
+          "uz": "u (ayol)"
+        },
+        "example_en": "她叫什么名字？",
+        "pinyin": "tā",
+        "example_pinyin": "tā jiào shénme míngzi?",
+        "example_tokens": [
+          "她",
+          "叫",
+          "什么",
+          "名字",
+          "？"
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "en": "你叫什么名字？",
+        "gloss": {
+          "ru": "Как тебя зовут?",
+          "uz": "Ismingiz nima?"
+        },
+        "pinyin": "nǐ jiào shénme míngzi?",
+        "tokens": [
+          "你",
+          "叫",
+          "什么",
+          "名字",
+          "？"
+        ]
+      },
+      {
+        "en": "我叫王明。",
+        "gloss": {
+          "ru": "Меня зовут Ван Мин.",
+          "uz": "Mening ismim Van Min."
+        },
+        "pinyin": "wǒ jiào Wáng Míng.",
+        "tokens": [
+          "我",
+          "叫",
+          "王明",
+          "。"
+        ]
+      },
+      {
+        "en": "他叫什么名字？",
+        "gloss": {
+          "ru": "Как его зовут?",
+          "uz": "Uning ismi nima?"
+        },
+        "pinyin": "tā jiào shénme míngzi?",
+        "tokens": [
+          "他",
+          "叫",
+          "什么",
+          "名字",
+          "？"
+        ]
+      },
+      {
+        "en": "她叫李月。",
+        "gloss": {
+          "ru": "Её зовут Ли Юэ.",
+          "uz": "Uning ismi Li Yue."
+        },
+        "pinyin": "tā jiào Lǐ Yuè.",
+        "tokens": [
+          "她",
+          "叫",
+          "李月",
+          "。"
+        ]
+      }
+    ],
+    "scenario_id": "zh-sc-a1-01-club",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "zh-l-a1-02-c1",
+        "type": "single_choice",
+        "skill_id": "zh.a1.function.name",
+        "instruction": {
+          "ru": "Выберите подходящий ответ.",
+          "uz": "Mos javobni tanlang."
+        },
+        "prompt_en": "李老师：你叫什么名字？",
+        "options": [
+          "我叫王明。",
+          "谢谢！",
+          "再见！"
+        ],
+        "answer": 0,
+        "prompt_pinyin": "Lǐ lǎoshī: nǐ jiào shénme míngzi?",
+        "options_pinyin": [
+          "wǒ jiào Wáng Míng.",
+          "xièxie!",
+          "zàijiàn!"
+        ]
+      },
+      {
+        "item_id": "zh-l-a1-02-c2",
+        "type": "translate_choice",
+        "skill_id": "zh.a1.function.name",
+        "instruction": {
+          "ru": "Как сказать по-китайски: «имя»?",
+          "uz": "Xitoycha qanday aytiladi: «ism»?"
+        },
+        "prompt_en": "你叫什么……？",
+        "options": [
+          "名字",
+          "老师",
+          "谢谢"
+        ],
+        "answer": 0,
+        "prompt_pinyin": "nǐ jiào shénme …?",
+        "options_pinyin": [
+          "míngzi",
+          "lǎoshī",
+          "xièxie"
+        ]
+      },
+      {
+        "item_id": "zh-l-a1-02-c3",
+        "type": "order_words",
+        "skill_id": "zh.a1.function.name",
+        "instruction": {
+          "ru": "Соберите вопрос из слов.",
+          "uz": "Soʻzlardan savol tuzing."
+        },
+        "prompt_en": "王明：你好！",
+        "options": [
+          "名字",
+          "你",
+          "什么",
+          "叫"
+        ],
+        "answer": [
+          "你",
+          "叫",
+          "什么",
+          "名字"
+        ],
+        "prompt_pinyin": "Wáng Míng: nǐ hǎo!",
+        "options_pinyin": [
+          "míngzi",
+          "nǐ",
+          "shénme",
+          "jiào"
+        ]
+      },
+      {
+        "item_id": "zh-l-a1-02-c4",
+        "type": "single_choice",
+        "skill_id": "zh.a1.function.name",
+        "instruction": {
+          "ru": "Выберите вопрос к ответу «她叫李月。»",
+          "uz": "«她叫李月。» javobiga savolni tanlang."
+        },
+        "prompt_en": "……？——她叫李月。",
+        "options": [
+          "她叫什么名字？",
+          "你叫什么名字？",
+          "他叫什么名字？"
+        ],
+        "answer": 0,
+        "prompt_pinyin": "…? — tā jiào Lǐ Yuè.",
+        "options_pinyin": [
+          "tā jiào shénme míngzi?",
+          "nǐ jiào shénme míngzi?",
+          "tā jiào shénme míngzi?"
+        ]
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Вопросительное слово стоит там, где в ответе будет ответ: 你叫什么名字？— 我叫王明。",
+        "uz": "Soʻroq soʻzi javob turadigan joyda turadi: 你叫什么名字？— 我叫王明。"
+      },
+      {
+        "ru": "他 и 她 читаются одинаково — tā: «он» и «она» различаются только на письме.",
+        "uz": "他 va 她 bir xil oʻqiladi — tā: «u (erkak)» va «u (ayol)» faqat yozuvda farq qiladi."
+      }
+    ]
+  },
+  {
+    "lesson_id": "zh-l-a1-03-country",
+    "course_id": "zh-core",
+    "module_id": "zh-m1-meet",
+    "title": {
+      "ru": "Откуда вы?",
+      "uz": "Qayerliksiz?"
+    },
+    "goal": {
+      "ru": "Спросить и сказать, кто вы и откуда",
+      "uz": "Kimligingiz va qayerdan ekaningizni soʻrash va aytish"
+    },
+    "level": "A1",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "primary_skill_id": "zh.a1.vocabulary.country",
+    "secondary_skill_ids": [
+      "zh.a1.grammar.shi"
+    ],
+    "prerequisite_skill_ids": [
+      "zh.a1.function.name"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните: как спросить имя? 你叫什么名字？",
+          "uz": "Eslang: ismni qanday soʻraladi? 你叫什么名字？"
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "是 (shì) связывает слова: 我是王明 — «я Ван Мин». Отрицание — 不是 (bú shì): перед четвёртым тоном 不 читается со вторым тоном. Национальность — страна + 人 (rén, «человек»): 中国人 — «китаец».",
+          "uz": "是 (shì) soʻzlarni bogʻlaydi: 我是王明 — «men Van Minman». Inkor — 不是 (bú shì): toʻrtinchi ton oldidan 不 ikkinchi ton bilan oʻqiladi. Millat — mamlakat + 人 (rén, «odam»): 中国人 — «xitoylik»."
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: в клубе вас спрашивают, откуда вы, и знакомят с Ван Мином.",
+          "uz": "Rolli oʻyin: klubda sizdan qayerlik ekaningizni soʻrashadi va Van Min bilan tanishtirishadi."
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ и соберите фразу из слов.",
+          "uz": "Yordamsiz tekshiruv: javobni tanlang va soʻzlardan gap tuzing."
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух, откуда вы: 我是俄罗斯人 или 我是乌兹别克斯坦人.",
+          "uz": "Qayerdan ekaningizni ovoz chiqarib ayting: 我是俄罗斯人 yoki 我是乌兹别克斯坦人."
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "是",
+        "gloss": {
+          "ru": "быть, являться",
+          "uz": "boʻlmoq (bogʻlama)"
+        },
+        "example_en": "我是王明。",
+        "pinyin": "shì",
+        "example_pinyin": "wǒ shì Wáng Míng.",
+        "example_tokens": [
+          "我",
+          "是",
+          "王明",
+          "。"
+        ]
+      },
+      {
+        "en": "不",
+        "gloss": {
+          "ru": "не, нет",
+          "uz": "emas, yoʻq"
+        },
+        "example_en": "我不是老师。",
+        "pinyin": "bù",
+        "example_pinyin": "wǒ bú shì lǎoshī.",
+        "example_tokens": [
+          "我",
+          "不",
+          "是",
+          "老师",
+          "。"
+        ]
+      },
+      {
+        "en": "人",
+        "gloss": {
+          "ru": "человек",
+          "uz": "odam"
+        },
+        "example_en": "他是中国人。",
+        "pinyin": "rén",
+        "example_pinyin": "tā shì Zhōngguórén.",
+        "example_tokens": [
+          "他",
+          "是",
+          "中国人",
+          "。"
+        ]
+      },
+      {
+        "en": "哪",
+        "gloss": {
+          "ru": "какой, который",
+          "uz": "qaysi"
+        },
+        "example_en": "你是哪国人？",
+        "pinyin": "nǎ",
+        "example_pinyin": "nǐ shì nǎ guó rén?",
+        "example_tokens": [
+          "你",
+          "是",
+          "哪",
+          "国",
+          "人",
+          "？"
+        ]
+      },
+      {
+        "en": "国",
+        "gloss": {
+          "ru": "страна, государство",
+          "uz": "mamlakat, davlat"
+        },
+        "example_en": "她是哪国人？",
+        "pinyin": "guó",
+        "example_pinyin": "tā shì nǎ guó rén?",
+        "example_tokens": [
+          "她",
+          "是",
+          "哪",
+          "国",
+          "人",
+          "？"
+        ]
+      },
+      {
+        "en": "中国",
+        "gloss": {
+          "ru": "Китай",
+          "uz": "Xitoy"
+        },
+        "example_en": "王明是中国人。",
+        "pinyin": "Zhōngguó",
+        "example_pinyin": "Wáng Míng shì Zhōngguórén.",
+        "example_tokens": [
+          "王明",
+          "是",
+          "中国人",
+          "。"
+        ]
+      },
+      {
+        "en": "中国人",
+        "gloss": {
+          "ru": "китаец, китаянка",
+          "uz": "xitoylik"
+        },
+        "example_en": "我不是中国人。",
+        "pinyin": "Zhōngguórén",
+        "example_pinyin": "wǒ bú shì Zhōngguórén.",
+        "example_tokens": [
+          "我",
+          "不",
+          "是",
+          "中国人",
+          "。"
+        ]
+      },
+      {
+        "en": "你是哪国人？",
+        "gloss": {
+          "ru": "откуда ты? (из какой страны)",
+          "uz": "qaysi mamlakatdansan?"
+        },
+        "example_en": "李月，你是哪国人？",
+        "pinyin": "nǐ shì nǎ guó rén?",
+        "example_pinyin": "Lǐ Yuè, nǐ shì nǎ guó rén?",
+        "example_tokens": [
+          "李月",
+          "，",
+          "你",
+          "是",
+          "哪",
+          "国",
+          "人",
+          "？"
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "en": "你是哪国人？",
+        "gloss": {
+          "ru": "Откуда ты?",
+          "uz": "Qaysi mamlakatdansan?"
+        },
+        "pinyin": "nǐ shì nǎ guó rén?",
+        "tokens": [
+          "你",
+          "是",
+          "哪",
+          "国",
+          "人",
+          "？"
+        ]
+      },
+      {
+        "en": "我是俄罗斯人。",
+        "gloss": {
+          "ru": "Я из России.",
+          "uz": "Men Rossiyadanman."
+        },
+        "pinyin": "wǒ shì Éluósīrén.",
+        "tokens": [
+          "我",
+          "是",
+          "俄罗斯人",
+          "。"
+        ]
+      },
+      {
+        "en": "我是乌兹别克斯坦人。",
+        "gloss": {
+          "ru": "Я из Узбекистана.",
+          "uz": "Men Oʻzbekistondanman."
+        },
+        "pinyin": "wǒ shì Wūzībiékèsītǎnrén.",
+        "tokens": [
+          "我",
+          "是",
+          "乌兹别克斯坦人",
+          "。"
+        ]
+      },
+      {
+        "en": "王明是中国人。",
+        "gloss": {
+          "ru": "Ван Мин — китаец.",
+          "uz": "Van Min — xitoylik."
+        },
+        "pinyin": "Wáng Míng shì Zhōngguórén.",
+        "tokens": [
+          "王明",
+          "是",
+          "中国人",
+          "。"
+        ]
+      },
+      {
+        "en": "她不是中国人。",
+        "gloss": {
+          "ru": "Она не китаянка.",
+          "uz": "U xitoylik emas."
+        },
+        "pinyin": "tā bú shì Zhōngguórén.",
+        "tokens": [
+          "她",
+          "不",
+          "是",
+          "中国人",
+          "。"
+        ]
+      }
+    ],
+    "scenario_id": "zh-sc-a1-01-club",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "zh-l-a1-03-c1",
+        "type": "single_choice",
+        "skill_id": "zh.a1.vocabulary.country",
+        "instruction": {
+          "ru": "Выберите подходящий ответ.",
+          "uz": "Mos javobni tanlang."
+        },
+        "prompt_en": "李月：你是哪国人？",
+        "options": [
+          "我是俄罗斯人。",
+          "我叫李月。",
+          "不客气！"
+        ],
+        "answer": 0,
+        "prompt_pinyin": "Lǐ Yuè: nǐ shì nǎ guó rén?",
+        "options_pinyin": [
+          "wǒ shì Éluósīrén.",
+          "wǒ jiào Lǐ Yuè.",
+          "bú kèqi!"
+        ]
+      },
+      {
+        "item_id": "zh-l-a1-03-c2",
+        "type": "translate_choice",
+        "skill_id": "zh.a1.vocabulary.country",
+        "instruction": {
+          "ru": "Как сказать по-китайски: «китаец»?",
+          "uz": "Xitoycha qanday aytiladi: «xitoylik»?"
+        },
+        "prompt_en": "王明是……",
+        "options": [
+          "中国人",
+          "老师",
+          "名字"
+        ],
+        "answer": 0,
+        "prompt_pinyin": "Wáng Míng shì …",
+        "options_pinyin": [
+          "Zhōngguórén",
+          "lǎoshī",
+          "míngzi"
+        ]
+      },
+      {
+        "item_id": "zh-l-a1-03-c3",
+        "type": "order_words",
+        "skill_id": "zh.a1.grammar.shi",
+        "instruction": {
+          "ru": "Соберите ответ из слов.",
+          "uz": "Soʻzlardan javob tuzing."
+        },
+        "prompt_en": "李月：你是中国人？",
+        "options": [
+          "是",
+          "中国人",
+          "我",
+          "不"
+        ],
+        "answer": [
+          "我",
+          "不",
+          "是",
+          "中国人"
+        ],
+        "prompt_pinyin": "Lǐ Yuè: nǐ shì Zhōngguórén?",
+        "options_pinyin": [
+          "shì",
+          "Zhōngguórén",
+          "wǒ",
+          "bù"
+        ]
+      },
+      {
+        "item_id": "zh-l-a1-03-c4",
+        "type": "single_choice",
+        "skill_id": "zh.a1.grammar.shi",
+        "instruction": {
+          "ru": "Выберите, что пропущено: «я не учитель».",
+          "uz": "Tushib qolgan qismni tanlang: «men oʻqituvchi emasman»."
+        },
+        "prompt_en": "我___老师。",
+        "options": [
+          "不是",
+          "不",
+          "是不"
+        ],
+        "answer": 0,
+        "prompt_pinyin": "wǒ ___ lǎoshī.",
+        "options_pinyin": [
+          "bú shì",
+          "bù",
+          "shì bù"
+        ]
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Отрицание ставится перед 是: 我不是老师.",
+        "uz": "Inkor 是 oldidan qoʻyiladi: 我不是老师."
+      },
+      {
+        "ru": "Страна + 人 = национальность: 中国人, 俄罗斯人.",
+        "uz": "Mamlakat + 人 = millat: 中国人, 俄罗斯人."
+      }
+    ]
+  }
+]

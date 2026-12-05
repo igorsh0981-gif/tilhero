@@ -78,10 +78,10 @@ async def test_models_match_migrations_and_runtime_role() -> None:
                 st = await c.get(f"/admin/v1/release-notes/{note_id}/stats", headers=wh)
                 assert st.status_code == 200 and st.json()["views_by_age"]["kids"] == 1, st.text
                 sm = await c.get("/admin/v1/release-notes/summary", headers=wh)
-                # опубликованы welcome-1 и заметки релизов 6.1, 7 и 9 (последней вставлена детская релиза 9);
-                # релиз 8 — черновики
-                assert sm.status_code == 200 and sm.json()["published"] == 7, sm.text
-                assert sm.json()["latest"]["slug"] == "s9-words-kids", sm.text
+                # опубликованы welcome-1 и заметки релизов 6.1, 7, 9 и 10 (последней вставлена s10-zh — у релиза 10
+                # одна заметка, 14+); релиз 8 — черновики
+                assert sm.status_code == 200 and sm.json()["published"] == 8, sm.text
+                assert sm.json()["latest"]["slug"] == "s10-zh", sm.text
                 await bus.publish(make_envelope("user.deletion.requested.v1",
                                                 {"user_id": str(learner), "request_id": str(uuid.uuid4()),
                                                  "requested_at": "2026-11-18T09:00:00Z"},

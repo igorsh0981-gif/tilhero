@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import shutil
 import uuid
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -22,6 +23,30 @@ from tilhero_common.testing import TEST_ADMIN_URL, internal_headers
 
 # Маленький собственный сид тестов (полный сид методистов — migrations/seed, его проверяет test_catalog_seed.py)
 SEED_DIR = Path(__file__).resolve().parent / "fixtures" / "seed"
+# Спринт 10: образец китайского контента (курс zh-core, модуль, 3 урока, сценарий, набор слов) — эталон формата для
+# потоков контента и фикстура тестов lessons/memory до готовности сида migrations/seed/zh
+ZH_SAMPLE_DIR = Path(__file__).resolve().parent / "fixtures" / "zh_sample"
+REAL_SEED_DIR = Path(__file__).resolve().parents[1] / "migrations" / "seed"
+
+
+def make_zh_seed_dir(root: Path) -> Path:
+    """Сид тестов + китайский образец как его читает миграция 0008: `zh/course.json` и каталог потока `zh/sample/`.
+    Рубрики — тестовые и рубрики сида методистов (сценарий образца ссылается на r-roleplay)."""
+    root.mkdir(parents=True, exist_ok=True)
+    for item in SEED_DIR.iterdir():
+        if item.is_file():
+            shutil.copy(item, root / item.name)
+    rubrics = json.loads((SEED_DIR / "rubrics.json").read_text(encoding="utf-8"))
+    have = {r["rubric_id"] for r in rubrics}
+    rubrics += [r for r in json.loads((REAL_SEED_DIR / "rubrics.json").read_text(encoding="utf-8"))
+                if r["rubric_id"] not in have]
+    (root / "rubrics.json").write_text(json.dumps(rubrics, ensure_ascii=False), encoding="utf-8")
+    stream = root / "zh" / "sample"
+    stream.mkdir(parents=True)
+    shutil.copy(ZH_SAMPLE_DIR / "course.json", root / "zh" / "course.json")
+    for name in ("skills", "modules", "lessons", "scenarios", "word_sets"):
+        shutil.copy(ZH_SAMPLE_DIR / f"{name}.json", stream / f"{name}.json")
+    return root
 
 
 def _actor(role: str, *perms: str) -> Actor:

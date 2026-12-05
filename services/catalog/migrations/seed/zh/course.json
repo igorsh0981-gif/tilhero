@@ -1,0 +1,46 @@
+{
+  "course_id": "zh-core",
+  "pair_id": "ru-zh",
+  "title": {
+    "ru": "Китайский: от нуля до HSK 3",
+    "uz": "Xitoy tili: noldan HSK 3 gacha"
+  },
+  "description": {
+    "ru": "Путунхуа для тех, кто говорит по-русски или по-узбекски: пиньинь и тоны, иероглифы и живые диалоги. Короткие уроки по уровням HSK 1–3: слова, фразы, диалог и проверка без подсказок.",
+    "uz": "Rus yoki oʻzbek tilida gaplashadiganlar uchun putunxua: pinyin va tonlar, iyerogliflar va jonli dialoglar. HSK 1–3 darajalari boʻyicha qisqa darslar: soʻzlar, iboralar, dialog va yordamsiz tekshiruv."
+  },
+  "level_start": "A0",
+  "level_end": "B1",
+  "module_ids": [
+    "zh-m0-pinyin",
+    "zh-m1-meet",
+    "zh-m2-day",
+    "zh-m3-life",
+    "zh-m4-routine",
+    "zh-m5-people",
+    "zh-m6-city",
+    "zh-m7-home",
+    "zh-m8-work",
+    "zh-m9-travel",
+    "zh-m10-health",
+    "zh-m11-culture"
+  ],
+  "level_labels": {
+    "A0": {
+      "ru": "Пиньинь и тоны",
+      "uz": "Pinyin va tonlar"
+    },
+    "A1": {
+      "ru": "HSK 1",
+      "uz": "HSK 1"
+    },
+    "A2": {
+      "ru": "HSK 2",
+      "uz": "HSK 2"
+    },
+    "B1": {
+      "ru": "HSK 3",
+      "uz": "HSK 3"
+    }
+  }
+}

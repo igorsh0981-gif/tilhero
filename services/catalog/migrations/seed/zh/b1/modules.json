@@ -1,0 +1,107 @@
+[
+  {
+    "module_id": "zh-m7-home",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Дом и быт",
+      "uz": "Uy va turmush"
+    },
+    "goal": {
+      "ru": "Рассказать о квартире и соседях, сказать, куда положить вещь (把), договориться о домашних делах, купить вещь онлайн и решить, что делать, если что-то сломалось (被)",
+      "uz": "Kvartira va qoʻshnilar haqida gapirish, narsani qayerga qoʻyishni aytish (把), uy yumushlarini kelishish, onlayn xarid qilish va biror narsa buzilsa nima qilishni hal qilish (被)"
+    },
+    "theme": "home",
+    "lesson_ids": [
+      "zh-l-b1-01-apartment",
+      "zh-l-b1-02-things",
+      "zh-l-b1-03-chores",
+      "zh-l-b1-04-neighbors",
+      "zh-l-b1-05-online",
+      "zh-l-b1-06-repair"
+    ]
+  },
+  {
+    "module_id": "zh-m8-work",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Работа и учёба",
+      "uz": "Ish va oʻqish"
+    },
+    "goal": {
+      "ru": "Говорить об учёбе и экзаменах, офисе и совещаниях, договариваться о встрече, вежливо просить, рассказывать о планах (打算) и о результате (完 / 好)",
+      "uz": "Oʻqish va imtihonlar, ofis va yigʻilishlar haqida gapirish, uchrashuvni kelishish, xushmuomala iltimos qilish, rejalar (打算) va natija (完 / 好) haqida gapirish"
+    },
+    "theme": "work",
+    "lesson_ids": [
+      "zh-l-b1-07-exams",
+      "zh-l-b1-08-office",
+      "zh-l-b1-09-late",
+      "zh-l-b1-10-requests",
+      "zh-l-b1-11-plans",
+      "zh-l-b1-12-results"
+    ]
+  },
+  {
+    "module_id": "zh-m9-travel",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Путешествия",
+      "uz": "Sayohatlar"
+    },
+    "goal": {
+      "ru": "Купить билет и пройти регистрацию, заселиться в гостиницу, спросить дорогу, рассказать о впечатлениях и найти выход, если в пути что-то случилось",
+      "uz": "Chipta olish va roʻyxatdan oʻtish, mehmonxonaga joylashish, yoʻl soʻrash, taassurotlar haqida gapirish va yoʻlda biror narsa boʻlsa, yechim topish"
+    },
+    "theme": "travel",
+    "lesson_ids": [
+      "zh-l-b1-13-tickets",
+      "zh-l-b1-14-airport",
+      "zh-l-b1-15-hotel",
+      "zh-l-b1-16-map",
+      "zh-l-b1-17-photos",
+      "zh-l-b1-18-problems"
+    ]
+  },
+  {
+    "module_id": "zh-m10-health",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Здоровье и спорт",
+      "uz": "Sogʻliq va sport"
+    },
+    "goal": {
+      "ru": "Рассказать врачу о симптомах, купить лекарство, говорить о спорте, еде и отдыхе и давать советы (应该)",
+      "uz": "Shifokorga belgilarni aytish, dori sotib olish, sport, ovqat va dam olish haqida gapirish va maslahat berish (应该)"
+    },
+    "theme": "health",
+    "lesson_ids": [
+      "zh-l-b1-19-doctor",
+      "zh-l-b1-20-pharmacy",
+      "zh-l-b1-21-sport",
+      "zh-l-b1-22-diet",
+      "zh-l-b1-23-rest",
+      "zh-l-b1-24-advice"
+    ]
+  },
+  {
+    "module_id": "zh-m11-culture",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Общение и культура",
+      "uz": "Muloqot va madaniyat"
+    },
+    "goal": {
+      "ru": "Поздравить с праздником, прийти в гости, говорить о чувствах и мнении (觉得 / 认为), о погоде и климате (越来越) и рассказать о прошлом",
+      "uz": "Bayram bilan tabriklash, mehmonga borish, his-tuygʻular va fikr (觉得 / 认为), ob-havo va iqlim (越来越) haqida gapirish va oʻtmish haqida hikoya qilish"
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "zh-l-b1-25-festival",
+      "zh-l-b1-26-guests",
+      "zh-l-b1-27-feelings",
+      "zh-l-b1-28-opinion",
+      "zh-l-b1-29-climate",
+      "zh-l-b1-30-past"
+    ]
+  }
+]

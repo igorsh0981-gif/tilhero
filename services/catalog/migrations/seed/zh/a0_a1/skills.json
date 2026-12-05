@@ -1,0 +1,718 @@
+[
+  {
+    "skill_id": "zh.a0.listening.tones",
+    "course_id": "zh-core",
+    "area": "listening",
+    "title": {
+      "ru": "Четыре тона",
+      "uz": "Toʻrtta ton"
+    },
+    "description": {
+      "ru": "Слышать и произносить четыре тона и лёгкий тон",
+      "uz": "Toʻrtta ton va yengil tonni eshitish va aytish"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.tones"
+    ]
+  },
+  {
+    "skill_id": "zh.a0.reading.pinyin",
+    "course_id": "zh-core",
+    "area": "reading",
+    "title": {
+      "ru": "Читать пиньинь",
+      "uz": "Pinyinni oʻqish"
+    },
+    "description": {
+      "ru": "Читать слоги пиньиня с тоновыми знаками",
+      "uz": "Ton belgilari bilan pinyin boʻgʻinlarini oʻqish"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.tones"
+    ]
+  },
+  {
+    "skill_id": "zh.a0.listening.initials",
+    "course_id": "zh-core",
+    "area": "listening",
+    "title": {
+      "ru": "Начальные согласные",
+      "uz": "Boshlangʻich undoshlar"
+    },
+    "description": {
+      "ru": "Различать согласные пиньиня: zh, ch, sh, j, q, x и звуки с выдохом",
+      "uz": "Pinyin undoshlarini farqlash: zh, ch, sh, j, q, x va nafas bilan aytiladigan tovushlar"
+    },
+    "level": "A0",
+    "prerequisites": [
+      "zh.a0.listening.tones"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a0.listening.finals",
+    "course_id": "zh-core",
+    "area": "listening",
+    "title": {
+      "ru": "Гласные части слога",
+      "uz": "Boʻgʻinning unli qismi"
+    },
+    "description": {
+      "ru": "Различать финали: ü, e, -n и -ng",
+      "uz": "Finallarni farqlash: ü, e, -n va -ng"
+    },
+    "level": "A0",
+    "prerequisites": [
+      "zh.a0.listening.initials"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a0.speaking.tone-change",
+    "course_id": "zh-core",
+    "area": "speaking",
+    "title": {
+      "ru": "Изменения тона: 一 и 不",
+      "uz": "Ton oʻzgarishi: 一 va 不"
+    },
+    "description": {
+      "ru": "Правильно говорить 不是 bú shì, 一个 yí gè и два третьих тона подряд",
+      "uz": "不是 bú shì, 一个 yí gè va ketma-ket ikki uchinchi tonni toʻgʻri aytish"
+    },
+    "level": "A0",
+    "prerequisites": [
+      "zh.a0.listening.tones"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.tones.sandhi"
+    ]
+  },
+  {
+    "skill_id": "zh.a0.writing.strokes",
+    "course_id": "zh-core",
+    "area": "writing",
+    "title": {
+      "ru": "Черты и ключи",
+      "uz": "Chiziqlar va kalitlar"
+    },
+    "description": {
+      "ru": "Узнавать черты, порядок черт и простые иероглифы: 人 口 大 小 中",
+      "uz": "Chiziqlar, ularning tartibi va oddiy iyerogliflarni tanish: 人 口 大 小 中"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a0.function.first-phrases",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Первые фразы",
+      "uz": "Ilk iboralar"
+    },
+    "description": {
+      "ru": "Здороваться, благодарить, извиняться и прощаться по-китайски",
+      "uz": "Xitoycha salomlashish, rahmat aytish, kechirim soʻrash va xayrlashish"
+    },
+    "level": "A0",
+    "prerequisites": [
+      "zh.a0.listening.tones"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.greetings"
+    ]
+  },
+  {
+    "skill_id": "zh.a0.vocabulary.first-words",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Первые слова",
+      "uz": "Ilk soʻzlar"
+    },
+    "description": {
+      "ru": "Понимать первые слова: я, ты, учитель, студент, Китай, числа до десяти",
+      "uz": "Ilk soʻzlarni tushunish: men, sen, oʻqituvchi, talaba, Xitoy, oʻngacha sonlar"
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.voc.people"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.introduce",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Знакомство",
+      "uz": "Tanishuv"
+    },
+    "description": {
+      "ru": "Назвать своё имя, спросить имя и сказать, что рады знакомству",
+      "uz": "Ismingizni aytish, ism soʻrash va tanishganingizdan xursand ekaningizni aytish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a0.function.first-phrases"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.greetings",
+      "zh.read.intro"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.where-from",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Откуда вы",
+      "uz": "Qayerliksiz"
+    },
+    "description": {
+      "ru": "Сказать, откуда вы и на каком языке говорите",
+      "uz": "Qayerlik ekaningizni va qaysi tilda gapirishingizni aytish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.function.introduce"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.read.intro"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.talk-job",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Работа и учёба",
+      "uz": "Ish va oʻqish"
+    },
+    "description": {
+      "ru": "Рассказать, кем вы работаете или где учитесь, и спросить собеседника",
+      "uz": "Kim boʻlib ishlashingiz yoki qayerda oʻqishingizni aytish va suhbatdoshdan soʻrash"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.function.introduce"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.people"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.talk-family",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Моя семья",
+      "uz": "Mening oilam"
+    },
+    "description": {
+      "ru": "Рассказать о семье: сколько человек, есть ли дети, кто друг",
+      "uz": "Oila haqida gapirish: necha kishi, farzandlar bormi, kim doʻst"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.function.introduce",
+      "zh.a1.grammar.you-mei"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.people",
+      "zh.read.family"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.age",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Возраст",
+      "uz": "Yosh"
+    },
+    "description": {
+      "ru": "Спросить и назвать возраст: 你几岁？ 你多大？",
+      "uz": "Yoshni soʻrash va aytish: 你几岁？ 你多大？"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.numbers"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.ask-who",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Кто это? Что это?",
+      "uz": "Bu kim? Bu nima?"
+    },
+    "description": {
+      "ru": "Спрашивать «кто?», «что?», «какой?» и отвечать 是 / 不是",
+      "uz": "«Kim?», «nima?», «qaysi?» deb soʻrash va 是 / 不是 bilan javob berish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.grammar.shi"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.gram.questions"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.grammar.de",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Частица 的",
+      "uz": "的 yuklamasi"
+    },
+    "description": {
+      "ru": "Говорить «мой, твой, его» с 的: 我的名字",
+      "uz": "的 bilan «mening, sening, uning» deyish: 我的名字"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.gram.de"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.grammar.question-words",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Вопросительные слова",
+      "uz": "Soʻroq soʻzlari"
+    },
+    "description": {
+      "ru": "Задавать вопросы с 什么, 哪, 谁, 几, 怎么 — без перестановки слов",
+      "uz": "Soʻz tartibini oʻzgartirmasdan 什么, 哪, 谁, 几, 怎么 bilan savol berish"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.gram.questions"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.grammar.modal-verbs",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Уметь, мочь, хотеть",
+      "uz": "Uddalamoq, qila olmoq, xohlamoq"
+    },
+    "description": {
+      "ru": "Различать 会, 能 и 想: умею, могу, хочу",
+      "uz": "会, 能 va 想 ni farqlash: uddalayman, qila olaman, xohlayman"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a1.grammar.zai",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Где? Слово 在",
+      "uz": "Qayerda? 在 soʻzi"
+    },
+    "description": {
+      "ru": "Говорить, где кто-то или что-то: 在 + место",
+      "uz": "Kim yoki nima qayerdaligini aytish: 在 + joy"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a1.grammar.you-mei",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "有 и 没有",
+      "uz": "有 va 没有"
+    },
+    "description": {
+      "ru": "Говорить «есть» и «нет»: 我有…… / 我没有……",
+      "uz": "«Bor» va «yoʻq» deyish: 我有…… / 我没有……"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.gram.meiyou"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.grammar.measure-words",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Счётные слова",
+      "uz": "Hisob soʻzlari"
+    },
+    "description": {
+      "ru": "Считать предметы со счётными словами 个, 本, 些, 块",
+      "uz": "个, 本, 些, 块 hisob soʻzlari bilan narsalarni sanash"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a1.grammar.shi",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "是 и 不是, вопрос с 吗",
+      "uz": "是 va 不是, 吗 bilan savol"
+    },
+    "description": {
+      "ru": "Строить вопрос с 吗 и отвечать 是 / 不是",
+      "uz": "吗 bilan savol tuzish va 是 / 不是 bilan javob berish"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.gram.shi",
+      "zh.gram.ma"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.vocabulary.numbers",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Числа до 99",
+      "uz": "99 gacha sonlar"
+    },
+    "description": {
+      "ru": "Называть числа от нуля до девяноста девяти",
+      "uz": "Noldan toʻqson toʻqqizgacha sonlarni aytish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.voc.numbers"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.vocabulary.dates",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Дата и дни недели",
+      "uz": "Sana va hafta kunlari"
+    },
+    "description": {
+      "ru": "Называть год, месяц, число и день недели",
+      "uz": "Yil, oy, sana va hafta kunini aytish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.voc.numbers"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.tell-time",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Который час?",
+      "uz": "Soat necha?"
+    },
+    "description": {
+      "ru": "Спрашивать и называть время, говорить, когда что-то происходит",
+      "uz": "Vaqtni soʻrash va aytish, biror narsa qachon boʻlishini aytish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.numbers"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.grammar.le",
+    "course_id": "zh-core",
+    "area": "grammar",
+    "title": {
+      "ru": "了 и 没: уже случилось",
+      "uz": "了 va 没: allaqachon boʻldi"
+    },
+    "description": {
+      "ru": "Говорить о прошлом с 了 и отрицать с 没",
+      "uz": "了 bilan oʻtgan haqida gapirish va 没 bilan inkor qilish"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.gram.le"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.daily-plans",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Вчера, сегодня, завтра",
+      "uz": "Kecha, bugun, ertaga"
+    },
+    "description": {
+      "ru": "Рассказать, что вы делали вчера и что будете делать завтра",
+      "uz": "Kecha nima qilganingiz va ertaga nima qilishingizni aytish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.grammar.le",
+      "zh.a1.vocabulary.dates"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a1.vocabulary.places",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Места в городе",
+      "uz": "Shahardagi joylar"
+    },
+    "description": {
+      "ru": "Называть места: магазин, кафе, вокзал, школа, больница",
+      "uz": "Joylarni aytish: doʻkon, kafe, vokzal, maktab, kasalxona"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.grammar.zai"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.voc.places"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.ask-where",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Где это?",
+      "uz": "Bu qayerda?"
+    },
+    "description": {
+      "ru": "Спросить, где что-то, и понять ответ с 上, 下, 里, 前面, 后面",
+      "uz": "Biror narsa qayerdaligini soʻrash va 上, 下, 里, 前面, 后面 bilan javobni tushunish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.grammar.zai"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.places"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.transport",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Как добраться",
+      "uz": "Qanday borish mumkin"
+    },
+    "description": {
+      "ru": "Сказать, куда и как вы едете: 去 / 来, 坐飞机, 坐出租车",
+      "uz": "Qayerga va qanday borishingizni aytish: 去 / 来, 坐飞机, 坐出租车"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.vocabulary.places"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.places"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.vocabulary.food",
+    "course_id": "zh-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Еда и напитки",
+      "uz": "Taom va ichimliklar"
+    },
+    "description": {
+      "ru": "Называть еду и напитки: рис, блюда, фрукты, чай, вода",
+      "uz": "Taom va ichimliklarni aytish: guruch, taomlar, meva, choy, suv"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "zh.voc.food"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.order-food",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Заказ в кафе",
+      "uz": "Kafeda buyurtma"
+    },
+    "description": {
+      "ru": "Сказать, что вы будете есть и пить, и заказать с 请来……",
+      "uz": "Nima yeyishingiz va ichishingizni aytish, 请来…… bilan buyurtma berish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.vocabulary.food"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.food"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.ask-price",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Сколько стоит?",
+      "uz": "Qancha turadi?"
+    },
+    "description": {
+      "ru": "Спросить цену, понять ответ в юанях и поторговаться",
+      "uz": "Narxni soʻrash, yuandagi javobni tushunish va savdolashish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.shopping",
+      "zh.read.shopping"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.talk-weather",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Погода",
+      "uz": "Ob-havo"
+    },
+    "description": {
+      "ru": "Рассказать о погоде и спросить, какая она будет завтра",
+      "uz": "Ob-havo haqida gapirish va ertaga qanday boʻlishini soʻrash"
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "zh.voc.weather"
+    ]
+  },
+  {
+    "skill_id": "zh.a1.function.phone-call",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Звонок по телефону",
+      "uz": "Telefon qoʻngʻirogʻi"
+    },
+    "description": {
+      "ru": "Начать разговор по телефону, позвать человека и договориться о звонке",
+      "uz": "Telefon suhbatini boshlash, kishini chaqirish va qoʻngʻiroq haqida kelishish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.grammar.modal-verbs"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a1.function.likes-wants",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Нравится и хочу",
+      "uz": "Yoqadi va xohlayman"
+    },
+    "description": {
+      "ru": "Сказать, что вам нравится и что вы хотите делать: 喜欢 / 想",
+      "uz": "Nima yoqishini va nima qilishni xohlashingizni aytish: 喜欢 / 想"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.grammar.modal-verbs"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  },
+  {
+    "skill_id": "zh.a1.function.free-time",
+    "course_id": "zh-core",
+    "area": "function",
+    "title": {
+      "ru": "Кино и книги",
+      "uz": "Kino va kitoblar"
+    },
+    "description": {
+      "ru": "Поговорить о фильмах, телевизоре и книгах, пригласить в кино",
+      "uz": "Kinolar, televizor va kitoblar haqida gaplashish, kinoga taklif qilish"
+    },
+    "level": "A1",
+    "prerequisites": [
+      "zh.a1.function.likes-wants"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": []
+  }
+]

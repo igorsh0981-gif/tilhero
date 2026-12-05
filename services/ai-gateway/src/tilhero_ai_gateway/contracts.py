@@ -12,6 +12,12 @@
 Спринт 7 (INTERNAL_API §4): `cooperative_lesson_coach` — CooperativeCoachContext → CooperativeCoachOutput (участники
 только ролями A/B: ни user_id, ни ников, ни имён); распознавание голосового хода парной комнаты — SpeechTranscribeMeta
 → SpeechTranscribeResult; `SessionKind` + `duel` (ИИ не вызывается — для полноты), `AiSessionKind` + `pair`.
+
+Спринт 10 (INTERNAL_API §6, ai.ts «Спринт 10»): `target_language: "en" | "zh" = "en"` в контекстах трёх агентов и
+необязательные `*_pinyin` (только при "zh"); агенты китайского `<agent_id>_zh` — те же формы контекста и вывода, выбор
+агента — `route_agent`. Агент принимает только свой язык (английский — "en", `*_zh` — "zh"). Нормализованный контекст
+для "en" не содержит ни `target_language`, ни пустых `*_pinyin` — вход английских агентов (сообщение модели, золотые
+кейсы и их отпечаток) байт-в-байт прежний.
 """
 
 from __future__ import annotations
@@ -31,8 +37,18 @@ AgentIdLit = Literal[
     "independent_evaluator", "error_analyst", "spaced_repetition_coach", "pronunciation_coach", "evening_review_coach",
     "safety_quality_gate", "cooperative_lesson_coach", "gameplay_director", "duel_host", "referral_integrity_reviewer",
     "media_lesson_designer", "language_pathway_advisor",
+    # спринт 10: агенты китайского языка
+    "teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh",
 ]
 Band = Literal["A0", "A1", "A2", "B1", "B2"]
+# спринт 10 (ai.ts TargetLanguage): изучаемый язык пары в контексте агента
+TargetLanguage = Literal["en", "zh"]
+ZH_SUFFIX: Final = "_zh"
+# агент английского → агент китайского (ai.ts «Спринт 10»); у остальных агентов китайского нет
+ZH_AGENTS: Final[dict[str, str]] = {"teaching_coach": "teaching_coach_zh",
+                                    "conversation_partner": "conversation_partner_zh",
+                                    "independent_evaluator": "independent_evaluator_zh"}
+BASE_AGENTS: Final[dict[str, str]] = {zh: base for base, zh in ZH_AGENTS.items()}
 AudienceSegment = Literal["kids", "teens", "adults"]
 # спринт 7: + duel — задания дуэли (ИИ не вызывается, вид — для полноты контракта)
 SessionKind = Literal["lesson", "scenario", "media", "review", "reading", "duel"]
@@ -60,6 +76,45 @@ Id = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")]
 Short = Annotated[str, Field(min_length=1, max_length=200)]
 Line = Annotated[str, Field(min_length=1, max_length=600)]
 RawText = Annotated[str, Field(max_length=RAW_TEXT_MAX)]
+
+# ---------------------------------------------------------------- спринт 10: язык агента и пиньинь
+
+# иероглифы CJK (основной блок, расширение A, совместимые) — признак китайского текста
+HAN_RE: Final = re.compile(r"[㐀-䶿一-鿿豈-﫿]")
+_CYRILLIC_IN: Final = re.compile(r"[Ѐ-ӿ]")
+
+
+def base_agent(agent_id: str) -> str:
+    """`conversation_partner_zh` → `conversation_partner`; остальные — как есть."""
+    return BASE_AGENTS.get(agent_id, agent_id)
+
+
+def agent_language(agent_id: str) -> Literal["en", "zh"]:
+    return "zh" if agent_id in BASE_AGENTS else "en"
+
+
+def route_agent(agent_id: str, context: Any) -> str:
+    """Агент вызова по языку контекста (ai.ts «Спринт 10»): `target_language: "zh"` у агента с китайской версией →
+    `<agent_id>_zh`; иначе — тот же агент (несогласованный язык отклонит проверка контекста — 422)."""
+    if isinstance(context, dict) and context.get("target_language") == "zh" and agent_id in ZH_AGENTS:
+        return ZH_AGENTS[agent_id]
+    return agent_id
+
+
+def _pinyin(value: str) -> str:
+    """Пиньинь — латиница с тоновыми знаками (формат проверяет catalog): здесь — без иероглифов, кириллицы и
+    управляющих символов."""
+    if not value.strip() or CONTROL_RE.search(value) or HAN_RE.search(value) or _CYRILLIC_IN.search(value):
+        raise ValueError("пиньинь — латиница с тоновыми знаками, без иероглифов и кириллицы")
+    return value
+
+
+Pinyin = Annotated[str, Field(min_length=1, max_length=600), AfterValidator(_pinyin)]
+
+
+def _same_length(name: str, values: list[Any], pinyin: list[str] | None) -> None:
+    if pinyin is not None and len(pinyin) != len(values):
+        raise ValueError(f"{name}_pinyin — по одному на элемент {name} ({len(values)})")
 
 
 # ---------------------------------------------------------------- conversation_partner
@@ -92,6 +147,13 @@ class Transition(BaseModel):
     intent: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_.-]{0,63}$"), AfterValidator(_intent)]
     description_en: Line
     examples_en: list[Line] = Field(min_length=1, max_length=12)
+    # спринт 10: пиньинь примеров (только target_language zh) — по одному на пример
+    examples_pinyin: list[Pinyin] | None = Field(default=None, max_length=12)
+
+    @model_validator(mode="after")
+    def _pinyin_per_example(self) -> Transition:
+        _same_length("examples", self.examples_en, self.examples_pinyin)
+        return self
 
 
 class NodeRef(BaseModel):
@@ -100,6 +162,7 @@ class NodeRef(BaseModel):
     speaker: Short
     line_en: Line
     transitions: list[Transition] = Field(min_length=1, max_length=12)
+    line_pinyin: Pinyin | None = None  # спринт 10: только target_language zh
 
     @model_validator(mode="after")
     def _unique_intents(self) -> NodeRef:
@@ -122,6 +185,14 @@ class ConversationPartnerContext(BaseModel):
     history: list[HistoryTurn] = Field(max_length=6)
     learner_turn: Annotated[str, Field(min_length=1, max_length=RAW_TEXT_MAX)]
     attempts_on_node: int = Field(ge=0, le=100)
+    target_language: TargetLanguage = "en"  # спринт 10
+
+    @model_validator(mode="after")
+    def _pinyin_only_zh(self) -> ConversationPartnerContext:
+        if self.target_language != "zh" and (self.node.line_pinyin is not None or any(
+                t.examples_pinyin is not None for t in self.node.transitions)):
+            raise ValueError("*_pinyin — только при target_language zh")
+        return self
 
 
 class ConversationPartnerOutput(BaseModel):
@@ -142,6 +213,15 @@ class LessonRef(BaseModel):
     level: Band
     key_words: list[Short] = Field(max_length=30)
     examples_en: list[Line] = Field(min_length=1, max_length=30)
+    # спринт 10: пиньинь слов и примеров (только target_language zh) — по одному на элемент
+    key_words_pinyin: list[Pinyin] | None = Field(default=None, max_length=30)
+    examples_pinyin: list[Pinyin] | None = Field(default=None, max_length=30)
+
+    @model_validator(mode="after")
+    def _pinyin_per_item(self) -> LessonRef:
+        _same_length("key_words", self.key_words, self.key_words_pinyin)
+        _same_length("examples", self.examples_en, self.examples_pinyin)
+        return self
 
 
 class TeachingCoachContext(BaseModel):
@@ -150,6 +230,14 @@ class TeachingCoachContext(BaseModel):
     request: Literal["simpler_example", "explain_again"]
     explain_locale: Literal["ru", "uz"]
     already_shown: list[Line] = Field(max_length=30)
+    target_language: TargetLanguage = "en"  # спринт 10
+
+    @model_validator(mode="after")
+    def _pinyin_only_zh(self) -> TeachingCoachContext:
+        if self.target_language != "zh" and (self.lesson.key_words_pinyin is not None
+                                             or self.lesson.examples_pinyin is not None):
+            raise ValueError("*_pinyin — только при target_language zh")
+        return self
 
 
 class TeachingCoachOutput(BaseModel):
@@ -274,6 +362,7 @@ class IndependentEvaluatorContext(BaseModel):
     turns: list[EvalTurn] = Field(max_length=80)
     hint_usage: HintUsage
     cefr_target: Band
+    target_language: TargetLanguage = "en"  # спринт 10
 
     @model_validator(mode="after")
     def _unique_turns(self) -> IndependentEvaluatorContext:
@@ -460,6 +549,10 @@ OUTPUT_MODELS: Final[dict[str, type[BaseModel]]] = {
     "independent_evaluator": IndependentEvaluatorOutput,
     "cooperative_lesson_coach": CooperativeCoachOutput,
 }
+# спринт 10: агенты китайского — те же формы контекста и вывода (ai.ts «Спринт 10»)
+for _base, _zh in ZH_AGENTS.items():
+    CONTEXT_MODELS[_zh] = CONTEXT_MODELS[_base]
+    OUTPUT_MODELS[_zh] = OUTPUT_MODELS[_base]
 # Вид запроса агента с несколькими контрактами (agent_id, context.request) → контекст и вывод
 REQUEST_MODELS: Final[dict[tuple[str, str], tuple[type[BaseModel], type[BaseModel]]]] = {
     ("teaching_coach", GLOSS_REQUEST): (TeachingCoachGlossContext, TeachingCoachGlossOutput),
@@ -494,18 +587,35 @@ def error_list(exc: ValidationError, prefix: str = "") -> list[dict[str, str]]:
     return out
 
 
+def _without_sprint10_defaults(value: Any) -> Any:
+    """Нормализованный контекст без `target_language: "en"` и пустых `*_pinyin` (спринт 10): у английского — тот же
+    JSON, что до спринта 10 (сообщение модели, золотые кейсы и отпечаток обязательных кейсов не меняются)."""
+    if isinstance(value, dict):
+        return {k: _without_sprint10_defaults(v) for k, v in value.items()
+                if not (k == "target_language" and v == "en") and not (k.endswith("_pinyin") and v is None)}
+    if isinstance(value, list):
+        return [_without_sprint10_defaults(v) for v in value]
+    return value
+
+
 def validate_context(agent_id: str, context: Any) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
     """Контекст агента по ai.ts → (нормализованный dict, ошибки). Агент без контракта — контекст как есть (объект).
-    teaching_coach: `request: gloss_word` — TeachingCoachGlossContext, иначе TeachingCoachContext."""
+    teaching_coach: `request: gloss_word` — TeachingCoachGlossContext, иначе TeachingCoachContext. Спринт 10: агент
+    принимает только свой язык — английский `target_language` "en" (по умолчанию), `*_zh` — "zh"."""
     model = context_model(agent_id, context)
     if model is None:
         if isinstance(context, dict):
             return context, []
         return None, [{"path": "context", "message": "ожидается объект"}]
+    expected = agent_language(agent_id)
+    if "target_language" in model.model_fields and isinstance(context, dict) \
+            and context.get("target_language", "en") != expected:
+        return None, [{"path": "context.target_language", "message": f"агент {agent_id} — target_language {expected}"}]
     try:
-        return model.model_validate(context).model_dump(mode="json"), []
+        dumped = model.model_validate(context).model_dump(mode="json")
     except ValidationError as exc:
         return None, error_list(exc, "context.")
+    return _without_sprint10_defaults(dumped), []
 
 
 def output_contract_errors(agent_id: str, output: Any, context: Any = None) -> list[str]:

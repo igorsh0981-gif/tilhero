@@ -7,6 +7,9 @@ ai-gateway (он сравнивает распознанные слова с э�
 too_short | too_long | too_large}`; 503 `RECOGNITION_UNAVAILABLE` — распознавание не удалось или не уложилось в
 `ASR_TIMEOUT_SECONDS` (вместе с ожиданием очереди).
 
+Спринт 10 (INTERNAL_API §5): распознавание — только английский (модель base.en); необязательный параметр запроса
+`?language=` (en | en-US | en-GB — как без параметра), иной язык (zh-CN …) — 422 LANGUAGE_NOT_SUPPORTED {language}.
+
 Тело больше общего лимита сервисов (256 КиБ, tilhero_common.app) читает `AudioBodyMiddleware` — снаружи общего
 middleware и только для этого маршрута: не больше 600 000 байт, байты — в состоянии запроса до его конца. Аудио и
 распознанный текст в лог не пишутся — только длительность, число слов, задержка и модель.
@@ -18,7 +21,7 @@ import logging
 import time
 from typing import Any, Final, cast
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import JSONResponse
 
 from tilhero_common.errors import ApiError, unavailable, unprocessable
@@ -35,6 +38,8 @@ RECOGNIZE_PATH: Final = "/internal/v1/recognize"
 AUDIO_KEY: Final = "asr_audio"
 TOO_LARGE_KEY: Final = "asr_audio_too_large"
 WAV_TYPES: Final = frozenset({"audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"})
+# спринт 10: модель распознавания — английская (base.en); китайский и прочие языки — 422 LANGUAGE_NOT_SUPPORTED
+ASR_LANGUAGES: Final = frozenset({"en", "en-us", "en-gb"})
 
 
 class AudioBodyMiddleware:
@@ -94,12 +99,16 @@ def audio_invalid(reason: str) -> ApiError:
 
 
 @router.post("/recognize",
-             responses={422: {"description": "AUDIO_INVALID {reason}"},
+             responses={422: {"description": "AUDIO_INVALID {reason} | LANGUAGE_NOT_SUPPORTED {language}"},
                         503: {"description": "RECOGNITION_UNAVAILABLE"}})
 async def recognize(request: Request, _: Principal = Depends(gateway_auth),
-                    content_type: str | None = Header(default=None, alias="Content-Type")) -> JSONResponse:
+                    content_type: str | None = Header(default=None, alias="Content-Type"),
+                    language: str | None = Query(default=None, max_length=16)) -> JSONResponse:
     """{text, words: [{word, start_ms, end_ms, probability}], duration_ms, model}."""
     started = time.perf_counter()
+    if language is not None and language.lower() not in ASR_LANGUAGES:
+        raise unprocessable("LANGUAGE_NOT_SUPPORTED", "Распознавание речи — только для английского",
+                            {"language": language})
     state = request.scope.get("state") or {}
     audio = state.get(AUDIO_KEY)
     if state.get(TOO_LARGE_KEY):

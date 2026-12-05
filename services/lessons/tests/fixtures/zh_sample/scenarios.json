@@ -1,0 +1,195 @@
+[
+ {
+  "scenario_id": "zh-sc-a1-01-meet",
+  "pair_id": "ru-zh",
+  "title": {
+   "ru": "Знакомство в университете",
+   "uz": "Universitetda tanishuv"
+  },
+  "task": {
+   "ru": "Ли На знакомится с вами в университете. Скажите, кто вы.",
+   "uz": "Li Na universitetda siz bilan tanishmoqda. Kim ekaningizni ayting."
+  },
+  "goals": [
+   "daily",
+   "study"
+  ],
+  "topics": [
+   "small_talk"
+  ],
+  "level": "A1",
+  "difficulty": 1,
+  "audience": [
+   "teens",
+   "adults"
+  ],
+  "access": "free",
+  "characters": [
+   {
+    "id": "lina",
+    "name": "Li Na",
+    "role": {
+     "ru": "Студентка",
+     "uz": "Talaba qiz"
+    },
+    "voice": "zh-CN"
+   },
+   {
+    "id": "wang",
+    "name": "Wang Ming",
+    "role": {
+     "ru": "Преподаватель",
+     "uz": "Oʻqituvchi"
+    },
+    "voice": "zh-CN-m"
+   }
+  ],
+  "start_node": "start",
+  "nodes": {
+   "start": {
+    "speaker": "lina",
+    "line_en": "你好！我是李娜。你是学生吗？",
+    "line_pinyin": "Nǐ hǎo! Wǒ shì Lǐ Nà. Nǐ shì xuésheng ma?",
+    "gloss": {
+     "ru": "Привет! Я Ли На. Ты студент?",
+     "uz": "Salom! Men Li Na. Sen talabamisan?"
+    },
+    "hint": {
+     "ru": "Ответьте: 是，我是学生。",
+     "uz": "Javob bering: 是，我是学生。"
+    },
+    "recovery_point": true,
+    "event": null,
+    "transitions": [
+     {
+      "intent": "yes_student",
+      "description": {
+       "ru": "Скажите, что вы студент",
+       "uz": "Talaba ekaningizni ayting"
+      },
+      "examples_en": [
+       "是，我是学生。",
+       "你好！我是学生。"
+      ],
+      "examples_pinyin": [
+       "Shì, wǒ shì xuésheng.",
+       "Nǐ hǎo! Wǒ shì xuésheng."
+      ],
+      "to": "country"
+     },
+     {
+      "intent": "not_student",
+      "description": {
+       "ru": "Скажите, что вы не студент",
+       "uz": "Talaba emasligingizni ayting"
+      },
+      "examples_en": [
+       "不是，我是老师。"
+      ],
+      "examples_pinyin": [
+       "Bú shì, wǒ shì lǎoshī."
+      ],
+      "to": "country"
+     }
+    ],
+    "end": null
+   },
+   "country": {
+    "speaker": "wang",
+    "line_en": "你是中国人吗？",
+    "line_pinyin": "Nǐ shì Zhōngguórén ma?",
+    "gloss": {
+     "ru": "Вы китаец?",
+     "uz": "Siz xitoylikmisiz?"
+    },
+    "hint": {
+     "ru": "Отрицание — 不是.",
+     "uz": "Inkor — 不是."
+    },
+    "recovery_point": true,
+    "event": null,
+    "transitions": [
+     {
+      "intent": "not_chinese",
+      "description": {
+       "ru": "Скажите, что вы не китаец",
+       "uz": "Xitoylik emasligingizni ayting"
+      },
+      "examples_en": [
+       "不是，我不是中国人。"
+      ],
+      "examples_pinyin": [
+       "Bú shì, wǒ bú shì Zhōngguórén."
+      ],
+      "to": "end_ok"
+     },
+     {
+      "intent": "is_chinese",
+      "description": {
+       "ru": "Скажите, что вы китаец",
+       "uz": "Xitoylik ekaningizni ayting"
+      },
+      "examples_en": [
+       "是，我是中国人。"
+      ],
+      "examples_pinyin": [
+       "Shì, wǒ shì Zhōngguórén."
+      ],
+      "to": "end_alt"
+     }
+    ],
+    "end": null
+   },
+   "end_ok": {
+    "speaker": "lina",
+    "line_en": "好！再见！",
+    "line_pinyin": "Hǎo! Zàijiàn!",
+    "gloss": {
+     "ru": "Хорошо! До свидания!",
+     "uz": "Yaxshi! Xayr!"
+    },
+    "hint": null,
+    "recovery_point": false,
+    "event": null,
+    "transitions": [],
+    "end": {
+     "outcome": "success",
+     "summary": {
+      "ru": "Вы рассказали, кто вы.",
+      "uz": "Kim ekaningizni aytdingiz."
+     }
+    }
+   },
+   "end_alt": {
+    "speaker": "lina",
+    "line_en": "是吗？再见！",
+    "line_pinyin": "Shì ma? Zàijiàn!",
+    "gloss": {
+     "ru": "Правда? До свидания!",
+     "uz": "Shundaymi? Xayr!"
+    },
+    "hint": null,
+    "recovery_point": false,
+    "event": null,
+    "transitions": [],
+    "end": {
+     "outcome": "alt_success",
+     "summary": {
+      "ru": "Разговор состоялся.",
+      "uz": "Suhbat boʻlib oʻtdi."
+     }
+    }
+   }
+  },
+  "completion": {
+   "criteria": {
+    "ru": "Сказать, кто вы, и ответить на вопрос.",
+    "uz": "Kim ekaningizni aytish va javob berish."
+   }
+  },
+  "skill_ids": [
+   "zh.a1.func.introduce"
+  ],
+  "rubric_id": "r-roleplay"
+ }
+]

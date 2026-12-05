@@ -8,7 +8,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable, Coroutine
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -19,9 +19,10 @@ from tilhero_common.errors import unprocessable
 from tilhero_common.internal_auth import Principal
 from tilhero_learning_plan.api.common import client_auth, clock_of, current_user, idempotency_key, settings_of
 from tilhero_learning_plan.directory import GOALS, TOPICS
-from tilhero_learning_plan.domain import plans
+from tilhero_learning_plan.domain import pairs, plans
 from tilhero_learning_plan.domain.schedule import PlanInvalid
-from tilhero_learning_plan.models import Plan
+from tilhero_learning_plan.domain.trajectory import effective_audience, pair_not_available
+from tilhero_learning_plan.models import LearnerAudience, Plan
 from tilhero_learning_plan.schemas import (
     ActivityIn,
     DirectoryOut,
@@ -81,20 +82,42 @@ async def get_plan(
         return _with_etag(response, await plans.get_or_create(session, user_id, timezone))
 
 
+async def _check_pair(rt: Runtime, user_id: uuid.UUID, pair_id: str, audience_hint: str | None,
+                      default_pair: str) -> None:
+    """Спринт 10 (К5): новая активная пара — опубликована, есть курс, аудитория ученика в её audiences; иначе 409
+    PAIR_NOT_AVAILABLE. Та же пара, что сейчас, — без проверки (повтор PATCH идемпотентен, catalog не нужен)."""
+    async with rt.transaction() as session:
+        current = await plans.active_pair(session, user_id, default_pair)
+        projected = await session.get(LearnerAudience, user_id)
+    if current == pair_id:
+        return
+    audience = effective_audience(audience_hint, projected.audience if projected is not None else None)
+    if not await pairs.open_for(rt, pair_id, audience):
+        raise pair_not_available(pair_id)
+
+
 @plan_router.patch("/plan", response_model=LearningPlanOut,
-                   responses={409: {"description": "PLAN_VERSION_CONFLICT {current_version}"},
+                   responses={409: {"description": "PLAN_VERSION_CONFLICT {current_version} | PAIR_NOT_AVAILABLE "
+                                                   "{pair_id} (спринт 10: пара не опубликована, без курса или не для "
+                                                   "аудитории ученика)"},
                               422: {"description": "PLAN_INVALID {field, reason}"}})
 async def patch_plan(
     body: PlanPatchIn,
     request: Request,
     response: Response,
     if_match: str | None = Header(default=None, alias="If-Match", max_length=32),
+    audience: Literal["kids", "teens", "adults"] | None = Query(
+        default=None, description="спринт 10: сегмент активного ученика от BFF (для смены пары: аудитории пары); "
+                                  "без параметра — проекция профиля, неизвестен — kids"),
     user_id: uuid.UUID = Depends(current_user),
     rt: Runtime = Depends(get_runtime),
 ) -> LearningPlanOut:
     settings = settings_of(request)
     version = plans.parse_if_match(if_match)
     try:
+        plans.prepare_patch(body)  # 422 до проверки пары (409) и до транзакции
+        if body.course_pair is not None:
+            await _check_pair(rt, user_id, body.course_pair, audience, settings.default_pair)
         async with rt.transaction() as session:
             p = await plans.apply_patch(session, user_id, body, if_match=version,
                                         default_tz=plans.resolve_timezone(None, settings.default_timezone),

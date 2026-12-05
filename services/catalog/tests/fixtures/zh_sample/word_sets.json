@@ -1,0 +1,205 @@
+[
+  {
+    "set_id": "zh-ws-hsk1-pronouns",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Местоимения: я, ты, он",
+      "uz": "Olmoshlar: men, sen, u"
+    },
+    "description": {
+      "ru": "Личные местоимения HSK 1: я, ты, Вы, он, она, мы, вы, они",
+      "uz": "HSK 1 kishilik olmoshlari: men, sen, Siz, u, biz, sizlar, ular"
+    },
+    "category": "pos",
+    "part_of_speech": "pronoun",
+    "topic": null,
+    "level": "A1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "pronoun",
+    "order": 1,
+    "words": [
+      {
+        "word_id": "wo",
+        "en": "我",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "я",
+          "uz": "men"
+        },
+        "example_en": "我叫王明。",
+        "example_gloss": {
+          "ru": "Меня зовут Ван Мин.",
+          "uz": "Mening ismim Van Min."
+        },
+        "pinyin": "wǒ",
+        "example_pinyin": "wǒ jiào Wáng Míng.",
+        "example_tokens": [
+          "我",
+          "叫",
+          "王明",
+          "。"
+        ]
+      },
+      {
+        "word_id": "ni",
+        "en": "你",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "ты",
+          "uz": "sen"
+        },
+        "example_en": "你好！",
+        "example_gloss": {
+          "ru": "Привет!",
+          "uz": "Salom!"
+        },
+        "pinyin": "nǐ",
+        "example_pinyin": "nǐ hǎo!",
+        "example_tokens": [
+          "你好",
+          "！"
+        ]
+      },
+      {
+        "word_id": "nin",
+        "en": "您",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "Вы (вежливо)",
+          "uz": "Siz (hurmat bilan)"
+        },
+        "example_en": "您好！",
+        "example_gloss": {
+          "ru": "Здравствуйте!",
+          "uz": "Assalomu alaykum!"
+        },
+        "pinyin": "nín",
+        "example_pinyin": "nín hǎo!",
+        "example_tokens": [
+          "您好",
+          "！"
+        ]
+      },
+      {
+        "word_id": "ta-he",
+        "en": "他",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "он",
+          "uz": "u (erkak)"
+        },
+        "example_en": "他是老师。",
+        "example_gloss": {
+          "ru": "Он учитель.",
+          "uz": "U oʻqituvchi."
+        },
+        "pinyin": "tā",
+        "example_pinyin": "tā shì lǎoshī.",
+        "example_tokens": [
+          "他",
+          "是",
+          "老师",
+          "。"
+        ]
+      },
+      {
+        "word_id": "ta-she",
+        "en": "她",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "она",
+          "uz": "u (ayol)"
+        },
+        "example_en": "她是中国人。",
+        "example_gloss": {
+          "ru": "Она китаянка.",
+          "uz": "U xitoylik."
+        },
+        "pinyin": "tā",
+        "example_pinyin": "tā shì Zhōngguórén.",
+        "example_tokens": [
+          "她",
+          "是",
+          "中国人",
+          "。"
+        ]
+      },
+      {
+        "word_id": "women",
+        "en": "我们",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "мы",
+          "uz": "biz"
+        },
+        "example_en": "我们是学生。",
+        "example_gloss": {
+          "ru": "Мы студенты.",
+          "uz": "Biz talabamiz."
+        },
+        "pinyin": "wǒmen",
+        "example_pinyin": "wǒmen shì xuésheng.",
+        "example_tokens": [
+          "我们",
+          "是",
+          "学生",
+          "。"
+        ]
+      },
+      {
+        "word_id": "nimen",
+        "en": "你们",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "вы (несколько человек)",
+          "uz": "sizlar"
+        },
+        "example_en": "你们好！",
+        "example_gloss": {
+          "ru": "Здравствуйте (всем)!",
+          "uz": "Salom, hammaga!"
+        },
+        "pinyin": "nǐmen",
+        "example_pinyin": "nǐmen hǎo!",
+        "example_tokens": [
+          "你们",
+          "好",
+          "！"
+        ]
+      },
+      {
+        "word_id": "tamen",
+        "en": "他们",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "они",
+          "uz": "ular"
+        },
+        "example_en": "他们是中国人。",
+        "example_gloss": {
+          "ru": "Они китайцы.",
+          "uz": "Ular xitoyliklar."
+        },
+        "pinyin": "tāmen",
+        "example_pinyin": "tāmen shì Zhōngguórén.",
+        "example_tokens": [
+          "他们",
+          "是",
+          "中国人",
+          "。"
+        ]
+      }
+    ]
+  }
+]

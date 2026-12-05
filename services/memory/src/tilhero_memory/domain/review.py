@@ -14,6 +14,11 @@ due_at ≤ конец местного дня) по возрастанию из�
 listen_choice по каждому, затем воспроизведение (typed; фразы и дети — assemble, детям без typed). Ошибка — слово ещё
 раз в конце (один раз, как в «Повторении»). Первая оценка FSRS у нового слова — одна, по итогам всех его заданий в
 сессии (была ошибка → again; воспроизведение без подсказки → good; иначе hard), а не после каждого задания.
+
+Спринт 10 (К7, К8, INTERNAL_API спринта 10 §4): очередь, лимит новых, обзор и итоги — по паре (параметр `pair_id`,
+по умолчанию — пара проекции плана); активная сессия у ученика одна на все пары (`ReviewSession.pair_id` — в ответе).
+Китайский — только задания с выбором (`domain/tasks.py`), язык сессии — в `stats.lang` (повтор карточки с ошибкой
+строится без обращения к catalog), голос заданий — REVIEW_VOICE_ZH; проверки удержания — без заданий с вводом.
 """
 
 from __future__ import annotations
@@ -26,7 +31,7 @@ from typing import Any, Final
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tilhero_memory.domain import fsrs, learners, retention, tasks
+from tilhero_memory.domain import fsrs, learners, pairs, retention, tasks, zh
 from tilhero_memory.domain.cards import log_row
 from tilhero_memory.domain.common import (
     REVIEW_COMPLETED,
@@ -103,18 +108,29 @@ def session_view(s: ReviewSession, rows: list[ReviewTask]) -> dict[str, Any]:
             "cards": int(stats.get("cards", 0)), "new_cards": int(stats.get("new_cards", 0)),
             "checks": int(stats.get("checks", 0)), "started_at": iso(s.started_at), "finished_at": iso(s.finished_at),
             "minutes": s.minutes if s.status != "active" else ceil_minutes(s.active_seconds),
-            "mode": s.mode or "review", "word_set_id": s.word_set_id}
+            "mode": s.mode or "review", "word_set_id": s.word_set_id,
+            # спринт 10: пара сессии (одна активная сессия на все пары — BFF предлагает закончить её при смене пары)
+            "pair_id": s.pair_id}
+
+
+def session_lang(s: ReviewSession) -> str:
+    return str((s.stats or {}).get("lang") or tasks.EN)
 
 
 def task_view(t: ReviewTask, rows: list[ReviewTask], settings: Settings) -> dict[str, Any]:
     """ReviewTask (bff.ts) — без ключа."""
     visible = [x for x in rows if not x.skipped]
     p = t.payload
-    return {"task_id": str(t.task_id), "index": sum(1 for x in visible if x.seq <= t.seq), "total": len(visible),
+    view = {"task_id": str(t.task_id), "index": sum(1 for x in visible if x.seq <= t.seq), "total": len(visible),
             "type": t.type, "card_id": str(t.card_id) if t.card_id else None, "check": p.get("check"),
             "prompt": p["prompt"], "options": list(p.get("options") or []), "tiles": list(p.get("tiles") or []),
             "answer_kind": p["answer_kind"], "hints": list(p.get("hints") or []), "hints_used": list(t.hints or []),
             "voice": settings.review_voice}
+    if p.get("lang") == zh.ZH:
+        # спринт 10 (bff.ts «Спринт 10 · поток D»): язык задания, голос китайского, пиньинь вариантов
+        view.update({"lang": zh.ZH, "voice": settings.review_voice_zh,
+                     "options_pinyin": list(p.get("options_pinyin") or [])})
+    return view
 
 
 async def render(db: AsyncSession, t: ReviewTask | None, rows: list[ReviewTask],
@@ -234,17 +250,18 @@ async def expire(db: AsyncSession, s: ReviewSession, now: datetime, settings: Se
 
 
 async def _pool(db: AsyncSession, user_id: uuid.UUID, pair_id: str) -> list[dict[str, Any]]:
-    rows = (await db.execute(select(Card.text_en, Card.gloss).where(
+    rows = (await db.execute(select(Card.text_en, Card.gloss, Card.pinyin).where(
         Card.user_id == user_id, Card.pair_id == pair_id, Card.kind.in_(("word", "phrase")),
         Card.status != "archived").order_by(Card.created_at.desc()).limit(POOL_SIZE))).all()
-    return [{"en": en, "gloss": gloss} for en, gloss in rows]
+    return [{"en": en, "gloss": gloss, "pinyin": py} if py else {"en": en, "gloss": gloss} for en, gloss, py in rows]
 
 
-async def _new_started_today(db: AsyncSession, user_id: uuid.UUID, today: date) -> int:
+async def _new_started_today(db: AsyncSession, user_id: uuid.UUID, today: date, pair_id: str) -> int:
+    """Новые карточки, начатые сегодня, — по паре (спринт 10: у каждого языка свой дневной лимит новых)."""
     return int(await db.scalar(select(func.count()).select_from(ReviewTask).join(
         ReviewSession, ReviewSession.session_id == ReviewTask.session_id).where(
-        ReviewSession.user_id == user_id, ReviewSession.local_date == today, ReviewTask.type == "intro",
-        ReviewTask.requeued_from.is_(None))) or 0)
+        ReviewSession.user_id == user_id, ReviewSession.pair_id == pair_id, ReviewSession.local_date == today,
+        ReviewTask.type == "intro", ReviewTask.requeued_from.is_(None))) or 0)
 
 
 async def _due_cards(db: AsyncSession, user_id: uuid.UUID, pair_id: str, until: datetime, now: datetime,
@@ -274,6 +291,7 @@ async def start(ctx: Ctx, pair_hint: str | None, idem_key: str) -> tuple[int, di
         prof = await learners.profile(db, ctx.learner, s, pair_hint)
         candidates = await retention.due_checks(db, ctx.user_id, prof.pair_id, ctx.now, CANDIDATE_CHECKS)
         seen = {c.check_id: await retention.recent_lessons(db, c) for c in candidates}
+    lang = (await pairs.resolve(ctx.rt, prof.pair_id)).lang  # спринт 10: язык пары — задания
     # 2. задания проверок из catalog (вне транзакции)
     taken: dict[uuid.UUID, tuple[list[dict[str, Any]], dict[str, str] | None]] = {}
     no_items: list[uuid.UUID] = []
@@ -283,7 +301,7 @@ async def start(ctx: Ctx, pair_hint: str | None, idem_key: str) -> tuple[int, di
         data = await ctx.catalog.check_items(c.skill_id, prof.audience, prof.pair_id)
         if data is None:  # catalog недоступен — проверка подождёт следующего повторения
             continue
-        items = retention.choose_items(data, seen.get(c.check_id, set()), s.check_items, c.skill_id)
+        items = retention.choose_items(data, seen.get(c.check_id, set()), s.check_items, c.skill_id, lang=lang)
         title = data.get("title") if isinstance(data.get("title"), dict) else None
         if len(items) < 2:
             no_items.append(c.check_id)
@@ -310,7 +328,7 @@ async def start(ctx: Ctx, pair_hint: str | None, idem_key: str) -> tuple[int, di
             return 200, session_view(replay, await _tasks(db, replay.session_id))
         if no_items:
             await db.execute(retention_cancel_stmt(no_items, ctx.now))
-        result = await _create(db, ctx, prof, taken, idem_key)
+        result = await _create(db, ctx, prof, taken, idem_key, lang)
     if result is None:
         async with ctx.rt.transaction() as db:
             nxt = await _next_due(db, ctx.user_id, prof.pair_id)
@@ -327,7 +345,7 @@ def retention_cancel_stmt(ids: list[uuid.UUID], now: datetime) -> Any:
 
 async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
                   taken: dict[uuid.UUID, tuple[list[dict[str, Any]], dict[str, str] | None]],
-                  idem_key: str) -> tuple[int, dict[str, Any]] | None:
+                  idem_key: str, lang: str = tasks.EN) -> tuple[int, dict[str, Any]] | None:
     s = ctx.settings
     now = ctx.now
     today = local_date(now, prof.tz)
@@ -336,7 +354,7 @@ async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
         RetentionCheck.check_id.in_(list(taken)), RetentionCheck.status == "scheduled",
     ).order_by(RetentionCheck.due_at).with_for_update())).scalars().all()) if taken else []
     due = await _due_cards(db, ctx.user_id, prof.pair_id, end_of_local_day(now, prof.tz), now, due_limit)
-    new_quota = max(0, new_limit - await _new_started_today(db, ctx.user_id, today))
+    new_quota = max(0, new_limit - await _new_started_today(db, ctx.user_id, today, prof.pair_id))
     new = list((await db.execute(select(Card).where(
         Card.user_id == ctx.user_id, Card.pair_id == prof.pair_id, Card.status == "new",
     ).order_by(Card.created_at, Card.card_id).limit(new_quota))).scalars().all()) if new_quota else []
@@ -350,7 +368,8 @@ async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
         title = title or c.skill_title or dict(SKILL_FALLBACK)
         for i, x in enumerate(items, 1):
             b = tasks.build_check_task(x["item"], check_id=str(c.check_id), skill_title=title, position=i,
-                                       of=len(items), seed=tasks.task_seed(str(session_id), str(c.check_id), i))
+                                       of=len(items), seed=tasks.task_seed(str(session_id), str(c.check_id), i),
+                                       lang=lang)
             built.append((b, None, c.check_id))
         c.status, c.session_id, c.updated_at = "in_session", session_id, now
         c.items = [{"lesson_id": x["lesson_id"], "version": x["version"], "item_id": x["item"]["item_id"]}
@@ -358,17 +377,18 @@ async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
         c.skill_title = title
     for card in due:
         seed = tasks.task_seed(str(session_id), str(card.card_id), 0)
-        typ = tasks.card_task_type(card, young=prof.young, seed=seed)
-        built.append((tasks.build_card_task(card, typ, seed=seed, locale=prof.locale, pool=pool), card.card_id, None))
+        typ = tasks.card_task_type(card, young=prof.young, seed=seed, lang=lang)
+        built.append((tasks.build_card_task(card, typ, seed=seed, locale=prof.locale, pool=pool, lang=lang),
+                      card.card_id, None))
     for card in new:
         seed = tasks.task_seed(str(session_id), str(card.card_id), 0)
-        built.append((tasks.build_card_task(card, "intro", seed=seed, locale=prof.locale, pool=pool),
+        built.append((tasks.build_card_task(card, "intro", seed=seed, locale=prof.locale, pool=pool, lang=lang),
                       card.card_id, None))
-        if card.kind == "error":  # ошибка: после знакомства — исправление (выбора перевода у ошибки нет)
+        if card.kind == "error" and lang != zh.ZH:  # ошибка: после знакомства — исправление (выбора перевода нет)
             typ = tasks.card_task_type(card, young=prof.young, seed=seed)
         else:
             typ = "meaning_choice"
-        built.append((tasks.build_card_task(card, typ, seed=seed + ":1", locale=prof.locale, pool=pool),
+        built.append((tasks.build_card_task(card, typ, seed=seed + ":1", locale=prof.locale, pool=pool, lang=lang),
                       card.card_id, None))
     sess = ReviewSession(
         session_id=session_id, user_id=ctx.user_id, pair_id=prof.pair_id, status="active", local_date=today,
@@ -376,7 +396,8 @@ async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
         last_activity_at=now, finished_at=None, active_seconds=0, minutes=0, plan=[], summary=None,
         idempotency_key=idem_key,
         stats={"cards": len(due) + len(new), "new_cards": len(new), "checks": len(checks),
-               "new_ids": [str(c.card_id) for c in new], "requeued": [], "first": {}, "check_results": []})
+               "new_ids": [str(c.card_id) for c in new], "requeued": [], "first": {}, "check_results": [],
+               **_lang_stats(lang)})
     db.add(sess)
     await db.flush()
     rows = []
@@ -393,9 +414,16 @@ async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
 # ---------------------------------------------------------------- знакомство со словами набора (спринт 9)
 
 
-def learn_production(card: Card, *, kids: bool) -> str:
+def _lang_stats(lang: str) -> dict[str, str]:
+    """Язык сессии — в статистике только у не-английской пары (сессии английского не меняются)."""
+    return {"lang": lang} if lang != tasks.EN else {}
+
+
+def learn_production(card: Card, *, kids: bool, lang: str = tasks.EN, seed: str = "") -> str:
     """Воспроизведение в режиме learn: слово — ввод (детям — сборка из букв, если ≤ 12 букв), фраза — сборка из слов;
-    детям ввода нет: длинное слово — выбор перевода."""
+    детям ввода нет: длинное слово — выбор перевода. Спринт 10: китайский — выбор (hanzi_choice / pinyin_choice)."""
+    if lang == zh.ZH:
+        return tasks.zh_production(card, seed)
     phrase = card.kind != "word" or len(card.text_en.split()) > 1
     if phrase:
         return "assemble"
@@ -405,7 +433,7 @@ def learn_production(card: Card, *, kids: bool) -> str:
 
 
 async def create_learn_session(db: AsyncSession, ctx: Ctx, prof: Profile, cards: list[Card], set_id: str,
-                               idem_key: str) -> dict[str, Any]:
+                               idem_key: str, lang: str = tasks.EN) -> dict[str, Any]:
     """Сессия learn по новым карточкам набора (вызывающий держит блокировку ученика и проверил, что активной нет)."""
     now = ctx.now
     session_id = uuid.uuid4()
@@ -413,24 +441,25 @@ async def create_learn_session(db: AsyncSession, ctx: Ctx, prof: Profile, cards:
     built: list[tuple[tasks.Built, uuid.UUID]] = []
     seeds = {c.card_id: tasks.task_seed(str(session_id), str(c.card_id), 0) for c in cards}
     for card in cards:  # знакомство и сразу узнавание перевода
-        built.append((tasks.build_card_task(card, "intro", seed=seeds[card.card_id], locale=prof.locale, pool=pool),
-                      card.card_id))
+        built.append((tasks.build_card_task(card, "intro", seed=seeds[card.card_id], locale=prof.locale, pool=pool,
+                                            lang=lang), card.card_id))
         built.append((tasks.build_card_task(card, "meaning_choice", seed=seeds[card.card_id] + ":1",
-                                            locale=prof.locale, pool=pool), card.card_id))
+                                            locale=prof.locale, pool=pool, lang=lang), card.card_id))
     for card in cards:  # на слух
         built.append((tasks.build_card_task(card, "listen_choice", seed=seeds[card.card_id] + ":2",
-                                            locale=prof.locale, pool=pool), card.card_id))
+                                            locale=prof.locale, pool=pool, lang=lang), card.card_id))
     for card in cards:  # воспроизведение
-        typ = learn_production(card, kids=prof.kids)
+        typ = learn_production(card, kids=prof.kids, lang=lang, seed=seeds[card.card_id])
         built.append((tasks.build_card_task(card, typ, seed=seeds[card.card_id] + ":3", locale=prof.locale,
-                                            pool=pool), card.card_id))
+                                            pool=pool, lang=lang), card.card_id))
     sess = ReviewSession(
         session_id=session_id, user_id=ctx.user_id, pair_id=prof.pair_id, status="active",
         local_date=local_date(now, prof.tz), timezone=prof.tz_name, audience=prof.audience, age_band=prof.band,
         locale=prof.locale, started_at=now, last_activity_at=now, finished_at=None, active_seconds=0, minutes=0,
         plan=[], summary=None, idempotency_key=idem_key, mode="learn", word_set_id=set_id,
         stats={"cards": len(cards), "new_cards": len(cards), "checks": 0,
-               "new_ids": [str(c.card_id) for c in cards], "requeued": [], "first": {}, "check_results": []})
+               "new_ids": [str(c.card_id) for c in cards], "requeued": [], "first": {}, "check_results": [],
+               **_lang_stats(lang)})
     db.add(sess)
     await db.flush()
     rows = [ReviewTask(task_id=uuid.uuid4(), session_id=session_id, seq=seq, card_id=card_id, check_id=None,
@@ -665,11 +694,12 @@ async def _requeue(db: AsyncSession, ctx: Ctx, s: ReviewSession, card: Card, t: 
     seq = max(x.seq for x in rows) + 1
     seed = tasks.task_seed(str(s.session_id), str(card.card_id), seq)
     young = s.audience == "kids" and s.age_band != "10-13"
-    typ = tasks.card_task_type(card, young=young, seed=seed)
+    lang = session_lang(s)
+    typ = tasks.card_task_type(card, young=young, seed=seed, lang=lang)
     if typ == "intro":
         typ = "meaning_choice"
     pool = await _pool(db, s.user_id, s.pair_id)
-    b = tasks.build_card_task(card, typ, seed=seed, locale=s.locale, pool=pool)
+    b = tasks.build_card_task(card, typ, seed=seed, locale=s.locale, pool=pool, lang=lang)
     row = ReviewTask(task_id=uuid.uuid4(), session_id=s.session_id, seq=seq, card_id=card.card_id, check_id=None,
                      type=b.type, payload=b.payload, key=b.key, requeued_from=t.task_id, hints=[], skipped=False,
                      created_at=ctx.now)
@@ -798,16 +828,17 @@ async def overview(ctx: Ctx, pair_hint: str | None) -> dict[str, Any]:
         new_total = int(await db.scalar(select(func.count()).select_from(Card).where(*base, Card.status == "new"))
                         or 0)
         _, new_limit = _limits(prof, s)
-        new_available = min(new_total, max(0, new_limit - await _new_started_today(db, ctx.user_id, today)))
+        new_available = min(new_total, max(0, new_limit - await _new_started_today(db, ctx.user_id, today,
+                                                                                   prof.pair_id)))
         retention_due = len(await retention.due_checks(db, ctx.user_id, prof.pair_id, now, 100))
         done_today = bool(await db.scalar(select(func.count()).select_from(ReviewSession).where(
-            ReviewSession.user_id == ctx.user_id, ReviewSession.status == "completed",
-            ReviewSession.local_date == today)))
+            ReviewSession.user_id == ctx.user_id, ReviewSession.pair_id == prof.pair_id,
+            ReviewSession.status == "completed", ReviewSession.local_date == today)))
         active = (await db.execute(select(ReviewSession).where(
             ReviewSession.user_id == ctx.user_id, ReviewSession.status == "active"))).scalar_one_or_none()
         active_id = active.session_id if active is not None and not is_stale(active, now, s) else None
         total = int(await db.scalar(select(func.count()).select_from(Card).where(
-            Card.user_id == ctx.user_id, Card.status != "archived")) or 0)
+            *base, Card.status != "archived")) or 0)
         next_due = None
         if due_count == 0 and new_available == 0 and retention_due == 0:
             future = await db.scalar(select(func.min(Card.due_at)).where(
@@ -817,7 +848,8 @@ async def overview(ctx: Ctx, pair_hint: str | None) -> dict[str, Any]:
                 RetentionCheck.status == "scheduled"))
             dues = [d for d in (future, check_due) if d is not None]
             next_due = min(dues) if dues else None
-    pron = await status_for(ctx.rt, ctx.learner)
+    # спринт 10: проверки произношения китайского нет (PLAN «Не входит») — кнопку не показывать
+    pron = "unavailable" if (await pairs.resolve(ctx.rt, prof.pair_id)).zh else await status_for(ctx.rt, ctx.learner)
     return {"due_count": due_count, "new_available": new_available, "retention_due": retention_due,
             "done_today": done_today, "active_session_id": str(active_id) if active_id else None,
             "next_due_at": iso(next_due), "total_cards": total, "pronunciation": pron}

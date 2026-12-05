@@ -1,0 +1,1255 @@
+{
+ "test_id": "dx-zh-adult",
+ "version": 1,
+ "pair_id": "ru-zh",
+ "audience": "adults",
+ "config": {
+  "areas": [
+   "vocabulary",
+   "grammar",
+   "reading",
+   "listening"
+  ],
+  "items_per_area": 5,
+  "start_band": "A1",
+  "min_items_assessed": 3,
+  "followup_items": 3,
+  "retest_days": 14,
+  "time_limit_min": 15,
+  "min_correct_per_band": 2
+ },
+ "items": [
+  {
+   "item_id": "zh-v-a0-01",
+   "area": "vocabulary",
+   "band": "A0",
+   "tags": [
+    "zh.tones"
+   ],
+   "skill_ids": [],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Как читается это слово? Выберите пиньинь с верными тонами.",
+    "uz": "Bu soʻz qanday oʻqiladi? Toʻgʻri tonli pinyinni tanlang."
+   },
+   "prompt_en": "你好",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "nǐ hǎo",
+    "nī hāo",
+    "nì hào",
+    "ní hāo"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "zh-v-a0-02",
+   "area": "vocabulary",
+   "band": "A0",
+   "tags": [
+    "zh.voc.greetings"
+   ],
+   "skill_ids": [],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Выберите слово «спасибо».",
+    "uz": "«rahmat» soʻzini tanlang."
+   },
+   "prompt_en": "……！——不客气！",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "谢谢",
+    "再见",
+    "你好",
+    "对不起"
+   ],
+   "answer": 0,
+   "prompt_pinyin": "…! — Bú kèqi!",
+   "options_pinyin": [
+    "xièxie",
+    "zàijiàn",
+    "nǐ hǎo",
+    "duìbuqǐ"
+   ]
+  },
+  {
+   "item_id": "zh-v-a0-03",
+   "area": "vocabulary",
+   "band": "A0",
+   "tags": [
+    "zh.voc.numbers"
+   ],
+   "skill_ids": [],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Выберите число «пять».",
+    "uz": "«besh» sonini tanlang."
+   },
+   "prompt_en": "三、四、……",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "九",
+    "十",
+    "六",
+    "五"
+   ],
+   "answer": 3,
+   "prompt_pinyin": "Sān, sì, …",
+   "options_pinyin": [
+    "jiǔ",
+    "shí",
+    "liù",
+    "wǔ"
+   ]
+  },
+  {
+   "item_id": "zh-v-a1-01",
+   "area": "vocabulary",
+   "band": "A1",
+   "tags": [
+    "zh.voc.food"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Я пью чай».",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Men choy ichaman»."
+   },
+   "prompt_en": "我___茶。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "看",
+    "买",
+    "喝",
+    "吃"
+   ],
+   "answer": 2,
+   "prompt_pinyin": "Wǒ ___ chá.",
+   "options_pinyin": [
+    "kàn",
+    "mǎi",
+    "hē",
+    "chī"
+   ]
+  },
+  {
+   "item_id": "zh-v-a1-02",
+   "area": "vocabulary",
+   "band": "A1",
+   "tags": [
+    "zh.voc.people"
+   ],
+   "skill_ids": [],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Выберите слово «врач».",
+    "uz": "«shifokor» soʻzini tanlang."
+   },
+   "prompt_en": "我妈妈是……。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "老师",
+    "先生",
+    "医生",
+    "学生"
+   ],
+   "answer": 2,
+   "prompt_pinyin": "Wǒ māma shì ….",
+   "options_pinyin": [
+    "lǎoshī",
+    "xiānsheng",
+    "yīshēng",
+    "xuésheng"
+   ]
+  },
+  {
+   "item_id": "zh-v-a1-03",
+   "area": "vocabulary",
+   "band": "A1",
+   "tags": [
+    "zh.voc.weather"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Сегодня холодно».",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Bugun sovuq»."
+   },
+   "prompt_en": "今天很___。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "冷",
+    "热",
+    "大",
+    "多"
+   ],
+   "answer": 0,
+   "prompt_pinyin": "Jīntiān hěn ___.",
+   "options_pinyin": [
+    "lěng",
+    "rè",
+    "dà",
+    "duō"
+   ]
+  },
+  {
+   "item_id": "zh-v-a2-01",
+   "area": "vocabulary",
+   "band": "A2",
+   "tags": [
+    "zh.voc.shopping"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Блюда в этом ресторане очень дорогие».",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Bu restoranning taomlari juda qimmat»."
+   },
+   "prompt_en": "这个饭店的菜非常___。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "远",
+    "累",
+    "忙",
+    "贵"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "zh-v-a2-02",
+   "area": "vocabulary",
+   "band": "A2",
+   "tags": [
+    "zh.voc.travel"
+   ],
+   "skill_ids": [],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Выберите слово «аэропорт».",
+    "uz": "«aeroport» soʻzini tanlang."
+   },
+   "prompt_en": "我们明天去……。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "公司",
+    "机场",
+    "教室",
+    "宾馆"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "zh-v-a2-03",
+   "area": "vocabulary",
+   "band": "A2",
+   "tags": [
+    "zh.voc.hobbies"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Мой младший брат любит бегать».",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Ukam yugurishni yaxshi koʻradi»."
+   },
+   "prompt_en": "我弟弟很喜欢___。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "唱歌",
+    "跳舞",
+    "游泳",
+    "跑步"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "zh-v-b1-01",
+   "area": "vocabulary",
+   "band": "B1",
+   "tags": [
+    "zh.voc.travel"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Перед поездкой за границу нужно сначала оформить паспорт».",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Chet elga sayohatdan oldin avval pasport olish kerak»."
+   },
+   "prompt_en": "去国外旅游以前，你必须先办___。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "地图",
+    "行李箱",
+    "护照",
+    "照片"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "zh-v-b1-02",
+   "area": "vocabulary",
+   "band": "B1",
+   "tags": [
+    "zh.voc.work"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Он часто опаздывает на работу, начальник недоволен».",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «U ishga tez-tez kechikadi, rahbar norozi»."
+   },
+   "prompt_en": "他上班经常___，经理很不满意。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "锻炼",
+    "迟到",
+    "结束",
+    "离开"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "zh-v-b1-03",
+   "area": "vocabulary",
+   "band": "B1",
+   "tags": [
+    "zh.voc.home"
+   ],
+   "skill_ids": [],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Выберите слово «соседи».",
+    "uz": "«qoʻshnilar» soʻzini tanlang."
+   },
+   "prompt_en": "我的……都很热情。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "客人",
+    "司机",
+    "邻居",
+    "同事"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "zh-g-a0-01",
+   "area": "grammar",
+   "band": "A0",
+   "tags": [
+    "zh.tones.sandhi"
+   ],
+   "skill_ids": [],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Как читается «不是»? Выберите пиньинь.",
+    "uz": "«不是» qanday oʻqiladi? Pinyinni tanlang."
+   },
+   "prompt_en": "不是",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "bú shì",
+    "bù shì",
+    "bǔ shì",
+    "bū shì"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "zh-g-a0-02",
+   "area": "grammar",
+   "band": "A0",
+   "tags": [
+    "zh.gram.shi"
+   ],
+   "skill_ids": [],
+   "type": "order_words",
+   "instruction": {
+    "ru": "Соберите фразу: «Я студент.»",
+    "uz": "Iborani tuzing: «Men talabaman.»"
+   },
+   "prompt_en": "你是谁？",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "学生",
+    "我",
+    "是"
+   ],
+   "answer": [
+    "我",
+    "是",
+    "学生"
+   ],
+   "prompt_pinyin": "Nǐ shì shéi?",
+   "options_pinyin": [
+    "xuésheng",
+    "wǒ",
+    "shì"
+   ]
+  },
+  {
+   "item_id": "zh-g-a0-03",
+   "area": "grammar",
+   "band": "A0",
+   "tags": [
+    "zh.gram.ma"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Ты учитель?»",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Sen oʻqituvchimisan?»"
+   },
+   "prompt_en": "你是老师___？",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "的",
+    "了",
+    "呢",
+    "吗"
+   ],
+   "answer": 3,
+   "prompt_pinyin": "Nǐ shì lǎoshī ___?",
+   "options_pinyin": [
+    "de",
+    "le",
+    "ne",
+    "ma"
+   ]
+  },
+  {
+   "item_id": "zh-g-a1-01",
+   "area": "grammar",
+   "band": "A1",
+   "tags": [
+    "zh.gram.de"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Это моя книга.»",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Bu mening kitobim.»"
+   },
+   "prompt_en": "这是我___书。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "吗",
+    "了",
+    "呢",
+    "的"
+   ],
+   "answer": 3,
+   "prompt_pinyin": "Zhè shì wǒ ___ shū.",
+   "options_pinyin": [
+    "ma",
+    "le",
+    "ne",
+    "de"
+   ]
+  },
+  {
+   "item_id": "zh-g-a1-02",
+   "area": "grammar",
+   "band": "A1",
+   "tags": [
+    "zh.gram.questions"
+   ],
+   "skill_ids": [],
+   "type": "order_words",
+   "instruction": {
+    "ru": "Соберите вопрос: «Как тебя зовут?»",
+    "uz": "Savol tuzing: «Isming nima?»"
+   },
+   "prompt_en": "我叫王兰。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "什么",
+    "你",
+    "名字",
+    "叫"
+   ],
+   "answer": [
+    "你",
+    "叫",
+    "什么",
+    "名字"
+   ],
+   "prompt_pinyin": "Wǒ jiào Wáng Lán.",
+   "options_pinyin": [
+    "shénme",
+    "nǐ",
+    "míngzi",
+    "jiào"
+   ]
+  },
+  {
+   "item_id": "zh-g-a1-03",
+   "area": "grammar",
+   "band": "A1",
+   "tags": [
+    "zh.gram.meiyou"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «У меня нет кошки.»",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Mening mushugim yoʻq.»"
+   },
+   "prompt_en": "我___猫。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "不",
+    "很",
+    "没有",
+    "不是"
+   ],
+   "answer": 2,
+   "prompt_pinyin": "Wǒ ___ māo.",
+   "options_pinyin": [
+    "bù",
+    "hěn",
+    "méiyǒu",
+    "bú shì"
+   ]
+  },
+  {
+   "item_id": "zh-g-a2-01",
+   "area": "grammar",
+   "band": "A2",
+   "tags": [
+    "zh.gram.bi"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Я выше старшего брата.»",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Men akamdan baland boʻyliman.»"
+   },
+   "prompt_en": "我___哥哥高。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "给",
+    "比",
+    "跟",
+    "对"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "zh-g-a2-02",
+   "area": "grammar",
+   "band": "A2",
+   "tags": [
+    "zh.gram.le"
+   ],
+   "skill_ids": [],
+   "type": "order_words",
+   "instruction": {
+    "ru": "Соберите фразу: «Я уже поел.»",
+    "uz": "Iborani tuzing: «Men allaqachon ovqatlandim.»"
+   },
+   "prompt_en": "你吃饭了吗？",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "了",
+    "吃饭",
+    "已经",
+    "我"
+   ],
+   "answer": [
+    "我",
+    "已经",
+    "吃饭",
+    "了"
+   ]
+  },
+  {
+   "item_id": "zh-g-a2-03",
+   "area": "grammar",
+   "band": "A2",
+   "tags": [
+    "zh.gram.guo"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Ты бывал в Пекине?»",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Pekinda boʻlganmisan?»"
+   },
+   "prompt_en": "你去___北京吗？",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "得",
+    "过",
+    "着",
+    "的"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "zh-g-b1-01",
+   "area": "grammar",
+   "band": "B1",
+   "tags": [
+    "zh.gram.ba"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Положи, пожалуйста, книгу на стол.»",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Iltimos, kitobni stolga qoʻy.»"
+   },
+   "prompt_en": "请你___书放在桌子上。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "被",
+    "让",
+    "给",
+    "把"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "zh-g-b1-02",
+   "area": "grammar",
+   "band": "B1",
+   "tags": [
+    "zh.gram.bei"
+   ],
+   "skill_ids": [],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «Мой зонт взял друг.»",
+    "uz": "Boʻsh joyga mos soʻzni tanlang: «Soyabonimni doʻstim olib ketdi.»"
+   },
+   "prompt_en": "我的伞___朋友借走了。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "被",
+    "把",
+    "比",
+    "跟"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "zh-g-b1-03",
+   "area": "grammar",
+   "band": "B1",
+   "tags": [
+    "zh.gram.yuelaiyue"
+   ],
+   "skill_ids": [],
+   "type": "order_words",
+   "instruction": {
+    "ru": "Соберите фразу: «Становится всё холоднее.»",
+    "uz": "Iborani tuzing: «Havo tobora sovuqlashmoqda.»"
+   },
+   "prompt_en": "现在是十一月。",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "冷了",
+    "越来越",
+    "天气"
+   ],
+   "answer": [
+    "天气",
+    "越来越",
+    "冷了"
+   ]
+  },
+  {
+   "item_id": "zh-r-a0-01",
+   "area": "reading",
+   "band": "A0",
+   "tags": [
+    "zh.read.intro"
+   ],
+   "skill_ids": [],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Кто Ли Мин?",
+    "uz": "Matnni oʻqing. Li Min kim?"
+   },
+   "prompt_en": "李明是……",
+   "passage_en": "你好！我叫李明。我是学生。",
+   "audio_text_en": null,
+   "options": [
+    "学生",
+    "老师",
+    "医生"
+   ],
+   "answer": 0,
+   "prompt_pinyin": "Lǐ Míng shì …",
+   "passage_pinyin": "Nǐ hǎo! Wǒ jiào Lǐ Míng. Wǒ shì xuésheng.",
+   "options_pinyin": [
+    "xuésheng",
+    "lǎoshī",
+    "yīshēng"
+   ]
+  },
+  {
+   "item_id": "zh-r-a0-02",
+   "area": "reading",
+   "band": "A0",
+   "tags": [
+    "zh.read.family"
+   ],
+   "skill_ids": [],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Кем работает мама?",
+    "uz": "Matnni oʻqing. Onasi kim boʻlib ishlaydi?"
+   },
+   "prompt_en": "妈妈是……",
+   "passage_en": "这是我妈妈。她是老师。",
+   "audio_text_en": null,
+   "options": [
+    "医生",
+    "老师",
+    "学生"
+   ],
+   "answer": 1,
+   "prompt_pinyin": "Māma shì …",
+   "passage_pinyin": "Zhè shì wǒ māma. Tā shì lǎoshī.",
+   "options_pinyin": [
+    "yīshēng",
+    "lǎoshī",
+    "xuésheng"
+   ]
+  },
+  {
+   "item_id": "zh-r-a1-01",
+   "area": "reading",
+   "band": "A1",
+   "tags": [
+    "zh.read.intro",
+    "zh.voc.numbers"
+   ],
+   "skill_ids": [],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Сколько лет Ван Лань?",
+    "uz": "Matnni oʻqing. Van Lan necha yoshda?"
+   },
+   "prompt_en": "王兰今年多大？",
+   "passage_en": "我叫王兰，今年二十岁。我是北京人，我在北京学习。",
+   "audio_text_en": null,
+   "options": [
+    "十岁",
+    "二十岁",
+    "十二岁",
+    "二十二岁"
+   ],
+   "answer": 1,
+   "prompt_pinyin": "Wáng Lán jīnnián duō dà?",
+   "passage_pinyin": "Wǒ jiào Wáng Lán, jīnnián èrshí suì. Wǒ shì Běijīngrén, wǒ zài Běijīng xuéxí.",
+   "options_pinyin": [
+    "shí suì",
+    "èrshí suì",
+    "shí'èr suì",
+    "èrshí'èr suì"
+   ]
+  },
+  {
+   "item_id": "zh-r-a1-02",
+   "area": "reading",
+   "band": "A1",
+   "tags": [
+    "zh.read.shopping"
+   ],
+   "skill_ids": [],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Что они будут покупать?",
+    "uz": "Matnni oʻqing. Ular nima sotib olishadi?"
+   },
+   "prompt_en": "他们去商店买什么？",
+   "passage_en": "今天星期六，天气很好。下午我和朋友去商店买衣服。",
+   "audio_text_en": null,
+   "options": [
+    "水果",
+    "书",
+    "茶",
+    "衣服"
+   ],
+   "answer": 3,
+   "prompt_pinyin": "Tāmen qù shāngdiàn mǎi shénme?",
+   "passage_pinyin": "Jīntiān xīngqīliù, tiānqì hěn hǎo. Xiàwǔ wǒ hé péngyou qù shāngdiàn mǎi yīfu.",
+   "options_pinyin": [
+    "shuǐguǒ",
+    "shū",
+    "chá",
+    "yīfu"
+   ]
+  },
+  {
+   "item_id": "zh-r-a1-03",
+   "area": "reading",
+   "band": "A1",
+   "tags": [
+    "zh.read.family"
+   ],
+   "skill_ids": [],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Где работает папа?",
+    "uz": "Matnni oʻqing. Dadasi qayerda ishlaydi?"
+   },
+   "prompt_en": "爸爸在哪儿工作？",
+   "passage_en": "我家有三个人：爸爸、妈妈和我。我爸爸在医院工作。",
+   "audio_text_en": null,
+   "options": [
+    "学校",
+    "商店",
+    "饭店",
+    "医院"
+   ],
+   "answer": 3,
+   "prompt_pinyin": "Bàba zài nǎr gōngzuò?",
+   "passage_pinyin": "Wǒ jiā yǒu sān gè rén: bàba, māma hé wǒ. Wǒ bàba zài yīyuàn gōngzuò.",
+   "options_pinyin": [
+    "xuéxiào",
+    "shāngdiàn",
+    "fàndiàn",
+    "yīyuàn"
+   ]
+  },
+  {
+   "item_id": "zh-r-a2-01",
+   "area": "reading",
+   "band": "A2",
+   "tags": [
+    "zh.read.routine"
+   ],
+   "skill_ids": [],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Как он добирается до работы?",
+    "uz": "Matnni oʻqing. U ishga qanday boradi?"
+   },
+   "prompt_en": "他怎么去上班？",
+   "passage_en": "我每天早上六点起床，七点去跑步。我家离公司很远，所以我坐公共汽车上班。",
+   "audio_text_en": null,
+   "options": [
+    "走路",
+    "坐飞机",
+    "坐公共汽车",
+    "坐出租车"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "zh-r-a2-02",
+   "area": "reading",
+   "band": "A2",
+   "tags": [
+    "zh.read.health"
+   ],
+   "skill_ids": [],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Что сказал врач?",
+    "uz": "Matnni oʻqing. Shifokor nima dedi?"
+   },
+   "prompt_en": "医生让她做什么？",
+   "passage_en": "昨天我妹妹生病了，没去上课。医生说她要多休息、多喝水。",
+   "audio_text_en": null,
+   "options": [
+    "多吃药",
+    "多休息",
+    "去上课",
+    "去跑步"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "zh-r-a2-03",
+   "area": "reading",
+   "band": "A2",
+   "tags": [
+    "zh.read.shopping"
+   ],
+   "skill_ids": [],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Сколько стоит красная одежда?",
+    "uz": "Matnni oʻqing. Qizil kiyim qancha turadi?"
+   },
+   "prompt_en": "红色的衣服多少钱？",
+   "passage_en": "这件衣服很漂亮，但是太贵了，要八百块钱。那件红色的很便宜，两百块。",
+   "audio_text_en": null,
+   "options": [
+    "八百块",
+    "八十块",
+    "两千块",
+    "两百块"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "zh-r-b1-01",
+   "area": "reading",
+   "band": "B1",
+   "tags": [
+    "zh.read.travel"
+   ],
+   "skill_ids": [],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Почему они ждали в ресторане?",
+    "uz": "Matnni oʻqing. Nega ular restoranda kutishdi?"
+   },
+   "prompt_en": "他们为什么在饭店里等？",
+   "passage_en": "上个周末我和同事去爬山了。山上的空气很新鲜，可是下山的时候突然下起了大雨，我们只好在一个小饭店里等了两个小时。",
+   "audio_text_en": null,
+   "options": [
+    "因为饿了",
+    "因为同事迟到了",
+    "因为山上很冷",
+    "因为下大雨了"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "zh-r-b1-02",
+   "area": "reading",
+   "band": "B1",
+   "tags": [
+    "zh.read.people"
+   ],
+   "skill_ids": [],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Что соседка делает каждое утро?",
+    "uz": "Matnni oʻqing. Qoʻshni ayol har kuni ertalab nima qiladi?"
+   },
+   "prompt_en": "老奶奶每天早上做什么？",
+   "passage_en": "我的邻居是一位老奶奶，她已经八十岁了，可是身体非常健康。她每天早上都去公园锻炼，还经常帮我照顾我的小狗。",
+   "audio_text_en": null,
+   "options": [
+    "去银行",
+    "去超市买菜",
+    "去公园锻炼",
+    "去医院检查身体"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "zh-l-a0-01",
+   "area": "listening",
+   "band": "A0",
+   "tags": [
+    "zh.tones"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте и выберите, что прозвучало.",
+    "uz": "Tinglang va eshitganingizni tanlang."
+   },
+   "prompt_en": "你听到了什么？",
+   "passage_en": null,
+   "audio_text_en": "妈",
+   "options": [
+    "mǎ",
+    "mà",
+    "mā",
+    "má"
+   ],
+   "answer": 2,
+   "prompt_pinyin": "Nǐ tīngdào le shénme?"
+  },
+  {
+   "item_id": "zh-l-a0-02",
+   "area": "listening",
+   "band": "A0",
+   "tags": [
+    "zh.tones"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте и выберите, что прозвучало.",
+    "uz": "Tinglang va eshitganingizni tanlang."
+   },
+   "prompt_en": "你听到了什么？",
+   "passage_en": null,
+   "audio_text_en": "你好",
+   "options": [
+    "nī hāo",
+    "nì hào",
+    "nǐ hāo",
+    "nǐ hǎo"
+   ],
+   "answer": 3,
+   "prompt_pinyin": "Nǐ tīngdào le shénme?"
+  },
+  {
+   "item_id": "zh-l-a0-03",
+   "area": "listening",
+   "band": "A0",
+   "tags": [
+    "zh.voc.greetings"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте и выберите, что прозвучало.",
+    "uz": "Tinglang va eshitganingizni tanlang."
+   },
+   "prompt_en": "你听到了什么？",
+   "passage_en": null,
+   "audio_text_en": "谢谢！",
+   "options": [
+    "谢谢",
+    "再见",
+    "你好",
+    "对不起"
+   ],
+   "answer": 0,
+   "prompt_pinyin": "Nǐ tīngdào le shénme?",
+   "options_pinyin": [
+    "xièxie",
+    "zàijiàn",
+    "nǐ hǎo",
+    "duìbuqǐ"
+   ]
+  },
+  {
+   "item_id": "zh-l-a1-01",
+   "area": "listening",
+   "band": "A1",
+   "tags": [
+    "zh.voc.numbers"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Сколько лет говорящему?",
+    "uz": "Tinglang. Gapiruvchi necha yoshda?"
+   },
+   "prompt_en": "他今年多大？",
+   "passage_en": null,
+   "audio_text_en": "我今年十八岁。",
+   "options": [
+    "十岁",
+    "八十岁",
+    "十八岁",
+    "八岁"
+   ],
+   "answer": 2,
+   "prompt_pinyin": "Tā jīnnián duō dà?",
+   "options_pinyin": [
+    "shí suì",
+    "bāshí suì",
+    "shíbā suì",
+    "bā suì"
+   ]
+  },
+  {
+   "item_id": "zh-l-a1-02",
+   "area": "listening",
+   "band": "A1",
+   "tags": [
+    "zh.voc.places"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Куда он пойдёт завтра?",
+    "uz": "Tinglang. U ertaga qayerga boradi?"
+   },
+   "prompt_en": "他明天去哪儿？",
+   "passage_en": null,
+   "audio_text_en": "明天上午我去医院看朋友。",
+   "options": [
+    "学校",
+    "商店",
+    "饭店",
+    "医院"
+   ],
+   "answer": 3,
+   "prompt_pinyin": "Tā míngtiān qù nǎr?",
+   "options_pinyin": [
+    "xuéxiào",
+    "shāngdiàn",
+    "fàndiàn",
+    "yīyuàn"
+   ]
+  },
+  {
+   "item_id": "zh-l-a1-03",
+   "area": "listening",
+   "band": "A1",
+   "tags": [
+    "zh.voc.shopping"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Сколько стоит книга?",
+    "uz": "Tinglang. Kitob qancha turadi?"
+   },
+   "prompt_en": "这本书多少钱？",
+   "passage_en": null,
+   "audio_text_en": "这本书三十块钱。",
+   "options": [
+    "十三块",
+    "三块",
+    "四十块",
+    "三十块"
+   ],
+   "answer": 3,
+   "prompt_pinyin": "Zhè běn shū duōshao qián?",
+   "options_pinyin": [
+    "shísān kuài",
+    "sān kuài",
+    "sìshí kuài",
+    "sānshí kuài"
+   ]
+  },
+  {
+   "item_id": "zh-l-a2-01",
+   "area": "listening",
+   "band": "A2",
+   "tags": [
+    "zh.voc.travel"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Сколько ехать до аэропорта?",
+    "uz": "Tinglang. Aeroportgacha qancha vaqt ketadi?"
+   },
+   "prompt_en": "去机场要多长时间？",
+   "passage_en": null,
+   "audio_text_en": "坐出租车去机场要一个小时。",
+   "options": [
+    "十分钟",
+    "一个小时",
+    "半个小时",
+    "两个小时"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "zh-l-a2-02",
+   "area": "listening",
+   "band": "A2",
+   "tags": [
+    "zh.voc.weather"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Почему они не пойдут играть в футбол?",
+    "uz": "Tinglang. Nega ular futbol oʻynagani bormaydi?"
+   },
+   "prompt_en": "他们为什么不去踢足球？",
+   "passage_en": null,
+   "audio_text_en": "因为今天下雪，所以我们不去踢足球了。",
+   "options": [
+    "因为生病了",
+    "因为下雪",
+    "因为太累",
+    "因为没时间"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "zh-l-a2-03",
+   "area": "listening",
+   "band": "A2",
+   "tags": [
+    "zh.voc.people"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. На сколько лет сестра старше?",
+    "uz": "Tinglang. Opasi necha yosh katta?"
+   },
+   "prompt_en": "姐姐比他大几岁？",
+   "passage_en": null,
+   "audio_text_en": "我姐姐比我大三岁，她在一家公司上班。",
+   "options": [
+    "四岁",
+    "十岁",
+    "三岁",
+    "两岁"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "zh-l-b1-01",
+   "area": "listening",
+   "band": "B1",
+   "tags": [
+    "zh.voc.study"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Зачем он пойдёт в библиотеку?",
+    "uz": "Tinglang. U kutubxonaga nima uchun boradi?"
+   },
+   "prompt_en": "他周末去图书馆做什么？",
+   "passage_en": null,
+   "audio_text_en": "这个周末我打算去图书馆复习，下个星期一有数学考试。",
+   "options": [
+    "借书",
+    "见朋友",
+    "上网",
+    "复习"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "zh-l-b1-02",
+   "area": "listening",
+   "band": "B1",
+   "tags": [
+    "zh.voc.travel"
+   ],
+   "skill_ids": [],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Когда взлетит самолёт?",
+    "uz": "Tinglang. Samolyot qachon uchadi?"
+   },
+   "prompt_en": "飞机什么时候起飞？",
+   "passage_en": null,
+   "audio_text_en": "你别着急，飞机还有半个小时才起飞。",
+   "options": [
+    "马上",
+    "一个小时以后",
+    "明天",
+    "半个小时以后"
+   ],
+   "answer": 3
+  }
+ ]
+}

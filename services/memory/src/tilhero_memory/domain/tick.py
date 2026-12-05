@@ -7,7 +7,8 @@
 2. Напоминания: reminders_enabled, местное время с 19:00 до 22:00 (первый tick окна; пропущенный tick и остаток
    сверх 500 — следующими tick вечера), к концу дня ≥ 5 карточек к сроку, повторения сегодня не было, напоминания
    сегодня не было → `memory.reviews.due.v1` + reminders_sent; не больше 500 за tick. Детям тоже — адресат
-   (опекун), тихие часы и мягкий текст решает notifications.
+   (опекун), тихие часы и мягкий текст решает notifications. Карточки и повторение — по активной паре плана
+   (спринт 10).
 3. Проверки удержания: срок наступил, а активности 14 дней нет — срок +1 день (не провал). Проход — по всем
    наступившим срокам пачками (проверки активных учеников ждут повторения и не заслоняют остальные).
 4. Сроки хранения: карточки ошибок старше 90 дней → archived, цитата стирается; попытки произношения старше
@@ -117,6 +118,9 @@ async def reminders(rt: Runtime, settings: Settings, now: datetime) -> dict[str,
                                                            ReminderSent.local_date == today).exists(),
                        ~select(ReviewSession.session_id).where(
                            ReviewSession.user_id == LearnerProjection.user_id, ReviewSession.local_date == today,
+                           # спринт 10: повторение — по паре плана (английское не закрывает китайское)
+                           LearnerProjection.course_pair.is_(None)
+                           | (ReviewSession.pair_id == LearnerProjection.course_pair),
                            ReviewSession.status.in_(("completed", "expired", "cancelled")),
                            func.coalesce(ReviewSession.summary["reviewed"].as_integer(), 0) > 0).exists())
                 .group_by(LearnerProjection.user_id)

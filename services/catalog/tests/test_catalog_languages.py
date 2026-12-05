@@ -19,7 +19,7 @@ async def test_languages_list_and_upsert(env) -> None:
     r = await env.c.get("/admin/v1/languages", headers=env.h(READER))
     assert r.status_code == 200
     items = r.json()["items"]
-    assert [i["code"] for i in items] == ["en", "kk", "ru", "uz"]
+    assert [i["code"] for i in items] == ["en", "kk", "ru", "uz", "zh"]  # zh — миграция 0007 (спринт 10)
     assert all(set(i) == set(ts.fields("content.ts", "Language")) for i in items)
     assert (await env.c.get("/admin/v1/languages", headers=env.h(SUPPORT))).status_code == 403
     r = await env.c.put("/admin/v1/languages/de", json=LANGUAGE, headers=env.h(READER))

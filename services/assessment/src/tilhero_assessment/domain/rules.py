@@ -13,6 +13,8 @@
 - Спринт 5, чтение: вопросы к тексту (single_choice / true_false — индекс, gap_fill — как выше) по ключам версии
   текста; рубрика встроенная (`reading-comprehension`, единственный критерий comprehension — для вердикта достаточно
   одного оценённого критерия); всегда practice_only — исходов навыков нет.
+- Спринт 10 (INTERNAL_API §2.3): полноширинные знаки (，。？！：；（）) приравниваются к обычным; у китайского
+  (target_language zh) порядок слов сравнивается и показывается склейкой без пробелов.
 """
 
 from __future__ import annotations
@@ -37,6 +39,8 @@ KEY_ERRORS = 3
 EVIDENCE_MAX, CORRECTION_MAX, ANSWER_MAX = 120, 200, 300
 _TRAILING = ".,!?;:…。"
 _APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "`": "'"})
+# спринт 10: полноширинная пунктуация китайского = обычная (，。？！：；（）)
+_FULLWIDTH = str.maketrans({"，": ",", "。": ".", "？": "?", "！": "!", "：": ":", "；": ";", "（": "(", "）": ")"})
 
 
 class ContentInvalid(ValueError):
@@ -240,8 +244,9 @@ def exercise_key_item(payload: Mapping[str, Any]) -> KeyItem | None:
 
 
 def normalize_gap(value: str) -> str:
-    """gap_fill: NFC, типографские апострофы → ', пробелы схлопнуты, без регистра, без концевой пунктуации."""
-    s = unicodedata.normalize("NFC", value).translate(_APOSTROPHES)
+    """gap_fill: NFC, типографские апострофы → ', полноширинные знаки → обычные, пробелы схлопнуты, без регистра, без
+    концевой пунктуации."""
+    s = unicodedata.normalize("NFC", value).translate(_APOSTROPHES).translate(_FULLWIDTH)
     s = " ".join(s.split()).casefold()
     while s and (s[-1] in _TRAILING or s[-1].isspace()):
         s = s[:-1]
@@ -250,6 +255,16 @@ def normalize_gap(value: str) -> str:
 
 def _ws(value: str) -> str:
     return " ".join(unicodedata.normalize("NFC", value).split())
+
+
+def _glued(parts: Sequence[str]) -> str:
+    """Порядок слов китайского: склейка без пробелов и знаков препинания (они вне сборки, К2)."""
+    text = unicodedata.normalize("NFC", "".join(parts))
+    return "".join(ch for ch in text if not ch.isspace() and not unicodedata.category(ch).startswith("P"))
+
+
+def _joiner(item: KeyItem, lang: str) -> str:
+    return "" if lang == "zh" and item.type == "order_words" else " "
 
 
 @dataclass(frozen=True)
@@ -266,21 +281,21 @@ def _clip(value: str, n: int = ANSWER_MAX) -> str:
     return value if len(value) <= n else value[:n]
 
 
-def correct_answer_text(item: KeyItem) -> str:
+def correct_answer_text(item: KeyItem, lang: str = "en") -> str:
     if item.type in CHOICE_TYPES:
         return item.options[item.answer]
     if item.type == "gap_fill":
         return item.answer[0]
     if item.type == "order_words":
-        return " ".join(item.answer)
+        return _joiner(item, lang).join(item.answer)
     return " / ".join(item.options[i] for i in item.answer)
 
 
-def _sequence(item: KeyItem, answer: Any) -> list[str] | None:
+def _sequence(item: KeyItem, answer: Any, lang: str = "en") -> list[str] | None:
     """Ответ «по порядку» → последовательность строк: слова/реплики или индексы вариантов; строка order_words —
-    по словам. Неподходящая форма → None."""
+    по словам (китайская — одной строкой: сравнивается склейкой). Неподходящая форма → None."""
     if isinstance(answer, str) and item.type == "order_words":
-        return answer.split()
+        return [answer] if lang == "zh" else answer.split()
     if not isinstance(answer, list) or not answer:
         return None
     out: list[str] = []
@@ -298,7 +313,7 @@ def _sequence(item: KeyItem, answer: Any) -> list[str] | None:
     return out
 
 
-def _render(item: KeyItem, answer: Any) -> str | None:
+def _render(item: KeyItem, answer: Any, lang: str = "en") -> str | None:
     if answer is None:
         return None
     if item.type in CHOICE_TYPES and isinstance(answer, int) and not isinstance(answer, bool) \
@@ -306,16 +321,17 @@ def _render(item: KeyItem, answer: Any) -> str | None:
         return _clip(item.options[answer])
     if isinstance(answer, str):
         return _clip(answer)
-    seq = _sequence(item, answer)
+    seq = _sequence(item, answer, lang)
     if seq is not None:
-        return _clip((" / " if item.type == "order_lines" else " ").join(seq))
+        return _clip((" / " if item.type == "order_lines" else _joiner(item, lang)).join(seq))
     return _clip(str(answer))
 
 
-def grade(item: KeyItem, answer: Any, *, hinted: bool = False, dont_know: bool = False) -> Graded:
-    """Правильность — только по ключу; форма ответа, не подходящая типу задания, — неверный ответ (не ошибка API)."""
+def grade(item: KeyItem, answer: Any, *, hinted: bool = False, dont_know: bool = False, lang: str = "en") -> Graded:
+    """Правильность — только по ключу; форма ответа, не подходящая типу задания, — неверный ответ (не ошибка API).
+    lang (спринт 10) — изучаемый язык: у китайского порядок слов сравнивается склейкой без пробелов."""
     if dont_know or answer is None or answer == "" or answer == []:
-        return Graded(item, False, False, hinted, None, correct_answer_text(item))
+        return Graded(item, False, False, hinted, None, correct_answer_text(item, lang))
     correct = False
     if item.type in CHOICE_TYPES:
         idx: Any = answer
@@ -329,10 +345,13 @@ def grade(item: KeyItem, answer: Any, *, hinted: bool = False, dont_know: bool =
             norm = normalize_gap(value)
             correct = bool(norm) and any(norm == normalize_gap(a) for a in item.answer)
     else:
-        seq = _sequence(item, answer)
+        seq = _sequence(item, answer, lang)
         expected = list(item.answer) if item.type == "order_words" else [item.options[i] for i in item.answer]
-        correct = seq is not None and [_ws(s) for s in seq] == [_ws(s) for s in expected]
-    return Graded(item, correct, True, hinted, _render(item, answer), correct_answer_text(item))
+        if lang == "zh" and item.type == "order_words":
+            correct = seq is not None and bool(_glued(seq)) and _glued(seq) == _glued(expected)
+        else:
+            correct = seq is not None and [_ws(s) for s in seq] == [_ws(s) for s in expected]
+    return Graded(item, correct, True, hinted, _render(item, answer, lang), correct_answer_text(item, lang))
 
 
 def closed_error_code(item_type: str) -> str:

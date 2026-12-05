@@ -130,6 +130,16 @@ class FakeCatalog:
                                                                 for ws in WORD_SETS}
         self.word_sets_published: dict[str, int | None] = {sid: 1 for sid in self.word_sets}
         self.word_sets_down = False
+        # спринт 10: справочник пар (LanguagePair + audiences); pairs_down — 503 только на него
+        self.pairs: list[dict[str, Any]] = [
+            {"pair_id": "ru-en", "source": "ru", "target": "en", "explanation_locales": ["ru"],
+             "ui_locales": ["ru", "uz"], "title": {"ru": "Английский", "uz": "Ingliz tili"}, "status": "published",
+             "release_at": None, "course_id": "en-core", "audiences": None},
+            {"pair_id": "ru-zh", "source": "ru", "target": "zh", "explanation_locales": ["ru"],
+             "ui_locales": ["ru", "uz"], "title": {"ru": "Китайский", "uz": "Xitoy tili"}, "status": "published",
+             "release_at": None, "course_id": "zh-core", "audiences": ["teens", "adults"]},
+        ]
+        self.pairs_down = False
         for lid, lesson in self.data["lesson"].items():
             for kw in lesson["key_words"]:
                 form = normalize(kw["en"])
@@ -224,6 +234,8 @@ class FakeCatalog:
         assert request.headers.get("x-internal-token"), "internal JWT is required"
         if self.down:
             return error(503, "UNAVAILABLE")
+        if path == "/internal/v1/pairs":
+            return error(503, "UNAVAILABLE") if self.pairs_down else httpx.Response(200, json={"items": self.pairs})
         if path == "/internal/v1/word-sets":
             return error(503, "UNAVAILABLE") if self.word_sets_down else self._word_set_list(request)
         m = re.fullmatch(r"/internal/v1/word-sets/([^/]+)", path)

@@ -346,7 +346,7 @@ class Env:
 
 
 @asynccontextmanager
-async def make_env(*, lesson_format: str = "classic", with_a0: bool = False,
+async def make_env(*, lesson_format: str = "classic", with_a0: bool = False, with_zh: bool = False,
                    **settings_kw: Any) -> AsyncIterator[Env]:
     """lesson_format — формат новых сессий урока (настройка LESSON_FORMAT): тесты спринтов 4–8 проверяют классический
     урок (сессии, начатые до выкладки спринта 9, доигрываются по-старому — R4); micro — короткий урок спринта 9.
@@ -357,7 +357,7 @@ async def make_env(*, lesson_format: str = "classic", with_a0: bool = False,
     await migrate(SERVICE_DIR, settings)
     bus = InMemoryBus()
     runtime = Runtime(settings, bus=bus)
-    catalog = FakeCatalog(with_a0=with_a0)
+    catalog = FakeCatalog(with_a0=with_a0, with_zh=with_zh)
     ai = FakeAI()
     assessment = FakeAssessment(catalog)
     plan = FakePlan(catalog)
@@ -403,6 +403,14 @@ async def paid():
 async def micro_env():
     """Спринт 9: короткий урок (формат новых сессий по умолчанию) и модуль A0 в курсе."""
     async with make_env(lesson_format="micro", with_a0=True) as e:
+        yield e
+
+
+@pytest.fixture
+async def zh_env():
+    """Спринт 10: курс zh-core (фикстура) и пара ru-zh рядом с английским; LESSON_FORMAT=classic — китайский всё
+    равно короткий (К20)."""
+    async with make_env(lesson_format="classic", with_a0=True, with_zh=True) as e:
         yield e
 
 

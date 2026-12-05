@@ -1,18 +1,26 @@
-"""Синтез речи: Piper (нейронные голоса, CPU) → MP3 (lameenc). Fake — детерминированная заглушка для dev/test.
+"""Синтез речи: английский — Piper (нейронные голоса, CPU), китайский (спринт 10, К12) — Kokoro-82M v1.1-zh (ONNX
+Runtime CPU, G2P tilhero_tts.zh_g2p) → MP3 (lameenc). Fake — детерминированная заглушка для dev/test (все варианты).
 
 MP3 моно: играет в `HTMLAudioElement` на iOS (WKWebView) и Android (WebView) без перекодирования.
-Громкость: Piper нормализует амплитуду (`normalize_audio`), поверх — небольшой запас до 0 dBFS (`volume`).
+Громкость: Piper нормализует амплитуду (`normalize_audio`), поверх — небольшой запас до 0 dBFS (`volume`); Kokoro —
+пик нормализуется до 0,95.
+
+Prod: `RoutingSynthesizer` — варианты en-* → `PiperSynthesizer` (очередь `TTS_CONCURRENCY`), zh-* →
+`KokoroZhSynthesizer` (своя очередь `TTS_ZH_CONCURRENCY`). Обе модели грузятся при старте: без любой из них сервис не
+стартует (готовность — оба языка); `TTS_ZH_ENABLED=false` — китайский выключен (503), английский работает.
 """
 
 from __future__ import annotations
 
 import asyncio
 import hashlib
+import importlib
 import logging
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Literal, Protocol
+from typing import Any, Final, Literal, Protocol
 
-from tilhero_tts.settings import Settings, Variant
+from tilhero_tts.settings import ZH_VARIANTS, Settings, Variant
 
 log = logging.getLogger("tilhero.tts.synth")
 
@@ -26,6 +34,10 @@ class Synthesizer(Protocol):
     def voices_ready(self) -> bool: ...
 
     async def mp3(self, text: str, variant: Variant, speed: Speed) -> bytes: ...
+
+
+class LanguageDisabled(RuntimeError):
+    """Язык варианта выключен настройкой (TTS_ZH_ENABLED=false) — 503, клиент откатится на синтез устройства."""
 
 
 class FakeSynthesizer:
@@ -98,9 +110,123 @@ class PiperSynthesizer:
         return bytes(enc.encode(lead + bytes(pcm)) + enc.flush())
 
 
-def build_synthesizer(settings: Settings) -> FakeSynthesizer | PiperSynthesizer:
+# символы словаря фонем v1.1-zh (бопомофо, финали-иероглифы, тоны, граница слов): без них модель — не китайская
+ZH_VOCAB_PROBE: Final = ("ㄅ", "ㄓ", "十", "我", "1", "5", "/")
+# 150 мс тишины в начале MP3 (как у Piper): первые миллисекунды на мобильных WebView иногда «съедаются»
+LEAD_SILENCE_S: Final = 0.15
+PEAK: Final = 0.95
+
+
+class KokoroZhSynthesizer:
+    """Китайский: Kokoro-82M v1.1-zh (ONNX Runtime CPU). Текст → фонемы (G2P misaki zh) → звук 24 кГц → MP3. Модель,
+    голоса и словарь фонем проверяются при загрузке (сбой — сервис не стартует). Синтез — в потоке, не больше
+    `tts_zh_concurrency` одновременно, с таймаутом ожидания (поток досчитает и освободится)."""
+
+    def __init__(self, settings: Settings, kokoro: Any | None = None,
+                 g2p: Callable[[str], str] | None = None) -> None:
+        """kokoro, g2p — для тестов (подмена модели и фонемизатора); в prod загружаются `load()` при старте."""
+        self.settings = settings
+        self._kokoro = kokoro
+        self._g2p = g2p
+        self._sem = asyncio.Semaphore(settings.tts_zh_concurrency)
+
+    def load(self) -> None:
+        from kokoro_onnx import Kokoro  # тяжёлые импорты — только в prod-движке
+
+        ort: Any = importlib.import_module("onnxruntime")  # без стабов типов
+
+        from tilhero_tts.zh_g2p import ZHG2P
+
+        base = Path(self.settings.tts_zh_model_dir)
+        model, voices = base / self.settings.tts_zh_model, base / self.settings.tts_zh_voices
+        if not model.is_file() or not voices.is_file():
+            raise RuntimeError(f"Kokoro zh model not found: {self.settings.tts_zh_model}")
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = self.settings.tts_zh_threads
+        options.inter_op_num_threads = 1
+        session = ort.InferenceSession(str(model), sess_options=options, providers=["CPUExecutionProvider"])
+        kokoro = Kokoro.from_session(session, str(voices), vocab_config=self.settings.tts_zh_vocab_config)
+        missing = [ch for ch in ZH_VOCAB_PROBE if ch not in kokoro.tokenizer.vocab]
+        if missing:
+            raise RuntimeError("Kokoro model vocabulary is not v1.1-zh (set TTS_ZH_VOCAB_CONFIG)")
+        for voice in (self.settings.tts_voice_zh_cn, self.settings.tts_voice_zh_cn_m):
+            if voice not in kokoro.voices:
+                raise RuntimeError(f"Kokoro zh voice not found: {voice}")
+        g2p = ZHG2P(large_dict=self.settings.tts_zh_large_pinyin)
+        g2p("你好")  # словари jieba и pypinyin — при старте, а не на первом запросе
+        self._kokoro, self._g2p = kokoro, g2p
+        log.info("voice loaded", extra={"voice": self.settings.voice_key("zh-CN")})
+
+    def ready(self) -> bool:
+        return self._kokoro is not None and self._g2p is not None
+
+    def voices_ready(self) -> bool:
+        return self.ready()
+
+    def phonemes(self, text: str) -> str:
+        """Фонемы словаря модели; неизвестные символы G2P (❓) отбрасываются."""
+        assert self._g2p is not None
+        from tilhero_tts.zh_g2p import UNKNOWN
+
+        phonemes = " ".join(self._g2p(text).replace(UNKNOWN, " ").split())
+        if not phonemes:
+            raise ValueError("no phonemes")
+        return phonemes
+
+    async def mp3(self, text: str, variant: Variant, speed: Speed) -> bytes:
+        if self._kokoro is None or self._g2p is None:
+            raise RuntimeError("Kokoro zh model is not loaded")
+        voice = self.settings.voice_for(variant)
+        rate = self.settings.tts_zh_speed_slow if speed == "slow" else self.settings.tts_zh_speed_normal
+        async with self._sem:
+            return await asyncio.wait_for(asyncio.to_thread(self._render, text, voice, rate),
+                                          self.settings.tts_synth_timeout_seconds)
+
+    def _render(self, text: str, voice: str, speed: float) -> bytes:
+        import lameenc
+        import numpy as np
+
+        assert self._kokoro is not None
+        samples, rate = self._kokoro.create(self.phonemes(text), voice=voice, speed=speed, is_phonemes=True)
+        audio = np.asarray(samples, dtype=np.float32).reshape(-1)
+        peak = float(np.max(np.abs(audio))) if audio.size else 0.0
+        if peak <= 0.0:
+            raise RuntimeError("empty synthesis")
+        pcm = np.clip(audio * (PEAK / peak), -1.0, 1.0)
+        lead = np.zeros(int(rate * LEAD_SILENCE_S), dtype=np.float32)
+        frames = (np.concatenate([lead, pcm]) * 32767.0).astype("<i2").tobytes()
+        enc = lameenc.Encoder()
+        enc.set_bit_rate(self.settings.tts_mp3_bitrate_kbps)
+        enc.set_in_sample_rate(int(rate))
+        enc.set_channels(1)
+        enc.set_quality(2)
+        return bytes(enc.encode(frames) + enc.flush())
+
+
+class RoutingSynthesizer:
+    """Варианты en-* → Piper, zh-* → Kokoro (спринт 10). zh=None — китайский выключен (TTS_ZH_ENABLED=false)."""
+
+    def __init__(self, en: Synthesizer, zh: Synthesizer | None) -> None:
+        self.en, self.zh = en, zh
+
+    def voices_ready(self) -> bool:
+        return self.en.voices_ready() and (self.zh is None or self.zh.voices_ready())
+
+    async def mp3(self, text: str, variant: Variant, speed: Speed) -> bytes:
+        if variant in ZH_VARIANTS:
+            if self.zh is None:
+                raise LanguageDisabled(variant)
+            return await self.zh.mp3(text, variant, speed)
+        return await self.en.mp3(text, variant, speed)
+
+
+def build_synthesizer(settings: Settings) -> FakeSynthesizer | RoutingSynthesizer:
     if settings.tts_engine == "fake":
         return FakeSynthesizer(settings)
-    synth = PiperSynthesizer(settings)
-    synth.load()
-    return synth
+    en = PiperSynthesizer(settings)
+    en.load()
+    zh: KokoroZhSynthesizer | None = None
+    if settings.tts_zh_enabled:
+        zh = KokoroZhSynthesizer(settings)
+        zh.load()
+    return RoutingSynthesizer(en, zh)

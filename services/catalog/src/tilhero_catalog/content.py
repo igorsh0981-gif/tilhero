@@ -5,15 +5,19 @@ content.ts и сверяет поля и перечисления. Здесь �
 длины строк, мягкие верхние пределы списков против злоупотреблений): черновик может быть неполным. Точные диапазоны
 («4..12 опорных слов», «сумма весов = 1», «≥ 3 контрольных заданий», ссылки, локализации) — бизнес-правила
 `domain/validation.py`, они проверяются при отправке на проверку и при публикации и дают коды ошибок INTERNAL_API §1.2.
+
+Спринт 10 (китайский, INTERNAL_API спринта 10 §1.2): новые поля — необязательные со значением по умолчанию None и
+**не записываются в тело, когда пусты** (`_Model` убирает их при сериализации): тела английского контента, их хеши и
+ответы API не меняются; старые тела без этих полей читаются как раньше.
 """
 
 from __future__ import annotations
 
 import re
 from datetime import date, datetime
-from typing import Annotated, Any, Final, Literal, get_args
+from typing import Annotated, Any, ClassVar, Final, Literal, get_args
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
 # ---------------------------------------------------------------------------------------------------------------- общее
 
@@ -111,11 +115,38 @@ NonNeg = Annotated[int, Field(ge=0)]
 LIST_CAP: Final = 50
 TEXT_MAX: Final = 1000
 
+# спринт 10 (китайский): голоса, пиньинь, разбиение на слова (формат пиньиня и склейку проверяет validation, §1.3)
+Voice = Literal["en-GB", "en-US", "zh-CN", "zh-CN-m"]
+VOICES: Final[tuple[str, ...]] = get_args(Voice)
+PAIR_PATTERN: Final = r"^[a-z]{2,3}-[a-z]{2,3}$"
+PairId = Annotated[str, Field(pattern=PAIR_PATTERN)]
+TOKENS_CAP: Final = 30
+WordPinyin = Annotated[Text, Field(max_length=240)]
+SentencePinyin = Annotated[Text, Field(max_length=TEXT_MAX)]
+Tokens = Annotated[list[Annotated[Text, Field(max_length=60)]], Field(max_length=TOKENS_CAP)]
+
 _IN = ConfigDict(extra="forbid", strict=True)
 
 
 class _Model(BaseModel):
     model_config = _IN
+    # спринт 10: необязательные поля (все со значением по умолчанию — старые поля моделей обязательны) — их пустые
+    # значения в тело не пишутся
+    _optional_fields: ClassVar[frozenset[str]] = frozenset()
+
+    @classmethod
+    def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
+        super().__pydantic_init_subclass__(**kwargs)
+        cls._optional_fields = frozenset(n for n, f in cls.model_fields.items() if not f.is_required())
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_optional(self, handler: SerializerFunctionWrapHandler) -> Any:
+        data = handler(self)
+        if isinstance(data, dict):
+            for name in self._optional_fields:
+                if data.get(name, ...) is None:
+                    del data[name]
+        return data
 
 
 class Localized(_Model):
@@ -147,7 +178,7 @@ class LanguageTts(_Model):
 class Language(_Model):
     code: Annotated[str, Field(pattern=LANG_PATTERN)]
     name: LanguageName
-    script: Literal["Latn", "Cyrl"]
+    script: Literal["Latn", "Cyrl", "Hans"]  # Hans — спринт 10 (zh)
     variants: list[Annotated[str, Field(pattern=LANG_PATTERN)]] = Field(max_length=20)
     asr: LanguageAsr | None
     tts: LanguageTts | None
@@ -156,7 +187,7 @@ class Language(_Model):
 
 
 class LanguagePair(_Model):
-    pair_id: Annotated[str, Field(pattern=r"^[a-z]{2,3}-[a-z]{2,3}$")]
+    pair_id: PairId
     source: Annotated[str, Field(pattern=LANG_PATTERN)]
     target: Annotated[str, Field(pattern=LANG_PATTERN)]
     explanation_locales: list[Annotated[str, Field(pattern=LANG_PATTERN)]] = Field(min_length=1, max_length=5)
@@ -165,19 +196,31 @@ class LanguagePair(_Model):
     status: PairStatus
     release_at: Annotated[str, Field(max_length=40), AfterValidator(_iso_moment)] | None
     course_id: Id | None
+    audiences: list[AudienceSegment] | None = Field(default=None, max_length=3)  # спринт 10; None — всем
 
 
 # ------------------------------------------------------------------------------------- курс, навыки, модули, уроки
 
 
+class CourseLevelLabels(_Model):
+    """Спринт 10: подписи полос уровня курса для ученика (zh-core: A0 «Пиньинь и тоны», A1 «HSK 1» …)."""
+
+    A0: Localized | None = None
+    A1: Localized | None = None
+    A2: Localized | None = None
+    B1: Localized | None = None
+    B2: Localized | None = None
+
+
 class CoursePayload(_Model):
     course_id: Id
-    pair_id: Annotated[str, Field(pattern=r"^[a-z]{2,3}-[a-z]{2,3}$")]
+    pair_id: PairId
     title: Localized
     description: Localized
     level_start: Band
     level_end: Band
     module_ids: list[Id] = Field(max_length=LIST_CAP)
+    level_labels: CourseLevelLabels | None = None  # спринт 10
 
 
 class SkillPayload(_Model):
@@ -211,11 +254,16 @@ class KeyWord(_Model):
     en: Annotated[Text, Field(max_length=60)]
     gloss: Localized
     example_en: Annotated[Text, Field(max_length=160)]
+    pinyin: WordPinyin | None = None  # спринт 10 (zh)
+    example_pinyin: SentencePinyin | None = None
+    example_tokens: Tokens | None = None
 
 
 class Example(_Model):
     en: Annotated[Text, Field(max_length=200)]
     gloss: Localized
+    pinyin: SentencePinyin | None = None  # спринт 10 (zh)
+    tokens: Tokens | None = None
 
 
 class ControlItem(_Model):
@@ -226,6 +274,8 @@ class ControlItem(_Model):
     prompt_en: Annotated[Text, Field(max_length=300)]
     options: list[Annotated[Text, Field(max_length=200)]] = Field(max_length=12)
     answer: Annotated[int, Field(ge=0)] | list[Annotated[Text, Field(max_length=200)]]
+    prompt_pinyin: SentencePinyin | None = None  # спринт 10 (zh)
+    options_pinyin: list[SentencePinyin] | None = Field(default=None, max_length=12)  # по одному на вариант
 
 
 class LessonPayload(_Model):
@@ -287,7 +337,7 @@ class ScenarioCharacter(_Model):
     id: Id
     name: Annotated[Text, Field(min_length=1, max_length=60)]
     role: Localized
-    voice: Literal["en-GB", "en-US"]
+    voice: Voice  # спринт 10: + zh-CN, zh-CN-m
 
 
 class ScenarioTransition(_Model):
@@ -295,6 +345,7 @@ class ScenarioTransition(_Model):
     description: Localized
     examples_en: list[Annotated[Text, Field(max_length=200)]] = Field(max_length=10)
     to: Annotated[str, Field(max_length=64)]
+    examples_pinyin: list[SentencePinyin] | None = Field(default=None, max_length=10)  # спринт 10 (zh)
 
 
 class ScenarioEnd(_Model):
@@ -311,6 +362,7 @@ class ScenarioNode(_Model):
     event: Annotated[str, Field(pattern=INTENT_PATTERN)] | None
     transitions: list[ScenarioTransition] = Field(max_length=10)
     end: ScenarioEnd | None
+    line_pinyin: SentencePinyin | None = None  # спринт 10 (zh)
 
 
 class ScenarioCompletion(_Model):
@@ -333,6 +385,7 @@ class ScenarioPayload(_Model):
     completion: ScenarioCompletion
     skill_ids: list[Id] = Field(max_length=LIST_CAP)
     rubric_id: Id
+    pair_id: PairId | None = None  # спринт 10: None — ru-en
 
 
 class ScenarioIssue(_Model):
@@ -509,6 +562,7 @@ class GlossaryEntry(_Model):
     archived_at: str | None
     updated_by: str | None
     updated_at: str
+    pinyin: WordPinyin | None = None  # спринт 10: пиньинь леммы (пара с изучаемым zh)
 
 
 # ---------------------------------------------------------------------------------------- спринт 9: наборы слов
@@ -527,6 +581,9 @@ class WordSetWord(_Model):
     gloss: Localized
     example_en: Annotated[Text, Field(max_length=WORD_EXAMPLE_MAX)]
     example_gloss: Localized
+    pinyin: WordPinyin | None = None  # спринт 10 (zh)
+    example_pinyin: SentencePinyin | None = None
+    example_tokens: Tokens | None = None
 
 
 class WordSetPayload(_Model):

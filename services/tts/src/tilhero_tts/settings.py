@@ -1,5 +1,5 @@
-"""Настройки tts. Голоса Piper и модель распознавания faster-whisper лежат в образе (`TTS_VOICES_DIR`, `ASR_MODEL_DIR`;
-скачиваются при сборке Dockerfile)."""
+"""Настройки tts. Голоса Piper, модель Kokoro v1.1-zh (спринт 10) и модель распознавания faster-whisper лежат в образе
+(`TTS_VOICES_DIR`, `TTS_ZH_MODEL_DIR`, `ASR_MODEL_DIR`; скачиваются при сборке Dockerfile)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,10 @@ from pydantic import Field, model_validator
 
 from tilhero_common.settings import ServiceSettings
 
-Variant = Literal["en-GB", "en-US"]
+# спринт 10 (К12, content.ts Voice): + китайский zh-CN (женский голос Kokoro), zh-CN-m (мужской)
+Variant = Literal["en-GB", "en-US", "zh-CN", "zh-CN-m"]
+ZH_VARIANTS = frozenset({"zh-CN", "zh-CN-m"})
+_KOKORO_VOICE = r"^z[fm]_[0-9]{3}$"
 
 
 class Settings(ServiceSettings):
@@ -35,6 +38,31 @@ class Settings(ServiceSettings):
     # кеш MP3 в Redis: фразы контента повторяются у всех учеников
     tts_cache_ttl_days: int = Field(default=30, ge=1, le=365)
     tts_cache_namespace: str = "tts:v1"
+
+    # Спринт 10 (К12, INTERNAL_API §5): китайский — Kokoro-82M v1.1-zh (Apache-2.0), ONNX-экспорт
+    # thewh1teagle/kokoro-onnx (релиз model-files-v1.1), ONNX Runtime CPU; G2P — tilhero_tts.zh_g2p (misaki zh).
+    # Модель и голоса — в образе (Dockerfile, SHA-256); словарь фонем — встроен в модель (или TTS_ZH_VOCAB_CONFIG —
+    # config.json v1.1-zh).
+    # Выключено (false) — китайский 503 SPEECH_UNAVAILABLE (клиент — синтез устройства), английский не затронут.
+    tts_zh_enabled: bool = True
+    tts_zh_model_dir: str = "/app/kokoro"
+    # fp32 (по умолчанию: качество тонов) | .fp16 (вдвое меньше, спектр 0,994 к fp32) | .int8 (114 МБ, 0,874)
+    tts_zh_model: str = Field(default="kokoro-v1.1-zh.onnx", pattern=r"^kokoro-v1\.1-zh(\.fp16|\.int8)?\.onnx$")
+    tts_zh_voices: str = "voices-v1.1-zh.bin"
+    tts_zh_vocab_config: str | None = None
+    # голоса из voices-v1.1-zh.bin (100 дикторов LongMaoData): zf_001 и zm_010 — образцы карточки модели (HEARME_*);
+    # смена — переменной, без пересборки образа (все голоса — в файле)
+    tts_voice_zh_cn: str = Field(default="zf_001", pattern=_KOKORO_VOICE)
+    tts_voice_zh_cn_m: str = Field(default="zm_010", pattern=_KOKORO_VOICE)
+    # скорость Kokoro (> 1 — быстрее); slow — повторное прослушивание (детям китайский недоступен, К15)
+    tts_zh_speed_normal: float = Field(default=1.0, ge=0.5, le=2.0)
+    tts_zh_speed_slow: float = Field(default=0.8, ge=0.5, le=2.0)
+    # одновременных синтезов китайского и потоков ONNX Runtime на синтез (CPU; английский — своя очередь)
+    tts_zh_concurrency: int = Field(default=1, ge=1, le=8)
+    tts_zh_threads: int = Field(default=2, ge=1, le=16)
+    # словарь фраз pypinyin_dict для G2P (как в misaki): ~+200 МБ памяти; false — экономия памяти ценой точности
+    # пиньиня редких сочетаний многозначных иероглифов (лексика HSK 1–3 — в основном словаре pypinyin)
+    tts_zh_large_pinyin: bool = True
 
     # Распознавание речи (релиз 5.1, решение владельца 20.11.2026): оценка произношения на своём сервере.
     # whisper — faster-whisper (CTranslate2, CPU, int8), модель в образе; fake — детерминированная заглушка (dev/test)
@@ -63,7 +91,19 @@ class Settings(ServiceSettings):
         return Path(self.asr_model_dir) / self.asr_model
 
     def voice_for(self, variant: Variant) -> str:
+        if variant == "zh-CN":
+            return self.tts_voice_zh_cn
+        if variant == "zh-CN-m":
+            return self.tts_voice_zh_cn_m
         return self.tts_voice_en_us if variant == "en-US" else self.tts_voice_en_gb
+
+    def voice_key(self, variant: Variant) -> str:
+        """Голос в ключе кеша MP3: английский — имя голоса Piper (как до спринта 10); китайский — модель и голос
+        («kokoro-v1.1-zh:zf_001»): смена модели (fp32 → int8) не отдаёт звук прежней модели из кеша."""
+        voice = self.voice_for(variant)
+        if variant in ZH_VARIANTS:
+            return f"{self.tts_zh_model.removesuffix('.onnx')}:{voice}"
+        return voice
 
 
 @lru_cache

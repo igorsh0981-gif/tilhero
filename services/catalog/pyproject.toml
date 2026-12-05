@@ -3,7 +3,7 @@ name = "tilhero-catalog"
 version = "0.1.0"
 description = "TilHero catalog: языки и пары, курс, навыки, уроки, рубрики, сценарии, медиа с правами, заявки, версии и публикация"
 requires-python = ">=3.12"
-dependencies = ["tilhero-common"]
+dependencies = ["tilhero-common", "pypinyin>=0.53"]
 
 [tool.uv.sources]
 tilhero-common = { workspace = true }

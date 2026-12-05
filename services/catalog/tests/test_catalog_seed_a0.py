@@ -389,7 +389,7 @@ async def test_migration_0006_publishes_a0_first_in_course(seeded) -> None:
     runs = await _fetch(roles.runtime_url, roles.schema, "SELECT ok FROM scenario_test_runs WHERE key LIKE 'sc-a0-%'")
     assert len(runs) == 8 and all(r["ok"] for r in runs)
     course = await _fetch(roles.runtime_url, roles.schema, "SELECT version, status, payload FROM content_versions "
-                                                           "WHERE kind = 'course' ORDER BY version")
+                                                           "WHERE kind = 'course' AND key = 'en-core' ORDER BY version")
     assert [(r["version"], r["status"]) for r in course] == [(1, "archived"), (2, "published")]
     original = sprint3_view()[("course", "en-core")]["module_ids"]
     assert json.loads(course[1]["payload"])["module_ids"] == [FIRST_MODULE, *original]
@@ -400,7 +400,8 @@ async def test_migration_0006_publishes_a0_first_in_course(seeded) -> None:
                           "WHERE nspname = $1)", roles.schema)
     assert "word_set" in checks[0]["d"]
     sets = await _fetch(roles.runtime_url, roles.schema,
-                        "SELECT count(*) AS n FROM content_versions WHERE kind = 'word_set' AND status = 'published'")
+                        "SELECT count(*) AS n FROM content_versions WHERE kind = 'word_set' AND status = 'published' "
+                        "AND key NOT LIKE 'zh-%'")  # спринт 10: наборы китайского — 0008
     assert sets[0]["n"] == (len(word_sets()) if WORD_SET_KIND else 0)
     # словарь курса: статьи из ключевых слов уроков A0, события изменений словаря — в outbox и по схеме
     refs = await _fetch(roles.runtime_url, roles.schema,
@@ -416,6 +417,8 @@ async def test_migration_0006_publishes_a0_first_in_course(seeded) -> None:
     for row in outbox:
         env = Envelope.model_validate(json.loads(row["envelope"]))
         assert_event_conforms(env)
+        if env.payload["pair_id"] != "ru-en":  # спринт 10: 0008 — статьи пары ru-zh (тест сида китайского)
+            continue
         assert env.payload["change"] == "created" and set(env.payload["forms"]) <= a0_forms
     # ученик и сервисы: снимок курса начинается с «Первых шагов»
     app = build_app(settings, Runtime(settings, bus=InMemoryBus()))
@@ -441,13 +444,14 @@ async def test_migration_0006_downgrade_restores_course_and_upgrade_again(seeded
     cfg.set_main_option("script_location", str(Path(SERVICE_DIR) / "migrations"))
     cfg.attributes["settings"] = owner
     skill_ids = [p["skill_id"] for p in of_kind("skill")]
-    count_sql = ("SELECT (SELECT count(*) FROM content_versions) AS versions, "
-                 "(SELECT count(*) FROM content_pointers) AS pointers, "
-                 "(SELECT count(*) FROM glossary_entries) AS entries, "
-                 "(SELECT count(*) FROM glossary_forms) AS forms, "
-                 "(SELECT count(*) FROM scenario_test_runs) AS runs, "
+    # спринт 10: откат к 0005 снимает и сид китайского (0008) — счёт по английскому (ключи не zh-*, пара ru-en)
+    count_sql = ("SELECT (SELECT count(*) FROM content_versions WHERE key NOT LIKE 'zh%') AS versions, "
+                 "(SELECT count(*) FROM content_pointers WHERE key NOT LIKE 'zh%') AS pointers, "
+                 "(SELECT count(*) FROM glossary_entries WHERE pair_id = 'ru-en') AS entries, "
+                 "(SELECT count(*) FROM glossary_forms WHERE pair_id = 'ru-en') AS forms, "
+                 "(SELECT count(*) FROM scenario_test_runs WHERE key NOT LIKE 'zh%') AS runs, "
                  # статьи только из сида 0006: уроки A0 и наборы слов (вид word_set — поток B)
-                 "(SELECT count(*) FROM glossary_entries e WHERE NOT EXISTS (SELECT 1 FROM "
+                 "(SELECT count(*) FROM glossary_entries e WHERE e.pair_id = 'ru-en' AND NOT EXISTS (SELECT 1 FROM "
                  "jsonb_array_elements(e.refs) r WHERE NOT ((r->>'kind' = 'lesson' AND r->>'key' LIKE 'l-a0-%') "
                  "OR r->>'kind' = 'word_set'))) AS only_a0")
     head = (await _fetch(roles.owner_url, roles.schema, count_sql))[0]
@@ -459,11 +463,12 @@ async def test_migration_0006_downgrade_restores_course_and_upgrade_again(seeded
     assert down["runs"] == head["runs"] - 8
     a0_refs = await _fetch(roles.owner_url, roles.schema,
                            "SELECT count(*) AS n FROM glossary_entries, jsonb_array_elements(refs) r "
-                           "WHERE r->>'key' LIKE 'l-a0-%' OR r->>'kind' = 'word_set'")
+                           "WHERE r->>'key' LIKE 'l-a0-%' OR r->>'kind' = 'word_set'")  # ru-zh снят 0008
     assert a0_refs[0]["n"] == 0
     course = await _fetch(roles.owner_url, roles.schema,
                           "SELECT v.version, v.status, v.payload, p.published_version FROM content_versions v "
-                          "JOIN content_pointers p ON p.kind = v.kind AND p.key = v.key WHERE v.kind = 'course'")
+                          "JOIN content_pointers p ON p.kind = v.kind AND p.key = v.key WHERE v.kind = 'course' "
+                          "AND v.key = 'en-core'")
     assert [(r["version"], r["status"], r["published_version"]) for r in course] == [(1, "published", 1)]
     assert json.loads(course[0]["payload"]) == sprint3_view()[("course", "en-core")]
     await migrate(SERVICE_DIR, owner)

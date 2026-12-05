@@ -2,6 +2,10 @@
 
 Кеш MP3 в Redis по (голос, скорость, sha256 текста): фразы контента одинаковы у всех учеников — синтез один раз.
 Текст фразы не пишется в лог (только длина и попадание в кеш).
+
+Спринт 10 (INTERNAL_API §5): варианты `zh-CN` / `zh-CN-m` — китайский голос Kokoro; текст для них — иероглифы (есть
+хотя бы один), без латиницы (в т. ч. пиньиня) и кириллицы, иначе 422 TEXT_INVALID; для `en-*` — как раньше. Голос в
+ключе кеша китайского — «модель:голос» (Settings.voice_key), английский ключ не изменился.
 """
 
 from __future__ import annotations
@@ -20,7 +24,7 @@ from redis.exceptions import RedisError
 
 from tilhero_common.errors import unavailable, unprocessable
 from tilhero_common.internal_auth import InternalAuth, Principal
-from tilhero_tts.settings import Settings, Variant
+from tilhero_tts.settings import ZH_VARIANTS, Settings, Variant
 from tilhero_tts.synth import Speed, Synthesizer
 
 log = logging.getLogger("tilhero.tts.api")
@@ -30,6 +34,10 @@ bff_auth = InternalAuth({"telegram-bff"})
 
 _LATIN = re.compile(r"[A-Za-z]")
 _SPACES = re.compile(r"\s+")
+# спринт 10: китайский текст — иероглифы CJK; латиница с диакритикой (пиньинь) и кириллица — не китайский текст
+_HAN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+_LATIN_ANY = re.compile(r"[A-Za-z\u00c0-\u024f\u1e00-\u1eff]")
+_CYRILLIC = re.compile(r"[\u0400-\u04ff]")
 
 
 class SpeechIn(BaseModel):
@@ -40,11 +48,18 @@ class SpeechIn(BaseModel):
     speed: Speed = "normal"
 
 
-def normalize(text: str, max_chars: int) -> str:
-    """Пробелы схлопываются, управляющие символы запрещены, нужна хотя бы одна латинская буква (английский текст)."""
+def normalize(text: str, max_chars: int, variant: Variant = "en-GB") -> str:
+    """Пробелы схлопываются, управляющие символы запрещены. Английский голос — нужна хотя бы одна латинская буква;
+    китайский (спринт 10) — хотя бы один иероглиф, без латиницы (и пиньиня) и кириллицы."""
     if any(unicodedata.category(ch) == "Cc" and ch not in "\n\t\r" for ch in text):
         raise unprocessable("TEXT_INVALID", "Недопустимые символы в тексте", {"field": "text"})
     norm = _SPACES.sub(" ", text).strip()
+    if variant in ZH_VARIANTS:
+        if not norm or len(norm) > max_chars or not _HAN.search(norm) or _LATIN_ANY.search(norm) \
+                or _CYRILLIC.search(norm):
+            raise unprocessable("TEXT_INVALID", "Текст для озвучки пуст, слишком длинный или не китайский",
+                                {"field": "text", "max_chars": max_chars})
+        return norm
     if not norm or len(norm) > max_chars or not _LATIN.search(norm):
         raise unprocessable("TEXT_INVALID", "Текст для озвучки пуст, слишком длинный или не английский",
                             {"field": "text", "max_chars": max_chars})
@@ -66,8 +81,8 @@ async def speech(body: SpeechIn, request: Request, _: Principal = Depends(bff_au
     settings = cast(Settings, request.app.state.runtime.settings)
     synth = cast(Synthesizer, request.app.state.synth)
     cache = cast("Redis | None", request.app.state.audio_cache)
-    text = normalize(body.text, settings.tts_max_text_chars)
-    voice = settings.voice_for(body.variant)
+    text = normalize(body.text, settings.tts_max_text_chars, body.variant)
+    voice = settings.voice_key(body.variant)
     key = cache_key(settings, voice, body.speed, text)
     if cache is not None:
         try:

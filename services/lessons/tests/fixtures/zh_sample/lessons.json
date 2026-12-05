@@ -1,0 +1,1535 @@
+[
+ {
+  "lesson_id": "zh-l-a0-01-greetings",
+  "course_id": "zh-core",
+  "module_id": "zh-m0-pinyin",
+  "title": {
+   "ru": "Первые фразы",
+   "uz": "Birinchi iboralar"
+  },
+  "goal": {
+   "ru": "Поздороваться, поблагодарить и попрощаться по-китайски",
+   "uz": "Xitoycha salomlashish, rahmat aytish va xayrlashish"
+  },
+  "level": "A0",
+  "kind": "core",
+  "audience": [
+   "teens",
+   "adults"
+  ],
+  "goals": [
+   "daily",
+   "study"
+  ],
+  "topics": [
+   "small_talk"
+  ],
+  "primary_skill_id": "zh.a0.func.greetings",
+  "secondary_skill_ids": [],
+  "prerequisite_skill_ids": [],
+  "duration_min": 15,
+  "stages": [
+   {
+    "type": "retrieval",
+    "minutes": 2,
+    "instructions": {
+     "ru": "Вспомните слова прошлого урока.",
+     "uz": "Oʻtgan dars soʻzlarini eslang."
+    }
+   },
+   {
+    "type": "explanation",
+    "minutes": 4,
+    "instructions": {
+     "ru": "Китайские слова пишутся иероглифами, а читаются по пиньиню — латинице со знаками тона. Тон меняет смысл: mā — «мама», mǎ — «лошадь». Здороваются так: 你好 (nǐ hǎo).",
+     "uz": "Xitoycha soʻzlar iyerogliflar bilan yoziladi, pinyin — ton belgili lotin yozuvi bilan oʻqiladi. Ton maʼnoni oʻzgartiradi: mā — «ona», mǎ — «ot». Salomlashish: 你好 (nǐ hǎo)."
+    }
+   },
+   {
+    "type": "roleplay",
+    "minutes": 4,
+    "instructions": {
+     "ru": "Ролевая игра: короткий разговор.",
+     "uz": "Rolli oʻyin: qisqa suhbat."
+    }
+   },
+   {
+    "type": "assessment",
+    "minutes": 3,
+    "instructions": {
+     "ru": "Проверка без подсказок: пять заданий.",
+     "uz": "Yordamsiz tekshiruv: beshta topshiriq."
+    }
+   },
+   {
+    "type": "summary",
+    "minutes": 2,
+    "instructions": {
+     "ru": "Повторите новые слова вслух.",
+     "uz": "Yangi soʻzlarni ovoz chiqarib takrorlang."
+    }
+   }
+  ],
+  "key_words": [
+   {
+    "en": "你好",
+    "gloss": {
+     "ru": "здравствуйте",
+     "uz": "salom"
+    },
+    "example_en": "你好！",
+    "pinyin": "nǐ hǎo",
+    "example_pinyin": "Nǐ hǎo!",
+    "example_tokens": [
+     "你好",
+     "！"
+    ]
+   },
+   {
+    "en": "谢谢",
+    "gloss": {
+     "ru": "спасибо",
+     "uz": "rahmat"
+    },
+    "example_en": "谢谢你！",
+    "pinyin": "xièxie",
+    "example_pinyin": "Xièxie nǐ!",
+    "example_tokens": [
+     "谢谢",
+     "你",
+     "！"
+    ]
+   },
+   {
+    "en": "再见",
+    "gloss": {
+     "ru": "до свидания",
+     "uz": "xayr"
+    },
+    "example_en": "老师，再见！",
+    "pinyin": "zàijiàn",
+    "example_pinyin": "Lǎoshī, zàijiàn!",
+    "example_tokens": [
+     "老师",
+     "，",
+     "再见",
+     "！"
+    ]
+   },
+   {
+    "en": "妈妈",
+    "gloss": {
+     "ru": "мама",
+     "uz": "ona"
+    },
+    "example_en": "这是我妈妈。",
+    "pinyin": "māma",
+    "example_pinyin": "Zhè shì wǒ māma.",
+    "example_tokens": [
+     "这",
+     "是",
+     "我",
+     "妈妈",
+     "。"
+    ]
+   },
+   {
+    "en": "马",
+    "gloss": {
+     "ru": "лошадь",
+     "uz": "ot"
+    },
+    "example_en": "这是马。",
+    "pinyin": "mǎ",
+    "example_pinyin": "Zhè shì mǎ.",
+    "example_tokens": [
+     "这",
+     "是",
+     "马",
+     "。"
+    ]
+   },
+   {
+    "en": "对不起",
+    "gloss": {
+     "ru": "извините",
+     "uz": "kechirasiz"
+    },
+    "example_en": "对不起！",
+    "pinyin": "duìbuqǐ",
+    "example_pinyin": "Duìbuqǐ!",
+    "example_tokens": [
+     "对不起",
+     "！"
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "en": "你好！我是王明。",
+    "gloss": {
+     "ru": "Здравствуйте! Я Ван Мин.",
+     "uz": "Salom! Men Van Min."
+    },
+    "pinyin": "Nǐ hǎo! Wǒ shì Wáng Míng.",
+    "tokens": [
+     "你好",
+     "！",
+     "我",
+     "是",
+     "王明",
+     "。"
+    ]
+   },
+   {
+    "en": "谢谢你，再见！",
+    "gloss": {
+     "ru": "Спасибо, до свидания!",
+     "uz": "Rahmat, xayr!"
+    },
+    "pinyin": "Xièxie nǐ, zàijiàn!",
+    "tokens": [
+     "谢谢",
+     "你",
+     "，",
+     "再见",
+     "！"
+    ]
+   },
+   {
+    "en": "这是我妈妈。",
+    "gloss": {
+     "ru": "Это моя мама.",
+     "uz": "Bu mening onam."
+    },
+    "pinyin": "Zhè shì wǒ māma.",
+    "tokens": [
+     "这",
+     "是",
+     "我",
+     "妈妈",
+     "。"
+    ]
+   },
+   {
+    "en": "对不起，我不是老师。",
+    "gloss": {
+     "ru": "Извините, я не учитель.",
+     "uz": "Kechirasiz, men oʻqituvchi emasman."
+    },
+    "pinyin": "Duìbuqǐ, wǒ bú shì lǎoshī.",
+    "tokens": [
+     "对不起",
+     "，",
+     "我",
+     "不",
+     "是",
+     "老师",
+     "。"
+    ]
+   }
+  ],
+  "scenario_id": null,
+  "rubric_id": "r-lesson-core",
+  "control_items": [
+   {
+    "item_id": "zh-l-a0-01-c1",
+    "type": "single_choice",
+    "skill_id": "zh.a0.func.greetings",
+    "instruction": {
+     "ru": "Вам говорят «你好！». Что ответить?",
+     "uz": "Sizga «你好！» deyishdi. Nima deb javob berasiz?"
+    },
+    "prompt_en": "你好！",
+    "options": [
+     "你好！",
+     "谢谢！",
+     "对不起！"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Nǐ hǎo!",
+    "options_pinyin": [
+     "Nǐ hǎo!",
+     "Xièxie!",
+     "Duìbuqǐ!"
+    ]
+   },
+   {
+    "item_id": "zh-l-a0-01-c2",
+    "type": "translate_choice",
+    "skill_id": "zh.a0.func.greetings",
+    "instruction": {
+     "ru": "Как сказать по-китайски: «спасибо»?",
+     "uz": "Xitoychada «rahmat» qanday aytiladi?"
+    },
+    "prompt_en": "我说：……",
+    "options": [
+     "谢谢",
+     "再见",
+     "你好"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Wǒ shuō: …",
+    "options_pinyin": [
+     "xièxie",
+     "zàijiàn",
+     "nǐ hǎo"
+    ]
+   },
+   {
+    "item_id": "zh-l-a0-01-c3",
+    "type": "order_words",
+    "skill_id": "zh.a0.func.greetings",
+    "instruction": {
+     "ru": "Соберите фразу: «Это моя мама.»",
+     "uz": "Iborani tuzing: «Bu mening onam.»"
+    },
+    "prompt_en": "这是谁？",
+    "options": [
+     "妈妈",
+     "这",
+     "我",
+     "是"
+    ],
+    "answer": [
+     "这",
+     "是",
+     "我",
+     "妈妈"
+    ],
+    "prompt_pinyin": "Zhè shì shéi?",
+    "options_pinyin": [
+     "māma",
+     "zhè",
+     "wǒ",
+     "shì"
+    ]
+   },
+   {
+    "item_id": "zh-l-a0-01-c4",
+    "type": "translate_choice",
+    "skill_id": "zh.a0.func.greetings",
+    "instruction": {
+     "ru": "Как сказать по-китайски: «до свидания»?",
+     "uz": "Xitoychada «xayr» qanday aytiladi?"
+    },
+    "prompt_en": "我说：……",
+    "options": [
+     "你好",
+     "再见",
+     "对不起"
+    ],
+    "answer": 1,
+    "prompt_pinyin": "Wǒ shuō: …",
+    "options_pinyin": [
+     "nǐ hǎo",
+     "zàijiàn",
+     "duìbuqǐ"
+    ]
+   },
+   {
+    "item_id": "zh-l-a0-01-c5",
+    "type": "single_choice",
+    "skill_id": "zh.a0.func.greetings",
+    "instruction": {
+     "ru": "Выберите слово «мама».",
+     "uz": "«ona» soʻzini tanlang."
+    },
+    "prompt_en": "这是我……。",
+    "options": [
+     "马",
+     "妈妈",
+     "老师"
+    ],
+    "answer": 1,
+    "prompt_pinyin": "Zhè shì wǒ ….",
+    "options_pinyin": [
+     "mǎ",
+     "māma",
+     "lǎoshī"
+    ]
+   }
+  ],
+  "hints": []
+ },
+ {
+  "lesson_id": "zh-l-a1-01-meet",
+  "course_id": "zh-core",
+  "module_id": "zh-m1-meet",
+  "title": {
+   "ru": "Кто вы?",
+   "uz": "Siz kimsiz?"
+  },
+  "goal": {
+   "ru": "Сказать, кто вы, и спросить собеседника",
+   "uz": "Kim ekaningizni aytish va suhbatdoshdan soʻrash"
+  },
+  "level": "A1",
+  "kind": "core",
+  "audience": [
+   "teens",
+   "adults"
+  ],
+  "goals": [
+   "daily",
+   "study"
+  ],
+  "topics": [
+   "small_talk"
+  ],
+  "primary_skill_id": "zh.a1.func.introduce",
+  "secondary_skill_ids": [],
+  "prerequisite_skill_ids": [
+   "zh.a0.func.greetings"
+  ],
+  "duration_min": 15,
+  "stages": [
+   {
+    "type": "retrieval",
+    "minutes": 2,
+    "instructions": {
+     "ru": "Вспомните слова прошлого урока.",
+     "uz": "Oʻtgan dars soʻzlarini eslang."
+    }
+   },
+   {
+    "type": "explanation",
+    "minutes": 4,
+    "instructions": {
+     "ru": "Фраза «я студент» — 我是学生: подлежащее, 是 и кто. Вопрос получается частицей 吗 в конце, порядок слов не меняется. Отрицание — 不 перед 是: 我不是老师.",
+     "uz": "«Men talabaman» — 我是学生: ega, 是 va kim. Savol oxiriga 吗 yuklamasi qoʻshiladi, soʻz tartibi oʻzgarmaydi. Inkor — 是 oldidan 不: 我不是老师."
+    }
+   },
+   {
+    "type": "roleplay",
+    "minutes": 4,
+    "instructions": {
+     "ru": "Ролевая игра: короткий разговор.",
+     "uz": "Rolli oʻyin: qisqa suhbat."
+    }
+   },
+   {
+    "type": "assessment",
+    "minutes": 3,
+    "instructions": {
+     "ru": "Проверка без подсказок: пять заданий.",
+     "uz": "Yordamsiz tekshiruv: beshta topshiriq."
+    }
+   },
+   {
+    "type": "summary",
+    "minutes": 2,
+    "instructions": {
+     "ru": "Повторите новые слова вслух.",
+     "uz": "Yangi soʻzlarni ovoz chiqarib takrorlang."
+    }
+   }
+  ],
+  "key_words": [
+   {
+    "en": "我",
+    "gloss": {
+     "ru": "я",
+     "uz": "men"
+    },
+    "example_en": "我是学生。",
+    "pinyin": "wǒ",
+    "example_pinyin": "Wǒ shì xuésheng.",
+    "example_tokens": [
+     "我",
+     "是",
+     "学生",
+     "。"
+    ]
+   },
+   {
+    "en": "你",
+    "gloss": {
+     "ru": "ты",
+     "uz": "sen"
+    },
+    "example_en": "你是老师吗？",
+    "pinyin": "nǐ",
+    "example_pinyin": "Nǐ shì lǎoshī ma?",
+    "example_tokens": [
+     "你",
+     "是",
+     "老师",
+     "吗",
+     "？"
+    ]
+   },
+   {
+    "en": "是",
+    "gloss": {
+     "ru": "быть, являться",
+     "uz": "boʻlmoq"
+    },
+    "example_en": "我是中国人。",
+    "pinyin": "shì",
+    "example_pinyin": "Wǒ shì Zhōngguórén.",
+    "example_tokens": [
+     "我",
+     "是",
+     "中国人",
+     "。"
+    ]
+   },
+   {
+    "en": "学生",
+    "gloss": {
+     "ru": "студент",
+     "uz": "talaba"
+    },
+    "example_en": "他是学生。",
+    "pinyin": "xuésheng",
+    "example_pinyin": "Tā shì xuésheng.",
+    "example_tokens": [
+     "他",
+     "是",
+     "学生",
+     "。"
+    ]
+   },
+   {
+    "en": "老师",
+    "gloss": {
+     "ru": "учитель",
+     "uz": "oʻqituvchi"
+    },
+    "example_en": "她是老师。",
+    "pinyin": "lǎoshī",
+    "example_pinyin": "Tā shì lǎoshī.",
+    "example_tokens": [
+     "她",
+     "是",
+     "老师",
+     "。"
+    ]
+   },
+   {
+    "en": "不",
+    "gloss": {
+     "ru": "не, нет",
+     "uz": "emas, yoʻq"
+    },
+    "example_en": "我不是老师。",
+    "pinyin": "bù",
+    "example_pinyin": "Wǒ bú shì lǎoshī.",
+    "example_tokens": [
+     "我",
+     "不",
+     "是",
+     "老师",
+     "。"
+    ]
+   },
+   {
+    "en": "吗",
+    "gloss": {
+     "ru": "частица вопроса",
+     "uz": "soʻroq yuklamasi"
+    },
+    "example_en": "你是学生吗？",
+    "pinyin": "ma",
+    "example_pinyin": "Nǐ shì xuésheng ma?",
+    "example_tokens": [
+     "你",
+     "是",
+     "学生",
+     "吗",
+     "？"
+    ]
+   },
+   {
+    "en": "中国人",
+    "gloss": {
+     "ru": "китаец, китаянка",
+     "uz": "xitoylik"
+    },
+    "example_en": "他是中国人吗？",
+    "pinyin": "Zhōngguórén",
+    "example_pinyin": "Tā shì Zhōngguórén ma?",
+    "example_tokens": [
+     "他",
+     "是",
+     "中国人",
+     "吗",
+     "？"
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "en": "我是学生，你是老师。",
+    "gloss": {
+     "ru": "Я студент, а ты учитель.",
+     "uz": "Men talabaman, sen esa oʻqituvchisan."
+    },
+    "pinyin": "Wǒ shì xuésheng, nǐ shì lǎoshī.",
+    "tokens": [
+     "我",
+     "是",
+     "学生",
+     "，",
+     "你",
+     "是",
+     "老师",
+     "。"
+    ]
+   },
+   {
+    "en": "你是中国人吗？",
+    "gloss": {
+     "ru": "Ты китаец?",
+     "uz": "Sen xitoyliksanmi?"
+    },
+    "pinyin": "Nǐ shì Zhōngguórén ma?",
+    "tokens": [
+     "你",
+     "是",
+     "中国人",
+     "吗",
+     "？"
+    ]
+   },
+   {
+    "en": "我是王明，我是中国人。你是学生吗？我是老师。",
+    "gloss": {
+     "ru": "Я Ван Мин, я китаец. Ты студент? Я учитель.",
+     "uz": "Men Van Min, men xitoylikman. Sen talabamisan? Men oʻqituvchiman."
+    },
+    "pinyin": "Wǒ shì Wáng Míng, wǒ shì Zhōngguórén. Nǐ shì xuésheng ma? Wǒ shì lǎoshī.",
+    "tokens": [
+     "我",
+     "是",
+     "王明",
+     "，",
+     "我",
+     "是",
+     "中国人",
+     "。",
+     "你",
+     "是",
+     "学生",
+     "吗",
+     "？",
+     "我",
+     "是",
+     "老师",
+     "。"
+    ]
+   },
+   {
+    "en": "我不是老师，我是学生。",
+    "gloss": {
+     "ru": "Я не учитель, я студент.",
+     "uz": "Men oʻqituvchi emasman, men talabaman."
+    },
+    "pinyin": "Wǒ bú shì lǎoshī, wǒ shì xuésheng.",
+    "tokens": [
+     "我",
+     "不",
+     "是",
+     "老师",
+     "，",
+     "我",
+     "是",
+     "学生",
+     "。"
+    ]
+   }
+  ],
+  "scenario_id": "zh-sc-a1-01-meet",
+  "rubric_id": "r-lesson-core",
+  "control_items": [
+   {
+    "item_id": "zh-l-a1-01-c1",
+    "type": "single_choice",
+    "skill_id": "zh.a1.func.introduce",
+    "instruction": {
+     "ru": "Вас спрашивают «你是学生吗？». Вы студент. Что ответить?",
+     "uz": "Sizdan «你是学生吗？» deb soʻrashdi. Siz talabasiz. Nima deb javob berasiz?"
+    },
+    "prompt_en": "你是学生吗？",
+    "options": [
+     "是，我是学生。",
+     "不，我是老师。",
+     "我是中国人。"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Nǐ shì xuésheng ma?",
+    "options_pinyin": [
+     "Shì, wǒ shì xuésheng.",
+     "Bù, wǒ shì lǎoshī.",
+     "Wǒ shì Zhōngguórén."
+    ]
+   },
+   {
+    "item_id": "zh-l-a1-01-c2",
+    "type": "translate_choice",
+    "skill_id": "zh.a1.func.introduce",
+    "instruction": {
+     "ru": "Как сказать по-китайски: «учитель»?",
+     "uz": "Xitoychada «oʻqituvchi» qanday aytiladi?"
+    },
+    "prompt_en": "她是……。",
+    "options": [
+     "学生",
+     "老师",
+     "中国人"
+    ],
+    "answer": 1,
+    "prompt_pinyin": "Tā shì ….",
+    "options_pinyin": [
+     "xuésheng",
+     "lǎoshī",
+     "Zhōngguórén"
+    ]
+   },
+   {
+    "item_id": "zh-l-a1-01-c3",
+    "type": "order_words",
+    "skill_id": "zh.a1.func.introduce",
+    "instruction": {
+     "ru": "Соберите вопрос: «Ты китаец?»",
+     "uz": "Savol tuzing: «Sen xitoylikmisan?»"
+    },
+    "prompt_en": "我是中国人。",
+    "options": [
+     "吗",
+     "你",
+     "中国人",
+     "是"
+    ],
+    "answer": [
+     "你",
+     "是",
+     "中国人",
+     "吗"
+    ],
+    "prompt_pinyin": "Wǒ shì Zhōngguórén.",
+    "options_pinyin": [
+     "ma",
+     "nǐ",
+     "Zhōngguórén",
+     "shì"
+    ]
+   },
+   {
+    "item_id": "zh-l-a1-01-c4",
+    "type": "single_choice",
+    "skill_id": "zh.a1.func.introduce",
+    "instruction": {
+     "ru": "Выберите фразу «Я не учитель».",
+     "uz": "«Men oʻqituvchi emasman» iborasini tanlang."
+    },
+    "prompt_en": "我……老师。",
+    "options": [
+     "我不是老师。",
+     "我是老师。",
+     "你是老师吗？"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Wǒ … lǎoshī.",
+    "options_pinyin": [
+     "Wǒ bú shì lǎoshī.",
+     "Wǒ shì lǎoshī.",
+     "Nǐ shì lǎoshī ma?"
+    ]
+   },
+   {
+    "item_id": "zh-l-a1-01-c5",
+    "type": "translate_choice",
+    "skill_id": "zh.a1.func.introduce",
+    "instruction": {
+     "ru": "Как сказать по-китайски: «я»?",
+     "uz": "Xitoychada «men» qanday aytiladi?"
+    },
+    "prompt_en": "……是学生。",
+    "options": [
+     "你",
+     "我",
+     "吗"
+    ],
+    "answer": 1,
+    "prompt_pinyin": "… shì xuésheng.",
+    "options_pinyin": [
+     "nǐ",
+     "wǒ",
+     "ma"
+    ]
+   }
+  ],
+  "hints": []
+ },
+ {
+  "lesson_id": "zh-l-a1-02-numbers",
+  "course_id": "zh-core",
+  "module_id": "zh-m1-meet",
+  "title": {
+   "ru": "Числа и возраст",
+   "uz": "Sonlar va yosh"
+  },
+  "goal": {
+   "ru": "Считать до десяти и сказать свой возраст",
+   "uz": "Oʻngacha sanash va yoshingizni aytish"
+  },
+  "level": "A1",
+  "kind": "core",
+  "audience": [
+   "teens",
+   "adults"
+  ],
+  "goals": [
+   "daily",
+   "study"
+  ],
+  "topics": [
+   "small_talk"
+  ],
+  "primary_skill_id": "zh.a1.voc.numbers",
+  "secondary_skill_ids": [],
+  "prerequisite_skill_ids": [
+   "zh.a1.func.introduce"
+  ],
+  "duration_min": 15,
+  "stages": [
+   {
+    "type": "retrieval",
+    "minutes": 2,
+    "instructions": {
+     "ru": "Вспомните слова прошлого урока.",
+     "uz": "Oʻtgan dars soʻzlarini eslang."
+    }
+   },
+   {
+    "type": "explanation",
+    "minutes": 4,
+    "instructions": {
+     "ru": "Возраст говорят без глагола: 我十岁 — «мне десять лет». Ребёнка спрашивают 你几岁？, взрослого — 你今年多大？",
+     "uz": "Yosh feʼlsiz aytiladi: 我十岁 — «men oʻn yoshdaman». Boladan 你几岁？ deb, kattadan 你今年多大？ deb soʻraladi."
+    }
+   },
+   {
+    "type": "roleplay",
+    "minutes": 4,
+    "instructions": {
+     "ru": "Ролевая игра: короткий разговор.",
+     "uz": "Rolli oʻyin: qisqa suhbat."
+    }
+   },
+   {
+    "type": "assessment",
+    "minutes": 3,
+    "instructions": {
+     "ru": "Проверка без подсказок: пять заданий.",
+     "uz": "Yordamsiz tekshiruv: beshta topshiriq."
+    }
+   },
+   {
+    "type": "summary",
+    "minutes": 2,
+    "instructions": {
+     "ru": "Повторите новые слова вслух.",
+     "uz": "Yangi soʻzlarni ovoz chiqarib takrorlang."
+    }
+   }
+  ],
+  "key_words": [
+   {
+    "en": "一",
+    "gloss": {
+     "ru": "один",
+     "uz": "bir"
+    },
+    "example_en": "一、二、三！",
+    "pinyin": "yī",
+    "example_pinyin": "Yī, èr, sān!",
+    "example_tokens": [
+     "一",
+     "、",
+     "二",
+     "、",
+     "三",
+     "！"
+    ]
+   },
+   {
+    "en": "三",
+    "gloss": {
+     "ru": "три",
+     "uz": "uch"
+    },
+    "example_en": "我有三个老师。",
+    "pinyin": "sān",
+    "example_pinyin": "Wǒ yǒu sān gè lǎoshī.",
+    "example_tokens": [
+     "我",
+     "有",
+     "三",
+     "个",
+     "老师",
+     "。"
+    ]
+   },
+   {
+    "en": "十",
+    "gloss": {
+     "ru": "десять",
+     "uz": "oʻn"
+    },
+    "example_en": "我十岁。",
+    "pinyin": "shí",
+    "example_pinyin": "Wǒ shí suì.",
+    "example_tokens": [
+     "我",
+     "十",
+     "岁",
+     "。"
+    ]
+   },
+   {
+    "en": "几",
+    "gloss": {
+     "ru": "сколько (до десяти)",
+     "uz": "nechta"
+    },
+    "example_en": "你几岁？",
+    "pinyin": "jǐ",
+    "example_pinyin": "Nǐ jǐ suì?",
+    "example_tokens": [
+     "你",
+     "几",
+     "岁",
+     "？"
+    ]
+   },
+   {
+    "en": "岁",
+    "gloss": {
+     "ru": "год (о возрасте)",
+     "uz": "yosh"
+    },
+    "example_en": "我十八岁。",
+    "pinyin": "suì",
+    "example_pinyin": "Wǒ shíbā suì.",
+    "example_tokens": [
+     "我",
+     "十八",
+     "岁",
+     "。"
+    ]
+   },
+   {
+    "en": "多大",
+    "gloss": {
+     "ru": "сколько лет",
+     "uz": "necha yosh"
+    },
+    "example_en": "你今年多大？",
+    "pinyin": "duō dà",
+    "example_pinyin": "Nǐ jīnnián duō dà?",
+    "example_tokens": [
+     "你",
+     "今年",
+     "多大",
+     "？"
+    ]
+   },
+   {
+    "en": "今年",
+    "gloss": {
+     "ru": "в этом году",
+     "uz": "bu yil"
+    },
+    "example_en": "你今年多大？",
+    "pinyin": "jīnnián",
+    "example_pinyin": "Nǐ jīnnián duō dà?",
+    "example_tokens": [
+     "你",
+     "今年",
+     "多大",
+     "？"
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "en": "你几岁？我十岁。",
+    "gloss": {
+     "ru": "Сколько тебе лет? Мне десять.",
+     "uz": "Necha yoshdasan? Men oʻn yoshdaman."
+    },
+    "pinyin": "Nǐ jǐ suì? Wǒ shí suì.",
+    "tokens": [
+     "你",
+     "几",
+     "岁",
+     "？",
+     "我",
+     "十",
+     "岁",
+     "。"
+    ]
+   },
+   {
+    "en": "一、二、三！",
+    "gloss": {
+     "ru": "Раз, два, три!",
+     "uz": "Bir, ikki, uch!"
+    },
+    "pinyin": "Yī, èr, sān!",
+    "tokens": [
+     "一",
+     "、",
+     "二",
+     "、",
+     "三",
+     "！"
+    ]
+   },
+   {
+    "en": "我有三个老师。",
+    "gloss": {
+     "ru": "У меня три учителя.",
+     "uz": "Mening uchta oʻqituvchim bor."
+    },
+    "pinyin": "Wǒ yǒu sān gè lǎoshī.",
+    "tokens": [
+     "我",
+     "有",
+     "三",
+     "个",
+     "老师",
+     "。"
+    ]
+   },
+   {
+    "en": "你今年多大？我十八岁。",
+    "gloss": {
+     "ru": "Сколько тебе лет? Мне восемнадцать.",
+     "uz": "Bu yil necha yoshdasan? Men oʻn sakkiz yoshdaman."
+    },
+    "pinyin": "Nǐ jīnnián duō dà? Wǒ shíbā suì.",
+    "tokens": [
+     "你",
+     "今年",
+     "多大",
+     "？",
+     "我",
+     "十八",
+     "岁",
+     "。"
+    ]
+   }
+  ],
+  "scenario_id": null,
+  "rubric_id": "r-lesson-core",
+  "control_items": [
+   {
+    "item_id": "zh-l-a1-02-c1",
+    "type": "single_choice",
+    "skill_id": "zh.a1.voc.numbers",
+    "instruction": {
+     "ru": "Выберите число «три».",
+     "uz": "«uch» sonini tanlang."
+    },
+    "prompt_en": "一、二、……",
+    "options": [
+     "三",
+     "十",
+     "几"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Yī, èr, …",
+    "options_pinyin": [
+     "sān",
+     "shí",
+     "jǐ"
+    ]
+   },
+   {
+    "item_id": "zh-l-a1-02-c2",
+    "type": "translate_choice",
+    "skill_id": "zh.a1.voc.numbers",
+    "instruction": {
+     "ru": "Как спросить ребёнка: «Сколько тебе лет?»",
+     "uz": "Boladan qanday soʻraladi: «Necha yoshdasan?»"
+    },
+    "prompt_en": "我十岁。",
+    "options": [
+     "你几岁？",
+     "你是学生吗？",
+     "你好！"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Wǒ shí suì.",
+    "options_pinyin": [
+     "Nǐ jǐ suì?",
+     "Nǐ shì xuésheng ma?",
+     "Nǐ hǎo!"
+    ]
+   },
+   {
+    "item_id": "zh-l-a1-02-c3",
+    "type": "order_words",
+    "skill_id": "zh.a1.voc.numbers",
+    "instruction": {
+     "ru": "Соберите фразу: «Мне десять лет.»",
+     "uz": "Iborani tuzing: «Men oʻn yoshdaman.»"
+    },
+    "prompt_en": "你几岁？",
+    "options": [
+     "岁",
+     "我",
+     "十"
+    ],
+    "answer": [
+     "我",
+     "十",
+     "岁"
+    ],
+    "prompt_pinyin": "Nǐ jǐ suì?",
+    "options_pinyin": [
+     "suì",
+     "wǒ",
+     "shí"
+    ]
+   },
+   {
+    "item_id": "zh-l-a1-02-c4",
+    "type": "single_choice",
+    "skill_id": "zh.a1.voc.numbers",
+    "instruction": {
+     "ru": "Выберите ответ на вопрос.",
+     "uz": "Savolga javobni tanlang."
+    },
+    "prompt_en": "你今年多大？",
+    "options": [
+     "我十八岁。",
+     "我是学生。",
+     "谢谢！"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Nǐ jīnnián duō dà?",
+    "options_pinyin": [
+     "Wǒ shíbā suì.",
+     "Wǒ shì xuésheng.",
+     "Xièxie!"
+    ]
+   },
+   {
+    "item_id": "zh-l-a1-02-c5",
+    "type": "translate_choice",
+    "skill_id": "zh.a1.voc.numbers",
+    "instruction": {
+     "ru": "Как сказать по-китайски: «десять»?",
+     "uz": "Xitoychada «oʻn» qanday aytiladi?"
+    },
+    "prompt_en": "九、……",
+    "options": [
+     "十",
+     "一",
+     "三"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Jiǔ, …",
+    "options_pinyin": [
+     "shí",
+     "yī",
+     "sān"
+    ]
+   }
+  ],
+  "hints": []
+ },
+ {
+  "lesson_id": "zh-l-a2-01-transport",
+  "course_id": "zh-core",
+  "module_id": "zh-m4-routine",
+  "title": {
+   "ru": "Как добраться",
+   "uz": "Qanday borish mumkin"
+  },
+  "goal": {
+   "ru": "Сказать, как вы едете и далеко ли место",
+   "uz": "Qanday borishingizni va joy uzoqmi-yoʻqmi aytish"
+  },
+  "level": "A2",
+  "kind": "core",
+  "audience": [
+   "teens",
+   "adults"
+  ],
+  "goals": [
+   "daily",
+   "study"
+  ],
+  "topics": [
+   "small_talk"
+  ],
+  "primary_skill_id": "zh.a2.voc.transport",
+  "secondary_skill_ids": [],
+  "prerequisite_skill_ids": [
+   "zh.a1.voc.numbers"
+  ],
+  "duration_min": 15,
+  "stages": [
+   {
+    "type": "retrieval",
+    "minutes": 2,
+    "instructions": {
+     "ru": "Вспомните слова прошлого урока.",
+     "uz": "Oʻtgan dars soʻzlarini eslang."
+    }
+   },
+   {
+    "type": "explanation",
+    "minutes": 4,
+    "instructions": {
+     "ru": "На транспорте «едут сидя»: 坐地铁 — на метро, 坐公共汽车 — на автобусе. Расстояние — через 离: 我家离学校很近.",
+     "uz": "Transportda «oʻtirib» borishadi: 坐地铁 — metroda, 坐公共汽车 — avtobusda. Masofa 离 bilan aytiladi: 我家离学校很近."
+    }
+   },
+   {
+    "type": "roleplay",
+    "minutes": 4,
+    "instructions": {
+     "ru": "Ролевая игра: короткий разговор.",
+     "uz": "Rolli oʻyin: qisqa suhbat."
+    }
+   },
+   {
+    "type": "assessment",
+    "minutes": 3,
+    "instructions": {
+     "ru": "Проверка без подсказок: пять заданий.",
+     "uz": "Yordamsiz tekshiruv: beshta topshiriq."
+    }
+   },
+   {
+    "type": "summary",
+    "minutes": 2,
+    "instructions": {
+     "ru": "Повторите новые слова вслух.",
+     "uz": "Yangi soʻzlarni ovoz chiqarib takrorlang."
+    }
+   }
+  ],
+  "key_words": [
+   {
+    "en": "坐",
+    "gloss": {
+     "ru": "ехать (на транспорте)",
+     "uz": "(transportda) bormoq"
+    },
+    "example_en": "我坐地铁去学校。",
+    "pinyin": "zuò",
+    "example_pinyin": "Wǒ zuò dìtiě qù xuéxiào.",
+    "example_tokens": [
+     "我",
+     "坐",
+     "地铁",
+     "去",
+     "学校",
+     "。"
+    ]
+   },
+   {
+    "en": "地铁",
+    "gloss": {
+     "ru": "метро",
+     "uz": "metro"
+    },
+    "example_en": "地铁很快。",
+    "pinyin": "dìtiě",
+    "example_pinyin": "Dìtiě hěn kuài.",
+    "example_tokens": [
+     "地铁",
+     "很",
+     "快",
+     "。"
+    ]
+   },
+   {
+    "en": "公共汽车",
+    "gloss": {
+     "ru": "автобус",
+     "uz": "avtobus"
+    },
+    "example_en": "我坐公共汽车。",
+    "pinyin": "gōnggòng qìchē",
+    "example_pinyin": "Wǒ zuò gōnggòng qìchē.",
+    "example_tokens": [
+     "我",
+     "坐",
+     "公共汽车",
+     "。"
+    ]
+   },
+   {
+    "en": "远",
+    "gloss": {
+     "ru": "далеко",
+     "uz": "uzoq"
+    },
+    "example_en": "学校很远。",
+    "pinyin": "yuǎn",
+    "example_pinyin": "Xuéxiào hěn yuǎn.",
+    "example_tokens": [
+     "学校",
+     "很",
+     "远",
+     "。"
+    ]
+   },
+   {
+    "en": "近",
+    "gloss": {
+     "ru": "близко",
+     "uz": "yaqin"
+    },
+    "example_en": "我家很近。",
+    "pinyin": "jìn",
+    "example_pinyin": "Wǒ jiā hěn jìn.",
+    "example_tokens": [
+     "我",
+     "家",
+     "很",
+     "近",
+     "。"
+    ]
+   },
+   {
+    "en": "离",
+    "gloss": {
+     "ru": "от (о расстоянии)",
+     "uz": "…dan (masofa)"
+    },
+    "example_en": "我家离学校很近。",
+    "pinyin": "lí",
+    "example_pinyin": "Wǒ jiā lí xuéxiào hěn jìn.",
+    "example_tokens": [
+     "我",
+     "家",
+     "离",
+     "学校",
+     "很",
+     "近",
+     "。"
+    ]
+   },
+   {
+    "en": "走路",
+    "gloss": {
+     "ru": "идти пешком",
+     "uz": "piyoda yurmoq"
+    },
+    "example_en": "我走路去学校。",
+    "pinyin": "zǒulù",
+    "example_pinyin": "Wǒ zǒulù qù xuéxiào.",
+    "example_tokens": [
+     "我",
+     "走路",
+     "去",
+     "学校",
+     "。"
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "en": "我家离学校很远。",
+    "gloss": {
+     "ru": "Мой дом далеко от школы.",
+     "uz": "Uyim maktabdan uzoq."
+    },
+    "pinyin": "Wǒ jiā lí xuéxiào hěn yuǎn.",
+    "tokens": [
+     "我",
+     "家",
+     "离",
+     "学校",
+     "很",
+     "远",
+     "。"
+    ]
+   },
+   {
+    "en": "我坐地铁去学校。",
+    "gloss": {
+     "ru": "Я езжу в школу на метро.",
+     "uz": "Maktabga metroda boraman."
+    },
+    "pinyin": "Wǒ zuò dìtiě qù xuéxiào.",
+    "tokens": [
+     "我",
+     "坐",
+     "地铁",
+     "去",
+     "学校",
+     "。"
+    ]
+   },
+   {
+    "en": "你怎么去学校？我走路去。",
+    "gloss": {
+     "ru": "Как ты добираешься до школы? Я хожу пешком.",
+     "uz": "Maktabga qanday borasan? Piyoda boraman."
+    },
+    "pinyin": "Nǐ zěnme qù xuéxiào? Wǒ zǒulù qù.",
+    "tokens": [
+     "你",
+     "怎么",
+     "去",
+     "学校",
+     "？",
+     "我",
+     "走路",
+     "去",
+     "。"
+    ]
+   },
+   {
+    "en": "公共汽车站离这儿很近。",
+    "gloss": {
+     "ru": "Автобусная остановка недалеко отсюда.",
+     "uz": "Avtobus bekati bu yerga yaqin."
+    },
+    "pinyin": "Gōnggòng qìchē zhàn lí zhèr hěn jìn.",
+    "tokens": [
+     "公共汽车",
+     "站",
+     "离",
+     "这儿",
+     "很",
+     "近",
+     "。"
+    ]
+   }
+  ],
+  "scenario_id": null,
+  "rubric_id": "r-lesson-core",
+  "control_items": [
+   {
+    "item_id": "zh-l-a2-01-c1",
+    "type": "single_choice",
+    "skill_id": "zh.a2.voc.transport",
+    "instruction": {
+     "ru": "Выберите ответ на вопрос.",
+     "uz": "Savolga javobni tanlang."
+    },
+    "prompt_en": "你怎么去学校？",
+    "options": [
+     "我坐地铁去。",
+     "我是学生。",
+     "我十八岁。"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Nǐ zěnme qù xuéxiào?",
+    "options_pinyin": [
+     "Wǒ zuò dìtiě qù.",
+     "Wǒ shì xuésheng.",
+     "Wǒ shíbā suì."
+    ]
+   },
+   {
+    "item_id": "zh-l-a2-01-c2",
+    "type": "translate_choice",
+    "skill_id": "zh.a2.voc.transport",
+    "instruction": {
+     "ru": "Как сказать по-китайски: «далеко»?",
+     "uz": "Xitoychada «uzoq» qanday aytiladi?"
+    },
+    "prompt_en": "学校很……。",
+    "options": [
+     "近",
+     "远",
+     "坐"
+    ],
+    "answer": 1,
+    "prompt_pinyin": "Xuéxiào hěn ….",
+    "options_pinyin": [
+     "jìn",
+     "yuǎn",
+     "zuò"
+    ]
+   },
+   {
+    "item_id": "zh-l-a2-01-c3",
+    "type": "order_words",
+    "skill_id": "zh.a2.voc.transport",
+    "instruction": {
+     "ru": "Соберите фразу: «Мой дом близко от школы.»",
+     "uz": "Iborani tuzing: «Uyim maktabga yaqin.»"
+    },
+    "prompt_en": "你家远吗？",
+    "options": [
+     "学校",
+     "我家",
+     "很近",
+     "离"
+    ],
+    "answer": [
+     "我家",
+     "离",
+     "学校",
+     "很近"
+    ],
+    "prompt_pinyin": "Nǐ jiā yuǎn ma?",
+    "options_pinyin": [
+     "xuéxiào",
+     "wǒ jiā",
+     "hěn jìn",
+     "lí"
+    ]
+   },
+   {
+    "item_id": "zh-l-a2-01-c4",
+    "type": "translate_choice",
+    "skill_id": "zh.a2.voc.transport",
+    "instruction": {
+     "ru": "Как сказать по-китайски: «метро»?",
+     "uz": "Xitoychada «metro» qanday aytiladi?"
+    },
+    "prompt_en": "我坐……去学校。",
+    "options": [
+     "地铁",
+     "公共汽车",
+     "走路"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Wǒ zuò … qù xuéxiào.",
+    "options_pinyin": [
+     "dìtiě",
+     "gōnggòng qìchē",
+     "zǒulù"
+    ]
+   },
+   {
+    "item_id": "zh-l-a2-01-c5",
+    "type": "single_choice",
+    "skill_id": "zh.a2.voc.transport",
+    "instruction": {
+     "ru": "Выберите фразу «Я хожу пешком».",
+     "uz": "«Men piyoda yuraman» iborasini tanlang."
+    },
+    "prompt_en": "我……去。",
+    "options": [
+     "我走路去。",
+     "我坐地铁去。",
+     "我不去。"
+    ],
+    "answer": 0,
+    "prompt_pinyin": "Wǒ … qù.",
+    "options_pinyin": [
+     "Wǒ zǒulù qù.",
+     "Wǒ zuò dìtiě qù.",
+     "Wǒ bú qù."
+    ]
+   }
+  ],
+  "hints": []
+ }
+]
