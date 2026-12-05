@@ -9,8 +9,14 @@
  * the English behaviour does not change). For `zh` there are no spaces between words (К2): the key of a form is the
  * string without spaces and punctuation, «occurs» is a substring of those keys, the word count is the number of hanzi;
  * the split of a sentence into words comes from the content (`tokens`): `splitTokens` / `autoTokens` / `joinTokens`.
+ *
+ * Sprint 11 (Uzbek, sprint 11 INTERNAL_API §2, §3.4): for `uz` the rules come from the shared module
+ * `@tilhero/contracts/uz` (no rules of our own, as the catalog `text.py`): the key of a form is the words of `uzKey`
+ * (letters with ʻ ʼ and digits, a hyphen inside a word — `tez-tez` is one word); «occurs» is the exact run of those words
+ * (`kitobni` in «Men kitobni oʻqidim.» — yes, `kitob` — no: a word with its affixes — `containsWord`, model.ts / uz.ts).
  */
 import type { ReadingPayload } from "@tilhero/contracts/content";
+import { uzKey } from "@tilhero/contracts/uz";
 
 const APOSTROPHES = /[’‘`ʼ]/g;
 const TOKEN = /[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu;
@@ -21,8 +27,12 @@ const ELLIPSIS = /…|\.{3,}/g;
 
 const base = (text: string): string => text.normalize("NFC").replace(APOSTROPHES, "'").toLowerCase().replace(/\s+/g, " ").trim();
 
-/** The target language of a course (pair.target): Chinese or English (any other language follows the English rules). */
-export type TargetLang = "en" | "zh";
+/** The target language of a course (pair.target): Chinese, Uzbek (sprint 11) or English (any other language follows
+ *  the English rules). */
+export type TargetLang = "en" | "zh" | "uz";
+
+/** Words of an Uzbek text by its key `uzKey`: letters (with ʻ ʼ) and digits, a hyphen inside a word (catalog `_uz_words`). */
+export const uzWords = (text: string): string[] => uzKey(text).match(HYPHEN_TOKEN) ?? [];
 
 /** Words by boundaries: letters and digits, an inner apostrophe stays (i'm, don't, o'clock); a hyphen splits. */
 export function tokens(text: string): string[] {
@@ -34,11 +44,12 @@ export function hyphenTokens(text: string): string[] {
   return base(text).match(HYPHEN_TOKEN) ?? [];
 }
 
-export const wordCount = (text: string, lang: TargetLang = "en"): number => (lang === "zh" ? hanziCount(text) : hyphenTokens(text).length);
+export const wordCount = (text: string, lang: TargetLang = "en"): number => (lang === "zh" ? hanziCount(text) : lang === "uz" ? uzWords(text).length : hyphenTokens(text).length);
 
 /** Key of a form: the tokens joined by a space («Excuse me, where…» and «excuse me where» are one form); zh — letters
  *  and digits without spaces and punctuation («我叫……» → «我叫»). */
-export const formKey = (text: string, lang: TargetLang = "en"): string => (lang === "zh" ? (base(text).match(/[\p{L}\p{N}]/gu) ?? []).join("") : tokens(text).join(" "));
+export const formKey = (text: string, lang: TargetLang = "en"): string =>
+  lang === "zh" ? (base(text).match(/[\p{L}\p{N}]/gu) ?? []).join("") : lang === "uz" ? uzWords(text).join(" ") : tokens(text).join(" ");
 
 /** The query occurs in the text as a run of whole words (case and punctuation ignored): «meet you» in «Nice to meet you».
  *  zh — a substring of the keys without spaces and punctuation (К2): «学生» in «我是学生。». */
@@ -47,8 +58,8 @@ export function contains(text: string, query: string, lang: TargetLang = "en"): 
     const needle = formKey(query, "zh");
     return !!needle && formKey(text, "zh").includes(needle);
   }
-  const hay = tokens(text);
-  const needle = tokens(query);
+  const hay = lang === "uz" ? uzWords(text) : tokens(text);
+  const needle = lang === "uz" ? uzWords(query) : tokens(query);
   if (!needle.length || needle.length > hay.length) return false;
   for (let i = 0; i + needle.length <= hay.length; i++) if (needle.every((w, j) => hay[i + j] === w)) return true;
   return false;
@@ -118,7 +129,9 @@ function stripEdges(text: string, trailing: string): string {
  *  (zh — also without spaces and the Chinese marks 。！？，; «我叫……» → «我叫»). */
 export function normalizeForm(text: string, lang: TargetLang = "en"): string {
   if (lang === "zh") return stripZhEdges(base(text).replace(ELLIPSIS, "").replace(/\s+/g, ""));
-  return stripEdges(base(text).replace(ELLIPSIS, " ").replace(/\s+/g, " ").trim(), FORM_TRAILING);
+  // sprint 11: uz — the key uzKey (apostrophes by position, ʻ ʼ kept), then the same edges as English
+  const src = lang === "uz" ? uzKey(text) : base(text);
+  return stripEdges(src.replace(ELLIPSIS, " ").replace(/\s+/g, " ").trim(), FORM_TRAILING);
 }
 
 const ZH_TRAILING = ".!?…,;:。！？，；：、";

@@ -8,6 +8,11 @@
  * Sprint 10: the target language of the payload (refs.tsx useTargetLang — the pair of the course or of the scenario)
  * drives the live checks and the editors (pinyin, split); the dry run may answer `warnings` (PINYIN_SUSPECT) — listed
  * apart from the errors and at the fields, they never block submission or publication.
+ * Sprint 11: the content locales of the pair (refs.tsx useContentPair, `ui_locales`, К5): for ru-uz the learner texts
+ * are RU only — no UZ tab, no «UZ проверено» mark (the system sets it), the checks of the pair (LOCALE_NOT_ALLOWED for a
+ * UZ text left over, «Очистить UZ» for all of them); an Uzbek course — «Привести апострофы» for every text of the
+ * target language at once (uz.ts canonPayload) and the warnings UZ_SCRIPT_SUSPECT / UZ_APOSTROPHE_SUSPECT of the dry
+ * run listed apart, as PINYIN_SUSPECT.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ContentRow, ContentValidationError, ContentVersion, ContentVersionMeta } from "@tilhero/contracts/admin";
@@ -26,9 +31,10 @@ import { ConfirmCommand } from "../../ui/overlays";
 import { useToast } from "../../ui/toasts";
 import { errText } from "../../ui/errors";
 import { EdCtx, fieldId, useIssueText } from "./fields";
-import { byPath, clone, emptyPayload, ID_RE, KEY_FIELD, langOfPath, missingByLang, pathPrefixes, sameJson, validatePayload, type Issue, type NewCtx } from "./model";
-import { useRefs, useTargetLang } from "./refs";
+import { byPath, clone, emptyPayload, ID_RE, KEY_FIELD, langOfPath, missingByLang, notAllowedTexts, pathPrefixes, sameJson, validatePayload, type Issue, type NewCtx } from "./model";
+import { forgetCourseForms, useContentPair, useCourseWordForms, useRefs } from "./refs";
 import type { TargetLang } from "./text";
+import { canonCount, canonPayload, clearLocale } from "./uz";
 
 export const STATUS_TONE: Record<VersionStatus, Tone> = { draft: "warn", in_review: "info", approved: "accent", published: "good", suspended: "bad", archived: "neutral" };
 export const LOCALE_TONE: Record<LocaleCheck, Tone> = { missing: "bad", draft: "warn", checked: "good" };
@@ -60,7 +66,8 @@ export interface EditorProps<P = AnyPayload> {
 export interface KindSpec {
   kind: ContentKind;
   Editor: (p: EditorProps) => JSX.Element;
-  Preview?: (p: { payload: AnyPayload; target?: TargetLang }) => JSX.Element;
+  /** sprint 11: + the content locales of the pair (К5: ru-uz — the learner texts of the preview are RU in both interfaces) */
+  Preview?: (p: { payload: AnyPayload; target?: TargetLang; locales?: readonly UiLang[] }) => JSX.Element;
   /** why submit / publish of this version is closed beyond the status (scenario: test run; media: rights) */
   gate?: (ver: ContentVersion, dirty: boolean) => { submit?: MessageKey | null; publish?: MessageKey | null };
   /** sprint 9: a block of the saved entity above its tabs (lesson: «Сложность» — how learners found it) */
@@ -214,15 +221,21 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
   const dirty = isNew ? true : draft != null && base != null && !sameJson(draft, base);
   const row = meta?.row ?? null;
   const hasOpen = !!meta?.versions.some((v) => v.status === "draft" || v.status === "in_review");
-  const target = useTargetLang(kind, draft);
-  const live = useMemo(() => (draft ? validatePayload(kind, draft, { lang: target }) : []), [draft, kind, target]);
+  const { target, locales } = useContentPair(kind, draft);
+  // sprint 11: a key word of an Uzbek lesson is found in its example with the forms of its word sets (catalog word_forms)
+  const wordForms = useCourseWordForms(typeof draft?.course_id === "string" ? draft.course_id : null, kind === "lesson" && target === "uz");
+  const live = useMemo(() => (draft ? validatePayload(kind, draft, { lang: target, locales, wordForms }) : []), [draft, kind, target, locales, wordForms]);
+  // sprint 11 (К5): the tab of a locale outside the pair is not shown — a path into it opens the RU field
+  const edLang: UiLang = locales.includes(lang) ? lang : (locales[0] ?? "ru");
   const warnMap = useMemo(() => byPath(warnings), [warnings]);
   const shown = useMemo(() => {
     const m = byPath(issues);
     if (tried) for (const x of live) if (!(m[x.path] ?? []).some((y) => y.code === x.code)) (m[x.path] ??= []).push(x);
     return m;
   }, [issues, live, tried]);
-  const miss = draft ? missingByLang(draft) : { ru: [], uz: [] };
+  const miss = draft ? missingByLang(draft, locales) : { ru: [], uz: [] };
+  const banned = draft ? notAllowedTexts(draft, locales) : [];
+  const toCanon = draft && target === "uz" ? canonCount(kind, draft) : 0;
   const gate = ver && spec.gate ? spec.gate(ver, dirty) : {};
 
   const set = useCallback((fn: (p: AnyPayload) => AnyPayload) => {
@@ -264,6 +277,8 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
 
   const after = async (v: ContentVersion<AnyPayload>, msg: MessageKey, audit: string) => {
     toast(t(msg, { v: v.version, key: v.key }), "ok", audit);
+    // sprint 11: the forms of a word set feed the checks of the lessons of its course
+    if (kind === "word_set") forgetCourseForms();
     await openVersion(v.key, v.version);
     onChanged?.();
     void refs.reload(kind);
@@ -413,9 +428,9 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
             </Pill>
           )}
           {dirty && !isNew && <Pill tone="info">{t("ct.unsaved")}</Pill>}
-          {target === "zh" && (
+          {(target === "zh" || target === "uz") && (
             <Pill tone="accent" dot={false} testId="ws-target">
-              {t("zh.target", { l: t("zh.lang.zh") })}
+              {t("zh.target", { l: target === "zh" ? t("zh.lang.zh") : t("uz.lang") })}
             </Pill>
           )}
         </div>
@@ -434,7 +449,7 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
 
       {ver && (
         <div className="ws-checks" data-path="locale_checks">
-          {(["ru", "uz"] as const).map((l) => (
+          {locales.map((l) => (
             <span key={l} className="row nowrap-row small" data-testid={`ws-locale-${l}`}>
               <span className="muted">{t("ct.locale", { l: l.toUpperCase() })}</span>
               <Pill tone={LOCALE_TONE[ver.locale_checks[l]]}>{t(`lc.${ver.locale_checks[l]}` as MessageKey)}</Pill>
@@ -491,20 +506,35 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
       />
       <TabPanel id={`ws-${kind}`} value={tab}>
         {tab === "content" && draft != null && (
-          <EdCtx.Provider value={{ lang, editable, issues: shown, tried, target, warnings: warnMap }}>
+          <EdCtx.Provider value={{ lang: edLang, editable, issues: shown, tried, target, warnings: warnMap, locales }}>
             <div className="ws-langbar">
-              <Tabs<UiLang>
-                id={`ws-lang-${kind}`}
-                label={t("ct.langTabs")}
-                value={lang}
-                onChange={setLang}
-                className="lang-tabs"
-                items={[
-                  { v: "ru", label: t("ulang.ru"), cnt: miss.ru.length || null, bad: true, testId: "ws-lang-ru" },
-                  { v: "uz", label: t("ulang.uz"), cnt: miss.uz.length || null, bad: true, testId: "ws-lang-uz" },
-                ]}
-              />
-              <span className="xs muted">{t("ct.langHint")}</span>
+              {locales.length > 1 ? (
+                <>
+                  <Tabs<UiLang>
+                    id={`ws-lang-${kind}`}
+                    label={t("ct.langTabs")}
+                    value={edLang}
+                    onChange={setLang}
+                    className="lang-tabs"
+                    items={locales.map((l) => ({ v: l, label: t(`ulang.${l}`), cnt: miss[l].length || null, bad: true, testId: `ws-lang-${l}` }))}
+                  />
+                  <span className="xs muted">{t("ct.langHint")}</span>
+                </>
+              ) : (
+                <span className="row nowrap-row small ws-lang-only" data-testid="ws-lang-only">
+                  <Pill tone="neutral" dot={false}>
+                    {t(`ulang.${locales[0] ?? "ru"}`)}
+                    {miss.ru.length ? ` · ${miss.ru.length}` : ""}
+                  </Pill>
+                  <span className="xs muted">{t("uz.ruOnly")}</span>
+                </span>
+              )}
+              {editable && (banned.length > 0 || toCanon > 0) && (
+                <span className="row ws-bulk" data-testid="ws-bulk">
+                  {toCanon > 0 && <Btn size="xs" icon="wrench" label={t("uz.canonAll", { n: toCanon })} title={t("uz.canonAllHint")} onClick={() => set((p: AnyPayload) => canonPayload(kind, p))} testId="ws-canon-all" />}
+                  {banned.length > 0 && <Btn size="xs" kind="danger-ghost" icon="x" label={t("uz.clearAll", { n: banned.length })} onClick={() => set((p: AnyPayload) => clearLocale(p, "uz"))} testId="ws-clear-uz" />}
+                </span>
+              )}
             </div>
             {isNew && (
               <div className="field key-field" data-path={`payload.${KEY_FIELD[kind]}`}>
@@ -549,7 +579,7 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
             />
           </EdCtx.Provider>
         )}
-        {tab === "preview" && Preview && draft != null && <Preview payload={draft} target={target} />}
+        {tab === "preview" && Preview && draft != null && <Preview payload={draft} target={target} locales={locales} />}
         {tab === "versions" && meta && (
           <VersionsTable versions={meta.versions} current={ver?.version ?? null} published={meta.row.published_version} onOpen={(v) => void load(v)} onRollback={canRollback} rollback={(v) => setCmd({ kind: "rollback", to: v })} />
         )}

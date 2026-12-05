@@ -233,12 +233,13 @@ test("AT-30 request: the link is text only, take → decision with step-up → t
 });
 
 test("AT-31 languages: a pair that is not ready → PAIR_NOT_READY with the missing parts; another status is saved", async ({ page }) => {
+  // sprint 11 (INTERNAL_API §13): ru-uz is published with its course (catalog 0010) — the pair that is not ready is ru-kk
   const bff = await openAs(page, "admin@tilhero.local", "#/langs");
   await expect(page.getByTestId("pair-status-ru-en")).toContainText("опубликована");
-  await expect(page.getByTestId("pair-ru-uz")).toContainText("скоро");
-  await page.getByTestId("pair-edit-ru-uz").click();
+  await expect(page.getByTestId("pair-ru-kk")).toContainText("скоро");
+  await page.getByTestId("pair-edit-ru-kk").click();
   await page.getByTestId("pf-status").selectOption("published");
-  await page.getByTestId("pf-reason").fill("Пробуем открыть узбекский");
+  await page.getByTestId("pf-reason").fill("Пробуем открыть казахский");
   await page.getByTestId("pair-save").click();
   await typeOtp(page, "stepup", TOTP);
   await expect(page.getByTestId("pair-missing")).toBeVisible();
@@ -247,8 +248,8 @@ test("AT-31 languages: a pair that is not ready → PAIR_NOT_READY with the miss
   await page.getByTestId("pf-status").selectOption("development");
   await page.getByTestId("pair-save").click();
   await expect(page.getByTestId("pair-drawer")).toHaveCount(0);
-  await expect(page.getByTestId("pair-status-ru-uz")).toContainText("разработка");
-  expect(bff.calls("PUT", "/language-pairs/ru-uz").at(-1)!.body).toMatchObject({ pair_id: "ru-uz", status: "development", reason: "Пробуем открыть узбекский" });
+  await expect(page.getByTestId("pair-status-ru-kk")).toContainText("разработка");
+  expect(bff.calls("PUT", "/language-pairs/ru-kk").at(-1)!.body).toMatchObject({ pair_id: "ru-kk", status: "development", reason: "Пробуем открыть казахский" });
 });
 
 test("RBAC: content_manager has no «Опубликовать урок» and no review tab; methodist does not approve rights or decide requests", async ({ page }) => {

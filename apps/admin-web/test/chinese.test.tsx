@@ -483,7 +483,8 @@ describe("the word table of a Chinese set", () => {
 
 describe("agents of the Chinese course (sprint 10, stream E)", () => {
   it("20 agents; *_zh are marked", () => {
-    expect(AGENT_IDS).toHaveLength(20);
+    // sprint 11 (ai.ts AgentId): + teaching_coach_uz, conversation_partner_uz, independent_evaluator_uz
+    expect(AGENT_IDS).toHaveLength(23);
     expect(AGENT_IDS.filter(isZhAgent)).toEqual(["teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh"]);
   });
 });

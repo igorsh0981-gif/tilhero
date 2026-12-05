@@ -210,6 +210,9 @@ export const enMemory: Record<keyof typeof ruMemory, string> = {
   "glf.uz_script": "The Uzbek translation is in Latin script only",
   "glf.uz_okina": "oʻ and gʻ take ʻ (U+02BB), not an apostrophe",
   "glf.en_only": "In the target language only",
+  // sprint 11: an Uzbek pair — the lemma, forms and example in the Uzbek Latin canon; ru-uz — RU only
+  "glf.uz_text": "Uzbek Latin in the canon of apostrophes: oʻ, gʻ — ʻ, tutuk — ʼ, no Cyrillic",
+  "glf.not_allowed": "The translation of this pair is Russian only — clear the UZ field",
   "pos.noun": "noun",
   "pos.verb": "verb",
   "pos.adjective": "adjective",

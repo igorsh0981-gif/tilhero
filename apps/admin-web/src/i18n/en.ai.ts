@@ -718,4 +718,7 @@ export const enAi: Record<keyof typeof ruAi, string> = {
   // sprint 10: agents of the Chinese course (*_zh) — drafts until the owner publishes them
   "ag.langZh": "Chinese",
   "ag.langZhHint": "An agent of the Chinese course: a draft, the owner publishes it after the golden tests",
+  // sprint 11: agents of the Uzbek course (*_uz) — drafts until the owner publishes them
+  "ag.langUz": "Uzbek",
+  "ag.langUzHint": "An agent of the Uzbek course: a draft, the owner publishes it after the golden tests; until then the lesson goes by ready-made options",
 };

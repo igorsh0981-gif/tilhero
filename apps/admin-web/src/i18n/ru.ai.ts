@@ -720,4 +720,7 @@ export const ruAi = {
   // sprint 10: agents of the Chinese course (*_zh) — drafts until the owner publishes them
   "ag.langZh": "китайский",
   "ag.langZhHint": "Агент курса китайского: черновик, публикует владелец после эталонных тестов",
+  // sprint 11: agents of the Uzbek course (*_uz) — drafts until the owner publishes them
+  "ag.langUz": "узбекский",
+  "ag.langUzHint": "Агент курса узбекского: черновик, публикует владелец после эталонных тестов; до публикации урок идёт готовыми вариантами",
 } as const;

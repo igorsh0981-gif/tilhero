@@ -287,7 +287,7 @@ export const TEST_ID = CONTENT_KEY;
 
 // ---------------------------------------------------------------- ИИ, контроль диалогов, затраты (спринт 4, admin.ts, ai.ts)
 
-/** 17 агентов LinguaFlow (ai.ts AgentId) — порядок как в контракте. */
+/** Агенты LinguaFlow (ai.ts AgentId): 17 базовых + `*_zh` (спринт 10) + `*_uz` (спринт 11) — порядок как в контракте. */
 export const AGENT_IDS = [
   "learning_orchestrator", "diagnostic_assessor", "curriculum_planner", "teaching_coach", "conversation_partner",
   "independent_evaluator", "error_analyst", "spaced_repetition_coach", "pronunciation_coach", "evening_review_coach",
@@ -295,6 +295,8 @@ export const AGENT_IDS = [
   "media_lesson_designer", "language_pathway_advisor",
   // спринт 10 (К13): агенты китайского языка — сид черновиками, публикует владелец после эталонных тестов
   "teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh",
+  // спринт 11 (К8): агенты узбекского языка — сид черновиками (ai-gateway 0011), публикует владелец после эталонных тестов
+  "teaching_coach_uz", "conversation_partner_uz", "independent_evaluator_uz",
 ] as const;
 export const AUDIENCE_SEGMENTS = ["kids", "teens", "adults"] as const;
 export const RUBRIC_CRITERIA = ["task", "vocabulary", "grammar", "independence", "pronunciation", "fluency", "comprehension"] as const;
@@ -471,8 +473,10 @@ export const ANALYTICS_PERIODS = ["30d", "90d"] as const;
 export const CARD_ACTIONS = ["reschedule", "reset", "freeze", "unfreeze"] as const;
 
 const PART_OF_SPEECH = nullable(enumOf(PART_OF_SPEECH_VALUES));
-/** Перевод статьи RU/UZ ≤ 80 (catalog GlossIn: оба непустые). */
-const GLOSS = obj({ ru: str(1, 80), uz: str(1, 80) }, ["ru", "uz"]);
+/** Перевод статьи RU/UZ ≤ 80 (catalog StaffGlossIn). RU непустой; UZ — пустая строка допустима: спринт 11 (К5)
+ *  UZ проверяет catalog по локалям контента пары — ru-uz: пустой (иначе 422 GLOSSARY_INVALID LOCALE_NOT_ALLOWED),
+ *  пары с UZ: непустой (иначе 422 GLOSSARY_INVALID LOCALE_MISSING с путём поля). */
+const GLOSS = obj({ ru: str(1, 80), uz: str(0, 80) }, ["ru", "uz"]);
 /** Лемма ≤ 60; формы 1..8 по ≤ 120 (catalog FormText; нормализует домен); пример ≤ 200. */
 const LEMMA = str(1, 60);
 const FORMS = arrayOf(str(1, 120), 1, 8);

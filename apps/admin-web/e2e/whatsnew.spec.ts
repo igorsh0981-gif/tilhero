@@ -86,9 +86,10 @@ test("release 6.1: illustration from the catalogue with previews, the phone show
   await expect(page.getByTestId("wn-pv-art")).toHaveCount(0);
   // the picker shows each catalogue picture (a real bundled file of the Mini App)
   const picker = page.getByTestId("wn-ill");
-  // «без картинки» + 9 иллюстраций (спринт 8: s8-plus, s8-plus-kids; спринт 9: s9-words, s9-words-kids; спринт 10: s10-zh)
-  await expect(picker.getByRole("radio")).toHaveCount(10);
-  for (const key of ["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids", "s9-words", "s9-words-kids", "s10-zh"]) {
+  // «без картинки» + 10 иллюстраций (спринт 8: s8-plus, s8-plus-kids; спринт 9: s9-words, s9-words-kids; спринт 10: s10-zh;
+  // спринт 11: s11-uz — INTERNAL_API §11, каталог координатора)
+  await expect(picker.getByRole("radio")).toHaveCount(11);
+  for (const key of ["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids", "s9-words", "s9-words-kids", "s10-zh", "s11-uz"]) {
     const thumb = picker.locator("label", { has: page.getByTestId(`wn-ill-${key}`) }).locator("img");
     await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1200);
   }

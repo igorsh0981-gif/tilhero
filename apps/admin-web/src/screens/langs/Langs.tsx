@@ -6,6 +6,13 @@
  * Publication of a pair that is not ready answers 422 PAIR_NOT_READY {missing}: the missing parts are listed.
  * Sprint 10: the script Hans (simplified hanzi, zh) and the audiences of a pair (`audiences`: ru-zh — teens and adults;
  * none — everyone, as before).
+ * Sprint 11 (INTERNAL_API §0, §3.1, §3.6, Уточнение 4): the language uz and the pair ru-uz (teens and adults). The voice
+ * of a language is one lever (`Language.tts.provider`): empty — no voice (К7: no «на слух» steps, the button only with a
+ * voice of the device), «device» — the voice of the phone, «server» — the tts service (the «на слух» steps of lessons and
+ * review, the play button) — new sessions follow it at once, without a deploy; for uz the owner turns «server» on after
+ * the model is checked and warmed up. The voice of a pair = the voice of its target language (shown on the card). The
+ * content locales of a pair (`ui_locales`, К5 — texts of the course, not the interface: ru-uz — RU only) do not change
+ * while the pair has a course (catalog 422 PAIR_INVALID {field: "ui_locales"}).
  */
 import { useCallback, useEffect, useState } from "react";
 import type { AudienceSegment, Language, LanguagePair, PairStatus } from "@tilhero/contracts/content";
@@ -25,6 +32,12 @@ export const PAIR_STATUSES: readonly PairStatus[] = ["planned", "development", "
 const PATH: readonly PairStatus[] = ["planned", "development", "review", "pilot", "published"];
 export const PAIR_TONE: Record<PairStatus, Tone> = { planned: "neutral", development: "info", review: "warn", pilot: "accent", published: "good", archived: "neutral" };
 export const MISSING_KEYS = ["course", "lessons", "rubrics", "locales", "diagnostic_test", "scenarios", "skills"] as const;
+/** Sprint 11 (Уточнение 4): the values of the voice lever of a language (Language.tts.provider); "" — no voice. */
+export const VOICE_PROVIDERS = ["", "device", "server"] as const;
+/** The voices a language offers by default when its voice is turned on (the variants of scenario characters). */
+const DEFAULT_VOICES: Readonly<Record<string, readonly string[]>> = { en: ["en-GB", "en-US"], zh: ["zh-CN", "zh-CN-m"], uz: ["uz-UZ", "uz-UZ-m"] };
+/** The voice of a language as the reference of pairs gives it (catalog `pair_view.voice`): server | device | null. */
+export const voiceOf = (l: Pick<Language, "tts"> | undefined): string | null => l?.tts?.provider || null;
 const LANG_RE = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 const PAIR_RE = /^[a-z]{2,3}-[a-z]{2,3}$/;
 const AUDIENCES: readonly AudienceSegment[] = ["kids", "teens", "adults"];
@@ -72,7 +85,7 @@ export function LangsPage() {
           ) : pairs.length ? (
             <div className="pair-grid">
               {pairs.map((p) => (
-                <PairCardView key={p.pair_id} p={p} onEdit={can("lang.manage") ? () => setEditPair(p) : undefined} />
+                <PairCardView key={p.pair_id} p={p} voice={langs ? voiceOf(langs.find((l) => l.code === p.target)) : undefined} onEdit={can("lang.manage") ? () => setEditPair(p) : undefined} />
               ))}
             </div>
           ) : (
@@ -127,6 +140,7 @@ export function LangsPage() {
                     <td className="small">
                       <div>ASR: {l.asr ? `${l.asr.provider} · ${l.asr.model}` : t("lg.none")}</div>
                       <div className="cell-sub">TTS: {l.tts ? `${l.tts.provider} · ${l.tts.voices.join(", ")}` : t("lg.none")}</div>
+                      <VoicePill voice={voiceOf(l)} testId={`lg-voice-${l.code}`} />
                     </td>
                     <td className="small wrap-any">{l.limitations ?? "—"}</td>
                     <td>
@@ -151,7 +165,21 @@ export function LangsPage() {
   );
 }
 
-function PairCardView({ p, onEdit }: { p: PairCard; onEdit?: () => void }) {
+/** Sprint 11: the voice of a language or a pair — «сервер» / «устройство» / «нет» (a state with a text, not a colour alone). */
+function VoicePill({ voice, testId }: { voice: string | null | undefined; testId?: string }) {
+  const { t } = useI18n();
+  if (voice === undefined) return null;
+  const known = voice == null || voice === "server" || voice === "device";
+  return (
+    <span className="block">
+      <Pill tone={voice === "server" ? "good" : voice === "device" ? "info" : "neutral"} dot={false} testId={testId}>
+        {t("lg.voiceIs", { v: known ? t(`lg.voice.${voice ?? "none"}` as MessageKey) : voice })}
+      </Pill>
+    </span>
+  );
+}
+
+function PairCardView({ p, voice, onEdit }: { p: PairCard; voice?: string | null; onEdit?: () => void }) {
   const { t, l } = useI18n();
   const idx = PATH.indexOf(p.status);
   const r = p.readiness;
@@ -200,6 +228,10 @@ function PairCardView({ p, onEdit }: { p: PairCard; onEdit?: () => void }) {
               {t("lg.forAud", { a: p.audiences.map((a) => t(`ageseg.${a}`)).join(", ") })}
             </span>
           ) : null}
+          <span className="block" data-testid={`pair-locales-${p.pair_id}`}>
+            {t("lg.contentLocales", { l: p.ui_locales.map((x) => x.toUpperCase()).join(", ") || "—" })}
+          </span>
+          <VoicePill voice={voice} testId={`pair-voice-${p.pair_id}`} />
           {t("lg.learners")} <b className="num">{p.learners}</b>
           {p.course_id && (
             <>
@@ -242,6 +274,8 @@ function PairDrawer({ pair, langs, courses, onClose, onSaved }: { pair: Language
   const [busy, setBusy] = useState(false);
   const up = <K extends keyof LanguagePair>(k: K, v: LanguagePair[K]) => (setD((x) => ({ ...x, [k]: v })), setMissing(null), setErr(null));
   const isNew = !pair;
+  // sprint 11 (К5): the content locales of a pair with a course change only together with its content (catalog 422)
+  const localesLocked = !!pair?.course_id;
   const save = async () => {
     const problems: string[] = [];
     if (!PAIR_RE.test(d.pair_id)) problems.push(t("lg.e.pairId"));
@@ -266,7 +300,8 @@ function PairDrawer({ pair, langs, courses, onClose, onSaved }: { pair: Language
         const m = Array.isArray(e.details.missing) ? (e.details.missing as unknown[]).map(String) : [];
         setMissing(m);
         setErr(t("err.PAIR_NOT_READY"));
-      } else setErr((e as ApiError)?.cancelled ? t("stepup.cancelled") : errText(i18n, e));
+      } else if (e instanceof ApiError && e.code === "PAIR_INVALID" && e.str("field") === "ui_locales") setErr(t("lg.e.uiLocked"));
+      else setErr((e as ApiError)?.cancelled ? t("stepup.cancelled") : errText(i18n, e));
     } finally {
       setBusy(false);
     }
@@ -317,7 +352,18 @@ function PairDrawer({ pair, langs, courses, onClose, onSaved }: { pair: Language
           </div>
           <div className="field">
             <label htmlFor="pf-tgt">{t("lg.target")}</label>
-            <select id="pf-tgt" className="select wide" value={d.target} onChange={(e) => up("target", e.target.value)}>
+            <select
+              id="pf-tgt"
+              className="select wide"
+              value={d.target}
+              onChange={(e) => {
+                const target = e.target.value;
+                up("target", target);
+                // sprint 11 (К5): a new pair learning Uzbek — the texts of its course are RU only
+                if (isNew && target === "uz") setD((x) => ({ ...x, target, ui_locales: ["ru"] }));
+              }}
+              data-testid="pf-target"
+            >
               {langOpts.map((o) => (
                 <option key={o.v} value={o.v}>
                   {o.label}
@@ -354,16 +400,31 @@ function PairDrawer({ pair, langs, courses, onClose, onSaved }: { pair: Language
               }
             />
           </div>
-          <fieldset className="field fs">
+          <fieldset className="field fs" data-testid="pf-locales" aria-describedby="pf-locales-hint">
             <legend className="field-label">{t("lg.uiLocales")}</legend>
             <div className="row">
               {(["ru", "uz"] as const).map((x) => (
-                <label key={x} className="check">
-                  <input type="checkbox" checked={d.ui_locales.includes(x)} onChange={(e) => up("ui_locales", e.target.checked ? [...new Set([...d.ui_locales, x])] : d.ui_locales.filter((y) => y !== x))} />
+                <label key={x} className={cx("check", localesLocked && "is-disabled")}>
+                  <input
+                    type="checkbox"
+                    checked={d.ui_locales.includes(x)}
+                    disabled={localesLocked}
+                    onChange={(e) => up("ui_locales", (["ru", "uz"] as const).filter((y) => (y === x ? e.target.checked : d.ui_locales.includes(y))))}
+                    data-testid={`pf-loc-${x}`}
+                  />
                   <span>{x.toUpperCase()}</span>
                 </label>
               ))}
             </div>
+            <span className="hint" id="pf-locales-hint">
+              {t("lg.uiLocalesHint")}
+              {localesLocked && (
+                <>
+                  {" "}
+                  <b data-testid="pf-locales-locked">{t("lg.uiLocalesLocked")}</b>
+                </>
+              )}
+            </span>
           </fieldset>
           <div className="field">
             <label htmlFor="pf-course">{t("lg.course")}</label>
@@ -535,15 +596,25 @@ function LangDrawer({ lang, onClose, onSaved }: { lang: Language | null; onClose
             </div>
           )}
         </fieldset>
-        <fieldset className="field fs span-2">
-          <legend className="field-label">TTS</legend>
-          <label className="check">
-            <input type="checkbox" checked={!!d.tts} onChange={(e) => up("tts", e.target.checked ? { provider: "", voices: [] } : null)} />
-            <span>{t("lg.hasTts")}</span>
-          </label>
+        <fieldset className="field fs span-2" data-testid="lf-voice" aria-describedby="lf-voice-hint">
+          <legend className="field-label">{t("lg.voiceLever")}</legend>
+          <div className="row" role="radiogroup" aria-label={t("lg.voiceLever")}>
+            {[...VOICE_PROVIDERS, ...(d.tts && !(VOICE_PROVIDERS as readonly string[]).includes(d.tts.provider) ? [d.tts.provider] : [])].map((v) => (
+              <label key={v || "none"} className="check">
+                <input
+                  type="radio"
+                  name="lf-voice"
+                  checked={v === "" ? !d.tts?.provider : d.tts?.provider === v}
+                  onChange={() => up("tts", v === "" ? null : { provider: v, voices: d.tts?.voices.length ? d.tts.voices : [...(DEFAULT_VOICES[d.code] ?? d.variants)] })}
+                  data-testid={`lf-voice-${v || "none"}`}
+                />
+                <span>{(VOICE_PROVIDERS as readonly string[]).includes(v) ? t(`lg.voice.${v || "none"}` as MessageKey) : v}</span>
+              </label>
+            ))}
+          </div>
           {d.tts && (
             <div className="form-grid">
-              <input className="input" aria-label={t("lg.provider")} placeholder={t("lg.provider")} value={d.tts.provider} onChange={(e) => up("tts", { ...d.tts!, provider: e.target.value })} />
+              <input className="input" aria-label={t("lg.provider")} placeholder={t("lg.provider")} value={d.tts.provider} onChange={(e) => up("tts", { ...d.tts!, provider: e.target.value })} data-testid="lf-tts-provider" />
               <input
                 className="input mono"
                 aria-label={t("lg.voices")}
@@ -558,8 +629,22 @@ function LangDrawer({ lang, onClose, onSaved }: { lang: Language | null; onClose
                       .filter(Boolean),
                   })
                 }
+                data-testid="lf-tts-voices"
               />
             </div>
+          )}
+          <span className="hint" id="lf-voice-hint">
+            {t("lg.voiceHint")}
+          </span>
+          {d.tts?.provider === "server" && voiceOf(lang ?? undefined) !== "server" && (
+            <Callout kind="warn" icon="alert" testId="lf-voice-warn">
+              {d.code === "uz" ? t("lg.voiceOnUz") : t("lg.voiceOn")}
+            </Callout>
+          )}
+          {lang && voiceOf(lang) === "server" && d.tts?.provider !== "server" && (
+            <Callout kind="info" icon="info" testId="lf-voice-off">
+              {t("lg.voiceOff")}
+            </Callout>
           )}
         </fieldset>
         <div className="field span-2">

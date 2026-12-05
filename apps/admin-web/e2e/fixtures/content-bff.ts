@@ -7,13 +7,21 @@
  * Sprint 10: the Chinese course (zh-data.ts) — the checks of a payload whose course pair (or scenario pair) is zh are
  * the client mirror of the catalog rules (src/screens/content: zh.ts via validatePayload) with the catalog's codes;
  * the dry run also answers `warnings` (PINYIN_SUSPECT — here: the syllable «hāo», dubious for 好).
+ * Sprint 11: the Uzbek course (uz-data.ts) — the pair ru-uz is published with its course (content locales RU only, К5:
+ * a UZ text is LOCALE_NOT_ALLOWED, the UZ mark of a review is set by the system), the checks of an Uzbek payload are
+ * the client mirror (uz.ts over `@tilhero/contracts/uz`) with the catalog's codes and messages, the dry run answers the
+ * warnings UZ_SCRIPT_SUSPECT / UZ_APOSTROPHE_SUSPECT; the content locales of a pair with a course do not change (422
+ * PAIR_INVALID {field: "ui_locales"}); the language en has its voice «server» (catalog 0009).
  */
 import type { AdminCourseTree, AdminMediaRequest, ContentRow, ContentSummary, ContentVersion, ContentVersionMeta, DiagnosticTestRow, PairCard, Permission, Staff } from "@tilhero/contracts/admin";
 import type { ContentKind, Language, LocaleCheck, ReadingPayload, ScenarioPayload, ScenarioTestRun, VersionStatus, WordSetPayload } from "@tilhero/contracts/content";
 import { DAY, HOUR, ID, iso } from "./data";
 import * as C from "./content-data";
 import * as Z from "./zh-data";
+import * as U from "./uz-data";
 import { validatePayload } from "../../src/screens/content/model";
+import { uzWarnings } from "../../src/screens/content/uz";
+import { uzKey } from "@tilhero/contracts/uz";
 
 type P = Record<string, unknown>;
 interface Ver extends ContentVersion<P> {
@@ -70,15 +78,31 @@ interface Iss {
   message: string;
 }
 
-function localized(v: unknown, p: string, out: Iss[]) {
+/** sprint 11 (К5): the learner texts by the content locales of the pair — a text outside them is LOCALE_NOT_ALLOWED. */
+function localized(v: unknown, p: string, out: Iss[], locales: readonly ("ru" | "uz")[] = ["ru", "uz"]) {
   if (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 2 && "ru" in v && "uz" in v) {
-    for (const l of ["ru", "uz"] as const) if (!String((v as P)[l] ?? "").trim()) out.push({ path: `${p}.${l}`, code: "LOCALE_MISSING", message: `Пустой текст на ${l.toUpperCase()}` });
-    if (/[Ѐ-ӿ]/.test(String((v as P).uz))) out.push({ path: `${p}.uz`, code: "LOCALE_SCRIPT", message: "Узбекский текст — только латиницей" });
+    for (const l of ["ru", "uz"] as const) {
+      const text = String((v as P)[l] ?? "").trim();
+      if (!locales.includes(l)) {
+        if (text) out.push({ path: `${p}.${l}`, code: "LOCALE_NOT_ALLOWED", message: `Для пары ru-uz тексты ученику — только на русском: перевод на узбекский выдаёт ответ (К5). Очистите поле ${l.toUpperCase()}` });
+      } else if (!text) out.push({ path: `${p}.${l}`, code: "LOCALE_MISSING", message: `Пустой текст на ${l.toUpperCase()}` });
+    }
+    if (locales.includes("uz") && /[Ѐ-ӿ]/.test(String((v as P).uz))) out.push({ path: `${p}.uz`, code: "LOCALE_SCRIPT", message: "Узбекский текст — только латиницей" });
     return;
   }
-  if (Array.isArray(v)) v.forEach((x, i) => localized(x, `${p}[${i}]`, out));
-  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) localized(x, `${p}.${k}`, out);
+  if (Array.isArray(v)) v.forEach((x, i) => localized(x, `${p}[${i}]`, out, locales));
+  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) localized(x, `${p}.${k}`, out, locales);
 }
+
+/** sprint 11: the catalog's messages of the Uzbek codes (services/catalog domain/validation.py) */
+const UZ_MESSAGES: Record<string, string> = {
+  UZ_APOSTROPHE: "Апостроф не по канону: oʻ, gʻ — ʻ (U+02BB), тутук — ʼ (U+02BC) — «Привести апострофы»",
+  UZ_SCRIPT: "Узбекский текст — только латиницей, без кириллицы",
+  UZ_SCRIPT_SUSPECT: "Буква c в узбекском — только в ch (кроме имён и брендов): проверьте написание",
+  UZ_APOSTROPHE_SUSPECT: "ʼ после o/g — обычно это oʻ/gʻ (ʻ U+02BB); тутук после o — в moʼjiza, moʼtadil, moʼmin…",
+  EXAMPLE_NO_WORD: "В примере нет слова или его формы (с учётом аффиксов)",
+  VOICE_MISMATCH: "Голос персонажа — uz-UZ или uz-UZ-m",
+};
 
 export function testRun(p: ScenarioPayload, checked_at: string): ScenarioTestRun {
   const nodes = p.nodes ?? {};
@@ -207,8 +231,10 @@ export class ContentStore {
   vers: Record<ContentKind, Record<string, Ver[]>> = Object.fromEntries(KINDS.map((k) => [k, {}])) as never;
   blobs = new Map<string, { content_type: string; size: number; sha256: string }>([["b0000000-0000-4000-8000-00000000c0ff", { content_type: "audio/mpeg", size: 48_213, sha256: "c0ff".repeat(16) }]]);
   requests: AdminMediaRequest[] = C.mediaRequests();
-  languages: Language[] = [...C.languages(), Z.zhLanguage()];
-  pairs: PairCard[] = [C.pairs()[0]!, Z.zhPair(), ...C.pairs().slice(1)];
+  // sprint 11: uz — the language of the course (catalog 0009: variants uz-UZ, no voice yet); en — the voice «server»
+  languages: Language[] = [...C.languages().map((l) => (l.code === "uz" ? U.uzLanguage() : l.code === "en" ? { ...l, tts: { provider: "server", voices: ["en-GB", "en-US"] } } : l)), Z.zhLanguage()];
+  // sprint 11: ru-uz — published with the course uz-core (catalog 0010), content locales RU only (К5)
+  pairs: PairCard[] = [C.pairs()[0]!, Z.zhPair(), ...C.pairs().slice(1).map((p) => (p.pair_id === "ru-uz" ? U.uzPair() : p))];
   tests: DiagnosticTestRow[] = [
     { test_id: "dx-en-adult", pair_id: "ru-en", audience: "adults", published_version: 1, versions: [{ version: 2, status: "draft", items: C.dxItems(2).length, published_at: null }, { version: 1, status: "published", items: C.dxItems(1).length, published_at: iso(-9 * DAY) }] },
     { test_id: "dx-en-kids", pair_id: "ru-en", audience: "kids", published_version: 1, versions: [{ version: 1, status: "published", items: 36, published_at: iso(-9 * DAY) }] },
@@ -250,20 +276,49 @@ export class ContentStore {
     pub("skill", Z.zhSkill);
     this.put("lesson", Z.zhLessonDraft() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-2 * HOUR), locale_checks: { ru: "draft", uz: "draft" } });
     this.put("word_set", Z.zhWordSetDraft() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-HOUR), locale_checks: { ru: "draft", uz: "draft" } });
+    // sprint 11: the Uzbek course (pair ru-uz) — course, module, skill published; a lesson, a word set and a scenario draft
+    // (the UZ mark of ru-uz content is set by the system: `checked`)
+    const ruOnly = { ru: "checked" as const, uz: "checked" as const };
+    pub("course", U.uzCourse, { locale_checks: ruOnly });
+    pub("module", U.uzModule, { locale_checks: ruOnly });
+    pub("skill", U.uzSkill, { locale_checks: ruOnly });
+    this.put("lesson", U.uzLessonDraft() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-2 * HOUR), locale_checks: { ru: "draft", uz: "checked" } });
+    this.put("word_set", U.uzWordSetDraft() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-HOUR), locale_checks: { ru: "draft", uz: "checked" } });
+    const usc = pub("scenario", U.uzScenarioPublished(), { locale_checks: ruOnly });
+    usc.run = { ...testRun(U.uzScenarioPublished(), iso(-10 * DAY)), hash: usc.payload_hash };
+    this.put("scenario", U.uzScenarioDraft() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-HOUR), locale_checks: { ru: "draft", uz: "checked" } });
+  }
+
+  /** sprint 11 (К5): the content locales of a payload — the ui_locales of its pair (ru-uz: RU only) */
+  localesOf(kind: ContentKind, p: P): readonly ("ru" | "uz")[] {
+    const pair = this.pairOf(kind, p);
+    if (!pair) return ["ru", "uz"];
+    const card = this.pairs.find((x) => x.pair_id === pair);
+    if (card) return (["ru", "uz"] as const).filter((l) => card.ui_locales.includes(l));
+    return pair.split("-").pop() === "uz" ? ["ru"] : ["ru", "uz"];
+  }
+
+  /** the pair of a payload as the catalog resolves it (course / scenario — its own; lesson, word set, skill, module — the
+   *  pair of the course); null — no pair (rubric, media, reading) */
+  pairOf(kind: ContentKind, p: P): string | null {
+    if (kind === "course" || kind === "scenario") return String(p.pair_id ?? "ru-en");
+    if (!["lesson", "word_set", "skill", "module"].includes(kind)) return null;
+    const course = this.vers.course[String(p.course_id ?? "")]?.at(-1)?.payload;
+    return course ? String(course.pair_id ?? "ru-en") : null;
   }
 
   /** sprint 10: the target language of a payload as the catalog resolves it (course / scenario pair, else the pair of
    *  the course of a lesson, word set, skill, module) */
-  targetOf(kind: ContentKind, p: P): "en" | "zh" {
-    const target = (pairId: unknown) => (this.pairs.find((x) => x.pair_id === pairId)?.target ?? String(pairId ?? "").split("-").pop()) === "zh";
-    if (kind === "course" || kind === "scenario") return target(p.pair_id ?? "ru-en") ? "zh" : "en";
-    if (!["lesson", "word_set", "skill", "module"].includes(kind)) return "en";
-    const course = this.vers.course[String(p.course_id ?? "")]?.at(-1)?.payload;
-    return course && target(course.pair_id) ? "zh" : "en";
+  targetOf(kind: ContentKind, p: P): "en" | "zh" | "uz" {
+    const pair = this.pairOf(kind, p);
+    const target = pair ? (this.pairs.find((x) => x.pair_id === pair)?.target ?? pair.split("-").pop()) : "en";
+    return target === "zh" || target === "uz" ? target : "en";
   }
 
   /** sprint 10: PINYIN_SUSPECT of the mock — a pinyin with «hāo» (好 is hǎo / hào) */
   warnings(kind: ContentKind, p: P): Iss[] {
+    // sprint 11: the warnings of the Uzbek texts — the client mirror (uz.ts uzWarnings) with the catalog's messages
+    if (this.targetOf(kind, p) === "uz") return uzWarnings(kind, p).map((w) => ({ ...w, message: UZ_MESSAGES[w.code] ?? "" }));
     if (this.targetOf(kind, p) !== "zh") return [];
     const out: Iss[] = [];
     const walk = (v: unknown, path: string, key: string) => {
@@ -400,7 +455,8 @@ export class ContentStore {
   private validate(kind: ContentKind, v: Ver, mode: "submit" | "publish"): Iss[] {
     const p = v.payload;
     const out: Iss[] = [];
-    localized(p, "payload", out);
+    const locales = this.localesOf(kind, p);
+    localized(p, "payload", out, locales);
     const add = (path: string, code: string, message: string) => out.push({ path, code, message });
     if (kind === "lesson") {
       const stages = (p.stages as Array<{ minutes: number }>) ?? [];
@@ -422,18 +478,25 @@ export class ContentStore {
     }
     if (kind === "media_asset") out.push(...this.rights(v, mode));
     if (kind === "reading") out.push(...readingIssues(p as unknown as ReadingPayload));
-    const zh = this.targetOf(kind, p) === "zh";
-    if (kind === "word_set" && !zh) out.push(...wordSetIssues(p as unknown as WordSetPayload));
-    // sprint 10: a Chinese payload — the catalog's zh rules (the client mirror), locale checks are made above
-    if (zh && (kind === "lesson" || kind === "word_set" || kind === "scenario")) {
+    const target = this.targetOf(kind, p);
+    const zh = target === "zh";
+    if (kind === "word_set" && target === "en") out.push(...wordSetIssues(p as unknown as WordSetPayload));
+    // sprint 10: a Chinese payload — the catalog's zh rules (the client mirror), locale checks are made above;
+    // sprint 11: an Uzbek one — the uz rules (UZ_SCRIPT, UZ_APOSTROPHE, EXAMPLE_NO_WORD with affixes, uz-* voices)
+    if ((zh || target === "uz") && (kind === "lesson" || kind === "word_set" || kind === "scenario")) {
       const seen = new Set(out.map((i) => `${i.path}|${i.code}`));
-      for (const i of validatePayload(kind, p, { lang: "zh" })) {
+      // sprint 11: the forms of the key words of a lesson — from the sets of its course (catalog word_forms)
+      const forms = (w: string) => Object.values(this.vers.word_set).flatMap((l) => {
+        const set = l.at(-1)?.payload as unknown as WordSetPayload | undefined;
+        return set && set.course_id === p.course_id ? set.words.filter((x) => uzKey(x.en) === uzKey(w)).flatMap((x) => x.forms) : [];
+      });
+      for (const i of validatePayload(kind, p, { lang: target, locales, wordForms: target === "uz" ? forms : undefined })) {
         if (i.code.startsWith("LOCALE_") || seen.has(`${i.path}|${i.code}`)) continue;
         seen.add(`${i.path}|${i.code}`);
-        out.push({ path: i.path, code: i.code, message: "" });
+        out.push({ path: i.path, code: i.code, message: zh ? "" : (UZ_MESSAGES[i.code] ?? "") });
       }
     }
-    if (mode === "publish") for (const l of ["ru", "uz"] as const) if (v.locale_checks[l] !== "checked") add(`locale_checks.${l}`, "LOCALE_NOT_CHECKED", `Локализация ${l.toUpperCase()} не проверена`);
+    if (mode === "publish") for (const l of locales) if (v.locale_checks[l] !== "checked") add(`locale_checks.${l}`, "LOCALE_NOT_CHECKED", `Локализация ${l.toUpperCase()} не проверена`);
     return out;
   }
 
@@ -590,6 +653,9 @@ export class ContentStore {
       if (pair.pair_id !== m[1]) return x.err(422, "PAIR_ID_MISMATCH").then(() => true);
       if (pair.source === pair.target) return x.err(422, "PAIR_INVALID").then(() => true);
       const cur = this.pairs.find((p) => p.pair_id === m![1]);
+      // sprint 11 (К5): the content locales of a pair with a course change only together with the content
+      const locs = (xs: unknown) => (Array.isArray(xs) ? [...xs].map(String).sort().join(",") : "");
+      if (cur?.course_id && locs(pair.ui_locales) !== locs(cur.ui_locales)) return x.err(422, "PAIR_INVALID", { field: "ui_locales" }).then(() => true);
       if (pair.status === "published" && cur?.status !== "published") {
         const missing: string[] = [];
         if (!pair.course_id || pair.course_id !== "en-core" || pair.pair_id !== "ru-en") missing.push("course");
@@ -691,7 +757,8 @@ export class ContentStore {
       if (open) return x.err(409, "DRAFT_EXISTS", { version: open.version }).then(() => true);
       const from = list.find((v) => v.version === Number(body.from_version));
       if (!from) return x.err(404, "VERSION_NOT_FOUND").then(() => true);
-      const v = this.put(kind, from.payload, { status: "draft", author_id: x.me.staff_id, created_at: iso(0), locale_checks: { ru: "draft", uz: "draft" } });
+      const lo = this.localesOf(kind, from.payload);
+      const v = this.put(kind, from.payload, { status: "draft", author_id: x.me.staff_id, created_at: iso(0), locale_checks: { ru: lo.includes("ru") ? "draft" : "checked", uz: lo.includes("uz") ? "draft" : "checked" } });
       x.record("content.version_created", kind, k2!, { version: v.version, from: from.version });
       return x.json(201, this.view(v)).then(() => true);
     }
@@ -738,8 +805,11 @@ export class ContentStore {
       const rightsReset = kind === "media_asset" && !!v.rights_approved_at && before !== v.payload_hash;
       if (rightsReset) Object.assign(v, { rights_approved_by: null, rights_approved_at: null });
       const miss: Iss[] = [];
-      localized(payload, "payload", miss);
-      v.locale_checks = { ru: miss.some((i) => i.path.endsWith(".ru")) ? "missing" : "draft", uz: miss.some((i) => i.path.endsWith(".uz")) ? "missing" : "draft" };
+      const locales = this.localesOf(kind, payload);
+      localized(payload, "payload", miss, locales);
+      // sprint 11 (К5): a locale outside the pair is `checked` (the system sets it)
+      const mark = (l: "ru" | "uz"): LocaleCheck => (!locales.includes(l) ? "checked" : miss.some((i) => i.code === "LOCALE_MISSING" && i.path.endsWith(`.${l}`)) ? "missing" : "draft");
+      v.locale_checks = { ru: mark("ru"), uz: mark("uz") };
       if (!v.editors.includes(x.me.staff_id)) v.editors.push(x.me.staff_id);
       x.record("content.version_updated", kind, k2!, { rights_reset: rightsReset });
       return x.json(200, this.view(v)).then(() => true);
@@ -764,11 +834,13 @@ export class ContentStore {
       if (v.status !== "in_review") return x.err(409, "VERSION_NOT_IN_REVIEW", { status: v.status }).then(() => true);
       if (v.editors.includes(x.me.staff_id) || v.author_id === x.me.staff_id) return x.err(409, "SELF_REVIEW").then(() => true);
       const lc = body.locale_checks as { ru: LocaleCheck; uz: LocaleCheck };
+      // sprint 11 (К5): the UZ mark of ru-uz content is ignored — the system sets it
+      const locales = this.localesOf(kind, v.payload);
       if (body.decision === "approve") {
-        const miss = (["ru", "uz"] as const).filter((l) => lc?.[l] !== "checked").map((l) => ({ path: `locale_checks.${l}`, code: "LOCALE_NOT_CHECKED", message: `Отметьте проверку ${l.toUpperCase()}` }));
+        const miss = locales.filter((l) => lc?.[l] !== "checked").map((l) => ({ path: `locale_checks.${l}`, code: "LOCALE_NOT_CHECKED", message: `Отметьте проверку ${l.toUpperCase()}` }));
         if (miss.length) return x.err(422, "CONTENT_INVALID", { errors: miss }).then(() => true);
         Object.assign(v, { status: "approved", locale_checks: { ru: "checked", uz: "checked" } });
-      } else Object.assign(v, { status: "draft", locale_checks: lc });
+      } else Object.assign(v, { status: "draft", locale_checks: { ru: locales.includes("ru") ? lc.ru : "checked", uz: locales.includes("uz") ? lc.uz : "checked" } });
       Object.assign(v, { reviewer_id: x.me.staff_id, reviewed_at: iso(0), review_note: String(body.note ?? "") });
       x.record(body.decision === "approve" ? "content.reviewed" : "content.returned", kind, k2!, { version: v.version });
       return x.json(200, this.view(v)).then(() => true);

@@ -35,6 +35,7 @@ import {
   GLOSSARY_LIMITS,
   GLOSSARY_SOURCES,
   GLOSSARY_STATUSES,
+  glossaryLocales,
   glossIssues,
   historyChanges,
   MIN_CONFIDENCE,
@@ -421,7 +422,7 @@ function QueueRow({ row, manage, onOpen, onDone }: { row: GlossaryRow; manage: b
 }
 
 /** «Исправить» (new RU/UZ + note) and «Отклонить» (note) of an AI translation. */
-function DecisionForm({ mode, row, busy, onCancel, onSubmit }: { mode: "correct" | "reject"; row: Pick<GlossaryRow, "entry_id" | "gloss" | "lemma">; busy: boolean; onCancel: () => void; onSubmit: (gloss: { ru: string; uz: string } | undefined, note: string) => void }) {
+function DecisionForm({ mode, row, busy, onCancel, onSubmit }: { mode: "correct" | "reject"; row: Pick<GlossaryRow, "entry_id" | "gloss" | "lemma" | "pair_id">; busy: boolean; onCancel: () => void; onSubmit: (gloss: { ru: string; uz: string } | undefined, note: string) => void }) {
   const { t } = useI18n();
   const text = useIssueText();
   const [ru, setRu] = useState(row.gloss.ru);
@@ -429,7 +430,10 @@ function DecisionForm({ mode, row, busy, onCancel, onSubmit }: { mode: "correct"
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const id = `gld-${row.entry_id.slice(0, 8)}`;
-  const issues = mode === "correct" ? glossIssues(ru, uz) : [];
+  // sprint 11 (К5): the translation follows the content locales of the pair (ru-uz — RU only)
+  const locales = glossaryLocales(pairTarget(row.pair_id));
+  const showUz = locales.includes("uz") || !!uz.trim();
+  const issues = mode === "correct" ? glossIssues(ru, uz, locales) : [];
   const noteBad = note.length > GLOSSARY_LIMITS.note;
   const at = (f: FormField) => (tried ? (issues.find((x) => x.field === f) ?? null) : null);
   const submit = () => {
@@ -448,13 +452,15 @@ function DecisionForm({ mode, row, busy, onCancel, onSubmit }: { mode: "correct"
             <input id={`${id}-ru`} className={cx("input", at("ru") && "is-invalid")} lang="ru" value={ru} maxLength={GLOSSARY_LIMITS.gloss + 40} aria-invalid={!!at("ru") || undefined} aria-describedby={at("ru") ? `${id}-ru-e` : undefined} onChange={(e) => setRu(e.target.value)} data-autofocus="" data-testid="gld-ru" />
             <FieldErr msg={at("ru") && text(at("ru")!)} id={`${id}-ru-e`} />
           </div>
-          <div className="field">
-            <label htmlFor={`${id}-uz`} className="req">
-              {t("gl.glossUz")}
-            </label>
-            <input id={`${id}-uz`} className={cx("input", at("uz") && "is-invalid")} lang="uz-Latn" value={uz} maxLength={GLOSSARY_LIMITS.gloss + 40} aria-invalid={!!at("uz") || undefined} aria-describedby={at("uz") ? `${id}-uz-e` : undefined} onChange={(e) => setUz(e.target.value)} data-testid="gld-uz" />
-            <FieldErr msg={at("uz") && text(at("uz")!)} id={`${id}-uz-e`} />
-          </div>
+          {showUz && (
+            <div className="field">
+              <label htmlFor={`${id}-uz`} className={locales.includes("uz") ? "req" : undefined}>
+                {t("gl.glossUz")}
+              </label>
+              <input id={`${id}-uz`} className={cx("input", at("uz") && "is-invalid")} lang="uz-Latn" value={uz} maxLength={GLOSSARY_LIMITS.gloss + 40} aria-invalid={!!at("uz") || undefined} aria-describedby={at("uz") ? `${id}-uz-e` : undefined} onChange={(e) => setUz(e.target.value)} data-testid="gld-uz" />
+              <FieldErr msg={at("uz") && text(at("uz")!)} id={`${id}-uz-e`} />
+            </div>
+          )}
         </div>
       )}
       <div className="field">
@@ -478,7 +484,9 @@ function DecisionForm({ mode, row, busy, onCancel, onSubmit }: { mode: "correct"
 
 function EntryFields({ form, set, issues, pair, lang = "en" }: { form: EntryForm; set: (f: EntryForm) => void; issues: FormIssue[]; pair?: ReactNode; lang?: TargetLang }) {
   const { t } = useI18n();
-  const tl = lang === "zh" ? "zh-Hans" : "en";
+  const tl = lang === "zh" ? "zh-Hans" : lang === "uz" ? "uz-Latn" : "en";
+  // sprint 11 (К5): ru-uz — no UZ translation (the field shows only to clear a text left in it)
+  const uzAllowed = glossaryLocales(lang).includes("uz");
   const text = useIssueText();
   const at = (f: FormField) => issues.filter((x) => x.field === f);
   const field = (f: FormField, label: string, input: (common: { id: string; "aria-invalid"?: boolean; "aria-describedby"?: string; className: string }) => ReactNode, opts: { req?: boolean; hint?: ReactNode; wide?: boolean } = {}) => {
@@ -525,7 +533,13 @@ function EntryFields({ form, set, issues, pair, lang = "en" }: { form: EntryForm
         { wide: true, hint: <>{t("gl.formsHint", { n: GLOSSARY_LIMITS.forms })} {forms.length > 0 && <span data-testid="glf-forms-norm">{t("gl.formsNorm", { f: forms.join(" · ") })}</span>}</> },
       )}
       {field("ru", t("gl.glossRu"), (c) => <input {...c} className={cx("input", c.className)} lang="ru" value={form.ru} maxLength={GLOSSARY_LIMITS.gloss + 40} onChange={(e) => set({ ...form, ru: e.target.value })} data-testid="glf-ru" />, { req: true, hint: `${form.ru.length}/${GLOSSARY_LIMITS.gloss}` })}
-      {field("uz", t("gl.glossUz"), (c) => <input {...c} className={cx("input", c.className)} lang="uz-Latn" value={form.uz} maxLength={GLOSSARY_LIMITS.gloss + 40} onChange={(e) => set({ ...form, uz: e.target.value })} data-testid="glf-uz" />, { req: true, hint: `${form.uz.length}/${GLOSSARY_LIMITS.gloss} · ${t("gl.uzHint")}` })}
+      {(uzAllowed || !!form.uz.trim()) &&
+        field("uz", t("gl.glossUz"), (c) => <input {...c} className={cx("input", c.className)} lang="uz-Latn" value={form.uz} maxLength={GLOSSARY_LIMITS.gloss + 40} onChange={(e) => set({ ...form, uz: e.target.value })} data-testid="glf-uz" />, { req: uzAllowed, hint: uzAllowed ? `${form.uz.length}/${GLOSSARY_LIMITS.gloss} · ${t("gl.uzHint")}` : t("uz.glossRuOnly") })}
+      {!uzAllowed && !form.uz.trim() && (
+        <p className="xs muted span-2" data-testid="glf-ru-only">
+          {t("uz.glossRuOnly")}
+        </p>
+      )}
       {field("example_en", t("gl.example"), (c) => <input {...c} className={cx("input", c.className)} lang={tl} value={form.example_en} maxLength={GLOSSARY_LIMITS.example + 40} onChange={(e) => set({ ...form, example_en: e.target.value })} data-testid="glf-example" />, { wide: true })}
       {field("reason", t("gl.reason"), (c) => <textarea {...c} className={cx("textarea", c.className)} rows={2} value={form.reason} maxLength={GLOSSARY_LIMITS.reason + 50} placeholder={t("gl.reasonPh")} onChange={(e) => set({ ...form, reason: e.target.value })} data-testid="glf-reason" />, { wide: true })}
       {at("pair_id").length > 0 && <FieldErr msg={at("pair_id").map(text).join("; ")} />}
@@ -674,7 +688,7 @@ function EntryDrawer({ id, onClose, onChanged, onOpen }: { id: string; onClose: 
       wide
       testId="gl-entry"
       onClose={onClose}
-      title={e ? <span lang={pairTarget(e.pair_id) === "zh" ? "zh-Hans" : "en"}>{e.lemma}</span> : t("gl.entry")}
+      title={e ? <span lang={pairTarget(e.pair_id) === "zh" ? "zh-Hans" : pairTarget(e.pair_id) === "uz" ? "uz-Latn" : "en"}>{e.lemma}</span> : t("gl.entry")}
       sub={
         e && (
           <>
@@ -966,7 +980,9 @@ function OverrideForm({ e, onCancel, onSaved, onError }: { e: GlossaryDetail; on
   const [server, setServer] = useState<FormIssue[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const local = [...glossIssues(ru, uz), ...(ex.length > GLOSSARY_LIMITS.example ? [{ field: "example_en" as const, code: "too_long" as const }] : [])];
+  // sprint 11 (К5): ru-uz — RU only
+  const locales = glossaryLocales(pairTarget(e.pair_id));
+  const local = [...glossIssues(ru, uz, locales), ...(ex.length > GLOSSARY_LIMITS.example ? [{ field: "example_en" as const, code: "too_long" as const }] : [])];
   const issues = [...(tried ? local : []), ...server];
   const at = (f: FormField) => issues.filter((x) => x.field === f);
   const save = async () => {
@@ -1001,7 +1017,7 @@ function OverrideForm({ e, onCancel, onSaved, onError }: { e: GlossaryDetail; on
       <p className="xs muted">{t("gl.overrideHint")}</p>
       <div className="grid2 tight">
         {row("ru", "glo-ru", t("gl.glossRu"), <input id="glo-ru" className={cx("input", at("ru").length > 0 && "is-invalid")} lang="ru" value={ru} aria-invalid={at("ru").length ? true : undefined} aria-describedby={at("ru").length ? "glo-ru-e" : undefined} onChange={(x) => setRu(x.target.value)} data-autofocus="" data-testid="glo-ru" />, true)}
-        {row("uz", "glo-uz", t("gl.glossUz"), <input id="glo-uz" className={cx("input", at("uz").length > 0 && "is-invalid")} lang="uz-Latn" value={uz} aria-invalid={at("uz").length ? true : undefined} aria-describedby={at("uz").length ? "glo-uz-e" : undefined} onChange={(x) => setUz(x.target.value)} data-testid="glo-uz" />, true)}
+        {(locales.includes("uz") || !!uz.trim()) && row("uz", "glo-uz", t("gl.glossUz"), <input id="glo-uz" className={cx("input", at("uz").length > 0 && "is-invalid")} lang="uz-Latn" value={uz} aria-invalid={at("uz").length ? true : undefined} aria-describedby={at("uz").length ? "glo-uz-e" : undefined} onChange={(x) => setUz(x.target.value)} data-testid="glo-uz" />, locales.includes("uz"))}
       </div>
       {row("example_en", "glo-ex", t("gl.example"), <input id="glo-ex" className={cx("input", at("example_en").length > 0 && "is-invalid")} lang="en" value={ex} onChange={(x) => setEx(x.target.value)} data-testid="glo-ex" />)}
       {row("reason", "glo-reason", t("gl.reason"), <textarea id="glo-reason" className="textarea" rows={2} value={reason} maxLength={GLOSSARY_LIMITS.reason} placeholder={t("gl.reasonPh")} onChange={(x) => setReason(x.target.value)} data-testid="glo-reason" />)}

@@ -9,6 +9,11 @@
  * Sprint 10: a set of a Chinese course (target zh) — each word has its pinyin, the example its pinyin and split into
  * words (the helper: words through spaces), no forms; the id of a new word follows its pinyin (学习 xuéxí → «xuexi»);
  * the preview draws hanzi with pinyin (`lang="zh-Hans"`).
+ * Sprint 11: a set of an Uzbek course (target uz) — the word, its forms and the example show their script and
+ * apostrophes as typed with «Привести апострофы» (uzFields.tsx UzLive); the word is found in its example with its
+ * affixes (`containsWord`); the forms cell says when forms are needed (a verb with a short stem — demoq → dedi, an
+ * alternation the rules miss); the id of a new word follows the word without apostrophes (oʻgʻil → «ogil»); ru-uz —
+ * translations RU only (К5); the preview shows the RU texts in both interfaces.
  */
 import { useMemo, useState } from "react";
 import type { PartOfSpeech, TopicCode, WordSetCategory, WordSetIcon, WordSetPayload, WordSetWord, WordTopicExtra } from "@tilhero/contracts/content";
@@ -17,14 +22,16 @@ import { useI18n, type MessageKey } from "../../i18n";
 import { lt, ltn } from "../../i18n/learner";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, Pill } from "../../ui/kit";
-import { Maybe, Phone, PreviewControls } from "../news/parts";
-import { CheckGroup, fieldId, LocField, moveIn, NumField, PathIssues, removeAt, Sec, SelectField, setAt, useEd, useTarget } from "./fields";
+import { Phone, PreviewControls } from "../news/parts";
+import { CheckGroup, fieldId, LocField, moveIn, NumField, PathIssues, removeAt, Sec, SelectField, setAt, useEd, useLocales, useTarget } from "./fields";
 import { PARTS_OF_SPEECH } from "./glossary";
 import { AddBtn, CountPill } from "./LessonEditor";
 import { AUDIENCES, BANDS, issuesUnder, TOPICS } from "./model";
 import { useRefs, withCurrent } from "./refs";
 import type { TargetLang } from "./text";
-import { emptyWord, emptyZhWord, exampleHasWord, idFollows, IRREGULAR_ICON, KIDS_STOP_TOPICS, splitForms, WORD_SET, WORD_SET_ICONS, WORD_TOPIC_EXTRAS, wordIdFor } from "./wordSets";
+import { LOCALES_ALL, UZ_LANG_TAG } from "./uz";
+import { LocText, UzLive, UzNote } from "./uzFields";
+import { emptyWord, emptyZhWord, exampleHasWord, idFollows, IRREGULAR_ICON, KIDS_STOP_TOPICS, splitForms, uzFormsHint, WORD_SET, WORD_SET_ICONS, WORD_TOPIC_EXTRAS, wordIdFor } from "./wordSets";
 import { HanziPinyin, PINYIN_LANG, pinyinCount, TokensField, ZhNote } from "./zhFields";
 import type { EditorProps } from "./Workspace";
 
@@ -42,6 +49,7 @@ export function WordSetEditor({ payload: p, set, ver }: EditorProps<P>) {
   const refs = useRefs();
   const target = useTarget();
   const zh = target === "zh";
+  const uz = target === "uz";
   const topicLabel = useTopicLabel();
   const up = <K extends keyof P>(k: K, v: P[K]) => set((x) => ({ ...x, [k]: v }));
   /** ids of the saved version: a learner's card may already point at them — they never change */
@@ -66,6 +74,7 @@ export function WordSetEditor({ payload: p, set, ver }: EditorProps<P>) {
   return (
     <div className="ed" data-testid="wse-editor" data-target={target}>
       {zh && <ZhNote />}
+      {uz && <UzNote />}
       <Sec path="payload" title={t("ws.basics")}>
         <div className="form-grid">
           <SelectField path="payload.course_id" label={t("le.course")} value={p.course_id} options={withCurrent(refs.options("course"), p.course_id, t("ct.choose"))} onChange={(v) => up("course_id", v)} required />
@@ -100,7 +109,7 @@ export function WordSetEditor({ payload: p, set, ver }: EditorProps<P>) {
             path="payload.icon"
             label={t("ws.icon")}
             value={p.icon}
-            options={WORD_SET_ICONS.map((x) => ({ v: x, label: t(`wicon.${x}` as MessageKey), disabled: zh && x === IRREGULAR_ICON && p.icon !== x }))}
+            options={WORD_SET_ICONS.map((x) => ({ v: x, label: t(`wicon.${x}` as MessageKey), disabled: (zh || uz) && x === IRREGULAR_ICON && p.icon !== x }))}
             onChange={(v) => up("icon", v)}
             hint={irregular ? t("ws.irregularHint") : t("ws.iconHint")}
             testId="wse-icon"
@@ -110,7 +119,7 @@ export function WordSetEditor({ payload: p, set, ver }: EditorProps<P>) {
         {p.audience.includes("kids") && <p className="xs muted">{t("ws.kidsHint")}</p>}
       </Sec>
 
-      <Sec path="payload.words" title={t("ws.words")} aside={<CountPill n={p.words.length} lo={WORD_SET.wordsMin} hi={WORD_SET.wordsMax} />} sub={t("ws.wordsHint")} testId="wse-words">
+      <Sec path="payload.words" title={t("ws.words")} aside={<CountPill n={p.words.length} lo={WORD_SET.wordsMin} hi={WORD_SET.wordsMax} />} sub={uz ? `${t("ws.wordsHint")} ${t("uzw.wordsHint")}` : t("ws.wordsHint")} testId="wse-words">
         {p.words.length ? (
           <ol className="ws-words" aria-label={t("ws.words")}>
             {p.words.map((w, i) => (
@@ -148,12 +157,15 @@ function WordRow({ i, w, n, locked, irregular, target = "en", setWord, onMove, o
   const bad = issuesUnder(issues, path).length > 0;
   const num = i + 1;
   const zh = target === "zh";
+  const uz = target === "uz";
+  const locales = useLocales();
   const setEn = (en: string) =>
     setWord((x, others) => {
       if (zh) return { ...x, en };
-      // a new word follows its English until saved; a saved id is the key of learners' cards — it stays
-      const follows = !locked && idFollows(x.word_id, x.en);
-      return { ...x, en, word_id: follows ? wordIdFor(en, others) : x.word_id };
+      // a new word follows its English (sprint 11: its Uzbek without apostrophes) until saved; a saved id is the key of
+      // learners' cards — it stays
+      const follows = !locked && idFollows(x.word_id, x.en, target);
+      return { ...x, en, word_id: follows ? wordIdFor(en, others, target) : x.word_id };
     });
   /** sprint 10: a new Chinese word follows its pinyin (xuéxí → xuexi) until saved */
   const setPinyin = (v: string) =>
@@ -163,7 +175,10 @@ function WordRow({ i, w, n, locked, irregular, target = "en", setWord, onMove, o
       return { ...x, pinyin, word_id: follows ? wordIdFor(v, others, "zh") : x.word_id };
     });
   const other: UiLang = lang === "ru" ? "uz" : "ru";
+  // sprint 11 (К5): the other translation is a reference only when the pair has that locale
+  const ref = (v: { ru: string; uz: string }) => (locales.includes(other) ? v[other] : undefined);
   const count = zh ? pinyinCount(w.en, w.pinyin) : null;
+  const formsHint = uz ? uzFormsHint(w) : null;
   return (
     <li className={cx("ws-word", bad && "is-bad")} data-path={path} data-testid={`wse-word-${i}`}>
       <div className="ws-word-h">
@@ -173,7 +188,7 @@ function WordRow({ i, w, n, locked, irregular, target = "en", setWord, onMove, o
             <HanziPinyin hz={w.en || t("ws.word")} py={w.pinyin} className="ws-word-zh" />
           </span>
         ) : (
-          <b className="grow" lang="en">
+          <b className="grow" lang={uz ? UZ_LANG_TAG : "en"}>
             {w.en || t("ws.word")}
           </b>
         )}
@@ -208,22 +223,22 @@ function WordRow({ i, w, n, locked, irregular, target = "en", setWord, onMove, o
               <span className="xs muted ws-noforms">{t("wsz.noForms")}</span>
             </div>
           )}
-          <Cell path={`${path}.gloss.${lang}`} label={t("ws.col.gloss")} num={num} value={w.gloss[lang]} max={WORD_SET.glossMax} lang={lang === "uz" ? "uz-Latn" : "ru"} tag={lang} reference={w.gloss[other]} onChange={(v) => setWord((x) => ({ ...x, gloss: { ...x.gloss, [lang]: v } }))} testId={`wse-gloss-${i}`} />
+          <Cell path={`${path}.gloss.${lang}`} label={t("ws.col.gloss")} num={num} value={w.gloss[lang]} max={WORD_SET.glossMax} lang={lang === "uz" ? "uz-Latn" : "ru"} tag={lang} reference={ref(w.gloss)} onChange={(v) => setWord((x) => ({ ...x, gloss: { ...x.gloss, [lang]: v } }))} testId={`wse-gloss-${i}`} />
           <Cell path={`${path}.word_id`} label={t("ws.col.id")} num={num} value={w.word_id} max={64} mono lang="en" readOnly={locked} title={locked ? t("ws.idLocked") : t("wsz.idHint")} onChange={(v) => setWord((x) => ({ ...x, word_id: v.toLowerCase() }))} testId={`wse-id-${i}`} />
           <Cell className="wide" path={`${path}.example_en`} label={t("ws.col.example")} num={num} value={w.example_en} max={WORD_SET.exampleMax} lang="zh-Hans" onChange={(v) => setWord((x) => ({ ...x, example_en: v }))} testId={`wse-ex-${i}`} />
           <Cell className="wide" path={`${path}.example_pinyin`} label={t("wsz.examplePinyin")} num={num} value={w.example_pinyin ?? ""} max={1000} lang={PINYIN_LANG} onChange={(v) => setWord((x) => ({ ...x, example_pinyin: v.trim() ? v : null }))} testId={`wse-expy-${i}`} />
           <TokensField className="ws-cell wide" path={`${path}.example_tokens`} text={w.example_en} value={w.example_tokens} onChange={(v) => setWord((x) => ({ ...x, example_tokens: v }))} testId={`wse-tok-${i}`} />
-          <Cell className="wide" path={`${path}.example_gloss.${lang}`} label={t("ws.col.exampleGloss")} num={num} value={w.example_gloss[lang]} max={WORD_SET.exampleGlossMax} lang={lang === "uz" ? "uz-Latn" : "ru"} tag={lang} reference={w.example_gloss[other]} onChange={(v) => setWord((x) => ({ ...x, example_gloss: { ...x.example_gloss, [lang]: v } }))} testId={`wse-exgl-${i}`} />
+          <Cell className="wide" path={`${path}.example_gloss.${lang}`} label={t("ws.col.exampleGloss")} num={num} value={w.example_gloss[lang]} max={WORD_SET.exampleGlossMax} lang={lang === "uz" ? "uz-Latn" : "ru"} tag={lang} reference={ref(w.example_gloss)} onChange={(v) => setWord((x) => ({ ...x, example_gloss: { ...x.example_gloss, [lang]: v } }))} testId={`wse-exgl-${i}`} />
         </div>
       ) : (
-        <div className="ws-cells">
-          <Cell path={`${path}.en`} label={t("ws.col.en")} num={num} value={w.en} max={WORD_SET.enMax} lang="en" onChange={setEn} testId={`wse-en-${i}`} />
+        <div className={cx("ws-cells", uz && "ws-cells-uz")}>
+          <Cell path={`${path}.en`} label={t("ws.col.en")} num={num} value={w.en} max={WORD_SET.enMax} lang={uz ? UZ_LANG_TAG : "en"} learn={uz} onChange={setEn} testId={`wse-en-${i}`} />
           <PosCell path={`${path}.part_of_speech`} num={num} value={w.part_of_speech} onChange={(v) => setWord((x) => ({ ...x, part_of_speech: v }))} testId={`wse-pos-${i}`} />
-          <FormsCell path={`${path}.forms`} num={num} values={w.forms} required={irregular} onChange={(v) => setWord((x) => ({ ...x, forms: v }))} testId={`wse-forms-${i}`} />
-          <Cell path={`${path}.gloss.${lang}`} label={t("ws.col.gloss")} num={num} value={w.gloss[lang]} max={WORD_SET.glossMax} lang={lang === "uz" ? "uz-Latn" : "ru"} tag={lang} reference={w.gloss[other]} onChange={(v) => setWord((x) => ({ ...x, gloss: { ...x.gloss, [lang]: v } }))} testId={`wse-gloss-${i}`} />
+          <FormsCell path={`${path}.forms`} num={num} values={w.forms} required={irregular} lang={uz ? UZ_LANG_TAG : "en"} learn={uz} hint={formsHint ? t(`uzw.forms.${formsHint}` as MessageKey) : undefined} onChange={(v) => setWord((x) => ({ ...x, forms: v }))} testId={`wse-forms-${i}`} />
+          <Cell path={`${path}.gloss.${lang}`} label={t("ws.col.gloss")} num={num} value={w.gloss[lang]} max={WORD_SET.glossMax} lang={lang === "uz" ? "uz-Latn" : "ru"} tag={lang} reference={ref(w.gloss)} onChange={(v) => setWord((x) => ({ ...x, gloss: { ...x.gloss, [lang]: v } }))} testId={`wse-gloss-${i}`} />
           <Cell path={`${path}.word_id`} label={t("ws.col.id")} num={num} value={w.word_id} max={64} mono lang="en" readOnly={locked} title={locked ? t("ws.idLocked") : t("ws.idHint")} onChange={(v) => setWord((x) => ({ ...x, word_id: v.toLowerCase() }))} testId={`wse-id-${i}`} />
-          <Cell className="wide" path={`${path}.example_en`} label={t("ws.col.example")} num={num} value={w.example_en} max={WORD_SET.exampleMax} lang="en" onChange={(v) => setWord((x) => ({ ...x, example_en: v }))} testId={`wse-ex-${i}`} />
-          <Cell className="wide" path={`${path}.example_gloss.${lang}`} label={t("ws.col.exampleGloss")} num={num} value={w.example_gloss[lang]} max={WORD_SET.exampleGlossMax} lang={lang === "uz" ? "uz-Latn" : "ru"} tag={lang} reference={w.example_gloss[other]} onChange={(v) => setWord((x) => ({ ...x, example_gloss: { ...x.example_gloss, [lang]: v } }))} testId={`wse-exgl-${i}`} />
+          <Cell className="wide" path={`${path}.example_en`} label={t("ws.col.example")} num={num} value={w.example_en} max={WORD_SET.exampleMax} lang={uz ? UZ_LANG_TAG : "en"} learn={uz} onChange={(v) => setWord((x) => ({ ...x, example_en: v }))} testId={`wse-ex-${i}`} />
+          <Cell className="wide" path={`${path}.example_gloss.${lang}`} label={t("ws.col.exampleGloss")} num={num} value={w.example_gloss[lang]} max={WORD_SET.exampleGlossMax} lang={lang === "uz" ? "uz-Latn" : "ru"} tag={lang} reference={ref(w.example_gloss)} onChange={(v) => setWord((x) => ({ ...x, example_gloss: { ...x.example_gloss, [lang]: v } }))} testId={`wse-exgl-${i}`} />
         </div>
       )}
     </li>
@@ -231,13 +246,14 @@ function WordRow({ i, w, n, locked, irregular, target = "en", setWord, onMove, o
 }
 
 /** A labelled input of the word table: `data-path` of the catalog, its issues under it, a counter of the limit. */
-function Cell({ path, label, num, value, onChange, max, lang, mono, tag, reference, readOnly, title, className, testId }: { path: string; label: string; num: number; value: string; onChange: (v: string) => void; max: number; lang: string; mono?: boolean; tag?: UiLang; reference?: string; readOnly?: boolean; title?: string; className?: string; testId?: string }) {
+function Cell({ path, label, num, value, onChange, max, lang, mono, tag, reference, readOnly, title, className, testId, learn }: { path: string; label: string; num: number; value: string; onChange: (v: string) => void; max: number; lang: string; mono?: boolean; tag?: UiLang; reference?: string; readOnly?: boolean; title?: string; className?: string; testId?: string; learn?: boolean }) {
   const { t } = useI18n();
   const { editable, issues, tried } = useEd();
   const id = fieldId(path);
   const has = (issues[path]?.length ?? 0) > 0;
   const missing = !!tag && !value.trim() && (tried || !!reference?.trim());
   const over = value.length > max;
+  const tag2 = (l: UiLang | undefined) => (l === "ru" ? "uz-Latn" : "ru");
   return (
     <div className={cx("ws-cell", className, missing && "is-missing")} data-path={path}>
       <label htmlFor={id} className="ws-cell-l">
@@ -254,20 +270,22 @@ function Cell({ path, label, num, value, onChange, max, lang, mono, tag, referen
         readOnly={readOnly}
         title={title}
         maxLength={max + 200}
-        spellCheck={mono ? false : undefined}
+        spellCheck={mono || learn ? false : undefined}
+        autoComplete={learn ? "off" : undefined}
         aria-label={t("ws.cellAria", { x: label, n: num })}
         aria-invalid={has || over || missing || undefined}
-        aria-describedby={has ? `${id}-err` : undefined}
+        aria-describedby={[has ? `${id}-err` : null, learn ? `${id}-uz` : null].filter(Boolean).join(" ") || undefined}
         data-path={path}
         data-missing={missing ? "true" : undefined}
         data-testid={testId}
         onChange={(e) => onChange(e.target.value)}
       />
       {reference?.trim() ? (
-        <span className="loc-ref" lang={tag === "ru" ? "uz-Latn" : "ru"}>
+        <span className="loc-ref" lang={tag2(tag)}>
           <b>{tag === "ru" ? "UZ" : "RU"}</b> {reference}
         </span>
       ) : null}
+      {learn && <UzLive id={`${id}-uz`} value={value} onFix={onChange} editable={editable && !readOnly} testId={testId ? `${testId}-uz` : undefined} compact />}
       <PathIssues path={path} />
     </div>
   );
@@ -297,7 +315,7 @@ function PosCell({ path, num, value, onChange, testId }: { path: string; num: nu
 }
 
 /** Forms of a word: «went, gone» while typing (commas kept), the list on every change. */
-function FormsCell({ path, num, values, onChange, required, testId }: { path: string; num: number; values: readonly string[]; onChange: (v: string[]) => void; required: boolean; testId?: string }) {
+function FormsCell({ path, num, values, onChange, required, testId, lang = "en", learn, hint }: { path: string; num: number; values: readonly string[]; onChange: (v: string[]) => void; required: boolean; testId?: string; lang?: string; learn?: boolean; hint?: string }) {
   const { t } = useI18n();
   const { editable, issues } = useEd();
   const [text, setText] = useState<string | null>(null);
@@ -305,6 +323,7 @@ function FormsCell({ path, num, values, onChange, required, testId }: { path: st
   const mine = Object.entries(issues).filter(([k]) => k === path || k.startsWith(`${path}[`));
   const has = mine.length > 0;
   const label = t("ws.col.forms");
+  const joined = values.join(", ");
   return (
     <div className="ws-cell" data-path={path}>
       <label htmlFor={id} className={cx("ws-cell-l", required && "req")}>
@@ -313,13 +332,14 @@ function FormsCell({ path, num, values, onChange, required, testId }: { path: st
       <input
         id={id}
         className={cx("input", has && "is-invalid")}
-        value={text ?? values.join(", ")}
-        lang="en"
-        placeholder={t("ws.formsPh")}
+        value={text ?? joined}
+        lang={lang}
+        placeholder={learn ? t("uzw.formsPh") : t("ws.formsPh")}
         disabled={!editable}
+        spellCheck={learn ? false : undefined}
         aria-label={t("ws.cellAria", { x: label, n: num })}
         aria-invalid={has || undefined}
-        aria-describedby={has ? `${id}-err` : undefined}
+        aria-describedby={[has ? `${id}-err` : null, hint ? `${id}-hint` : null, learn ? `${id}-uz` : null].filter(Boolean).join(" ") || undefined}
         data-path={path}
         data-testid={testId}
         onFocus={() => setText(values.join(", "))}
@@ -329,6 +349,12 @@ function FormsCell({ path, num, values, onChange, required, testId }: { path: st
           onChange(splitForms(e.target.value));
         }}
       />
+      {hint && (
+        <span className="hint xs" id={`${id}-hint`} data-testid={testId ? `${testId}-hint` : undefined}>
+          {hint}
+        </span>
+      )}
+      {learn && <UzLive id={`${id}-uz`} value={joined} onFix={(v) => (setText(null), onChange(splitForms(v)))} editable={editable} testId={testId ? `${testId}-uz` : undefined} compact />}
       <PathIssues path={path} />
       {values.map((_, j) => (
         <PathIssues key={j} path={`${path}[${j}]`} />
@@ -339,7 +365,7 @@ function FormsCell({ path, num, values, onChange, required, testId }: { path: st
 
 /* ---------------------------------------------------------------- learner preview (as the Mini App draws it) */
 
-export function WordSetPreview({ payload: p, target = "en" }: { payload: P; target?: TargetLang }) {
+export function WordSetPreview({ payload: p, target = "en", locales = LOCALES_ALL }: { payload: P; target?: TargetLang; locales?: readonly UiLang[] }) {
   const { t } = useI18n();
   const topicLabel = useTopicLabel();
   const [lang, setLang] = useState<UiLang>("ru");
@@ -369,13 +395,13 @@ export function WordSetPreview({ payload: p, target = "en" }: { payload: P; targ
                     {(p.icon[0] ?? "?").toUpperCase()}
                   </span>
                   <span className="grow">
-                    <Maybe text={p.title[lang]} lang={lang} className="mx-t block" />
+                    <LocText value={p.title} lang={lang} locales={locales} className="mx-t block" />
                     <span className="mx-sub">
                       {lt(lang, "ls.level", { l: p.level })} · {ltn(lang, "wsl.words", n)}
                     </span>
                   </span>
                 </div>
-                <Maybe text={p.description[lang]} lang={lang} className="mx-text" />
+                <LocText value={p.description} lang={lang} locales={locales} className="mx-text" />
                 <div className="mx-duo">
                   <span className="mx-btn">{lt(lang, "wsl.learn5")}</span>
                   <span className="mx-btn sec">{lt(lang, "wsl.learn10")}</span>
@@ -394,9 +420,9 @@ export function WordSetPreview({ payload: p, target = "en" }: { payload: P; targ
                         )}
                       </>
                     ) : (
-                      <b lang="en">{x.en || "—"}</b>
+                      <b lang={target === "uz" ? UZ_LANG_TAG : "en"}>{x.en || "—"}</b>
                     )}{" "}
-                    <Maybe text={x.gloss[lang]} lang={lang} className="mx-text" />
+                    <LocText value={x.gloss} lang={lang} locales={locales} className="mx-text" />
                   </li>
                 ))}
               </ul>
@@ -419,22 +445,22 @@ export function WordSetPreview({ payload: p, target = "en" }: { payload: P; targ
                 {target === "zh" ? (
                   <HanziPinyin hz={w.en} py={w.pinyin} className="ws-pv-en ws-pv-zh" testId="wse-pv-en" />
                 ) : (
-                  <div className="ws-pv-en" lang="en" data-testid="wse-pv-en">
+                  <div className="ws-pv-en" lang={target === "uz" ? UZ_LANG_TAG : "en"} data-testid="wse-pv-en">
                     {w.en || "—"}
                   </div>
                 )}
                 <span className="mx-pill ws-pv-listen">
                   <Icon name="play" /> {lt(lang, "wsl.listen")}
                 </span>
-                <Maybe text={w.gloss[lang]} lang={lang} className="ws-pv-gloss" />
+                <LocText value={w.gloss} lang={lang} locales={locales} className="ws-pv-gloss" />
                 {w.forms.length > 0 && (
                   <div className="mx-sub" data-testid="wse-pv-forms">
-                    {lt(lang, "wsl.forms")}: <span lang="en">{w.forms.join(" · ")}</span>
+                    {lt(lang, "wsl.forms")}: <span lang={target === "uz" ? UZ_LANG_TAG : "en"}>{w.forms.join(" · ")}</span>
                   </div>
                 )}
                 <div className="mx-ex">
-                  {target === "zh" ? <HanziPinyin hz={w.example_en} py={w.example_pinyin} className="block" testId="wse-pv-ex" /> : <b lang="en">{w.example_en || "—"}</b>}
-                  <Maybe text={w.example_gloss[lang]} lang={lang} className="mx-text block" />
+                  {target === "zh" ? <HanziPinyin hz={w.example_en} py={w.example_pinyin} className="block" testId="wse-pv-ex" /> : <b lang={target === "uz" ? UZ_LANG_TAG : "en"}>{w.example_en || "—"}</b>}
+                  <LocText value={w.example_gloss} lang={lang} locales={locales} className="mx-text block" />
                 </div>
                 <div className="mx-duo">
                   <span className="mx-btn">{lt(lang, "wsl.got")}</span>

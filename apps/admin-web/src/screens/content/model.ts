@@ -10,6 +10,14 @@
  * with their pinyin, examples carry their split (`tokens`), control items are choice and word order only
  * (ITEM_TYPE_NOT_ALLOWED), voices of characters are of the pair's language (VOICE_MISMATCH); level labels of a course
  * lie within its bands (LEVEL_RANGE). English content: the same issues as before.
+ *
+ * Sprint 11 (Uzbek, sprint 11 INTERNAL_API §3.3, §3.4): `ValidateCtx.lang` may be `uz` — the texts of the target
+ * language are Uzbek Latin in the canon of apostrophes (uz.ts UzChecks over `@tilhero/contracts/uz`: UZ_SCRIPT,
+ * UZ_APOSTROPHE), a key word / a word of a set is found in its example with its affixes (EXAMPLE_NO_WORD by
+ * `containsWord`), voices are uz-UZ / uz-UZ-m, all four item types are allowed (К4). The learner texts are checked by
+ * the content locales of the pair (`ValidateCtx.locales` = `ui_locales`, К5): ru-uz — RU only, a filled UZ is
+ * LOCALE_NOT_ALLOWED; LOCALE_MISSING / LOCALE_SCRIPT only for the locales of the pair. Rubrics (shared by the courses),
+ * media and readings stay RU+UZ.
  */
 import type {
   AudienceSegment,
@@ -41,7 +49,9 @@ import type {
   WordSetPayload,
 } from "@tilhero/contracts/content";
 import { analyzeScenario } from "./graph";
+import type { UiLang } from "@tilhero/contracts/admin";
 import { formKey, readingWords, wordCount, contains, type TargetLang } from "./text";
+import { LOCALES_ALL, LOCALES_RU, targetTexts, UzChecks } from "./uz";
 import { emptyWordSet, wordSetIssues } from "./wordSets";
 import { VOICES_OF, ZH_ITEM_TYPES, ZhChecks } from "./zh";
 
@@ -172,25 +182,35 @@ export function localizedPaths(value: unknown, base = "payload"): Array<{ path: 
   return out;
 }
 
-/** Empty RU / UZ texts (paths of the leaves) — the counters of the language tabs. */
-export function missingByLang(payload: unknown): { ru: string[]; uz: string[] } {
+/** Empty RU / UZ texts (paths of the leaves) — the counters of the language tabs; sprint 11 — only the content locales
+ *  of the pair (ru-uz: an empty UZ is what it must be). */
+export function missingByLang(payload: unknown, locales: readonly UiLang[] = LOCALES_ALL): { ru: string[]; uz: string[] } {
   const out = { ru: [] as string[], uz: [] as string[] };
   for (const { path, value } of localizedPaths(payload)) {
-    if (!value.ru.trim()) out.ru.push(`${path}.ru`);
-    if (!value.uz.trim()) out.uz.push(`${path}.uz`);
+    for (const l of locales) if (!value[l].trim()) out[l].push(`${path}.${l}`);
   }
   return out;
 }
 
-/** LOCALE_MISSING / LOCALE_SCRIPT (UZ only in Latin, oʻ gʻ with U+02BB) / control characters. */
-export function localeIssues(payload: unknown): Issue[] {
+/** UZ texts of a pair whose content is RU only (ru-uz, К5): the paths of the filled UZ leaves. */
+export function notAllowedTexts(payload: unknown, locales: readonly UiLang[] = LOCALES_ALL): string[] {
+  const out: string[] = [];
+  for (const { path, value } of localizedPaths(payload)) for (const l of ["ru", "uz"] as const) if (!locales.includes(l) && value[l].trim()) out.push(`${path}.${l}`);
+  return out;
+}
+
+/** LOCALE_MISSING / LOCALE_SCRIPT (UZ only in Latin, oʻ gʻ with U+02BB) / control characters; sprint 11 (К5) — by the
+ *  content locales of the pair: a text in a locale outside them is LOCALE_NOT_ALLOWED (ru-uz: the UZ field is empty). */
+export function localeIssues(payload: unknown, locales: readonly UiLang[] = LOCALES_ALL): Issue[] {
   const out: Issue[] = [];
   for (const { path, value } of localizedPaths(payload)) {
     for (const l of ["ru", "uz"] as const) {
-      if (!value[l].trim()) out.push({ path: `${path}.${l}`, code: "LOCALE_MISSING" });
+      if (!locales.includes(l)) {
+        if (value[l].trim()) out.push({ path: `${path}.${l}`, code: "LOCALE_NOT_ALLOWED" });
+      } else if (!value[l].trim()) out.push({ path: `${path}.${l}`, code: "LOCALE_MISSING" });
       else if (CONTROL_RE.test(value[l])) out.push({ path: `${path}.${l}`, code: "SCHEMA_INVALID" });
     }
-    if (CYRILLIC.test(value.uz) || BAD_OKINA.test(value.uz)) out.push({ path: `${path}.uz`, code: "LOCALE_SCRIPT" });
+    if (locales.includes("uz") && (CYRILLIC.test(value.uz) || BAD_OKINA.test(value.uz))) out.push({ path: `${path}.uz`, code: "LOCALE_SCRIPT" });
   }
   return out;
 }
@@ -203,6 +223,11 @@ class Checks {
   readonly out: Issue[] = [];
   add(path: string, code: string) {
     this.out.push({ path, code });
+  }
+  /** sprint 11: the Uzbek texts of the payload (UZ_SCRIPT, UZ_APOSTROPHE; warnings are uz.ts uzWarnings) */
+  uz(kind: ContentKind, p: unknown) {
+    const uz = new UzChecks((path, code) => this.add(path, code));
+    for (const x of targetTexts(kind, p)) uz.text(x.path, x.text);
   }
   count(path: string, n: number, lo: number, hi: number | null) {
     if (n < lo || (hi != null && n > hi)) this.add(path, "COUNT_OUT_OF_RANGE");
@@ -248,9 +273,18 @@ export function controlItemIssues(it: ControlItem, path: string, c: Checks, lang
   }
 }
 
-export function validateLesson(p: LessonPayload, lang: TargetLang = "en"): Issue[] {
+/**
+ * Sprint 11: the forms of a word from the word sets of the course (catalog `RefContext.word_forms`: a key word of a lesson
+ * has no `forms` of its own — `demoq` is found in «U dedi.» by the form `dedi` of its set). A function — the forms are
+ * known; null — not loaded yet (EXAMPLE_NO_WORD of key words is not judged); none — no forms (as a course without sets).
+ */
+export type WordForms = ((word: string) => readonly string[]) | null;
+
+export function validateLesson(p: LessonPayload, lang: TargetLang = "en", locales: readonly UiLang[] = LOCALES_ALL, wordForms?: WordForms): Issue[] {
   const c = new Checks();
   const zh = lang === "zh" ? new ZhChecks((path, code) => c.add(path, code)) : null;
+  const uz = lang === "uz" ? new UzChecks((path, code) => c.add(path, code)) : null;
+  if (uz) c.uz("lesson", p);
   c.audience(p.audience);
   if (!p.primary_skill_id) c.add("payload.primary_skill_id", "VALUE_REQUIRED");
   c.count("payload.secondary_skill_ids", p.secondary_skill_ids.length, 0, 3);
@@ -270,6 +304,8 @@ export function validateLesson(p: LessonPayload, lang: TargetLang = "en"): Issue
       zh.tokens(`${path}.example_tokens`, k.example_en, k.example_tokens);
       zh.exampleHasWord(`${path}.example_en`, k.en, k.example_en);
     }
+    // sprint 11: with its affixes and the forms of the word in the sets of the course (not loaded yet — not judged)
+    if (uz && wordForms !== null) uz.exampleHasWord(`${path}.example_en`, k.en, k.example_en, wordForms ? wordForms(k.en) : []);
   });
   c.count("payload.examples", p.examples.length, 2, 8);
   p.examples.forEach((e, i) => {
@@ -285,7 +321,7 @@ export function validateLesson(p: LessonPayload, lang: TargetLang = "en"): Issue
   if (p.control_items.length < 3) c.add("payload.control_items", "NO_CONTROL_ITEMS");
   c.unique("payload.control_items", p.control_items.map((x) => x.item_id));
   p.control_items.forEach((it, i) => controlItemIssues(it, `payload.control_items[${i}]`, c, lang));
-  return [...localeIssues(p), ...c.out];
+  return [...localeIssues(p, locales), ...c.out];
 }
 
 /* ---------------------------------------------------------------- rubric */
@@ -313,15 +349,22 @@ export function validateRubric(p: RubricPayload): Issue[] {
 /** The target language of a scenario: its own pair (no pair — ru-en). `targetOf` maps a pair to its language. */
 export const scenarioLang = (p: Pick<ScenarioPayload, "pair_id">, targetOf: (pairId: string) => TargetLang = pairTarget): TargetLang => targetOf(p.pair_id ?? "ru-en");
 /** The language of a pair by its code when the reference of pairs is not at hand (catalog RefContext.target_of). */
-export const pairTarget = (pairId: string | null | undefined): TargetLang => (pairId?.split("-").pop() === "zh" ? "zh" : "en");
+export const pairTarget = (pairId: string | null | undefined): TargetLang => {
+  const t = pairId?.split("-").pop();
+  return t === "zh" ? "zh" : t === "uz" ? "uz" : "en";
+};
+/** Sprint 11 (К5): the content locales of a pair outside the reference (catalog RefContext.locales_of) — a pair with the
+ *  target uz: RU only, the others: RU and UZ. */
+export const pairLocales = (pairId: string | null | undefined): readonly UiLang[] => (pairTarget(pairId) === "uz" ? LOCALES_RU : LOCALES_ALL);
 
-export function validateScenario(p: ScenarioPayload, lang: TargetLang = scenarioLang(p)): Issue[] {
+export function validateScenario(p: ScenarioPayload, lang: TargetLang = scenarioLang(p), locales: readonly UiLang[] = LOCALES_ALL): Issue[] {
   const c = new Checks();
   const zh = lang === "zh" ? new ZhChecks((path, code) => c.add(path, code)) : null;
+  if (lang === "uz") c.uz("scenario", p);
   c.audience(p.audience);
   c.count("payload.characters", p.characters.length, 1, null);
   c.unique("payload.characters", p.characters.map((x) => x.id));
-  // sprint 10: the voices of the characters are of the pair's language (en-* / zh-*)
+  // sprint 10: the voices of the characters are of the pair's language (en-* / zh-*; sprint 11 — uz-*)
   p.characters.forEach((ch, i) => !(VOICES_OF[lang] as readonly string[]).includes(ch.voice) && c.add(`payload.characters[${i}].voice`, "VOICE_MISMATCH"));
   c.count("payload.nodes", Object.keys(p.nodes).length, 5, 30);
   for (const [id, n] of Object.entries(p.nodes)) {
@@ -344,7 +387,7 @@ export function validateScenario(p: ScenarioPayload, lang: TargetLang = scenario
     const path = i.node_id ? `payload.nodes.${i.node_id}` : i.code === "START_MISSING" ? "payload.start_node" : "payload.nodes";
     c.add(path, i.code);
   }
-  return [...localeIssues(p), ...c.out];
+  return [...localeIssues(p, locales), ...c.out];
 }
 
 /* ---------------------------------------------------------------- media */
@@ -538,23 +581,23 @@ export function prereqCycle(graph: Readonly<Record<string, readonly string[]>>, 
   return null;
 }
 
-export function validateSkill(p: SkillPayload, others: Readonly<Record<string, readonly string[]>> = {}): Issue[] {
+export function validateSkill(p: SkillPayload, others: Readonly<Record<string, readonly string[]>> = {}, locales: readonly UiLang[] = LOCALES_ALL): Issue[] {
   const c = new Checks();
   c.unique("payload.prerequisites", p.prerequisites);
   p.prerequisites.forEach((x, i) => x === p.skill_id && c.add(`payload.prerequisites[${i}]`, "PREREQ_CYCLE"));
   if (prereqCycle(others, p.skill_id, p.prerequisites)) c.add("payload.prerequisites", "PREREQ_CYCLE");
   c.unique("payload.diagnostic_tags", p.diagnostic_tags);
-  return [...localeIssues(p), ...c.out];
+  return [...localeIssues(p, locales), ...c.out];
 }
 
-export function validateModule(p: ModulePayload): Issue[] {
+export function validateModule(p: ModulePayload, locales: readonly UiLang[] = LOCALES_ALL): Issue[] {
   const c = new Checks();
   c.count("payload.lesson_ids", p.lesson_ids.length, 1, null);
   c.unique("payload.lesson_ids", p.lesson_ids);
-  return [...localeIssues(p), ...c.out];
+  return [...localeIssues(p, locales), ...c.out];
 }
 
-export function validateCourse(p: CoursePayload): Issue[] {
+export function validateCourse(p: CoursePayload, locales: readonly UiLang[] = LOCALES_ALL): Issue[] {
   const c = new Checks();
   c.count("payload.module_ids", p.module_ids.length, 1, null);
   c.unique("payload.module_ids", p.module_ids);
@@ -566,7 +609,7 @@ export function validateCourse(p: CoursePayload): Issue[] {
     const at = BANDS.indexOf(band as Band);
     if (label != null && !(lo <= at && at <= hi)) c.add(`payload.level_labels.${band}`, "LEVEL_RANGE");
   }
-  return [...localeIssues(p), ...c.out];
+  return [...localeIssues(p, locales), ...c.out];
 }
 
 export interface ValidateCtx {
@@ -575,30 +618,35 @@ export interface ValidateCtx {
   skills?: Readonly<Record<string, readonly string[]>>;
   /** sprint 10: the target language of the payload (lesson / word set — the pair of their course; scenario — its pair) */
   lang?: TargetLang;
+  /** sprint 11 (К5): the content locales of that pair (`ui_locales`; ru-uz — RU only); none — RU and UZ */
+  locales?: readonly UiLang[];
+  /** sprint 11: the forms of the words of the sets of the course (a lesson of uz; see WordForms) */
+  wordForms?: WordForms;
 }
 
 export function validatePayload(kind: ContentKind, p: unknown, ctx: ValidateCtx = {}): Issue[] {
+  const locales = ctx.locales ?? LOCALES_ALL;
   switch (kind) {
     case "lesson":
-      return validateLesson(p as LessonPayload, ctx.lang);
+      return validateLesson(p as LessonPayload, ctx.lang, locales, ctx.wordForms);
     case "rubric":
       return validateRubric(p as RubricPayload);
     case "scenario":
-      return validateScenario(p as ScenarioPayload, ctx.lang ?? scenarioLang(p as ScenarioPayload));
+      return validateScenario(p as ScenarioPayload, ctx.lang ?? scenarioLang(p as ScenarioPayload), locales);
     case "media_asset":
       return validateMedia(p as MediaPayload, ctx.today);
     case "media_exercise":
       return validateExercise(p as MediaExercisePayload);
     case "skill":
-      return validateSkill(p as SkillPayload, ctx.skills);
+      return validateSkill(p as SkillPayload, ctx.skills, locales);
     case "module":
-      return validateModule(p as ModulePayload);
+      return validateModule(p as ModulePayload, locales);
     case "course":
-      return validateCourse(p as CoursePayload);
+      return validateCourse(p as CoursePayload, locales);
     case "reading":
       return validateReading(p as ReadingPayload);
     case "word_set":
-      return [...localeIssues(p), ...wordSetIssues(p as WordSetPayload, ctx.lang)];
+      return [...localeIssues(p, locales), ...wordSetIssues(p as WordSetPayload, ctx.lang)];
   }
 }
 
