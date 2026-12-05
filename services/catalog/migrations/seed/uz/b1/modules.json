@@ -1,0 +1,86 @@
+[
+  {
+    "module_id": "uz-m7-uy",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Uy va turmush: дом и быт",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Квартира и вещи, дела по дому, соседи, покупки в интернете и ремонт; причастия -gan, -adigan, -yotgan, деепричастие -ib, страдательный и понудительный залог",
+      "uz": ""
+    },
+    "theme": "home",
+    "lesson_ids": [
+      "uz-l-b1-01-kvartira",
+      "uz-l-b1-02-buyumlar",
+      "uz-l-b1-03-uy-ishlari",
+      "uz-l-b1-04-qoshnilar",
+      "uz-l-b1-05-onlayn",
+      "uz-l-b1-06-tamir"
+    ]
+  },
+  {
+    "module_id": "uz-m8-ish",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Ish va oʻqish: учёба и работа",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Экзамены, офис, опоздания, вежливые просьбы, планы и собеседование; -guncha, deb, -ganda, -sangiz, -ish, chunki и -gani uchun",
+      "uz": ""
+    },
+    "theme": "work",
+    "lesson_ids": [
+      "uz-l-b1-07-imtihon",
+      "uz-l-b1-08-ofis",
+      "uz-l-b1-09-kechikish",
+      "uz-l-b1-10-iltimos",
+      "uz-l-b1-11-rejalar",
+      "uz-l-b1-12-suhbat"
+    ]
+  },
+  {
+    "module_id": "uz-m9-sayohat",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Sayohat: путешествия",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Вокзал и аэропорт, Самарканд и Бухара, дорога и проблемы в пути; -sa boʻladimi, -gandan keyin, -ganmisiz, -gan edi, -ish uchun, -ib qoldi",
+      "uz": ""
+    },
+    "theme": "travel",
+    "lesson_ids": [
+      "uz-l-b1-13-vokzal",
+      "uz-l-b1-14-aeroport",
+      "uz-l-b1-15-samarqand",
+      "uz-l-b1-16-buxoro",
+      "uz-l-b1-17-yolda",
+      "uz-l-b1-18-muammolar"
+    ]
+  },
+  {
+    "module_id": "uz-m10-madaniyat",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Muloqot va madaniyat: общение и культура",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Навруз, гости, чувства, мнения, новости и свадьба; -ar edi, agar … -sa, -ganidan, deb oʻylayman, ekan, -sa … -ar edi",
+      "uz": ""
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "uz-l-b1-19-navroz",
+      "uz-l-b1-20-mehmon",
+      "uz-l-b1-21-hislar",
+      "uz-l-b1-22-fikr",
+      "uz-l-b1-23-yangiliklar",
+      "uz-l-b1-24-toy"
+    ]
+  }
+]
