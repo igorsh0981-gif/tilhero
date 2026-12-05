@@ -1,0 +1,15 @@
+# Chatterbox-uz и SpeechT5-uz на CPU. Версии — как у инструментария дообучения gokhaneraslan/chatterbox-finetuning
+# (requirements.txt: chatterbox-tts==0.1.2 → transformers 4.46.3, peft==0.17.1), на котором обучен адаптер UAzimov.
+# torch/torchaudio 2.6.0 — отдельным шагом из CPU-индекса PyTorch (Dockerfile).
+chatterbox-tts==0.1.2
+peft==0.17.1
+s3tokenizer==0.2.0
+numpy>=1.26,<2
+omegaconf
+pyloudnorm
+soundfile
+# SpeechT5: токенизатор символов SentencePiece
+sentencepiece
+# стенд
+huggingface_hub>=0.23.2,<1.0
+lameenc>=1.7

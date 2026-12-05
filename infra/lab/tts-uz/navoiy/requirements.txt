@@ -1,0 +1,28 @@
+# Navoiy (CosyVoice2) на CPU: подмножество requirements.txt CosyVoice @074ca6dc (те же версии), без обучения и GPU —
+# без deepspeed, tensorrt, onnxruntime-gpu, gradio, fastapi, lightning, modelscope и wetext (нормализация текста — своя
+# и uztts модели; wetext при старте скачивает FST из ModelScope). torch/torchaudio — отдельным шагом из CPU-индекса
+# PyTorch; openai-whisper — без зависимостей (иначе тянет triton), pyworld — собирается из исходников (только обучение).
+numpy==1.26.4
+conformer==0.3.2
+diffusers==0.29.0
+HyperPyYAML==1.2.3
+inflect==7.3.1
+librosa==0.10.2
+matplotlib==3.7.5
+omegaconf==2.3.0
+onnxruntime==1.18.0
+pyarrow==18.1.0
+soundfile==0.12.1
+transformers==4.51.3
+einops
+regex
+scipy
+tqdm
+pyyaml
+# openai-whisper==20231117 без зависимостей: его собственные
+numba==0.60.0
+more-itertools
+tiktoken
+# стенд
+huggingface_hub>=0.30,<1.0
+lameenc>=1.7

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TilHero · стенд озвучки узбекского</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --fg:#1d232b; --muted:#66707c; --line:#e3e7ec; --bg:#f7f8fa; --ok:#1f7a4d; --bad:#b3261e; --warn:#8a5a00; --run:#2457c5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); background:var(--bg); }
+  header, main { max-width:1200px; margin:0 auto; padding:16px 20px; }
+  h1 { font-size:22px; margin:8px 0 4px; }
+  h2 { font-size:18px; margin:28px 0 10px; }
+  h3 { font-size:16px; margin:0; }
+  .muted { color:var(--muted); }
+  .small { font-size:13px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:12px 0; }
+  .row { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:baseline; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; color:#fff; }
+  .done { background:var(--ok); } .failed { background:var(--bad); } .running, .loading { background:var(--run); } .pending { background:var(--muted); }
+  .metrics { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px 14px; margin:10px 0; }
+  .metric b { display:block; font-size:17px; }
+  .metric span { font-size:12px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); font-weight:600; }
+  td.num { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  audio { width:220px; height:32px; }
+  .err { color:var(--bad); white-space:pre-wrap; font-size:13px; }
+  .question { background:#fff7e0; border:1px solid #f0d58a; border-radius:8px; padding:6px 10px; margin:6px 0; color:var(--warn); }
+  .norm { color:var(--muted); font-size:12px; }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  code, pre { font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { white-space:pre-wrap; background:var(--bg); padding:8px; border-radius:6px; max-height:300px; overflow:auto; }
+  .tabs button { font:inherit; padding:6px 12px; border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; }
+  .tabs button.on { background:var(--fg); color:#fff; border-color:var(--fg); }
+  .cell-meta { font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Озвучка узбекского — пробный стенд</h1>
+  <div class="muted">Спринт 11, поток V. Одни и те же фразы курса, CPU сервера. Слушайте в наушниках; выбор — на слух.</div>
+  <div id="stand" class="small muted" style="margin-top:8px"></div>
+  <div class="tabs" style="margin-top:12px">
+    <button id="tab-models" class="on">По моделям</button>
+    <button id="tab-phrases">Сравнение по фразам</button>
+    <button id="refresh">Обновить</button>
+    <a class="small" href="/results.json">results.json</a> · <a class="small" href="/log">лог</a>
+  </div>
+</header>
+<main id="app"><p class="muted">Загрузка…</p></main>
+<script>
+"use strict";
+const app = document.getElementById("app");
+let view = "models";
+let sources = [];
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const fmt = (v, d = 2) => (v === null || v === undefined) ? "—" : (typeof v === "number" ? v.toFixed(d).replace(/\.?0+$/, "") : esc(v));
+const statusOf = (c) => (c.result && c.result.status) || (c.monitor && c.monitor.status) || "pending";
+const label = { done:"готово", failed:"не удалось", running:"синтез", loading:"загрузка", pending:"в очереди" };
+
+async function load() {
+  const own = await fetch("/results.json", {cache:"no-store"}).then((r) => r.json());
+  const list = [{base:"", data:own, name:"этот стенд"}];
+  for (const peer of own.stand.peers || []) {
+    try {
+      const data = await fetch(peer + "/results.json", {cache:"no-store"}).then((r) => r.json());
+      list.push({base:peer, data, name:peer});
+    } catch (e) {
+      list.push({base:peer, data:null, name:peer, error:String(e)});
+    }
+  }
+  return list;
+}
+
+function audioTag(base, cand, p) {
+  if (!p || p.status !== "ok") return "";
+  const file = p.mp3 || p.wav;
+  const src = `${base}/audio/${encodeURIComponent(cand)}/${encodeURIComponent(file)}`;
+  const wav = p.mp3 ? ` <a class="small" href="${base}/audio/${encodeURIComponent(cand)}/${encodeURIComponent(p.wav)}">wav</a>` : "";
+  return `<audio controls preload="none" src="${src}"></audio>${wav}`;
+}
+
+function metric(value, name) { return `<div class="metric"><b>${value}</b><span>${esc(name)}</span></div>`; }
+
+function renderStand() {
+  const parts = sources.map((s) => {
+    if (!s.data) return `${esc(s.name)}: недоступен (${esc(s.error)})`;
+    const st = s.data.stand, e = st.env || {};
+    return `${esc(st.title || s.name)} — <b>${esc(label[st.state] || st.state)}</b>; CPU: ${esc(e.cpu_model || "?")}, `
+      + `видно ядер ${fmt(e.cpus_visible)}, квота ${fmt(e.cpus_cgroup_quota)}, потоков ${fmt(e.threads)}; `
+      + `память: лимит ${fmt(e.memory_limit_mb)} МБ, пик контейнера ${fmt(st.container_memory_peak_mb)} МБ; `
+      + `регион ${esc(e.railway_region || "?")}; коммит ${esc((e.git_commit || "").slice(0, 8) || "?")}`;
+  });
+  document.getElementById("stand").innerHTML = parts.join("<br>");
+}
+
+function renderCandidate(base, c) {
+  const r = c.result || {}, m = c.monitor || {}, s = r.summary || {}, st = statusOf(c);
+  const error = r.error || m.reason;
+  const metrics = [
+    metric(fmt(r.load_seconds, 1) + " с", "загрузка модели"),
+    metric(fmt(r.rss_after_load_mb, 0) + " МБ", "RSS после загрузки"),
+    metric(fmt(r.peak_rss_mb ?? m.peak_rss_mb, 0) + " МБ", "пик RSS процесса"),
+    metric(fmt(s.rtf_median), "RTF медиана (время/длительность)"),
+    metric(fmt(s.rtf_mean) + " / " + fmt(s.rtf_max), "RTF среднее / макс."),
+    metric(fmt(s.word_synth_seconds_max, 1) + " с", "слово: макс. время"),
+    metric(fmt(s.sentence_synth_seconds_max, 1) + " с", "фраза: макс. время"),
+    metric(fmt(s.cpu_utilization, 1), "загрузка ядер (CPU-с / с)"),
+    metric(r.warmup ? fmt(r.warmup.synth_seconds, 1) + " с" : "—", "прогрев (первый вызов)"),
+    metric(`${fmt(s.ok ?? 0, 0)} / ${fmt((s.ok ?? 0) + (s.failed ?? 0), 0)}`, "фраз готово"),
+  ].join("");
+  const rows = (r.phrases || []).map((p) => `<tr>
+      <td class="num">${esc(p.id)}</td>
+      <td>${esc(p.text)}${p.normalized && p.normalized !== p.text ? `<div class="norm">модель получила: ${esc(p.normalized)}</div>` : ""}
+        ${p.error ? `<div class="err">${esc(p.error)}</div>` : ""}</td>
+      <td>${audioTag(base, c.name, p)}</td>
+      <td class="num">${fmt(p.synth_seconds)} с</td>
+      <td class="num">${fmt(p.audio_seconds)} с</td>
+      <td class="num">${fmt(p.rtf)}</td>
+      <td class="num">${fmt(p.rss_mb, 0)} МБ</td>
+    </tr>`).join("");
+  const manifests = (r.fetch || []).map((f) => `<div><code>${esc(f.repo || f.file || "")}@${esc((f.commit || f.revision || "").slice(0, 12))}</code>
+      ${(f.files || []).map((x) => `<div class="small muted"><code>${esc(x.path)}</code> ${fmt(x.size / 1048576, 1)} МБ sha256 <code>${esc((x.sha256 || "").slice(0, 16))}…</code></div>`).join("")}</div>`).join("");
+  const info = r.runner ? `<pre>${esc(JSON.stringify(r.runner, null, 1))}</pre>` : "";
+  return `<div class="card">
+    <div class="row"><h3>${esc(c.title)}</h3><span class="badge ${st}">${esc(label[st] || st)}</span>
+      ${base ? `<span class="small muted">${esc(base)}</span>` : ""}</div>
+    <div class="small" style="margin-top:6px">Лицензия: <b>${esc(c.license)}</b>. Данные: ${esc(c.data_license)}.</div>
+    <div class="small">Голос: ${esc(c.voice)}. Размер: ${esc(c.size)}.</div>
+    ${(c.questions || []).map((q) => `<div class="question small">Вопрос владельцу: ${esc(q)}</div>`).join("")}
+    ${error ? `<div class="err">Не удалось: ${esc(error)}</div>` : ""}
+    ${r.oov_chars && r.oov_chars.length ? `<div class="err">Символы вне словаря модели: ${esc(r.oov_chars.join(", "))}</div>` : ""}
+    ${r.load_seconds !== undefined || (r.phrases || []).length ? `<div class="metrics">${metrics}</div>` : ""}
+    ${rows ? `<table><tr><th>#</th><th>фраза</th><th>звук</th><th>синтез</th><th>длительность</th><th>RTF</th><th>RSS</th></tr>${rows}</table>` : ""}
+    <details><summary>подробности: ревизии весов, заметки, лог</summary>
+      <ul class="small">${(c.notes || []).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+      <div class="small">Источники: ${(c.sources || []).map((u) => `<a href="${esc(u)}">${esc(u)}</a>`).join(", ")}</div>
+      ${manifests}${info}
+      ${r.traceback ? `<pre>${esc(r.traceback)}</pre>` : ""}
+      ${m.log_tail && m.log_tail.length ? `<pre>${esc(m.log_tail.join("\n"))}</pre>` : ""}
+    </details>
+  </div>`;
+}
+
+function renderModels() {
+  return sources.map((s) => s.data ? s.data.candidates.map((c) => renderCandidate(s.base, c)).join("") : "").join("");
+}
+
+function renderPhrases() {
+  const cols = [];
+  for (const s of sources) if (s.data) for (const c of s.data.candidates) cols.push({base:s.base, c});
+  const phrases = (sources.find((s) => s.data) || {data:{phrases:[]}}).data.phrases;
+  const head = cols.map(({c}) => `<th>${esc(c.title)}</th>`).join("");
+  const rows = phrases.map((ph) => `<tr><td><b>${esc(ph.text)}</b><div class="cell-meta">${esc(ph.id)} · ${esc(ph.note)}</div></td>${
+    cols.map(({base, c}) => {
+      const p = ((c.result || {}).phrases || []).find((x) => x.id === ph.id);
+      if (!p) return `<td class="cell-meta">${esc(label[statusOf(c)] || "")}</td>`;
+      if (p.status !== "ok") return `<td class="err">${esc(p.error || "ошибка")}</td>`;
+      return `<td>${audioTag(base, c.name, p)}<div class="cell-meta">синтез ${fmt(p.synth_seconds, 1)} с · RTF ${fmt(p.rtf)}</div></td>`;
+    }).join("")}</tr>`).join("");
+  return `<div class="card" style="overflow-x:auto"><table><tr><th>фраза</th>${head}</tr>${rows}</table></div>`;
+}
+
+function anyPlaying() { return [...document.querySelectorAll("audio")].some((a) => !a.paused); }
+function busy() { return sources.some((s) => s.data && s.data.stand.state !== "done"); }
+
+async function refresh(force) {
+  if (!force && anyPlaying()) return;
+  try { sources = await load(); } catch (e) { app.innerHTML = `<p class="err">Нет данных: ${esc(e)}</p>`; return; }
+  renderStand();
+  app.innerHTML = view === "models" ? renderModels() : renderPhrases();
+}
+
+document.getElementById("tab-models").onclick = () => { view = "models"; setTabs(); refresh(true); };
+document.getElementById("tab-phrases").onclick = () => { view = "phrases"; setTabs(); refresh(true); };
+document.getElementById("refresh").onclick = () => refresh(true);
+function setTabs() {
+  document.getElementById("tab-models").classList.toggle("on", view === "models");
+  document.getElementById("tab-phrases").classList.toggle("on", view === "phrases");
+}
+refresh(true);
+setInterval(() => { if (busy()) refresh(false); }, 10000);
+</script>
+</body>
+</html>
