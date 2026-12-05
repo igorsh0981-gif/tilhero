@@ -832,9 +832,14 @@ def s_zh_dialogue(c: s2.Ctx) -> None:
                                       f"envelope->'payload'->>'session_id' = '{s1.uid(sid)}'") or None, 20,
                   what="lesson.session.completed.v1")
     check(len(ev) == 1 and ev[0]["pair_id"] == ZH and ev[0]["lesson_id"] == m["lesson_id"], f"событие урока: {ev}")
-    tr = s9.tree(a)
-    st = next(x for x in s9.tree_lessons(tr) if x["lesson_id"] == m["lesson_id"])
-    check(st["status"] == "passed", f"пройденный урок в «Все уроки»: {st['status']}")
+    # learning-plan получает завершение и оценку событиями (в любом порядке) — статус «passed» не мгновенный
+    def lesson_status() -> str:
+        return next(x for x in s9.tree_lessons(s9.tree(a)) if x["lesson_id"] == m["lesson_id"])["status"]
+
+    deadline = time.monotonic() + 20
+    while (status := lesson_status()) != "passed" and time.monotonic() < deadline:
+        time.sleep(0.5)
+    check(status == "passed", f"пройденный урок в «Все уроки»: {status}")
     m["summary"] = summ
     print(f"      ролевая игра — {'вариантами к успеху' if scn else 'нет'}; контрольных заданий {graded}; итоги "
           f"passed={summ['evaluation']['passed']}, слов с пиньинем {len(kw)}", flush=True)
