@@ -82,8 +82,8 @@ async def test_models_match_migrations_and_runtime_role() -> None:
         seeded = [e for e in bus.of_type("admin.audit.recorded.v1") if e.payload["actor_id"] == "seed"]
         uz = ["dx-uz-adult@1"] if (Path(SERVICE_DIR) / "migrations" / "seed" / "uz" / "dx-uz-adult.v1.json").exists() \
             else []
-        assert sorted(e.payload["object_id"] for e in seeded) == ["dx-en-adult@1", "dx-en-kids@1", "dx-zh-adult@1",
-                                                                  *uz]
+        assert sorted(e.payload["object_id"] for e in seeded) == sorted(["dx-en-adult@1", "dx-en-kids@1",
+                                                                         "dx-zh-adult@1", *uz])
         for e in seeded:
             assert_event_conforms(e)
             assert e.producer == "diagnostics" and e.payload["action"] == "diagnostics.test_published"

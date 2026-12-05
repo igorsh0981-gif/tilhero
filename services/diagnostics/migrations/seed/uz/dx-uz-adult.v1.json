@@ -1,0 +1,1222 @@
+{
+ "test_id": "dx-uz-adult",
+ "version": 1,
+ "pair_id": "ru-uz",
+ "audience": "adults",
+ "config": {
+  "areas": [
+   "vocabulary",
+   "grammar",
+   "reading",
+   "listening"
+  ],
+  "items_per_area": 5,
+  "start_band": "A1",
+  "min_items_assessed": 3,
+  "followup_items": 3,
+  "retest_days": 14,
+  "time_limit_min": 15,
+  "min_correct_per_band": 2
+ },
+ "items": [
+  {
+   "item_id": "uz-v-a0-01",
+   "area": "vocabulary",
+   "band": "A0",
+   "tags": [
+    "uz.voc.first-words"
+   ],
+   "skill_ids": [
+    "uz.a0.vocabulary.first-words"
+   ],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Что значит это слово?",
+    "uz": ""
+   },
+   "prompt_en": "togʻ",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "сад",
+    "гора",
+    "дорога",
+    "цветок"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-v-a0-02",
+   "area": "vocabulary",
+   "band": "A0",
+   "tags": [
+    "uz.voc.greetings"
+   ],
+   "skill_ids": [
+    "uz.a0.function.greetings"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Вас приветствуют. Выберите ответ для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "— Assalomu alaykum! — ___!",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "Xayr",
+    "Rahmat",
+    "Vaalaykum assalom",
+    "Kechirasiz"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "uz-v-a0-03",
+   "area": "vocabulary",
+   "band": "A0",
+   "tags": [
+    "uz.sounds.letters"
+   ],
+   "skill_ids": [
+    "uz.a0.reading.special-letters"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите верное написание: «Это мой сын».",
+    "uz": ""
+   },
+   "prompt_en": "Bu mening ___.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "oglim",
+    "ogʻlim",
+    "oʻglim",
+    "oʻgʻlim"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-v-a1-01",
+   "area": "vocabulary",
+   "band": "A1",
+   "tags": [
+    "uz.voc.family"
+   ],
+   "skill_ids": [
+    "uz.a1.function.talk-family"
+   ],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Что значит это слово?",
+    "uz": ""
+   },
+   "prompt_en": "singil",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "старшая сестра",
+    "младшая сестра",
+    "младший брат",
+    "бабушка"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-v-a1-02",
+   "area": "vocabulary",
+   "band": "A1",
+   "tags": [
+    "uz.voc.time"
+   ],
+   "skill_ids": [
+    "uz.a1.vocabulary.days"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "Bugun shanba, ertaga ___.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "juma",
+    "dushanba",
+    "seshanba",
+    "yakshanba"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-v-a1-03",
+   "area": "vocabulary",
+   "band": "A1",
+   "tags": [
+    "uz.voc.numbers"
+   ],
+   "skill_ids": [
+    "uz.a1.vocabulary.numbers"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите число для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "Oʻn, yigirma, oʻttiz, ___, ellik.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "qirq",
+    "toʻrt",
+    "oltmish",
+    "toʻqqiz"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "uz-v-a1-04",
+   "area": "vocabulary",
+   "band": "A1",
+   "tags": [
+    "uz.voc.countries"
+   ],
+   "skill_ids": [
+    "uz.a1.function.where-from"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "Toshkent — Oʻzbekistonning ___.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "qishlogʻi",
+    "tili",
+    "poytaxti",
+    "mamlakati"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "uz-v-a2-01",
+   "area": "vocabulary",
+   "band": "A2",
+   "tags": [
+    "uz.voc.health"
+   ],
+   "skill_ids": [
+    "uz.a2.function.health"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "Boshim ogʻriyapti va haroratim bor. Menga ___ kerak.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "sochiq",
+    "dori",
+    "chegirma",
+    "pasport"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-v-a2-02",
+   "area": "vocabulary",
+   "band": "A2",
+   "tags": [
+    "uz.voc.weather"
+   ],
+   "skill_ids": [
+    "uz.a2.function.weather"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "Bugun ___ yogʻyapti, shuning uchun uyda oʻtiraman.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "shamol",
+    "bulut",
+    "quyosh",
+    "yomgʻir"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-v-a2-03",
+   "area": "vocabulary",
+   "band": "A2",
+   "tags": [
+    "uz.voc.transport"
+   ],
+   "skill_ids": [
+    "uz.a2.vocabulary.transport"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска: «На этой остановке садимся в автобус, в центре выходим».",
+    "uz": ""
+   },
+   "prompt_en": "Avtobusga shu bekatda ___, markazda tushamiz.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "minamiz",
+    "toʻxtaymiz",
+    "burilamiz",
+    "qaytamiz"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "uz-v-a2-04",
+   "area": "vocabulary",
+   "band": "A2",
+   "tags": [
+    "uz.voc.clothes"
+   ],
+   "skill_ids": [
+    "uz.a2.function.clothes"
+   ],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Что значит это слово?",
+    "uz": ""
+   },
+   "prompt_en": "chegirma",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "размер",
+    "цена",
+    "скидка",
+    "одежда"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "uz-v-b1-01",
+   "area": "vocabulary",
+   "band": "B1",
+   "tags": [
+    "uz.voc.house"
+   ],
+   "skill_ids": [
+    "uz.b1.function.housework"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "Men ___ bilan gilamni tozalayman.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "muzlatgich",
+    "changyutgich",
+    "printer",
+    "kran"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-v-b1-02",
+   "area": "vocabulary",
+   "band": "B1",
+   "tags": [
+    "uz.voc.feelings"
+   ],
+   "skill_ids": [
+    "uz.b1.vocabulary.feelings"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "Doʻstim tugʻilgan kunimga kelmadi, shuning uchun men ___ boʻldim.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "mamnun",
+    "baxtli",
+    "mehmondoʻst",
+    "xafa"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-v-b1-03",
+   "area": "vocabulary",
+   "band": "B1",
+   "tags": [
+    "uz.voc.work"
+   ],
+   "skill_ids": [
+    "uz.b1.vocabulary.office"
+   ],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Что значит это слово?",
+    "uz": ""
+   },
+   "prompt_en": "muddat",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "срок",
+    "отчёт",
+    "собрание",
+    "задание"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "uz-g-a0-01",
+   "area": "grammar",
+   "band": "A0",
+   "tags": [
+    "uz.gram.mi"
+   ],
+   "skill_ids": [
+    "uz.a0.grammar.question-mi"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите вариант для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "— Bu ___? — Ha, bu Malika.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "Malikami",
+    "Malikani",
+    "Malikaga",
+    "Malikada"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "uz-g-a0-02",
+   "area": "grammar",
+   "band": "A0",
+   "tags": [
+    "uz.voc.first-words"
+   ],
+   "skill_ids": [
+    "uz.a0.vocabulary.first-words"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите слово для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "— Bu ___ uyingizmi? — Ha, bu mening uyim.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "mening",
+    "men",
+    "sizning",
+    "uning"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "uz-g-a0-03",
+   "area": "grammar",
+   "band": "A0",
+   "tags": [
+    "uz.func.introduce"
+   ],
+   "skill_ids": [
+    "uz.a0.function.introduce"
+   ],
+   "type": "order_words",
+   "instruction": {
+    "ru": "Соберите ответ: «Это мой друг Жасур».",
+    "uz": ""
+   },
+   "prompt_en": "Bu kim?",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "doʻstim",
+    "Jasur.",
+    "Bu",
+    "mening"
+   ],
+   "answer": [
+    "Bu",
+    "mening",
+    "doʻstim",
+    "Jasur."
+   ]
+  },
+  {
+   "item_id": "uz-g-a0-04",
+   "area": "grammar",
+   "band": "A0",
+   "tags": [
+    "uz.func.introduce"
+   ],
+   "skill_ids": [
+    "uz.a0.function.introduce"
+   ],
+   "type": "single_choice",
+   "instruction": {
+    "ru": "Вы знакомитесь с пожилым соседом. Как вежливо спросить его имя?",
+    "uz": ""
+   },
+   "prompt_en": "Assalomu alaykum!",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "Isming nima?",
+    "Ismim nima?",
+    "Ismi nima?",
+    "Ismingiz nima?"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-g-a1-01",
+   "area": "grammar",
+   "band": "A1",
+   "tags": [
+    "uz.gram.case-ga"
+   ],
+   "skill_ids": [
+    "uz.a1.grammar.case-ga"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите вариант для пропуска: «Завтра я поеду в деревню».",
+    "uz": ""
+   },
+   "prompt_en": "Ertaga men ___ boraman.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "qishloqda",
+    "qishloqqa",
+    "qishloqga",
+    "qishloqni"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-g-a1-02",
+   "area": "grammar",
+   "band": "A1",
+   "tags": [
+    "uz.gram.case-ni"
+   ],
+   "skill_ids": [
+    "uz.a1.grammar.case-ni"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите вариант для пропуска: «Я очень люблю эту книгу».",
+    "uz": ""
+   },
+   "prompt_en": "Men bu ___ juda yaxshi koʻraman.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "kitob",
+    "kitobga",
+    "kitobda",
+    "kitobni"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-g-a1-03",
+   "area": "grammar",
+   "band": "A1",
+   "tags": [
+    "uz.gram.present-future"
+   ],
+   "skill_ids": [
+    "uz.a1.grammar.present-future"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите вариант для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "Biz har kuni ertalab choy ___.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "ichamiz",
+    "ichaman",
+    "ichadi",
+    "ichasiz"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "uz-g-a1-04",
+   "area": "grammar",
+   "band": "A1",
+   "tags": [
+    "uz.gram.moqchi"
+   ],
+   "skill_ids": [
+    "uz.a1.grammar.moqchi"
+   ],
+   "type": "order_words",
+   "instruction": {
+    "ru": "Соберите ответ: «Мы хотим купить большой арбуз».",
+    "uz": ""
+   },
+   "prompt_en": "Bozorda nima qilmoqchisiz?",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "tarvuz",
+    "olmoqchimiz.",
+    "Biz",
+    "katta",
+    "sotib"
+   ],
+   "answer": [
+    "Biz",
+    "katta",
+    "tarvuz",
+    "sotib",
+    "olmoqchimiz."
+   ]
+  },
+  {
+   "item_id": "uz-g-a2-01",
+   "area": "grammar",
+   "band": "A2",
+   "tags": [
+    "uz.gram.past-di"
+   ],
+   "skill_ids": [
+    "uz.a2.grammar.past-di"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите вариант для пропуска.",
+    "uz": ""
+   },
+   "prompt_en": "Kecha biz kino tomosha ___.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "qilamiz",
+    "qilyapmiz",
+    "qildik",
+    "qildim"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "uz-g-a2-02",
+   "area": "grammar",
+   "band": "A2",
+   "tags": [
+    "uz.gram.roq"
+   ],
+   "skill_ids": [
+    "uz.a2.grammar.comparative"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите вариант для пропуска: «Метро быстрее автобуса».",
+    "uz": ""
+   },
+   "prompt_en": "Metro ___ tezroq.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "avtobusga",
+    "avtobusning",
+    "avtobusda",
+    "avtobusdan"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-g-a2-03",
+   "area": "grammar",
+   "band": "A2",
+   "tags": [
+    "uz.gram.kerak"
+   ],
+   "skill_ids": [
+    "uz.a2.grammar.kerak"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите вариант для пропуска: «Завтра мне нужно рано встать».",
+    "uz": ""
+   },
+   "prompt_en": "Ertaga erta ___ kerak.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "turaman",
+    "turishim",
+    "turdim",
+    "turyapman"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-g-a2-04",
+   "area": "grammar",
+   "band": "A2",
+   "tags": [
+    "uz.gram.dan-gacha"
+   ],
+   "skill_ids": [
+    "uz.a2.grammar.time-dan"
+   ],
+   "type": "order_words",
+   "instruction": {
+    "ru": "Соберите ответ: «С часу до двух мы обедаем».",
+    "uz": ""
+   },
+   "prompt_en": "Tushlik qachon?",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "ikkigacha",
+    "tushlik",
+    "Soat",
+    "qilamiz.",
+    "birdan"
+   ],
+   "answer": [
+    "Soat",
+    "birdan",
+    "ikkigacha",
+    "tushlik",
+    "qilamiz."
+   ]
+  },
+  {
+   "item_id": "uz-g-b1-01",
+   "area": "grammar",
+   "band": "B1",
+   "tags": [
+    "uz.gram.participles"
+   ],
+   "skill_ids": [
+    "uz.b1.grammar.participle-gan"
+   ],
+   "type": "order_words",
+   "instruction": {
+    "ru": "Соберите вопрос: «Где книга, которую вы читали?»",
+    "uz": ""
+   },
+   "prompt_en": "Kitob stolda yoʻq.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "kitob",
+    "qayerda?",
+    "oʻqigan",
+    "Siz"
+   ],
+   "answer": [
+    "Siz",
+    "oʻqigan",
+    "kitob",
+    "qayerda?"
+   ]
+  },
+  {
+   "item_id": "uz-g-b1-02",
+   "area": "grammar",
+   "band": "B1",
+   "tags": [
+    "uz.gram.conditional"
+   ],
+   "skill_ids": [
+    "uz.b1.grammar.conditional"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите вариант для пропуска: «Если завтра будет хорошая погода, мы поедем в горы».",
+    "uz": ""
+   },
+   "prompt_en": "Agar ertaga havo yaxshi ___, togʻga boramiz.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "boʻladi",
+    "boʻldi",
+    "boʻlgan",
+    "boʻlsa"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-g-b1-03",
+   "area": "grammar",
+   "band": "B1",
+   "tags": [
+    "uz.gram.reported-speech"
+   ],
+   "skill_ids": [
+    "uz.b1.grammar.reported-speech"
+   ],
+   "type": "gap_choice",
+   "instruction": {
+    "ru": "Выберите вариант для пропуска: «Дилноза сказала, что завтра не придёт».",
+    "uz": ""
+   },
+   "prompt_en": "Dilnoza ertaga kelmayman, ___.",
+   "passage_en": null,
+   "audio_text_en": null,
+   "options": [
+    "deb",
+    "dedi",
+    "desa",
+    "deyish"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-r-a0-01",
+   "area": "reading",
+   "band": "A0",
+   "tags": [
+    "uz.sounds.letters"
+   ],
+   "skill_ids": [
+    "uz.a0.reading.special-letters"
+   ],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Кому письмо?",
+    "uz": ""
+   },
+   "prompt_en": "Xat kimga?",
+   "passage_en": "Bu mening xonam. Bu kitob, bu qalam. Bu xat. Xat onamga, kitob otamga.",
+   "audio_text_en": null,
+   "options": [
+    "папе",
+    "маме",
+    "другу",
+    "дочке"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-r-a0-02",
+   "area": "reading",
+   "band": "A0",
+   "tags": [
+    "uz.voc.first-words"
+   ],
+   "skill_ids": [
+    "uz.a0.vocabulary.first-words"
+   ],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Где дочь Азиза?",
+    "uz": ""
+   },
+   "prompt_en": "Azizning qizi qayerda?",
+   "passage_en": "Salom! Mening ismim Aziz. Qizim xonada, otam va onam hovlida.",
+   "audio_text_en": null,
+   "options": [
+    "во дворе",
+    "в саду",
+    "в комнате",
+    "на горе"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "uz-r-a1-01",
+   "area": "reading",
+   "band": "A1",
+   "tags": [
+    "uz.voc.family"
+   ],
+   "skill_ids": [
+    "uz.a1.function.talk-family",
+    "uz.a1.vocabulary.jobs"
+   ],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Кем работает брат Дилнозы?",
+    "uz": ""
+   },
+   "prompt_en": "Akasining kasbi nima?",
+   "passage_en": "Mening ismim Dilnoza. Men toshkentlikman. Men talabaman, universitetda oʻqiyman. Akam shifokor, u Samarqandda ishlaydi.",
+   "audio_text_en": null,
+   "options": [
+    "врач",
+    "студент",
+    "учитель",
+    "водитель"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "uz-r-a1-02",
+   "area": "reading",
+   "band": "A1",
+   "tags": [
+    "uz.voc.numbers"
+   ],
+   "skill_ids": [
+    "uz.a1.function.ask-price"
+   ],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Сколько стоит килограмм винограда?",
+    "uz": ""
+   },
+   "prompt_en": "Bir kilo uzum qancha turadi?",
+   "passage_en": "Bugun shanba. Men bozorga boraman. Bozorda meva arzon: bir kilo olma oʻn ming soʻm, bir kilo uzum oʻn besh ming soʻm. Men uch kilo olma va bir kilo uzum olaman.",
+   "audio_text_en": null,
+   "options": [
+    "10 000 сумов",
+    "5000 сумов",
+    "50 000 сумов",
+    "15 000 сумов"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-r-a2-01",
+   "area": "reading",
+   "band": "A2",
+   "tags": [
+    "uz.func.past-events"
+   ],
+   "skill_ids": [
+    "uz.a2.function.past-events"
+   ],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Что он делал после работы?",
+    "uz": ""
+   },
+   "prompt_en": "U ishdan keyin nima qildi?",
+   "passage_en": "Kecha men juda band edim. Ertalab soat yettida uygʻondim, nonushta qildim va ishga bordim. Ishdan keyin doʻstim bilan choyxonada uchrashdik. Kechqurun soat oʻnda uyga qaytdim. Juda charchadim!",
+   "audio_text_en": null,
+   "options": [
+    "пошёл в кино",
+    "встретился с другом в чайхане",
+    "сразу лёг спать",
+    "готовил ужин"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-r-a2-02",
+   "area": "reading",
+   "band": "A2",
+   "tags": [
+    "uz.voc.hobbies"
+   ],
+   "skill_ids": [
+    "uz.a2.function.invite"
+   ],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте сообщение. Когда начинается концерт?",
+    "uz": ""
+   },
+   "prompt_en": "Konsert qachon boshlanadi?",
+   "passage_en": "Salom, Aziz! Shanba kuni konsertga boraylikmi? Konsert soat yettida boshlanadi. Juma kuni men bandman, chunki onamga yordam beraman. Menga qoʻngʻiroq qiling! Malika",
+   "audio_text_en": null,
+   "options": [
+    "в пятницу в семь",
+    "в субботу в шесть",
+    "в воскресенье в семь",
+    "в субботу в семь"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-r-b1-01",
+   "area": "reading",
+   "band": "B1",
+   "tags": [
+    "uz.func.social",
+    "uz.voc.house"
+   ],
+   "skill_ids": [
+    "uz.b1.function.neighbours"
+   ],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Кто дал номер телефона мастера?",
+    "uz": ""
+   },
+   "prompt_en": "Ustaning raqamini kim berdi?",
+   "passage_en": "Biz yangi kvartiraga koʻchdik. Kvartira toʻrtinchi qavatda, oshxonasi katta, lekin hammomdagi kran ishlamaydi. Ertaga usta keladi. Yuqorida yashayotgan qoʻshnimiz juda mehribon: u bizga ustaning telefon raqamini berdi.",
+   "audio_text_en": null,
+   "options": [
+    "сосед сверху",
+    "хозяин квартиры",
+    "сам мастер",
+    "друг семьи"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "uz-r-b1-02",
+   "area": "reading",
+   "band": "B1",
+   "tags": [
+    "uz.gram.ar-edi",
+    "uz.voc.culture"
+   ],
+   "skill_ids": [
+    "uz.b1.grammar.habitual-past"
+   ],
+   "type": "read_choice",
+   "instruction": {
+    "ru": "Прочитайте текст. Где автор празднует Навруз сейчас?",
+    "uz": ""
+   },
+   "prompt_en": "Hozir u Navroʻzni qayerda nishonlaydi?",
+   "passage_en": "Bolaligimda Navroʻzni qishloqda nishonlar edik. Buvim sumalak pishirar edi, qoʻshnilar unga yordamlashar edi. Hozir men shaharda yashayman va Navroʻzni doʻstlarim bilan nishonlayman.",
+   "audio_text_en": null,
+   "options": [
+    "в деревне с бабушкой",
+    "у соседей",
+    "в городе с друзьями",
+    "нигде не празднует"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "uz-l-a0-01",
+   "area": "listening",
+   "band": "A0",
+   "tags": [
+    "uz.sounds"
+   ],
+   "skill_ids": [
+    "uz.a0.listening.vowels"
+   ],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте и выберите слово, которое прозвучало.",
+    "uz": ""
+   },
+   "prompt_en": "Qaysi soʻzni eshitdingiz?",
+   "passage_en": null,
+   "audio_text_en": "Oʻn.",
+   "options": [
+    "on",
+    "oʻz",
+    "oʻng",
+    "oʻn"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-l-a0-02",
+   "area": "listening",
+   "band": "A0",
+   "tags": [
+    "uz.sounds"
+   ],
+   "skill_ids": [
+    "uz.a0.listening.consonants"
+   ],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте и выберите перевод фразы.",
+    "uz": ""
+   },
+   "prompt_en": "Nima eshitdingiz?",
+   "passage_en": null,
+   "audio_text_en": "Kechirasiz, bu sizning kitobingizmi?",
+   "options": [
+    "Извините, это ваша книга?",
+    "Извините, это ваш карандаш?",
+    "Спасибо, это моя книга.",
+    "Извините, это ваш дом?"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "uz-l-a1-01",
+   "area": "listening",
+   "band": "A1",
+   "tags": [
+    "uz.voc.numbers"
+   ],
+   "skill_ids": [
+    "uz.a1.function.age"
+   ],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Сколько лет младшей сестре?",
+    "uz": ""
+   },
+   "prompt_en": "Singlisi necha yoshda?",
+   "passage_en": null,
+   "audio_text_en": "Ukam oʻn yetti yoshda, singlim oʻn toʻrt yoshda.",
+   "options": [
+    "17",
+    "4",
+    "14",
+    "40"
+   ],
+   "answer": 2
+  },
+  {
+   "item_id": "uz-l-a1-02",
+   "area": "listening",
+   "band": "A1",
+   "tags": [
+    "uz.voc.time",
+    "uz.gram.case-ga"
+   ],
+   "skill_ids": [
+    "uz.a1.function.daily-plans"
+   ],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Куда он пойдёт после базара?",
+    "uz": ""
+   },
+   "prompt_en": "Keyin qayerga boradi?",
+   "passage_en": null,
+   "audio_text_en": "Ertaga ertalab bozorga boraman, keyin buvimning uyiga boraman.",
+   "options": [
+    "к дедушке",
+    "к бабушке",
+    "в аптеку",
+    "на работу"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-l-a2-01",
+   "area": "listening",
+   "band": "A2",
+   "tags": [
+    "uz.func.phone",
+    "uz.voc.transport"
+   ],
+   "skill_ids": [
+    "uz.a2.function.phone-call"
+   ],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Почему он приедет только через двадцать минут?",
+    "uz": ""
+   },
+   "prompt_en": "U nega yigirma daqiqadan keyin keladi?",
+   "passage_en": null,
+   "audio_text_en": "Allo, Aziz! Men hozir avtobusda kelyapman. Yoʻlda tirbandlik bor, shuning uchun yigirma daqiqadan keyin kelaman.",
+   "options": [
+    "он ещё на работе",
+    "автобус сломался",
+    "он ждёт друга",
+    "на дороге пробка"
+   ],
+   "answer": 3
+  },
+  {
+   "item_id": "uz-l-a2-02",
+   "area": "listening",
+   "band": "A2",
+   "tags": [
+    "uz.voc.health"
+   ],
+   "skill_ids": [
+    "uz.a2.function.health"
+   ],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Что у него болит?",
+    "uz": ""
+   },
+   "prompt_en": "Uning nimasi ogʻriyapti?",
+   "passage_en": null,
+   "audio_text_en": "Bugun ishga bora olmayman, chunki tomogʻim ogʻriyapti va haroratim bor.",
+   "options": [
+    "голова",
+    "горло",
+    "живот",
+    "зуб"
+   ],
+   "answer": 1
+  },
+  {
+   "item_id": "uz-l-b1-01",
+   "area": "listening",
+   "band": "B1",
+   "tags": [
+    "uz.voc.travel"
+   ],
+   "skill_ids": [
+    "uz.b1.function.tickets"
+   ],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте объявление. На сколько опаздывает поезд?",
+    "uz": ""
+   },
+   "prompt_en": "Poyezd qancha kechikadi?",
+   "passage_en": null,
+   "audio_text_en": "Hurmatli yoʻlovchilar! Samarqandga boradigan poyezd uchinchi perondan joʻnaydi. Poyezd yarim soatga kechikadi.",
+   "options": [
+    "на полчаса",
+    "на три часа",
+    "на час",
+    "не опаздывает"
+   ],
+   "answer": 0
+  },
+  {
+   "item_id": "uz-l-b1-02",
+   "area": "listening",
+   "band": "B1",
+   "tags": [
+    "uz.func.opinion"
+   ],
+   "skill_ids": [
+    "uz.b1.function.opinion"
+   ],
+   "type": "listen_choice",
+   "instruction": {
+    "ru": "Послушайте. Что думает говорящий?",
+    "uz": ""
+   },
+   "prompt_en": "U nima deb oʻylaydi?",
+   "passage_en": null,
+   "audio_text_en": "Doʻstim taksi qulayroq, deydi. Lekin menimcha, metro yaxshiroq, chunki u tezroq va arzonroq.",
+   "options": [
+    "такси удобнее и быстрее",
+    "лучше ходить пешком",
+    "метро лучше: оно быстрее и дешевле",
+    "такси дешевле метро"
+   ],
+   "answer": 2
+  }
+ ]
+}
