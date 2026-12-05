@@ -32,6 +32,8 @@ export interface PlayOptions {
   signal?: AbortSignal;
   /** the sound actually started (the file or the device voice) — the moment a listening is counted */
   onStart?: () => void;
+  /** sprint 11 (К7): the pair has no server voice — the device voice only, the BFF is not asked */
+  deviceOnly?: boolean;
 }
 
 /** Neither the server speech nor an English device voice: the caller says «недоступно». */
@@ -335,11 +337,12 @@ export function createSpeechPlayer(deps: SpeechDeps) {
     const speed = o.speed ?? "normal";
     const req = body(text, variant, speed);
     const key = speechKey(req);
-    const cached = cache.get(key);
+    const cached = o.deviceOnly ? undefined : cache.get(key);
     if (cached) remember(key, cached);
     return playCore(o, {
       ready: cached,
-      load: () => fetchSpeech(req.text, variant, speed),
+      // sprint 11: device only — the «load» fails at once and the device voice speaks (SpeechUnavailableError without one)
+      load: () => (o.deviceOnly ? Promise.reject(new SpeechUnavailableError("device only")) : fetchSpeech(req.text, variant, speed)),
       fallback: async (onStart, live) => {
         const voice = await deps.device.voice(variant);
         if (!voice || !live()) return false;

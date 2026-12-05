@@ -43,6 +43,8 @@ describe("GET /v1/languages (AT-31)", () => {
     expect(body.pairs[0]).toEqual({
       pair_id: "ru-en", source: "ru", target: "en", title: { ru: "Английский (объяснения на русском)", uz: "Английский (объяснения на русском) (uz)" }, status: "published", available: true,
       level_labels: null, features: { duels: true, pair_lessons: true, media: true, reading: true, pronunciation: true },
+      // спринт 11 (bff.ts «Спринт 11 · поток F», INTERNAL_API §8): голос пары; справочник без поля — server у английского
+      voice: "server",
     });
     expect(body.pairs.filter((p: { available: boolean }) => p.available)).toHaveLength(1);
     await get("/v1/languages");

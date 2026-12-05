@@ -14,6 +14,7 @@ import { showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { ItemActions, ItemView, type Answer } from "./ItemView";
 import { ResultView, tooSoonKey } from "./Result";
+import { targetOfPair } from "../../domain/zh";
 
 type Mode = { k: "auto" } | { k: "intro" } | { k: "run"; session: DiagnosticSession } | { k: "result"; result: DiagnosticResult };
 
@@ -431,6 +432,7 @@ function TestRunner(props: {
             onListenUnavailable={() => void listeningUnavailable()}
             draft={draft}
             onDraft={setDraft}
+            target={targetOfPair(props.session.pair_id)}
           />
         ) : (
           <div className="stack" aria-busy="true">

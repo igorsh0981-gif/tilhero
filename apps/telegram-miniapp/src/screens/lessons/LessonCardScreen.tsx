@@ -9,7 +9,7 @@ import { Btn, ErrorLine, Margin, NoBreakHyphens, Skeleton } from "../../ui/kit";
 import { Bar } from "../../ui/shell";
 import { useStartSession } from "./startSession";
 import { useStudy } from "../../state/study";
-import { zhInline } from "../../ui/zh";
+import { Lc } from "../../ui/lc";
 
 /**
  * The lesson card (APP-LESS-01, AT-39): topic, goal, level, duration, skill, the five stages with their minutes and
@@ -51,8 +51,8 @@ export function LessonCardScreen({ id, replaces }: { id: string; replaces?: stri
             </div>
             <div className="pad">
               <div className="card lc-kv" data-testid="lc-facts">
-                <div className="kv"><span>{t("lc.goal")}</span><span>{zhInline(l(c.goal))}</span></div>
-                <div className="kv"><span>{t("lc.skill")}</span><span>{zhInline(l(c.primary_skill.title))}</span></div>
+                <div className="kv"><span>{t("lc.goal")}</span><span><Lc v={c.goal} /></span></div>
+                <div className="kv"><span>{t("lc.skill")}</span><span><Lc v={c.primary_skill.title} /></span></div>
                 <div className="kv"><span>{t("lc.level")}</span><span>{study.level(c.level)} — {t(`band.${c.level}` as MessageKey)}</span></div>
                 <div className="kv"><span>{t("lc.duration")}</span><span>{t("c.minutesN", { n: minutes })}</span></div>
                 <div className="kv" data-testid="lc-format"><span>{t("lc.format")}</span><span>{format}</span></div>

@@ -10,8 +10,10 @@ import { showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { GlossSourceNote, KindPill, SpeakButton, StatusPill, Strength } from "./parts";
 import { PronounceBlock } from "./Pronounce";
-import { Tl, zhInline } from "../../ui/zh";
+import { Tl } from "../../ui/zh";
 import { langOfText, targetOfText, voiceOf } from "../../domain/zh";
+import { Lc } from "../../ui/lc";
+import { useStudy } from "../../state/study";
 
 /**
  * A card of the dictionary (APP-MEM-02, AT-53): the word or phrase with its translation in the interface language,
@@ -82,6 +84,7 @@ export function CardScreen({ id }: { id: string }) {
 }
 
 function CardBody({ c, access }: { c: DictionaryCardDetail; access: ReturnType<typeof pronunciationAccess> }) {
+  const study = useStudy();
   const { session } = useApp();
   const { t, l, fmt } = useI18n();
   const kid = session.learner.kind === "child";
@@ -103,12 +106,12 @@ function CardBody({ c, access }: { c: DictionaryCardDetail; access: ReturnType<t
           <StatusPill status={c.status} />
         </div>
         <h1 className="h1 cd-en" data-testid="cd-text">
-          <Tl text={c.text_en} target={targetOfText(c.text_en)} pinyin={c.pinyin} />
+          <Tl text={c.text_en} target={targetOfText(c.text_en, study.target)} pinyin={c.pinyin} />
         </h1>
-        <p className="cd-gloss" data-testid="cd-gloss">{zhInline(l(c.gloss))}</p>
+        <p className="cd-gloss" data-testid="cd-gloss"><Lc v={c.gloss} /></p>
         <GlossSourceNote source={c.gloss_source} />
         <div className="hrow between">
-          <SpeakButton text={c.text_en} voice={voiceOf(targetOfText(c.text_en))} kid={kid} testId="cd-listen" />
+          <SpeakButton text={c.text_en} voice={voiceOf(targetOfText(c.text_en, study.target))} kid={kid} testId="cd-listen" />
           <Strength value={c.strength} />
         </div>
       </div>
@@ -116,17 +119,17 @@ function CardBody({ c, access }: { c: DictionaryCardDetail; access: ReturnType<t
       {c.error ? (
         <section className="card fix-card" aria-labelledby="cd-err" data-testid="cd-error">
           <h2 className="sec" id="cd-err">{t("cd.error.title")}</h2>
-          <p className="sub ink">{zhInline(l(c.error.explanation))}</p>
+          <p className="sub ink"><Lc v={c.error.explanation} /></p>
           {c.error.evidence ? (
             <>
               <span className="sub small">{t("sm.yours")}</span>
-              <span className="was" lang={langOfText(c.error.evidence)} data-testid="cd-evidence">{c.error.evidence}</span>
+              <span className="was" lang={langOfText(c.error.evidence, study.target)} data-testid="cd-evidence">{c.error.evidence}</span>
             </>
           ) : (
             <span className="sub small" data-testid="cd-evidence-gone">{t("cd.error.erased")}</span>
           )}
           <span className="sub small">{t("cd.error.right")}</span>
-          <span className="now" lang={langOfText(c.error.correction)}>{c.error.correction}</span>
+          <span className="now" lang={langOfText(c.error.correction, study.target)}>{c.error.correction}</span>
         </section>
       ) : null}
 
@@ -135,9 +138,9 @@ function CardBody({ c, access }: { c: DictionaryCardDetail; access: ReturnType<t
           <h2 className="sec" id="cd-ex">{t("cd.example")}</h2>
           <div className="card hrow between">
             <p className="line-en" data-testid="cd-example">
-              <Tl text={c.example_en} target={targetOfText(c.example_en)} pinyin={c.example_pinyin} />
+              <Tl text={c.example_en} target={targetOfText(c.example_en, study.target)} pinyin={c.example_pinyin} />
             </p>
-            <SpeakButton text={c.example_en} voice={voiceOf(targetOfText(c.example_en))} kid={kid} label={t("cd.listenExample")} testId="cd-listen-ex" />
+            <SpeakButton text={c.example_en} voice={voiceOf(targetOfText(c.example_en, study.target))} kid={kid} label={t("cd.listenExample")} testId="cd-listen-ex" />
           </div>
         </section>
       ) : null}

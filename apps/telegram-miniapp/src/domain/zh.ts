@@ -11,25 +11,35 @@ import type { Band, CourseLevelLabels, Localized, Voice } from "@tilhero/contrac
  *    pinyin — by the switch «Показывать пиньинь» (on by default, kept on the device), in the easy mode always;
  *    `null` pinyin is never shown (it is the answer of the item).
  *  - The text of the item, not the pair, decides when it has `lang` (a session of the other pair is still possible).
+ *
+ * Sprint 11 (bff.ts «Спринт 11 · поток F», INTERNAL_API §9): the common `Target` — en, zh and uz. Uzbek is Latin
+ * (`lang="uz-Latn"`, words joined with spaces, the voice uz-UZ); the content of ru-uz is Russian only (К5): its texts
+ * come with an empty `uz` and are shown in Russian through the fallback of `l()` (ui/lc.tsx marks them `lang="ru"`).
  */
 
-export type Target = "en" | "zh";
+export type Target = "en" | "zh" | "uz";
 /** The `lang` attribute of a text in the studied language. */
-export type TextLang = "en" | "zh-Hans";
+export type TextLang = "en" | "zh-Hans" | "uz-Latn";
+/** The studied languages the app knows; any other target of a pair goes the English way (R3). */
+export const TARGETS: readonly Target[] = ["en", "zh", "uz"];
+const isTarget = (x: unknown): x is Target => typeof x === "string" && (TARGETS as readonly string[]).includes(x);
 
-/** The studied language of a pair id ("ru-zh" → zh); unknown → en (the English path does not change, R3). */
+/** The studied language of a pair id ("ru-zh" → zh, "ru-uz" → uz); unknown → en (the English path does not change, R3). */
 export function targetOfPair(pairId: string | null | undefined): Target {
-  return pairId?.split("-")[1] === "zh" ? "zh" : "en";
+  const t = pairId?.split("-")[1];
+  return isTarget(t) ? t : "en";
 }
 
-/** The target of a content language field (`lang` of a step / task): no field — English. */
+/** The target of a content language field (`lang` of a step / task, `target` of a pair): no field — English. */
 export function targetOf(lang: TargetLanguage | string | null | undefined): Target {
-  return lang === "zh" ? "zh" : "en";
+  return isTarget(lang) ? lang : "en";
 }
 
-export const textLangOf = (t: Target): TextLang => (t === "zh" ? "zh-Hans" : "en");
-/** The voice of the content: zh-CN (female) for Chinese, en-GB for English. */
-export const voiceOf = (t: Target): Voice => (t === "zh" ? "zh-CN" : "en-GB");
+export const textLangOf = (t: Target): TextLang => (t === "zh" ? "zh-Hans" : t === "uz" ? "uz-Latn" : "en");
+/** The voice of the content: zh-CN (female) for Chinese, uz-UZ for Uzbek, en-GB for English. */
+export const voiceOf = (t: Target): Voice => (t === "zh" ? "zh-CN" : t === "uz" ? "uz-UZ" : "en-GB");
+/** `lang` of the glyph of a language («中», «Oʻ»); English — none (as before). */
+export const glyphLangOf = (t: string): TextLang | undefined => (t === "zh" ? "zh-Hans" : t === "uz" ? "uz-Latn" : undefined);
 /** Words of a phrase glued together: without spaces in Chinese (К2), with spaces in English. */
 export const joinWords = (t: Target, words: readonly string[]): string => words.join(t === "zh" ? "" : " ");
 
@@ -48,10 +58,11 @@ export function levelLabel(band: Band, labels: CourseLevelLabels | null | undefi
 const HAN_RE = /[㐀-䶿一-鿿豈-﫿]/;
 const HAN_G = /[㐀-䶿一-鿿豈-﫿]/g;
 export const hasHan = (s: string): boolean => HAN_RE.test(s);
-/** The language of a content text without a `lang` field (summaries, results): characters — Chinese. */
-export const targetOfText = (s: string | null | undefined): Target => (s && HAN_RE.test(s) ? "zh" : "en");
+/** The language of a content text without a `lang` field (summaries, results): characters — Chinese; otherwise the
+ *  studied language of the context (`base`, sprint 11: Uzbek is Latin like English) — English by default. */
+export const targetOfText = (s: string | null | undefined, base: Target = "en"): Target => (s && HAN_RE.test(s) ? "zh" : base === "uz" ? "uz" : "en");
 /** `lang` of such a text. */
-export const langOfText = (s: string | null | undefined): TextLang => textLangOf(targetOfText(s));
+export const langOfText = (s: string | null | undefined, base: Target = "en"): TextLang => textLangOf(targetOfText(s, base));
 /** A run of Chinese inside a Russian / Uzbek text: characters, then CJK punctuation («，。？！», full-width forms) and «…»
  *  after them («我很好，你呢？», «我叫…»); pinyin and spaces are not in the run (pinyin — the interface font, К18). */
 const HAN_RUN = /[㐀-䶿一-鿿豈-﫿][㐀-䶿一-鿿豈-﫿\u3000-\u303f\uff01-\uff65…]*/g;

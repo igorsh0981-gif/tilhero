@@ -34,10 +34,11 @@ export function interpolate(s: string, vars?: Vars): string {
 }
 
 /** Sprint 10: the variant of a text for the studied language — `key.zh` for Chinese when the dictionary has it
- *  («Зачем вам китайский?»), the key itself otherwise (English, AT-128). */
+ *  («Зачем вам китайский?»), the key itself otherwise (English, AT-128). Sprint 11: any studied language but English —
+ *  `key.<target>` (`key.uz` — «Зачем вам узбекский?»), when the dictionary has it. */
 export function byTarget(key: MessageKey, target: string): MessageKey {
-  if (target !== "zh") return key;
-  const k = `${key}.zh` as MessageKey;
+  if (target === "en" || !/^[a-z]{2,3}$/.test(target)) return key;
+  const k = `${key}.${target}` as MessageKey;
   return k in DICTS.ru ? k : key;
 }
 

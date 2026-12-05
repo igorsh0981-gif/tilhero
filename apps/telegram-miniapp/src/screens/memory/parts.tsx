@@ -11,6 +11,7 @@ import { Btn, cx, Pill } from "../../ui/kit";
 import { joinWords, textLangOf, type Target } from "../../domain/zh";
 import { Tl } from "../../ui/zh";
 import { showToast } from "../../ui/overlays";
+import { quietSpeechFailure, useSpeechMode } from "../../state/speechMode";
 
 /** Strength of a card: bars AND a word (never colour alone); the full phrase for screen readers. */
 export function Strength({ value, compact }: { value: CardStrength; compact?: boolean }) {
@@ -70,13 +71,15 @@ export function SpeakButton(props: { text: string; voice?: SpeechVariant; label?
   const alive = useRef(true);
   const voice = props.voice ?? "en-GB";
   const speed: SpeechSpeed = props.kid ? "slow" : "normal";
+  // sprint 11 (К7): Uzbek without the server voice — the device voice, or no button at all
+  const mode = useSpeechMode(voice);
   useEffect(() => {
     alive.current = true;
-    if (props.text) void prefetchSpeech(props.text, voice, speed);
+    if (props.text && mode === "server") void prefetchSpeech(props.text, voice, speed);
     return () => {
       alive.current = false;
     };
-  }, [props.text, voice, speed]);
+  }, [props.text, voice, speed, mode]);
   useEffect(() => () => stopSpeech(), []);
   /** Synchronous in the tap handler (iOS). */
   const play = () => {
@@ -85,15 +88,21 @@ export function SpeakButton(props: { text: string; voice?: SpeechVariant; label?
     setPhase("waiting");
     playSpeech(props.text, voice, {
       speed,
+      deviceOnly: mode === "device",
       onStart: () => {
         if (alive.current) setPhase("playing");
       },
     })
-      .catch((e: unknown) => showToast(e instanceof SpeechUnavailableError ? t("mem.noVoice") : errorText(e, t, fmt.mmss)))
+      .catch((e: unknown) => {
+        // sprint 11: Uzbek — 503 of tts and no device voice: no error, the button goes away
+        if (quietSpeechFailure(voice, e)) return;
+        showToast(e instanceof SpeechUnavailableError ? t("mem.noVoice") : errorText(e, t, fmt.mmss));
+      })
       .finally(() => {
         if (alive.current) setPhase("idle");
       });
   };
+  if (mode === "none" || mode === "checking") return null;
   const label = props.label ?? t("mem.listen");
   if (props.big) {
     return (

@@ -37,8 +37,9 @@ export interface TlProps {
 export function Tl({ text, target, pinyin, easy, className, center, children, testId }: TlProps) {
   const [pref] = useShowPinyin();
   if (target !== "zh") {
+    // English — `en` as before; sprint 11: Uzbek — `uz-Latn`
     return (
-      <span className={className} lang="en" data-testid={testId}>
+      <span className={className} lang={textLangOf(target)} data-testid={testId}>
         {children ?? text}
       </span>
     );

@@ -1,0 +1,20 @@
+/* ==========================================================================
+   Sprint 11 — Uzbek (К4, INTERNAL_API §9): the keys oʻ gʻ ʼ under a field of the studied language and the hint «Пишите
+   латиницей». Uzbek is Latin in the interface font (Onest has ʻ U+02BB and ʼ U+02BC); the keys are big tap targets and
+   never shrink below the letter (readable on 320 px). Tokens only, same layer as words.css.
+   ========================================================================== */
+@layer layout {
+  .uz-keys { display: flex; gap: 8px; margin-top: 8px; flex-wrap: nowrap; }
+  .uz-key {
+    flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 8px;
+    font: 600 18px var(--font-body); letter-spacing: 0; line-height: 1; touch-action: manipulation;
+  }
+  .uz-key:active:not(:disabled) { border-color: var(--pen); }
+  /* the tutuq belgisi alone is a thin mark: a bigger glyph */
+  .uz-key:last-child { font-size: 26px; }
+  .uz-latin { margin-top: 6px; font-size: var(--fs-sm); line-height: 1.35; color: var(--ink); }
+  .uz-latin::before { content: "⚠ "; color: var(--warn); }
+  .inp[aria-invalid="true"] { border-color: var(--warn); }
+  /* the field of the roleplay: the keys go under the field and the send button */
+  .rp-input + .uz-keys { margin-top: 0; }
+}

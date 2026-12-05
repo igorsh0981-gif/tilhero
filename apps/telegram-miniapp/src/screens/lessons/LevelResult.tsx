@@ -46,7 +46,7 @@ export function LevelResultScreen({ result: r }: { result: LevelCheckResult }) {
               <h2 className="sec" id="lv-mis">{t("lv.res.mistakes")}</h2>
               {r.mistakes.map((m) => (
                 <div className="card stack tight" key={m.item_id} data-testid={`lv-mistake-${m.item_id}`}>
-                  <b><Tl text={m.prompt_en} target={targetOfText(m.prompt_en)} pinyin={m.prompt_pinyin} /></b>
+                  <b><Tl text={m.prompt_en} target={targetOfText(m.prompt_en, study.target)} pinyin={m.prompt_pinyin} /></b>
                   <dl className="ans">
                     <dt>{t("lv.res.yours")}</dt>
                     <dd>{m.your_answer ?? t("lv.res.noAnswer")}</dd>

@@ -100,29 +100,80 @@ export async function pairOf(ctx: BffContext, auth: AccessClaims, req: Headers &
 
 export interface PairInfo {
   pair_id: string;
+  /** язык объяснений (pair.source; ru-uz → ru) */
+  source: string;
   /** изучаемый язык (pair.target) */
   target: string;
   course_id: string | null;
   audiences: AudienceSegment[] | null;
+  /** спринт 11 (INTERNAL_API §0, §3.6): локали текстов контента пары (ru-uz — ["ru"], К5) */
+  ui_locales: string[];
+  /** спринт 11: голос пары (§0) — server | device | null (К7) */
+  voice: PairVoice;
 }
+
+/** Голос пары (content.ts PairVoice). */
+export type PairVoice = "server" | "device" | null;
+
+/** Спринт 11 (§3.6): справочник без поля `voice` (catalog до спринта 11) — английская пара `server`, остальные `null`. */
+export function pairVoice(row: { target: string; voice?: PairVoice | undefined }): PairVoice {
+  return row.voice !== undefined ? row.voice : row.target === FULL_FEATURES_TARGET ? "server" : null;
+}
+
+/** Спринт 11 (§4.1): локали контента без справочника — у узбекского только ru (К5), у прочих — ru и uz. */
+export function pairLocales(row: { target: string; ui_locales?: string[] | undefined }): string[] {
+  if (row.ui_locales?.length) return [...row.ui_locales];
+  return row.target === "uz" ? ["ru"] : ["ru", "uz"];
+}
+
+/** Части кода пары (`ru-uz` → ru, uz); неверный код — английская пара. */
+const codeParts = (pairId: string): [string, string] => {
+  const [source, target] = pairId.split("-");
+  return [source || "ru", target || "en"];
+};
 
 /** Изучаемый язык и курс пары — из справочника catalog (кеш); справочник не получен (catalog недоступен или ответил
  *  ошибкой) и кеша нет — изучаемый язык по коду пары (`ru-zh` → zh): решение «есть ли у пары раздел» от catalog не
  *  зависит. */
 export async function pairInfo(ctx: BffContext, pairId: string): Promise<PairInfo> {
-  let rows: Awaited<ReturnType<BffContext["pairs"]["get"]>> = [];
-  try {
-    rows = await ctx.pairs.get();
-  } catch (err) {
-    ctx.log.warn({ upstream: "catalog", check: "pair_info", err_code: (err as AppError)?.code }, "language pairs unavailable, pair code used");
-  }
+  const rows = await pairRows(ctx, "pair_info");
   const row = rows.find((p) => p.pair_id === pairId);
+  const [source, target] = codeParts(pairId);
+  const base = { target: row?.target ?? target, ui_locales: row?.ui_locales, voice: row?.voice };
   return {
     pair_id: pairId,
-    target: row?.target ?? pairId.split("-")[1] ?? "en",
+    source: row?.source ?? source,
+    target: base.target,
     course_id: row?.course_id ?? null,
     audiences: row?.audiences ?? null,
+    ui_locales: pairLocales(base),
+    voice: pairVoice(base),
   };
+}
+
+/** Справочник пар; сбой catalog — пустой список с предупреждением (решения по коду пары). */
+async function pairRows(ctx: BffContext, check: string): Promise<Awaited<ReturnType<BffContext["pairs"]["get"]>>> {
+  try {
+    return await ctx.pairs.get();
+  } catch (err) {
+    ctx.log.warn({ upstream: "catalog", check, err_code: (err as AppError)?.code }, "language pairs unavailable, pair code used");
+    return [];
+  }
+}
+
+/**
+ * Спринт 11 (§8, SESSION_ACTIVE): пара занятия по его языку — опубликованная пара с изучаемым `target` и тем же
+ * `source`, что у текущей пары ученика (`ru-uz`, а не первая попавшаяся с этим языком: `en-uz` — planned). Нет такой
+ * опубликованной — любая с тем же source, затем любая опубликованная с этим языком; справочника нет — `<source>-<target>`.
+ */
+export async function pairOfLanguage(ctx: BffContext, target: string, source: string): Promise<string> {
+  const rows = (await pairRows(ctx, "session_pair")).filter((p) => p.target === target);
+  const published = (p: (typeof rows)[number]) => p.status === "published" && !!p.course_id;
+  const pick =
+    rows.find((p) => p.source === source && published(p)) ??
+    rows.find((p) => p.source === source) ??
+    rows.find(published);
+  return pick?.pair_id ?? `${source}-${target}`;
 }
 
 /** Есть ли у пары английские разделы (медиатека, чтение, дуэли, уроки вдвоём, произношение). */

@@ -197,7 +197,7 @@ function Scenarios() {
                 {s.characters.map((c, i) => (
                   <Fragment key={i}>
                     {i ? ", " : null}
-                    <span lang={langOfText(c.name)}>{c.name}</span> — {l(c.role)}
+                    <span lang={langOfText(c.name, study.target)}>{c.name}</span> — {l(c.role)}
                   </Fragment>
                 ))}
               </span>

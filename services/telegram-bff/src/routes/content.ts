@@ -26,7 +26,7 @@ import type { AudioEntry } from "../content.js";
 import type { BffContext } from "../context.js";
 import type { IdentityMe } from "../views.js";
 import { BEARER, authOf, errorResponses, idempotencyKey, type App } from "../http.js";
-import { activePair, fullFeatures, pairInfo, pairOf, planPair, rememberPair } from "../pairs.js";
+import { activePair, fullFeatures, pairInfo, pairOf, pairOfLanguage, pairVoice, planPair, rememberPair } from "../pairs.js";
 import {
   ActivePairRequestSchema,
   ActivePairResultSchema,
@@ -163,11 +163,11 @@ async function sessionOfOtherPair(ctx: BffContext, auth: AccessClaims, req: Para
     }
   })();
   if (lesson) {
-    // язык занятия — по lang (нет поля — английский); пара — активная, если язык её, иначе пара этого языка
+    // язык занятия — по lang (нет поля — английский); пара — активная, если язык её, иначе опубликованная пара этого
+    // языка с тем же source, что у текущей (спринт 11: для uz — ru-uz, а не en-uz из справочника)
     const target = lesson.lang ?? "en";
     if (target !== nxt.target) {
-      const rows = await ctx.pairs.get().catch(() => []);
-      const pairId = target === cur.target ? current : (rows.find((p) => p.target === target)?.pair_id ?? `ru-${target}`);
+      const pairId = target === cur.target ? current : await pairOfLanguage(ctx, target, cur.source);
       return { session_id: lesson.session_id, source: "lesson", kind: lesson.kind, title: { ru: lesson.title.ru, uz: lesson.title.uz }, pair_id: pairId };
     }
   }
@@ -214,7 +214,9 @@ export function contentRoutes(app: App, ctx: BffContext): void {
           "Спринт 10: active_pair_id — пара плана (по умолчанию ru-en); пары, закрытые для аудитории ученика (детям — ru-zh), не " +
           "показываются; available — опубликована, есть курс; level_labels — подписи уровней курса; features — что есть у пары " +
           "(у ru-zh нет дуэлей, уроков вдвоём, медиатеки, чтения и проверки произношения). choice_after_age: true — возраст " +
-          "аккаунта ещё не выбран (пары — как детям), а подросткам и взрослым открыто больше одной пары (первый экран онбординга).",
+          "аккаунта ещё не выбран (пары — как детям), а подросткам и взрослым открыто больше одной пары (первый экран онбординга). " +
+          "Спринт 11: voice — голос пары (server — озвучка tts, device — голос устройства, null — серверной озвучки нет, К7); " +
+          "ru-uz — подросткам и взрослым, все features — false.",
         security: BEARER,
         response: { 200: MyLanguagesSchema, ...errorResponses(401, 423) },
       },
@@ -243,6 +245,8 @@ export function contentRoutes(app: App, ctx: BffContext): void {
             available,
             level_labels,
             features: { duels: full, pair_lessons: full, media: full, reading: full, pronunciation: full },
+            // спринт 11 (§8): голос пары из справочника; нет поля — server для en, null для прочих (К7)
+            voice: pairVoice(p),
           };
         }),
       );

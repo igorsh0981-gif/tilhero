@@ -55,13 +55,17 @@ export const DOMAIN_BUSINESS_401: ReadonlySet<string> = new Set(["PIN_INVALID", 
  *  и распознавание голосового хода парной комнаты: перейти на текст); спринт 7 — gamification: lessons не выдал набор
  *  заданий при принятии дуэли (DUEL_SET_UNAVAILABLE — дуэль остаётся challenged, принятие можно повторить); спринт 8 —
  *  billing: Telegram не выдал ссылку на счёт (STARS_UNAVAILABLE — заказ pending, повторить тем же Idempotency-Key);
- *  lessons: приглашение в урок вдвоём, billing недоступен (BILLING_UNAVAILABLE — учёба работает, позвать позже). */
+ *  lessons: приглашение в урок вдвоём, billing недоступен (BILLING_UNAVAILABLE — учёба работает, позвать позже); спринт 11 —
+ *  tts: голос uz выключен или фраза не озвучена заранее (VOICE_UNAVAILABLE, VOICE_NOT_PREPARED — POST /v1/speech). */
 export const DOMAIN_BUSINESS_503: ReadonlySet<string> = new Set([
   "CATALOG_UNAVAILABLE",
   "SPEECH_UNAVAILABLE",
   "DUEL_SET_UNAVAILABLE",
   "STARS_UNAVAILABLE",
   "BILLING_UNAVAILABLE",
+  // спринт 11 — tts: голос uz выключен (VOICE_UNAVAILABLE) или фраза не озвучена заранее (VOICE_NOT_PREPARED)
+  "VOICE_UNAVAILABLE",
+  "VOICE_NOT_PREPARED",
 ]);
 
 /** Клиент закрыл соединение раньше ответа (long-poll парной комнаты): вызов домена прерван, ответ никому не нужен. */

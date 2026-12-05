@@ -1,0 +1,30 @@
+import type { ruUz } from "./ru.uz";
+
+/** Sprint 11 (Uzbek, Latin script, apostrophes in the canon: oʻ gʻ — U+02BB, tutuq — U+02BC): the same keys as ru.uz.ts. */
+export const uzUz: Record<keyof typeof ruUz, string> = {
+  "lang.uz": "Oʻzbek tili",
+  "lang.uz.glyph": "Oʻ",
+  "uz.langs.text": "Tillarni navbatma-navbat oʻrganing. Har bir tilning oʻz rejasi, darajasi, darslari, lugʻati va takrorlashlari bor. Seriya, tillar, qahramonlar va obuna — umumiy.",
+  "uz.langs.ruOnly": "Kurs tushuntirishlari va tarjimalari — rus tilida",
+  "uz.keys.group": "Oʻzbek harflari",
+  "uz.keys.insert": "{ch} qoʻshish",
+  "uz.latin": "Lotin yozuvida yozing: oʻ, gʻ, sh, ch.",
+  "uz.rp.placeholder": "Lotin yozuvida yozing…",
+  "err.ANSWER_INVALID.script": "Javob qabul qilinmadi: lotin yozuvida yozing.",
+  "ob.lang.uz.note": "Lotin yozuvi, oʻ, gʻ, q tovushlari · noldan B1 gacha",
+  "ob.lang.failed.skip.uz": "Oʻzbek tili bilan davom etish",
+  "ob.goal.title.uz": "Oʻzbek tili sizga nima uchun kerak?",
+  "ob.goal.course.uz": "Kurs: rus tili → oʻzbek tili",
+  "ob.level.title.uz": "Hozir oʻzbek tilida qanday gapirasiz?",
+  "profile.pair.uz": "Rus tili → Oʻzbek tili",
+  "inv.shareText.family.uz": "TilHerodagi oilamizga qoʻshil — oʻzbek tilini birga oʻrganamiz",
+  "inv.shareText.friend.uz": "Kel, TilHeroda oʻzbek tilini birga oʻrganamiz",
+  "inv.shareText.referral.uz": "TilHero ilovasini sinab koʻr — kuniga 20 daqiqa oʻzbek tili",
+  "ref.shareText.uz": "TilHeroda oʻzbek tilini oʻrganyapman — havolam orqali qoʻshil!",
+  "pl.rp.inputLabel.uz": "Gapingiz oʻzbekcha — lotin yozuvida",
+  "pl.oa.label.uz": "Javobingiz oʻzbekcha — lotin yozuvida",
+  "pl.oa.placeholder.uz": "Salom! Men … istayman",
+  "mc.pairs.left.uz": "Oʻzbek tili",
+  "rv.typed.instr.uz": "Bu oʻzbekcha qanday?",
+  "rv.typed.label.uz": "Oʻzbekcha javobingiz",
+};

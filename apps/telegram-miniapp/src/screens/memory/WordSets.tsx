@@ -209,12 +209,12 @@ export function WordSetScreen({ id }: { id: string }) {
                     <span className="t">
                       {/* sprint 10: Chinese — characters with pinyin (by the switch), «Как пишется» */}
                       <b className={hasHan(w.en) ? "ws-hz" : undefined}>
-                        <Tl text={w.en} target={targetOfText(w.en)} pinyin={w.pinyin} />
+                        <Tl text={w.en} target={targetOfText(w.en, study.target)} pinyin={w.pinyin} />
                       </b>
                       {w.forms.length ? <small lang="en">{t("ws.forms", { f: w.forms.join(", ") })}</small> : null}
                       <span>{l(w.gloss)}</span>
                       <small className="ws-ex">
-                        <Tl text={w.example_en} target={targetOfText(w.example_en)} pinyin={w.example_pinyin} />
+                        <Tl text={w.example_en} target={targetOfText(w.example_en, study.target)} pinyin={w.example_pinyin} />
                       </small>
                       <span className="pills">
                         <Pill tone={STATUS_TONE[w.status]}>{t(`ws.status.${w.status}` as MessageKey)}</Pill>
@@ -226,7 +226,7 @@ export function WordSetScreen({ id }: { id: string }) {
                       </span>
                     </span>
                     <span className="stack tight ws-acts">
-                      <SpeakButton text={w.en} voice={voiceOf(targetOfText(w.en))} kid={kid} label={t("mc.listen")} ariaLabel={t("mc.listenWord", { w: w.en })} testId={`ws-speak-${w.word_id}`} className={cx("ws-speak")} />
+                      <SpeakButton text={w.en} voice={voiceOf(targetOfText(w.en, study.target))} kid={kid} label={t("mc.listen")} ariaLabel={t("mc.listenWord", { w: w.en })} testId={`ws-speak-${w.word_id}`} className={cx("ws-speak")} />
                       {hasHan(w.en) ? <StrokesButton word={w.en} pinyin={w.pinyin ?? null} chars={hanChars(w.en)} testId={`ws-strokes-${w.word_id}`} /> : null}
                     </span>
                   </li>

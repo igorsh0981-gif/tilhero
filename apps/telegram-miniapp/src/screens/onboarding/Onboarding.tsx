@@ -6,8 +6,8 @@ import { heroesForOnboarding, type HeroesResponse } from "../../domain/game";
 import { agesFor, consentIsCurrent, nextStep, obSteps, optionalAllowed, prevStep, stepForMissing, type ObStart, type ObStep, type Who } from "../../domain/onboarding";
 import { children, isChildBand } from "../../domain/people";
 import { DEFAULT_SCHEDULE, scheduleProblem } from "../../domain/schedule";
-import { byTarget, useI18n, type Lang, type MessageKey } from "../../i18n";
-import { availablePairs } from "../../domain/zh";
+import { byTarget, DICTS, useI18n, type Lang, type MessageKey } from "../../i18n";
+import { availablePairs, glyphLangOf, targetOfPair } from "../../domain/zh";
 import { useStudy } from "../../state/study";
 import { langGlyph, langName } from "../profile/languageSwitch";
 import { useApp } from "../../state/app";
@@ -594,7 +594,7 @@ function PairStep({ frame, load, onRetry, onNext }: { frame: FrameProps; load: L
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [single]);
   if (unknown) {
-    const target = plan?.course_pair?.split("-")[1] === "zh" ? "zh" : "en";
+    const target = targetOfPair(plan?.course_pair);
     return (
       <ObFrame
         id="pair"
@@ -641,9 +641,9 @@ function PairStep({ frame, load, onRetry, onNext }: { frame: FrameProps; load: L
             radio
             on={pick === p.pair_id}
             title={langName(t, p, l)}
-            note={t(p.target === "zh" ? "ob.lang.zh.note" : "ob.lang.en.note")}
+            note={pairNote(t, p.target)}
             onClick={() => setPick(p.pair_id)}
-            aside={<span className="glyph ob-glyph" aria-hidden="true" lang={p.target === "zh" ? "zh-Hans" : undefined}>{langGlyph(t, p.target)}</span>}
+            aside={<span className="glyph ob-glyph" aria-hidden="true" lang={glyphLangOf(p.target)}>{langGlyph(t, p.target)}</span>}
             testId={`ob-pair-${p.pair_id}`}
           />
         ))}
@@ -651,6 +651,12 @@ function PairStep({ frame, load, onRetry, onNext }: { frame: FrameProps; load: L
     </ObFrame>
   );
 }
+
+/** The note of a language in «Какой язык учим?»: its own (`ob.lang.<target>.note`), English — the English one. */
+const pairNote = (t: (k: MessageKey) => string, target: string): string => {
+  const k = `ob.lang.${target}.note` as MessageKey;
+  return k in DICTS.ru ? t(k) : t("ob.lang.en.note");
+};
 
 /* ---------------------------------------------------------------- goal */
 function GoalStep({ frame, kid, value, onChange, onNext }: { frame: FrameProps; kid: boolean; value: Goal | null; onChange: (g: Goal) => void; onNext: () => void }) {
@@ -680,7 +686,8 @@ function GoalStep({ frame, kid, value, onChange, onNext }: { frame: FrameProps; 
       <div className="stack tight">
         <p className="sec">{t("ob.goal.explain")}</p>
         <Opt on title="Русский" note={t(byTarget("ob.goal.course", study.target))} onClick={() => undefined} />
-        <Opt on={false} disabled title="Oʻzbekcha" note={t("ob.goal.uzSoon")} onClick={() => undefined} aside={<Pill tone="mute">{t("c.soon")}</Pill>} />
+        {/* sprint 11 (К5): the course of Uzbek explains in Russian only — no «Oʻzbekcha (скоро)» */}
+        {study.target !== "uz" ? <Opt on={false} disabled title="Oʻzbekcha" note={t("ob.goal.uzSoon")} onClick={() => undefined} aside={<Pill tone="mute">{t("c.soon")}</Pill>} /> : null}
       </div>
     </ObFrame>
   );

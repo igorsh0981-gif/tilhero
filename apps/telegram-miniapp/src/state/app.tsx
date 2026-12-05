@@ -37,6 +37,11 @@ export interface AppCtx {
 const Ctx = createContext<AppCtx | null>(null);
 export const AppProvider = Ctx.Provider;
 
+/** The shell context or null (a part rendered outside the shell — tests of a single component). */
+export function useOptionalApp(): AppCtx | null {
+  return useContext(Ctx);
+}
+
 export function useApp(): AppCtx {
   const v = useContext(Ctx);
   if (!v) throw new Error("useApp outside AppProvider");

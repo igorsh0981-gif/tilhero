@@ -24,7 +24,7 @@ import type {
   WhatsNew,
 } from "@tilhero/contracts/bff";
 import { MockBilling, type BillingCtx, type BillingScenario } from "./billing";
-import { MockContent, type ContentScenario } from "./content";
+import { MockContent, type ContentScenario, type UzPairScenario } from "./content";
 import { MockGame, type GameScenario } from "./game";
 import { MockLessons, type LessonsScenario } from "./lessons";
 import { MockMemory, type MemoryScenario } from "./memory";
@@ -79,13 +79,19 @@ export interface Scenario {
   /** "METHOD /path" → [status, code]: the mock handles the call (the domain saved it), then answers this error — the BFF
    *  did not wait for the domain (503 UPSTREAM_UNAVAILABLE, 504 of the edge) — once */
   lateResponseOnce?: Record<string, [number, string]>;
-  /** release 4.1, POST /v1/speech: ok (default) — a small MP3; down — 503 SPEECH_UNAVAILABLE; delayMs — answer later */
-  speech?: { mode?: "ok" | "down"; delayMs?: number };
+  /** release 4.1, POST /v1/speech: ok (default) — a small MP3; down — 503 SPEECH_UNAVAILABLE; delayMs — answer later;
+   *  sprint 11: notPrepared — uz-* answer 503 VOICE_NOT_PREPARED (TTS_UZ_LIVE=false, the phrase is not prepared);
+   *  voiceOff — uz-* answer 503 VOICE_UNAVAILABLE (TTS_UZ_ENABLED=false while the pair says server) */
+  speech?: { mode?: "ok" | "down" | "notPrepared" | "voiceOff"; delayMs?: number };
   /** sprint 5: dictionary, «Повторение дня», reading, pronunciation */
   memory?: MemoryScenario;
   /** sprint 10: Chinese (ru-zh) is published for teens and adults; zhActive — the plan studies it already */
   zh?: boolean;
   zhActive?: boolean;
+  /** sprint 11: Uzbek (ru-uz) is published for teens and adults — `true` or the voice of the pair ({voice: "server"});
+   *  uzActive — the plan studies it already. Without the server voice tts answers uz-* 503 VOICE_UNAVAILABLE (К7). */
+  uz?: boolean | UzPairScenario;
+  uzActive?: boolean;
   /** with `child` / `withChild`: the parent has switched on the voice recording of the child profile */
   childVoice?: boolean;
   /** the account (18+) has a child profile but stays in its own (the parent's view of «Семья») */
@@ -204,6 +210,9 @@ export class MockBff {
     // sprint 10: the plan already studies Chinese
     this.zh = !!sc.zh || !!sc.zhActive;
     if (sc.zhActive) this.plans[F.ACCOUNT_ID] = { ...this.plans[F.ACCOUNT_ID]!, course_pair: "ru-zh" };
+    // sprint 11: Uzbek
+    this.uz = sc.uz || sc.uzActive ? (typeof sc.uz === "object" ? { ...sc.uz } : {}) : null;
+    if (sc.uzActive) this.plans[F.ACCOUNT_ID] = { ...this.plans[F.ACCOUNT_ID]!, course_pair: "ru-uz" };
     this.notes = sc.notes ?? [F.WELCOME, F.UPDATE_1, F.UPDATE_2];
     this.seen[F.ACCOUNT_ID] = new Set(sc.seen ?? (onboarded ? [F.WELCOME.id] : []));
     this.inboxItems = sc.inbox ?? (onboarded ? F.inbox() : []);
@@ -225,6 +234,8 @@ export class MockBff {
     }
     this.lessons = new MockLessons(sc.lessons ?? {}, { self: this.active });
     this.memory = new MockMemory(sc.memory ?? {}, this.lessons, { self: F.ACCOUNT_ID, kid: this.learners.find((l) => l.kind === "child")?.learner_id });
+    // sprint 11 (К7): «на слух» of Uzbek only with the server voice of the pair
+    this.lessons.uzVoice = this.memory.uzVoice = this.uz?.voice ?? null;
     this.game = new MockGame(sc.game ?? { mode: "down" }, (owner) => this.learners.some((l) => l.learner_id === owner && l.kind === "child"));
     this.social = new MockSocial(sc.social ?? {}, this.lessons, { owner: this.active, kid: !!sc.child });
     // sprint 8: tils bought for Stars land in the game wallet of the recipient (gamification consumer of billing)
@@ -265,10 +276,13 @@ export class MockBff {
   /** sprint 10 (F10-3): GET /v1/languages answers 503 while true (a test switches it) */
   languagesDown = false;
   languageSwitches = 0;
-  /** A pair the active learner can study: ru-en always; ru-zh — published, not for a child (audiences teens, adults). */
+  /** sprint 11: Uzbek is published (Scenario.uz) — with the voice of the pair; null — not published */
+  uz: UzPairScenario | null = null;
+  /** A pair the active learner can study: ru-en always; ru-zh, ru-uz — published, not for a child (audiences teens, adults). */
   pairOpen(pair: string): boolean {
     if (pair === "ru-en") return true;
-    return pair === "ru-zh" && this.zh && this.learner().kind !== "child" && (this.account.age_band === "14-17" || this.account.age_band === "18+");
+    const open = pair === "ru-zh" ? this.zh : pair === "ru-uz" ? !!this.uz : false;
+    return open && this.learner().kind !== "child" && (this.account.age_band === "14-17" || this.account.age_band === "18+");
   }
   calls(method: string, path: string | RegExp): Recorded[] {
     return this.requests.filter((r) => r.method === method && (typeof path === "string" ? r.path === path : path.test(r.path)));
@@ -742,8 +756,15 @@ export class MockBff {
       if (sp.mode === "down") return this.err(route, 503, "SPEECH_UNAVAILABLE", { service: "tts" });
       // sprint 10 (tts): zh-CN / zh-CN-m — characters only (Latin, pinyin or Cyrillic → 422 TEXT_INVALID)
       const zhVoice = b.variant === "zh-CN" || b.variant === "zh-CN-m";
-      const textOk = typeof b.text === "string" && (zhVoice ? /[\u3400-\u9fff]/.test(b.text) && !/[A-Za-z\u00c0-\u024f\u0400-\u04ff]/.test(b.text) : /[A-Za-z]/.test(b.text));
-      if (!textOk || (b.variant !== "en-GB" && b.variant !== "en-US" && !zhVoice)) return this.err(route, 422, "TEXT_INVALID", { field: "text" });
+      // sprint 11: uz-UZ / uz-UZ-m — Latin (no Cyrillic, no characters); the voice off (no server voice of the pair) —
+      // 503 VOICE_UNAVAILABLE {variant}, not prepared — 503 VOICE_NOT_PREPARED: the Mini App falls back to the device
+      const uzVoice = b.variant === "uz-UZ" || b.variant === "uz-UZ-m";
+      const textOk =
+        typeof b.text === "string" &&
+        (zhVoice ? /[\u3400-\u9fff]/.test(b.text) && !/[A-Za-z\u00c0-\u024f\u0400-\u04ff]/.test(b.text) : uzVoice ? /[A-Za-z]/.test(b.text) && !/[\u0400-\u052f\u3400-\u9fff]/.test(b.text) : /[A-Za-z]/.test(b.text));
+      if (!textOk || (b.variant !== "en-GB" && b.variant !== "en-US" && !zhVoice && !uzVoice)) return this.err(route, 422, "TEXT_INVALID", { field: "text" });
+      if (uzVoice && (this.uz?.voice !== "server" || sp.mode === "voiceOff")) return this.err(route, 503, "VOICE_UNAVAILABLE", { variant: b.variant });
+      if (uzVoice && sp.mode === "notPrepared") return this.err(route, 503, "VOICE_NOT_PREPARED", { variant: b.variant });
       return route.fulfill({ status: 200, contentType: "audio/mpeg", body: SPEECH_MP3, headers: { "cache-control": "private, max-age=86400" } });
     }
 
@@ -845,7 +866,7 @@ export class MockBff {
     }
 
     // ---- sprint 3 ----
-    const s3 = this.content.handle(method, path, url.searchParams, b, headers, { kid: this.learner().kind === "child", goal: this.plan().goal, idem: this.idem, completed: this.lessons.completed(this.active), zh: this.zh && this.pairOpen("ru-zh"), pair: this.plan().course_pair, choiceAfterAge: this.zh && !this.account.age_band && this.learner().kind !== "child", languagesDown: this.languagesDown }, (status, out, code, details, raw) => {
+    const s3 = this.content.handle(method, path, url.searchParams, b, headers, { kid: this.learner().kind === "child", goal: this.plan().goal, idem: this.idem, completed: this.lessons.completed(this.active), zh: this.zh && this.pairOpen("ru-zh"), uz: this.uz && this.pairOpen("ru-uz") ? this.uz : undefined, pair: this.plan().course_pair, choiceAfterAge: (this.zh || !!this.uz) && !this.account.age_band && this.learner().kind !== "child", languagesDown: this.languagesDown }, (status, out, code, details, raw) => {
       if (raw) return route.fulfill({ status, contentType: raw.contentType, body: raw.body, headers: { etag: '"e2e-audio"', "cache-control": "private, max-age=3600" } });
       if (code) return this.err(route, status, code, details ?? {});
       return this.ok(route, out, status);

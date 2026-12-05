@@ -11,7 +11,10 @@ import { showToast } from "../../ui/overlays";
 import { StepFrame, type StepProps } from "./steps";
 import { byTarget } from "../../i18n";
 import { langOfText, targetOf, textLangOf, type Target } from "../../domain/zh";
-import { Tl, zhInline } from "../../ui/zh";
+import { Tl } from "../../ui/zh";
+import { Lc } from "../../ui/lc";
+import { LatinHint, notLatin, UZ_FIELD, UzKeys } from "../../ui/uz";
+import { quietSpeechFailure, useSpeechMode } from "../../state/speechMode";
 
 export interface Character {
   name: string;
@@ -30,7 +33,7 @@ export type Cast = Map<string, Character>;
  * short lesson of A0–A1, a child, «Слишком сложно»: the replies first, the own answer behind «Ответить своими словами».
  */
 export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<RoleplayStep> & { cast: Cast }) {
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   const [text, setText] = useState("");
   const [asking, setAsking] = useState(false);
   /** sprint 9: «Ответить своими словами» opened the text field of a «choices first» node */
@@ -49,6 +52,9 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
   const typing = canType && (!step.choices_first || own);
   const choicesOnly = !kid && step.free_text_allowed && step.unclear_attempts >= 2;
   const value = text.trim();
+  const field = useRef<HTMLTextAreaElement>(null);
+  // sprint 11 (К8): the free answer of Uzbek — Latin only: Cyrillic → «Пишите латиницей», the send button is off
+  const latinOff = zt === "uz" && notLatin(text);
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end", behavior: prefersReducedMotion() ? "auto" : "smooth" });
@@ -80,22 +86,28 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
       </label>
       <div className="rp-input">
         <textarea
+          ref={field}
           id="rp-in"
           className="inp"
           lang={textLangOf(zt)}
+          {...(zt === "uz" ? UZ_FIELD : {})}
           rows={1}
           maxLength={TEXT_MAX}
-          placeholder={t(zt === "zh" ? "zh.rp.placeholder" : "pl.rp.placeholder")}
+          placeholder={t(zt === "zh" ? "zh.rp.placeholder" : zt === "uz" ? "uz.rp.placeholder" : "pl.rp.placeholder")}
           aria-label={t(byTarget("pl.rp.inputLabel", zt))}
           value={text}
           onChange={(e) => setText(e.target.value)}
           disabled={sending}
+          aria-invalid={latinOff || undefined}
+          aria-describedby={latinOff ? "rp-latin" : undefined}
           data-testid="rp-input"
         />
-        <button type="button" className="rp-send" aria-label={t("pl.rp.send")} disabled={!value || sending} onClick={() => send({ text: value })} data-testid="rp-send">
+        <button type="button" className="rp-send" aria-label={t("pl.rp.send")} disabled={!value || sending || latinOff} onClick={() => !latinOff && send({ text: value })} data-testid="rp-send">
           {sending ? <span className="spin" aria-hidden="true" /> : <Icon name="send" size={20} />}
         </button>
       </div>
+      {zt === "uz" ? <UzKeys field={field} value={text} onChange={setText} disabled={sending} maxLength={TEXT_MAX} testId="rp-uz-keys" /> : null}
+      {latinOff ? <LatinHint id="rp-latin" testId="rp-latin" /> : null}
       {text.length > TEXT_MAX - 100 ? <p className="rp-count" aria-live="polite">{t("pl.rp.count", { n: text.length, m: TEXT_MAX })}</p> : null}
     </div>
   ) : null;
@@ -132,7 +144,7 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
       {step.hint_available ? (
         api.st.hint ? (
           <div className="card warn stack tight" data-testid="rp-hint">
-            <p className="sub ink">{zhInline(l(api.st.hint))}</p>
+            <p className="sub ink"><Lc v={api.st.hint} /></p>
             <p className="sub small">{t("pl.rp.hintNote")}</p>
           </div>
         ) : (
@@ -169,11 +181,14 @@ function LearnerBubble({ b, target }: { b: Bubble; target: Target }) {
 }
 
 function CharacterBubble({ b, who, target }: { b: Bubble; who: Character | undefined; target: Target }) {
-  const { t, l, fmt } = useI18n();
+  const { t, fmt } = useI18n();
   const [gloss, setGloss] = useState(false);
   const [phase, setPhase] = useState<"idle" | "waiting" | "playing">("idle");
   const loading = useDelayedFlag(phase === "waiting");
   const alive = useRef(true);
+  const voice: SpeechVariant = who?.voice ?? (target === "zh" ? "zh-CN" : target === "uz" ? "uz-UZ" : "en-GB");
+  // sprint 11 (К7): Uzbek without the server voice — the device voice or no «Прослушать»
+  const mode = useSpeechMode(voice);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -184,12 +199,16 @@ function CharacterBubble({ b, who, target }: { b: Bubble; who: Character | undef
   const listen = () => {
     if (phase !== "idle") return;
     setPhase("waiting");
-    playSpeech(b.text, who?.voice ?? (target === "zh" ? "zh-CN" : "en-GB"), {
+    playSpeech(b.text, voice, {
+      deviceOnly: mode === "device",
       onStart: () => {
         if (alive.current) setPhase("playing");
       },
     })
-      .catch((e: unknown) => showToast(e instanceof SpeechUnavailableError ? t("pl.rp.noVoice") : errorText(e, t, fmt.mmss)))
+      .catch((e: unknown) => {
+        if (quietSpeechFailure(voice, e)) return;
+        showToast(e instanceof SpeechUnavailableError ? t("pl.rp.noVoice") : errorText(e, t, fmt.mmss));
+      })
       .finally(() => {
         if (alive.current) setPhase("idle");
       });
@@ -198,19 +217,21 @@ function CharacterBubble({ b, who, target }: { b: Bubble; who: Character | undef
     <div className={cx("bub ch", b.clarification && "clar")} data-testid={b.clarification ? "rp-clarify" : "rp-ch"}>
       {who ? (
         <span className="who">
-          <span lang={langOfText(who.name)} className="nm">{who.name}</span>
-          {b.clarification ? <span> · {t("pl.rp.clarifies")}</span> : who.role ? <span> · {zhInline(l(who.role))}</span> : null}
+          <span lang={langOfText(who.name, target)} className="nm">{who.name}</span>
+          {b.clarification ? <span> · {t("pl.rp.clarifies")}</span> : who.role ? <span> · <Lc v={who.role} /></span> : null}
         </span>
       ) : null}
       <span className="en">
         <Tl text={b.text} target={target} pinyin={b.pinyin} />
       </span>
-      {gloss && b.gloss ? <span className="gl" data-testid="rp-gloss">{zhInline(l(b.gloss))}</span> : null}
+      {gloss && b.gloss ? <span className="gl" data-testid="rp-gloss"><Lc v={b.gloss} /></span> : null}
       <span className="bub-acts">
-        <button type="button" className="lnk" onClick={listen} disabled={phase !== "idle"} aria-busy={phase === "waiting"} data-testid="rp-listen">
-          <Icon name="volume" size={16} />
-          {loading ? t("sp.loading") : t("pl.rp.listen")}
-        </button>
+        {mode === "server" || mode === "device" ? (
+          <button type="button" className="lnk" onClick={listen} disabled={phase !== "idle"} aria-busy={phase === "waiting"} data-testid="rp-listen">
+            <Icon name="volume" size={16} />
+            {loading ? t("sp.loading") : t("pl.rp.listen")}
+          </button>
+        ) : null}
         {b.gloss ? (
           <button type="button" className="lnk" aria-expanded={gloss} onClick={() => setGloss(!gloss)} data-testid="rp-translate">
             {gloss ? t("pl.rp.hideTranslate") : t("pl.rp.translate")}

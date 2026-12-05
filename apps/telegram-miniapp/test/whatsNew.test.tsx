@@ -50,9 +50,9 @@ describe("«Что нового» cards (AT-11)", () => {
     expect(ILLUSTRATION_RE.source).toBe(cat.limits.illustration_pattern);
     // sprint 7: s7-social (adults) and s7-family (children: the family together, no podium); sprint 8: s8-plus (14+)
     // and s8-plus-kids (6–13); sprint 9: s9-words (word sets, all lessons) and s9-words-kids (6–13); sprint 10: s10-zh
-    // (Chinese, 14+ only — no children's note, К17)
+    // (Chinese, 14+ only — no children's note, К17); sprint 11: s11-uz (Uzbek, 14+ only — К12)
     expect(cat.illustrations.map((i) => i.key)).toEqual(["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus",
-      "s8-plus-kids", "s9-words", "s9-words-kids", "s10-zh"]);
+      "s8-plus-kids", "s9-words", "s9-words-kids", "s10-zh", "s11-uz"]);
     for (const i of cat.illustrations) {
       expect({ width: i.width, height: i.height }).toEqual(ILLUSTRATION_SIZE);
       const file = resolve(__dirname, `../public/whatsnew/${i.key}.webp`);

@@ -29,6 +29,11 @@ export interface ContentScenario {
 }
 
 const L = (ru: string, uz: string) => ({ ru, uz });
+/** Sprint 11: ru-uz is published; `voice` — the voice of the pair (null by default — К7: no server voice). */
+export interface UzPairScenario {
+  voice?: "server" | "device" | null;
+}
+
 /** Sprint 10: the labels of the levels of zh-core. */
 export const ZH_LEVEL_LABELS = { A0: L("Пиньинь и тоны", "Pinyin va tonlar"), A1: L("HSK 1", "HSK 1"), A2: L("HSK 2", "HSK 2"), B1: L("HSK 3", "HSK 3") };
 const DAY = 24 * 3600_000;
@@ -348,10 +353,16 @@ export class MockContent {
 
   /** Sprint 10: ru-zh — for teens and adults (children never see it), when the scenario publishes it; the active pair —
    *  of the plan. */
-  languages(o: { zh?: boolean; kid?: boolean; active?: string; choiceAfterAge?: boolean } = {}): MyLanguages {
+  languages(o: { zh?: boolean; kid?: boolean; active?: string; choiceAfterAge?: boolean; uz?: UzPairScenario } = {}): MyLanguages {
     const full = { duels: true, pair_lessons: true, media: true, reading: true, pronunciation: true };
     const none = { duels: false, pair_lessons: false, media: false, reading: false, pronunciation: false };
     const soon = { level_labels: null, features: none };
+    // sprint 11: ru-uz published for teens and adults (children never see it), with the voice of the pair (null — К7)
+    const uzRow = o.uz
+      ? o.kid
+        ? []
+        : [{ pair_id: "ru-uz", source: "ru", target: "uz", title: L("Узбекский (объяснения на русском)", "Oʻzbek tili (rus tilida tushuntirish)"), status: "published" as const, available: true, level_labels: null, features: none, voice: o.uz.voice ?? null }]
+      : [{ pair_id: "ru-uz", source: "ru", target: "uz", title: L("Узбекский (объяснения на русском)", "Oʻzbek tili (rus tilida tushuntirish)"), status: "development" as const, available: false, ...soon }];
     return {
       active_pair_id: o.active ?? "ru-en",
       pairs: [
@@ -359,7 +370,7 @@ export class MockContent {
         ...(o.zh && !o.kid
           ? [{ pair_id: "ru-zh", source: "ru", target: "zh", title: L("Китайский (объяснения на русском)", "Xitoy tili (izohlar rus tilida)"), status: "published" as const, available: true, level_labels: ZH_LEVEL_LABELS, features: none }]
           : []),
-        { pair_id: "ru-uz", source: "ru", target: "uz", title: L("Узбекский (объяснения на русском)", "Oʻzbek tili (rus tilida tushuntirish)"), status: "development", available: false, ...soon },
+        ...uzRow,
         { pair_id: "ru-kk", source: "ru", target: "kk", title: L("Казахский (объяснения на русском)", "Qozoq tili (rus tilida tushuntirish)"), status: "planned", available: false, ...soon },
         { pair_id: "en-uz", source: "en", target: "uz", title: L("Узбекский (объяснения на английском)", "Oʻzbek tili (ingliz tilida tushuntirish)"), status: "planned", available: false, ...soon },
       ],
@@ -377,14 +388,14 @@ export class MockContent {
     q: URLSearchParams,
     b: Record<string, unknown>,
     headers: Record<string, string>,
-    ctx: { kid: boolean; goal: string | null; idem: Map<string, unknown>; completed?: Trajectory["completed"]; zh?: boolean; pair?: string; choiceAfterAge?: boolean; languagesDown?: boolean },
+    ctx: { kid: boolean; goal: string | null; idem: Map<string, unknown>; completed?: Trajectory["completed"]; zh?: boolean; uz?: UzPairScenario; pair?: string; choiceAfterAge?: boolean; languagesDown?: boolean },
     res: (status: number, body?: unknown, code?: string, details?: Record<string, unknown>, raw?: { contentType: string; body: Buffer }) => Promise<void>,
   ): Promise<void> | false {
     const key = `${method} ${path}`;
     const audience: AudienceSegment = ctx.kid ? "kids" : "adults";
     if (key === "GET /v1/languages") {
       if (ctx.languagesDown) return res(503, undefined, "UPSTREAM_UNAVAILABLE", { service: "catalog" });
-      return res(200, this.languages({ zh: ctx.zh, kid: ctx.kid, active: ctx.pair, choiceAfterAge: ctx.choiceAfterAge }));
+      return res(200, this.languages({ zh: ctx.zh, uz: ctx.uz, kid: ctx.kid, active: ctx.pair, choiceAfterAge: ctx.choiceAfterAge }));
     }
     if (key === "GET /v1/diagnostics/state") return res(200, { ...this.state(), audience: ctx.kid ? "kids" : "adults" });
     if (key === "POST /v1/diagnostics/sessions") {
