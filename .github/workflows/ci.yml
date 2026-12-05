@@ -175,8 +175,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        workspace: [packages/ts-common, services/telegram-bff, apps/telegram-miniapp, services/admin-bff, apps/admin-web,
-                    apps/web-pay]
+        workspace: [packages/ts-common, packages/contracts, services/telegram-bff, apps/telegram-miniapp,
+                    services/admin-bff, apps/admin-web, apps/web-pay]
     services:
       redis:
         image: redis:7-alpine
@@ -213,7 +213,7 @@ jobs:
         working-directory: ${{ matrix.workspace }}
         run: npx vitest run
       - name: Build
-        if: matrix.workspace != 'packages/ts-common'
+        if: matrix.workspace != 'packages/ts-common' && matrix.workspace != 'packages/contracts'
         working-directory: ${{ matrix.workspace }}
         run: npm run build -w @tilhero/ts-common --prefix ../.. && npm run build
       - name: Anti-steering (Mini App build — без сайта оплаты, Payme/Click/Uzum и сумов)

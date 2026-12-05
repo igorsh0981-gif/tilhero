@@ -1295,14 +1295,16 @@ export interface PairCard extends LanguagePair {
     rubrics_published: number;
     media_published: number;
     diagnostic_test: string | null; // "dx-en-adult@1"
-    locales_checked_pct: number; // доля опубликованных сущностей курса с ru и uz = checked
+    locales_checked_pct: number; // доля опубликованных сущностей курса с ru и uz = checked; спринт 11 — по ui_locales пары
   };
   learners: number; // учеников с активной парой (из diagnostics)
 }
 /** GET /admin/v1/languages (content.read) → {items: Language[]}; PUT /admin/v1/languages/{code} Language
  *  (lang.manage, step-up) → Language. GET /admin/v1/language-pairs (content.read) → {items: PairCard[]};
  *  PUT /admin/v1/language-pairs/{pair_id} LanguagePair & {reason} (lang.manage, step-up) → PairCard —
- *  перевод в published только при опубликованном курсе и тесте диагностики (422 PAIR_NOT_READY {missing}). */
+ *  перевод в published только при опубликованном курсе и тесте диагностики (422 PAIR_NOT_READY {missing}).
+ *  Спринт 11 (К5, раздел «Спринт 11 · поток G»): у пары с курсом (course_id) смена ui_locales — 422 PAIR_INVALID
+ *  {field: "ui_locales"} (PairInvalidDetails): локали контента меняются только вместе с контентом. */
 
 // ---------- Диагностика (тесты, статистика) ----------
 export interface DiagnosticTestRow {
@@ -3176,8 +3178,9 @@ export interface MoneyStats {
 /**
  *  POST /admin/v1/content/{kind}/{key}/versions/{v}/validate (content.read) → ContentValidationResult — сухая проверка в
  *  режиме публикации. `warnings` — предупреждения, публикацию НЕ блокируют (`ok` от них не зависит): спринт 10 —
- *  PINYIN_SUSPECT (слог или тон пиньиня расходится со словарём pypinyin). Нет поля — предупреждений нет (английский
- *  контент: ответ прежний). submit / publish предупреждений не возвращают (422 CONTENT_INVALID — только ошибки).
+ *  PINYIN_SUSPECT (слог или тон пиньиня расходится со словарём pypinyin); спринт 11 — UZ_SCRIPT_SUSPECT,
+ *  UZ_APOSTROPHE_SUSPECT (раздел «Спринт 11 · поток G»). Нет поля — предупреждений нет (английский контент: ответ
+ *  прежний). submit / publish предупреждений не возвращают (422 CONTENT_INVALID — только ошибки).
  */
 export interface ContentValidationResult {
   ok: boolean;
@@ -3198,5 +3201,36 @@ export type ContentIssueCodeZh =
   | "TOKENS_MISMATCH"
   | "ITEM_TYPE_NOT_ALLOWED"
   | "VOICE_MISMATCH";
-/** Коды предупреждений сухой проверки (ContentValidationResult.warnings). */
-export type ContentWarningCode = "PINYIN_SUSPECT";
+/** Коды предупреждений сухой проверки (ContentValidationResult.warnings); спринт 11 — + UZ_SCRIPT_SUSPECT,
+ *  UZ_APOSTROPHE_SUSPECT. */
+export type ContentWarningCode = "PINYIN_SUSPECT" | "UZ_SCRIPT_SUSPECT" | "UZ_APOSTROPHE_SUSPECT";
+
+// =====================================================================================================================
+// Спринт 11 · поток G — узбекский язык в админке (docs/sprint11/INTERNAL_API.md §3.1, §3.3, §3.4, §10). Формы тел
+// контента не меняются (./content.ts, раздел «Спринт 11»): поля `en` / `*_en` курса ru-uz — узбекская латиница в
+// каноне апострофов, Localized контента ru-uz — `{ru, uz: ""}`. admin-bff: AgentId + `*_uz` (./ai.ts), голоса
+// uz-UZ / uz-UZ-m (Voice), новые коды проверок проходят как есть (ContentValidationError.code — строка).
+// admin-web: проверки-зеркала — на @tilhero/contracts/uz (scriptIssue, scriptSuspect, apostropheIssues, containsWord),
+// кнопка «Привести апострофы» у полей изучаемого языка — canon(); у пары ru-uz поля UZ и отметка «UZ проверено»
+// скрыты (значение ""); голоса персонажей — uz-UZ / uz-UZ-m, VOICE_SWAP — по индексу голоса в списке языка; «Языки» —
+// голос uz (Language.tts = {provider: "server", voices: ["uz-UZ", "uz-UZ-m"]} включает озвучку — шаг владельца после
+// проверки модели, К7; tts null — без серверного голоса) и ui_locales пары с подсказкой К5.
+// =====================================================================================================================
+
+/** Коды ошибок проверки контента курса с изучаемым языком uz (ContentValidationError.code; INTERNAL_API §3.3, §3.4):
+ *  UZ_APOSTROPHE — не-канонический апостроф (' ‘ ’ ` ´) или ʻ не после o/g (apostropheIssues ./uz.ts);
+ *  UZ_SCRIPT — кириллица, иероглифы, буквы вне узбекской латиницы (scriptIssue; заменяет LOCALE_SCRIPT «EN-текст
+ *  кириллицей» для изучаемого языка); LOCALE_NOT_ALLOWED — текст ученику в локали вне ui_locales пары («Для пары ru-uz
+ *  тексты ученику — только на русском: перевод на узбекский выдаёт ответ (К5). Очистите поле UZ»).
+ *  Общие коды с новыми случаями для uz: EXAMPLE_NO_WORD — пример слова урока и набора без слова с учётом аффиксов
+ *  (containsWord); VOICE_MISMATCH — голос персонажа не uz-*; FORMS_INVALID — форма слова набора не uz-текст;
+ *  CATEGORY_MISMATCH — набор irregular у uz. ITEM_TYPE_NOT_ALLOWED к uz не применяется (все четыре типа заданий, К4).
+ *  Диагностика (тест пары *-uz, testdef): LOCALE_NOT_ALLOWED (instruction.uz не пустая), UZ_SCRIPT и UZ_APOSTROPHE
+ *  (prompt_en, passage_en, audio_text_en; латинские варианты — UZ_APOSTROPHE), PINYIN_UNEXPECTED (поля *_pinyin). */
+export type ContentIssueCodeUz = "UZ_APOSTROPHE" | "UZ_SCRIPT" | "LOCALE_NOT_ALLOWED";
+
+/** 422 PAIR_INVALID на PUT /admin/v1/language-pairs/{pair_id} — details: поле с ошибкой (audiences, course_id — как
+ *  раньше; спринт 11 — ui_locales: у пары с курсом не меняется). Совпадение языков пары — без details. */
+export interface PairInvalidDetails {
+  field?: "audiences" | "course_id" | "ui_locales";
+}
