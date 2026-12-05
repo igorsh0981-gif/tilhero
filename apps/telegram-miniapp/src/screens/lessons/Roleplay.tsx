@@ -4,16 +4,19 @@ import { prefersReducedMotion } from "../../domain/game";
 import { canTypeFreeText, chatBubbles, learnerLine, TEXT_MAX, type Bubble, type RoleplayStep } from "../../domain/lessons";
 import { useI18n } from "../../i18n";
 import { useDelayedFlag } from "../../state/hooks";
-import { haptic, playSpeech, SpeechUnavailableError, type EnVariant } from "../../tg";
+import { haptic, playSpeech, SpeechUnavailableError, type SpeechVariant } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx } from "../../ui/kit";
 import { showToast } from "../../ui/overlays";
 import { StepFrame, type StepProps } from "./steps";
+import { byTarget } from "../../i18n";
+import { langOfText, targetOf, textLangOf, type Target } from "../../domain/zh";
+import { Tl, zhInline } from "../../ui/zh";
 
 export interface Character {
   name: string;
   role: { ru: string; uz: string } | null;
-  voice: EnVariant;
+  voice: SpeechVariant;
 }
 
 /** Characters met in this scene (history turns carry only the id). */
@@ -35,8 +38,13 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
   const end = useRef<HTMLDivElement>(null);
   const sending = api.st.phase === "sending";
   const pending = sending && api.st.pending?.stepId === step.step_id ? api.st.pending : null;
+  // sprint 10: Chinese — the lines with pinyin (by the switch), the voice of the character (zh-CN / zh-CN-m)
+  const zt = targetOf(step.lang);
   const bubbles: Bubble[] = chatBubbles(step, api.st.chat, api.st.reply);
-  if (pending) bubbles.push({ id: "pending", who: "learner", text: learnerLine(step, pending.body), gloss: null, characterId: null, pending: true });
+  if (pending) {
+    const choice = "choice_id" in pending.body ? step.choices.find((c) => c.choice_id === (pending.body as { choice_id?: string }).choice_id) : undefined;
+    bubbles.push({ id: "pending", who: "learner", text: learnerLine(step, pending.body), gloss: null, characterId: null, pending: true, pinyin: choice?.text_pinyin ?? null });
+  }
   const canType = canTypeFreeText(step, kid);
   const typing = canType && (!step.choices_first || own);
   const choicesOnly = !kid && step.free_text_allowed && step.unclear_attempts >= 2;
@@ -74,11 +82,11 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
         <textarea
           id="rp-in"
           className="inp"
-          lang="en"
+          lang={textLangOf(zt)}
           rows={1}
           maxLength={TEXT_MAX}
-          placeholder={t("pl.rp.placeholder")}
-          aria-label={t("pl.rp.inputLabel")}
+          placeholder={t(zt === "zh" ? "zh.rp.placeholder" : "pl.rp.placeholder")}
+          aria-label={t(byTarget("pl.rp.inputLabel", zt))}
           value={text}
           onChange={(e) => setText(e.target.value)}
           disabled={sending}
@@ -94,7 +102,7 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
 
   return (
     <StepFrame top={top} error={error} foot={foot} testId="pl-roleplay">
-      <ChatList bubbles={bubbles} cast={cast} />
+      <ChatList bubbles={bubbles} cast={cast} target={zt} />
       {choicesOnly ? (
         <p className="sub" role="status" data-testid="rp-choices-only">{t("pl.rp.choicesOnly")}</p>
       ) : null}
@@ -102,9 +110,9 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
         <h2 className="sec" id="rp-choose">{kid ? t("pl.rp.chooseKid") : t("pl.rp.choose")}</h2>
         <div className="choices" data-testid="rp-choices">
           {step.choices.map((c) => (
-            <button type="button" key={c.choice_id} className="choice" lang="en" disabled={sending} onClick={() => send({ choice_id: c.choice_id })} data-testid={`rp-choice-${c.choice_id}`}>
+            <button type="button" key={c.choice_id} className="choice" disabled={sending} onClick={() => send({ choice_id: c.choice_id })} data-testid={`rp-choice-${c.choice_id}`}>
               <Icon name="chat" size={18} />
-              <span>{c.text_en}</span>
+              <Tl text={c.text_en} target={zt} pinyin={c.text_pinyin} />
             </button>
           ))}
         </div>
@@ -124,7 +132,7 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
       {step.hint_available ? (
         api.st.hint ? (
           <div className="card warn stack tight" data-testid="rp-hint">
-            <p className="sub ink">{l(api.st.hint)}</p>
+            <p className="sub ink">{zhInline(l(api.st.hint))}</p>
             <p className="sub small">{t("pl.rp.hintNote")}</p>
           </div>
         ) : (
@@ -140,25 +148,27 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
 }
 
 /** The chat bubbles (also shown above the outcome of the scene). */
-export function ChatList({ bubbles, cast }: { bubbles: readonly Bubble[]; cast: Cast }) {
+export function ChatList({ bubbles, cast, target = "en" }: { bubbles: readonly Bubble[]; cast: Cast; target?: Target }) {
   return (
     <div className="chat" data-testid="rp-chat" aria-live="polite">
-      {bubbles.map((b) => (b.who === "learner" ? <LearnerBubble key={b.id} b={b} /> : <CharacterBubble key={b.id} b={b} who={b.characterId ? cast.get(b.characterId) : undefined} />))}
+      {bubbles.map((b) =>
+        b.who === "learner" ? <LearnerBubble key={b.id} b={b} target={target} /> : <CharacterBubble key={b.id} b={b} who={b.characterId ? cast.get(b.characterId) : undefined} target={target} />,
+      )}
     </div>
   );
 }
 
-function LearnerBubble({ b }: { b: Bubble }) {
+function LearnerBubble({ b, target }: { b: Bubble; target: Target }) {
   const { t } = useI18n();
   return (
     <div className={cx("bub me", b.pending && "pending")} data-testid="rp-me">
       <span className="sr">{t("pl.rp.you")}: </span>
-      <span lang="en">{b.text}</span>
+      <Tl text={b.text} target={target} pinyin={b.pinyin} />
     </div>
   );
 }
 
-function CharacterBubble({ b, who }: { b: Bubble; who: Character | undefined }) {
+function CharacterBubble({ b, who, target }: { b: Bubble; who: Character | undefined; target: Target }) {
   const { t, l, fmt } = useI18n();
   const [gloss, setGloss] = useState(false);
   const [phase, setPhase] = useState<"idle" | "waiting" | "playing">("idle");
@@ -174,7 +184,7 @@ function CharacterBubble({ b, who }: { b: Bubble; who: Character | undefined }) 
   const listen = () => {
     if (phase !== "idle") return;
     setPhase("waiting");
-    playSpeech(b.text, who?.voice ?? "en-GB", {
+    playSpeech(b.text, who?.voice ?? (target === "zh" ? "zh-CN" : "en-GB"), {
       onStart: () => {
         if (alive.current) setPhase("playing");
       },
@@ -188,12 +198,14 @@ function CharacterBubble({ b, who }: { b: Bubble; who: Character | undefined }) 
     <div className={cx("bub ch", b.clarification && "clar")} data-testid={b.clarification ? "rp-clarify" : "rp-ch"}>
       {who ? (
         <span className="who">
-          <span lang="en" className="nm">{who.name}</span>
-          {b.clarification ? <span> · {t("pl.rp.clarifies")}</span> : who.role ? <span> · {l(who.role)}</span> : null}
+          <span lang={langOfText(who.name)} className="nm">{who.name}</span>
+          {b.clarification ? <span> · {t("pl.rp.clarifies")}</span> : who.role ? <span> · {zhInline(l(who.role))}</span> : null}
         </span>
       ) : null}
-      <span className="en" lang="en">{b.text}</span>
-      {gloss && b.gloss ? <span className="gl" data-testid="rp-gloss">{l(b.gloss)}</span> : null}
+      <span className="en">
+        <Tl text={b.text} target={target} pinyin={b.pinyin} />
+      </span>
+      {gloss && b.gloss ? <span className="gl" data-testid="rp-gloss">{zhInline(l(b.gloss))}</span> : null}
       <span className="bub-acts">
         <button type="button" className="lnk" onClick={listen} disabled={phase !== "idle"} aria-busy={phase === "waiting"} data-testid="rp-listen">
           <Icon name="volume" size={16} />

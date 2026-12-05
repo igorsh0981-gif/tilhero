@@ -715,4 +715,7 @@ export const enAi: Record<keyof typeof ruAi, string> = {
   "err.NO_PREVIOUS_VERSION": "There is no previous version to roll back to",
   "err.EVALUATION_SUPERSEDED": "This evaluation was already replaced by a re-evaluation — open the current one",
   "err.SELF_REEVALUATION": "You cannot re-evaluate your own evaluation",
+  // sprint 10: agents of the Chinese course (*_zh) — drafts until the owner publishes them
+  "ag.langZh": "Chinese",
+  "ag.langZhHint": "An agent of the Chinese course: a draft, the owner publishes it after the golden tests",
 };

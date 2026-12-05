@@ -103,7 +103,7 @@ from tilhero_notifications.delivery import forget
 from tilhero_notifications.dispatcher import Dispatcher
 from tilhero_notifications.domain.policy import at_local, zone
 from tilhero_notifications.settings import Settings
-from tilhero_notifications.templates import TEMPLATES, TemplateError, valid_nickname
+from tilhero_notifications.templates import TEMPLATES, TemplateError, language_of_pair, valid_nickname
 
 log = logging.getLogger("tilhero.notifications.consumers")
 
@@ -195,6 +195,8 @@ class ReminderDue(_Payload):
     timezone: Annotated[str, Field(max_length=200)]
     duration_min: Literal[10, 15, 20, 30]
     streak_days: Annotated[int, Field(ge=0)] | None = None
+    # спринт 10: активная пара плана (есть, только если не ru-en) — название языка в тексте
+    course_pair: Annotated[str, Field(max_length=16)] | None = None
 
 
 class SessionMissed(_Payload):
@@ -204,6 +206,7 @@ class SessionMissed(_Payload):
     timezone: Annotated[str, Field(max_length=200)]
     consecutive_missed: Annotated[int, Field(ge=1)]
     next_slot_date: date | None = None
+    course_pair: Annotated[str, Field(max_length=16)] | None = None  # спринт 10
 
 
 class InviteEvent(_Payload):
@@ -543,6 +546,12 @@ def duel_outcome(d: DuelFinished, user_id: uuid.UUID) -> tuple[str | None, DuelS
 Accept = Callable[..., Awaitable[str]]
 
 
+def _language_param(course_pair: str | None) -> dict[str, str]:
+    """Спринт 10 (§10): изучаемый язык пары плана — в параметры шаблона; английский — без параметра (как раньше)."""
+    language = language_of_pair(course_pair)
+    return {"language": language} if language else {}
+
+
 def build_handlers(runtime: Runtime, dispatcher: Dispatcher) -> tuple[Accept, dict[str, tuple[list[str], Handler]]]:
     """→ (accept — общий приём записи для потребителей и POST …/transactional, {durable: (события, обработчик)})."""
     settings: Settings = runtime.settings  # type: ignore[assignment]
@@ -624,17 +633,19 @@ def build_handlers(runtime: Runtime, dispatcher: Dispatcher) -> tuple[Accept, di
         if env.event_type == REMINDER_DUE:
             r = ReminderDue.model_validate(env.payload)
             slot = at_local(r.local_date, r.slot_time, zone(r.timezone, settings.default_timezone))
+            params: dict[str, Any] = {
+                "local_date": r.local_date.isoformat(),
+                "slot_time": r.slot_time,
+                "duration_min": r.duration_min,
+                "streak_days": r.streak_days,
+                **_language_param(r.course_pair),
+            }
             await accept(
                 session,
                 env,
                 user_id=r.user_id,
                 template="lesson.reminder",
-                params={
-                    "local_date": r.local_date.isoformat(),
-                    "slot_time": r.slot_time,
-                    "duration_min": r.duration_min,
-                    "streak_days": r.streak_days,
-                },
+                params=params,
                 dedup_key=f"reminder:{r.user_id}:{r.local_date.isoformat()}",
                 stale_after=slot + timedelta(hours=settings.reminder_stale_hours),
             )
@@ -662,7 +673,8 @@ def build_handlers(runtime: Runtime, dispatcher: Dispatcher) -> tuple[Accept, di
                 log.info("comeback throttled", extra={"consecutive_missed": m.consecutive_missed})
                 return
             template = "lesson.comeback"
-            params = {"local_date": m.local_date.isoformat(), "consecutive_missed": m.consecutive_missed}
+            params = {"local_date": m.local_date.isoformat(), "consecutive_missed": m.consecutive_missed,
+                      **_language_param(m.course_pair)}
         outcome = await accept(
             session,
             env,

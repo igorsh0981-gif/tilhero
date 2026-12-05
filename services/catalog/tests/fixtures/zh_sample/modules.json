@@ -1,0 +1,20 @@
+[
+  {
+    "module_id": "zh-m1-meet",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Знакомство",
+      "uz": "Tanishuv"
+    },
+    "goal": {
+      "ru": "Поздороваться, назвать имя и сказать, откуда вы",
+      "uz": "Salomlashish, ismingizni aytish va qayerdan ekaningizni aytish"
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "zh-l-a1-01-nihao",
+      "zh-l-a1-02-name",
+      "zh-l-a1-03-country"
+    ]
+  }
+]

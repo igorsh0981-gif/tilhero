@@ -8,6 +8,7 @@ pg_advisory_xact_lock (ключ из user_id); строка плана блок�
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
@@ -46,7 +47,8 @@ _LOCK_CLASS = 0x4C504C4E  # 'LPLN' — пространство advisory-клю�
 DEFAULT_TIME = time(19, 0)
 DEFAULT_DURATION = 20
 # порядок полей в changed_fields события и в проверке «что изменилось»
-PLAN_FIELDS = ("goal", "level_self", "topics", "ui_lang", "explain_lang")
+PLAN_FIELDS = ("goal", "level_self", "topics", "ui_lang", "explain_lang", "course_pair")
+PAIR_RE = re.compile(r"^[a-z]{2,3}-[a-z]{2,3}$")
 SCHEDULE_FIELDS = ("preset", "days", "preferred_time", "duration_min", "reminders_enabled", "timezone")
 TIMING_FIELDS = frozenset({"days", "preferred_time", "timezone"})
 
@@ -69,6 +71,7 @@ def defaults(user_id: uuid.UUID, timezone: str) -> dict[str, Any]:
         "ui_lang": "ru",
         "explain_lang": "ru",
         "course_pair": "ru-en",
+        "level_self_pair": None,
         "preset": "daily",
         "days": list(sch.PRESET_DAYS["daily"]),
         "preferred_time": DEFAULT_TIME,
@@ -189,10 +192,15 @@ def _current_schedule(p: Plan) -> sch.ScheduleState:
                              p.reminders_enabled, p.timezone)
 
 
-async def apply_patch(session: AsyncSession, user_id: uuid.UUID, patch: PlanPatchIn, *, if_match: int | None,
-                      default_tz: str, now: datetime, producer: str) -> Plan:
-    """Частичная правка. Повтор того же PATCH — no-op (версия и события не меняются).
-    Валидация до блокировки там, где она не зависит от текущего состояния."""
+def validate_pair(value: str) -> str:
+    """Спринт 10: пара — `<источник>-<изучаемый>` (как pair_id catalog); доступность проверяет вызывающий (catalog)."""
+    if not PAIR_RE.fullmatch(value):
+        raise sch.PlanInvalid("course_pair", "format")
+    return value
+
+
+def prepare_patch(patch: PlanPatchIn) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Проверка правки без состояния плана → (новые значения полей плана, поля графика). PlanInvalid → 422."""
     provided = patch.model_fields_set
     for name in provided:
         if getattr(patch, name) is None:
@@ -216,6 +224,17 @@ async def apply_patch(session: AsyncSession, user_id: uuid.UUID, patch: PlanPatc
         new["ui_lang"] = sch.validate_choice("ui_lang", patch.ui_lang, sch.UI_LANGS)
     if patch.explain_lang is not None:
         new["explain_lang"] = sch.validate_choice("explain_lang", patch.explain_lang, sch.UI_LANGS)
+    if patch.course_pair is not None:
+        new["course_pair"] = validate_pair(patch.course_pair)
+    return new, sched_patch
+
+
+async def apply_patch(session: AsyncSession, user_id: uuid.UUID, patch: PlanPatchIn, *, if_match: int | None,
+                      default_tz: str, now: datetime, producer: str) -> Plan:
+    """Частичная правка. Повтор того же PATCH — no-op (версия и события не меняются).
+    Валидация до блокировки там, где она не зависит от текущего состояния. Спринт 10: доступность новой пары
+    (`course_pair`) проверяет вызывающий до транзакции (catalog — сетевой вызов)."""
+    new, sched_patch = prepare_patch(patch)
 
     p = await load_for_update(session, user_id, default_tz)
     if if_match is not None and if_match != p.version:
@@ -240,6 +259,10 @@ async def apply_patch(session: AsyncSession, user_id: uuid.UUID, patch: PlanPatc
     changed = [name for name in (*PLAN_FIELDS, *SCHEDULE_FIELDS) if name in new and current(name) != new[name]]
     for name in changed:
         setattr(p, name, new[name])
+    # спринт 10: самооценка онбординга относится к паре, выбранной в онбординге (до его конца — за course_pair), и
+    # к паре на момент правки level_self после него; к паре, на которую ученик переключился позже, — нет
+    if "level_self" in changed or ("course_pair" in changed and p.onboarding_completed_at is None):
+        p.level_self_pair = p.course_pair if p.level_self is not None else None
     # Шаг графика пройден: ученик сам выбрал хоть одно поле графика (зона из Intl выбором не считается).
     # Дальше schedule_set_at двигается только при смене времени/дней/зоны — новый график действует со следующего слота.
     chose = bool(sch.SCHEDULE_CHOICE_FIELDS & sched_patch.keys())
@@ -250,6 +273,12 @@ async def apply_patch(session: AsyncSession, user_id: uuid.UUID, patch: PlanPatc
     else:
         await session.flush()
     return p
+
+
+async def active_pair(session: AsyncSession, user_id: uuid.UUID, default: str) -> str:
+    """Спринт 10 (К5): активная пара ученика — `plan.course_pair`; плана ещё нет — пара по умолчанию (ru-en)."""
+    pair = (await session.execute(select(Plan.course_pair).where(Plan.user_id == user_id))).scalar_one_or_none()
+    return pair or default
 
 
 def missing_for_onboarding(p: Plan) -> list[str]:

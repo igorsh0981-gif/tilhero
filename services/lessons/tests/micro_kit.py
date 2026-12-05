@@ -10,6 +10,7 @@ from typing import Any
 
 from conftest import Env
 
+from tilhero_lessons.domain import micro_zh
 from tilhero_lessons.domain.micro import assemble_source, speech_text
 
 
@@ -36,6 +37,8 @@ def solve(env: Env, step: dict[str, Any], lesson: dict[str, Any] | None) -> dict
     t, opts = item["item_type"], item["options"]
     words = (lesson or {}).get("key_words") or []
     examples = (lesson or {}).get("examples") or []
+    if item.get("practice") and step["stage"] != "retrieval" and item.get("lang") == "zh":
+        return solve_zh(item, words, examples)
     if item.get("practice") and step["stage"] != "retrieval":
         if t == "meaning_choice":
             for x in [*words, *examples]:
@@ -67,6 +70,41 @@ def solve(env: Env, step: dict[str, Any], lesson: dict[str, Any] | None) -> dict
     if c["type"] == "gap_fill":
         return {"answer": c["answer"][0]}
     return {"answer": c["answer"]}
+
+
+def solve_zh(item: dict[str, Any], words: list[dict[str, Any]], examples: list[dict[str, Any]]) -> dict[str, Any]:
+    """Спринт 10: верный ответ на учебное задание китайского — по контенту урока (не по ответам lessons)."""
+    t, opts = item["item_type"], item["options"]
+    if t == "meaning_choice":
+        for x in [*words, *examples]:
+            if x["en"] == item["prompt_en"]:
+                return {"answer": opts.index(_gl(x))}
+    if t == "hanzi_choice":
+        for w in words:
+            if f"«{_gl(w)}»" in item["instruction"]["ru"]:
+                return {"answer": opts.index(micro_zh.head(w))}
+    if t == "listen_choice":
+        for w in words:
+            if micro_zh.speech_text(w["en"]) == item["speech_text"]:
+                return {"answer": opts.index(micro_zh.head(w))}
+    if t in ("tone_choice", "pinyin_choice"):
+        for w in words:
+            if w["en"] == item["prompt_en"]:
+                return {"answer": opts.index(micro_zh.word_pinyin(w))}
+    if t == "match_pairs":
+        en2g = {w["en"]: _gl(w) for w in words}
+        right = item["pairs"]["right"]
+        return {"pairs": [[i, right.index(en2g[en])] for i, en in enumerate(item["pairs"]["left"])]}
+    if t == "assemble":
+        for e in examples:
+            src = micro_zh.assemble_source(e)
+            if src and f"«{src['gloss']['ru']}»" in item["instruction"]["ru"] and sorted(src["tokens"]) == sorted(opts):
+                return {"answer": list(src["tokens"])}
+    if t == "gap_fill":
+        for i, o in enumerate(opts):
+            if any(item["prompt_en"].replace("___", o) == e["en"] for e in examples):
+                return {"answer": i}
+    raise AssertionError(f"cannot solve {item}")
 
 
 def spoil(env: Env, step: dict[str, Any], lesson: dict[str, Any] | None) -> dict[str, Any]:

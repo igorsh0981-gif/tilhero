@@ -60,7 +60,10 @@ log = logging.getLogger("tilhero.learning_plan.tick")
 
 _PLAN = Plan.__table__.c
 _PLAN_COLS = (_PLAN.user_id, _PLAN.days, _PLAN.preferred_time, _PLAN.duration_min, _PLAN.reminders_enabled,
-              _PLAN.timezone, _PLAN.onboarding_completed_at, _PLAN.schedule_set_at)
+              _PLAN.timezone, _PLAN.onboarding_completed_at, _PLAN.schedule_set_at, _PLAN.course_pair)
+# спринт 10 (§10): пара плана — в событиях напоминания и пропуска (notifications называет язык); у пары по умолчанию
+# поля нет — события английского не меняются
+DEFAULT_PAIR = "ru-en"
 _UUIDS = ARRAY(UUID(as_uuid=True))
 
 # занятия за пары (ученик, дата) кандидатов
@@ -131,6 +134,7 @@ class _PlanRow:
     timezone: str
     onboarding_completed_at: datetime
     schedule_set_at: datetime | None
+    course_pair: str = DEFAULT_PAIR
 
 
 Key = tuple[uuid.UUID, date]
@@ -212,6 +216,8 @@ async def _process_batch(conn: AsyncConnection, user_ids: list[uuid.UUID], start
                 "consecutive_missed": consecutive[(u, d)], "next_slot_date": nxt.isoformat() if nxt else None,
             }
             result.missed += 1
+        if p.course_pair != DEFAULT_PAIR:
+            payload["course_pair"] = p.course_pair
         env = make_envelope(REMINDER_DUE if kind == "reminder" else SESSION_MISSED, payload, producer=producer)
         rows.append({"id": env.event_id, "event_type": env.event_type, "envelope": env.model_dump(mode="json")})
     # то же, что emit() на каждое событие, но одной пакетной вставкой (executemany → insertmanyvalues)

@@ -1,4 +1,4 @@
-"""Нормализация и токены английского текста контента (INTERNAL_API §1.6, §2.2, §2.3). Чистые функции.
+"""Нормализация и токены текста контента на изучаемом языке (INTERNAL_API §1.6, §2.2, §2.3). Чистые функции.
 
 - `normalize` — как сравнение ответа в memory (§1.6): NFC, нижний регистр, апострофы ’ ‘ ` → ', схлопнутые пробелы,
   без концевых . ! ? … и кавычек по краям.
@@ -8,13 +8,20 @@
   пробел: ключ уникальности формы в паре и поиска («Excuse me, where…» и «excuse me where» — одна форма).
 - `forms_of` — формы элемента контента: варианты через « / » («Goodbye! / Bye!» → goodbye, bye).
 - `contains` — есть ли последовательность токенов запроса в тексте подряд (дефис разделяет: check-in / check).
+
+Спринт 10 (китайский, INTERNAL_API спринта 10 §1.3): функции получают язык `lang` ("en" по умолчанию — английское
+поведение не меняется). Для `zh` пробелов между словами нет (К2): `form_key` — строка без пробелов и знаков
+(«我叫……» → «我叫»), `contains` — подстрокой по ключам, `word_count` — число иероглифов, формы и леммы — без
+концевых китайских знаков (。！？，…) и пробелов. Разбиение предложения на слова — из контента (`tokens`), не здесь.
 """
 
 from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Final
+from typing import Final, Literal
+
+Lang = Literal["en", "zh"]
 
 APOSTROPHES: Final = str.maketrans({"’": "'", "‘": "'", "`": "'", "ʼ": "'"})
 _SPACES: Final = re.compile(r"\s+")
@@ -26,6 +33,10 @@ _TOKEN: Final = re.compile(r"[^\W_]+(?:'[^\W_]+)*")
 _HYPHEN_TOKEN: Final = re.compile(r"[^\W_]+(?:['-][^\W_]+)*")
 MAX_FORMS: Final = 8
 MAX_FORM_LEN: Final = 120
+# китайский (спринт 10): иероглифы — основной блок CJK, расширение A, совместимые; 〇 — «ноль»
+HANZI_RE: Final = re.compile("[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007]")
+_ZH_TRAILING: Final = ".!?…,;:。！？，；：、"
+_ZH_EDGE_QUOTES: Final = _EDGE_QUOTES + "「」『』‘’"
 
 
 def _base(text: str) -> str:
@@ -47,13 +58,32 @@ def _strip_edges(text: str, trailing: str) -> str:
     return text
 
 
-def normalize(text: str) -> str:
-    """§1.6: NFC, нижний регистр, апострофы, пробелы, без концевых . ! ? … и кавычек по краям."""
+def _strip_zh_edges(text: str) -> str:
+    prev = None
+    while prev != text:
+        prev = text
+        text = text.strip()
+        while text and text[-1] in _ZH_TRAILING:
+            text = text[:-1].rstrip()
+        if text and text[0] in _ZH_EDGE_QUOTES:
+            text = text[1:]
+        if text and text[-1] in _ZH_EDGE_QUOTES:
+            text = text[:-1]
+    return text
+
+
+def normalize(text: str, lang: Lang = "en") -> str:
+    """§1.6: NFC, нижний регистр, апострофы, пробелы, без концевых . ! ? … и кавычек по краям (zh — и 。！？)."""
+    if lang == "zh":
+        return _strip_zh_edges(_base(text))
     return _strip_edges(_base(text), _TRAILING)
 
 
-def normalize_form(text: str) -> str:
-    """Форма статьи: §1.6 + без многоточия-места и концевой пунктуации , ; :."""
+def normalize_form(text: str, lang: Lang = "en") -> str:
+    """Форма статьи: §1.6 + без многоточия-места и концевой пунктуации , ; : (zh — и без пробелов, «我叫……» →
+    «我叫»)."""
+    if lang == "zh":
+        return _strip_zh_edges(_SPACES.sub("", _ELLIPSIS.sub("", _base(text))))
     out = _ELLIPSIS.sub(" ", _base(text))
     return _strip_edges(_SPACES.sub(" ", out).strip(), _FORM_TRAILING)
 
@@ -68,12 +98,25 @@ def hyphen_tokens(text: str) -> list[str]:
     return _HYPHEN_TOKEN.findall(_base(text))
 
 
-def form_key(text: str) -> str:
+def form_key(text: str, lang: Lang = "en") -> str:
+    """Ключ формы: en — слова через пробел; zh — буквы и цифры без пробелов и знаков."""
+    if lang == "zh":
+        return "".join(ch for ch in _base(text) if ch.isalnum())
     return " ".join(tokens(text))
 
 
-def word_count(text: str) -> int:
-    """Число слов предложения (дефисное слово — одно: well-known)."""
+def hanzi_count(text: str) -> int:
+    return len(HANZI_RE.findall(text))
+
+
+def has_hanzi(text: str) -> bool:
+    return HANZI_RE.search(text) is not None
+
+
+def word_count(text: str, lang: Lang = "en") -> int:
+    """Число слов предложения (дефисное слово — одно: well-known); zh — число иероглифов."""
+    if lang == "zh":
+        return hanzi_count(text)
     return len(hyphen_tokens(text))
 
 
@@ -82,13 +125,13 @@ def split_alternatives(text: str) -> list[str]:
     return [p.strip() for p in re.split(r"\s+/\s+", text) if p.strip()]
 
 
-def forms_of(text: str) -> list[str]:
+def forms_of(text: str, lang: Lang = "en") -> list[str]:
     """Нормализованные формы элемента контента (варианты через « / »), без повторов по ключу, не больше 8."""
     out: list[str] = []
     keys: set[str] = set()
     for alt in split_alternatives(text):
-        form = normalize_form(alt)
-        key = form_key(form)
+        form = normalize_form(alt, lang)
+        key = form_key(form, lang)
         if not key or key in keys or len(form) > MAX_FORM_LEN:
             continue
         keys.add(key)
@@ -98,12 +141,14 @@ def forms_of(text: str) -> list[str]:
     return out
 
 
-def clean_lemma(text: str) -> str:
-    """Лемма для показа: варианты без концевой . ! ? , через « / », пробелы схлопнуты, регистр сохранён."""
+def clean_lemma(text: str, lang: Lang = "en") -> str:
+    """Лемма для показа: варианты без концевой . ! ? , через « / », пробелы схлопнуты, регистр сохранён (zh — и без
+    концевых 。！？，)."""
+    trailing = _ZH_TRAILING if lang == "zh" else ".!?,;:"
     parts = []
     for alt in split_alternatives(text):
         alt = _SPACES.sub(" ", unicodedata.normalize("NFC", alt).translate(APOSTROPHES)).strip()
-        while alt and alt[-1] in ".!?,;:":
+        while alt and alt[-1] in trailing:
             alt = alt[:-1].rstrip()
         if alt:
             parts.append(alt)
@@ -118,7 +163,20 @@ def _contains_seq(hay: list[str], needle: list[str]) -> bool:
     return any(hay[i] == first and hay[i:i + n] == needle for i in range(len(hay) - n + 1))
 
 
-def contains(text: str, query: str) -> bool:
+def contains(text: str, query: str, lang: Lang = "en") -> bool:
     """Запрос встречается в тексте подряд по границам слов (без учёта регистра и пунктуации): «meet you» в «Nice to
-    meet you, Tom.» — да; «eet» — нет. Дефис разделяет слова: «check» и «check-in» оба находятся в «check-in»."""
+    meet you, Tom.» — да; «eet» — нет. Дефис разделяет слова: «check» и «check-in» оба находятся в «check-in».
+    zh — подстрокой без пробелов и знаков (К2): «学生» в «我是学生。» — да."""
+    if lang == "zh":
+        needle = form_key(query, "zh")
+        return bool(needle) and needle in form_key(text, "zh")
     return _contains_seq(tokens(text), tokens(query))
+
+
+def join_tokens(items: list[str]) -> str:
+    """Склейка разбиения (К2): слова и знаки подряд, без пробелов."""
+    return "".join(unicodedata.normalize("NFC", t) for t in items)
+
+
+def without_spaces(text: str) -> str:
+    return _SPACES.sub("", unicodedata.normalize("NFC", text))

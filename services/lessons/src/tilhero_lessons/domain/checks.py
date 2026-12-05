@@ -1,5 +1,7 @@
 """Старт и статус «Проверить уровень» (спринт 9, INTERNAL_API §2.4): сессия kind level_check, подбор заданий и
-попытки — domain/levels.py, шаги — общие маршруты сессий (flow), итог — sessions.finish → levels.complete."""
+попытки — domain/levels.py, шаги — общие маршруты сессий (flow), итог — sessions.finish → levels.complete.
+Спринт 10: задания — из курса пары (zh-core для ru-zh), у китайского последняя полоса пары — LEVEL_CHECK_NOT_AVAILABLE
+(status — reason not_available)."""
 
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ from tilhero_lessons.domain.sessions import (
     Ctx,
     _audience,
     _course,
+    _lang,
     _new_session,
     _replay,
     _request_hash,
@@ -37,6 +40,8 @@ async def _pool(ctx: Ctx, band: str, pair_id: str, audience: str) -> list[dict[s
     snapshot = await ctx.catalog.snapshot(course)
     if snapshot is None:
         raise catalog_unavailable()
+    if await _lang(ctx, pair_id) == "zh" and not levels.checkable(snapshot, band, audience):
+        return []  # последняя полоса пары: выше уровней нет — проверка не предлагается (как в спринте 9)
     return await levels.pool(ctx.catalog, snapshot, band, audience)
 
 
@@ -67,7 +72,7 @@ async def start(ctx: Ctx, band: str, pair_id: str, hint: str | None, locale: str
                      locale=locale, title=levels.title(band), level=band,
                      duration=ctx.settings.practice_duration_min, cv={"level_check": list(refs.values())},
                      plan=[{"type": "assessment", "units": units}, {"type": "summary", "units": [{"t": "done"}]}],
-                     seed=seed, ai_mode="choices")
+                     seed=seed, ai_mode="choices", lang=await _lang(ctx, pair_id))
     async with ctx.rt.transaction() as db:
         await lock_user(db, ctx.learner.user_id)
         await ensure_not_deleted(db, ctx.learner.user_id)

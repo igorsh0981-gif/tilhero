@@ -9,6 +9,7 @@ import { Icon } from "../../ui/Icon";
 import { Btn, Chip, ErrorLine, NoBreakHyphens } from "../../ui/kit";
 import { Sheet } from "../../ui/overlays";
 import { useParts } from "./useParts";
+import { useStudy } from "../../state/study";
 
 /**
  * «Слишком сложно» (sprint 9, К7, AT-107): the menu of the lesson → an optional reason → the lesson goes on in the easy
@@ -26,17 +27,18 @@ export const isFirstLevel = (tree: Pick<CourseTree, "working_band" | "levels">):
  *  урок?» → «Снизить уровень») the lesson is over — its own texts (F9-4). */
 function ResultText({ r, summary, kid }: { r: TooHardResult; summary?: boolean; kid?: boolean }) {
   const { t } = useI18n();
+  const study = useStudy();
   const first = r.lesson_level === "A0" || r.band === "A0";
   const text =
     r.changed && r.band
-      ? t("th.done.changed", { band: r.band })
+      ? t("th.done.changed", { band: r.band ? study.level(r.band) : "" })
       : summary
         ? first
           ? t(kid ? "rt.firstKid" : "rt.first")
-          : t("rt.sameLevel", { band: r.band ?? r.lesson_level })
+          : t("rt.sameLevel", { band: study.level(r.band ?? r.lesson_level) })
         : first
           ? t("th.done.same")
-          : t("th.done.sameLevel", { band: r.band ?? r.lesson_level });
+          : t("th.done.sameLevel", { band: study.level(r.band ?? r.lesson_level) });
   return <p className="sub ink" data-testid="th-result-text">{text}</p>;
 }
 
@@ -54,11 +56,12 @@ function ToWordSets() {
 
 function Suggested({ card, onOpen }: { card: LessonCard; onOpen: () => void }) {
   const { t, l } = useI18n();
+  const study = useStudy();
   // the minutes by the parts — as in «Мой план» and «Все уроки» (F9-6)
   const parts = useParts([card.lesson_id]);
   return (
     <div className="card lift stack tight" data-testid="th-suggested">
-      <span className="cap" data-testid="th-suggested-meta">{t("th.suggested")} · {t("plan.meta", { level: card.level, n: partsMinutes(parts.get(card.lesson_id)?.parts, card.duration_min) })}</span>
+      <span className="cap" data-testid="th-suggested-meta">{t("th.suggested")} · {t("plan.meta", { level: study.level(card.level), n: partsMinutes(parts.get(card.lesson_id)?.parts, card.duration_min) })}</span>
       <b className="h3"><NoBreakHyphens text={l(card.title)} /></b>
       <Btn variant="secondary" onClick={onOpen} data-testid="th-open">
         <Icon name="lessons" size={18} />

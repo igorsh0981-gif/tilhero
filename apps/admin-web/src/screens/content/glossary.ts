@@ -4,10 +4,12 @@
  * its client checks mirroring the catalog (GlossaryCreateIn + _normalized_forms + _gloss_issues), the 422
  * GLOSSARY_INVALID {errors[{path, code, message}]} mapped onto the form fields, where a content reference opens in
  * «Контент», and the readable diff of a history record. The catalog stays the authority.
+ * Sprint 10: the rules of forms follow the target language of the pair (catalog `pair_lang`): for zh a form is kept
+ * without spaces and the Chinese marks («我叫……» → «我叫»), its key — letters and digits only; Cyrillic stays wrong.
  */
 import type { GlossaryCreate, GlossaryDetail, GlossaryPatch } from "@tilhero/contracts/admin";
 import type { GlossaryEntry, GlossaryRef, Localized, PartOfSpeech } from "@tilhero/contracts/content";
-import { formKey, normalizeForm } from "./text";
+import { formKey, normalizeForm, type TargetLang } from "./text";
 
 export const PARTS_OF_SPEECH: readonly PartOfSpeech[] = ["noun", "verb", "adjective", "adverb", "pronoun", "preposition", "conjunction", "interjection", "determiner", "phrase", "other"];
 export const GLOSSARY_SOURCES = ["course", "methodist", "ai"] as const;
@@ -45,14 +47,14 @@ export function formOf(e: Pick<GlossaryEntry, "lemma" | "forms" | "part_of_speec
 }
 
 /** Normalised forms of the textarea (unique by key, empty lines dropped); none → the lemma itself. */
-export function parseForms(text: string, lemma: string): string[] {
+export function parseForms(text: string, lemma: string, lang: TargetLang = "en"): string[] {
   const raw = text.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
   const src = raw.length ? raw : lemma.trim() ? [lemma] : [];
   const out: string[] = [];
   const keys = new Set<string>();
   for (const f of src) {
-    const n = normalizeForm(f);
-    const k = formKey(n);
+    const n = normalizeForm(f, lang);
+    const k = formKey(n, lang);
     if (!k || keys.has(k)) continue;
     keys.add(k);
     out.push(n);
@@ -72,7 +74,7 @@ export function glossIssues(ru: string, uz: string): FormIssue[] {
 }
 
 /** Client checks of the methodist's entry (create / edit of a methodist or AI entry). */
-export function checkEntry(f: EntryForm): FormIssue[] {
+export function checkEntry(f: EntryForm, lang: TargetLang = "en"): FormIssue[] {
   const out: FormIssue[] = [];
   if (!f.lemma.trim()) out.push({ field: "lemma", code: "required" });
   else if (f.lemma.length > GLOSSARY_LIMITS.lemma) out.push({ field: "lemma", code: "too_long" });
@@ -81,18 +83,18 @@ export function checkEntry(f: EntryForm): FormIssue[] {
   if (lines.length > GLOSSARY_LIMITS.forms) out.push({ field: "forms", code: "too_many" });
   else if (lines.some((x) => x.length > GLOSSARY_LIMITS.form)) out.push({ field: "forms", code: "too_long" });
   else if (lines.some((x) => CYRILLIC.test(x))) out.push({ field: "forms", code: "en_only" });
-  else if (!parseForms(f.forms, f.lemma).length) out.push({ field: "forms", code: "required" });
+  else if (!parseForms(f.forms, f.lemma, lang).length) out.push({ field: "forms", code: "required" });
   out.push(...glossIssues(f.ru, f.uz));
   if (f.example_en.length > GLOSSARY_LIMITS.example) out.push({ field: "example_en", code: "too_long" });
   if (f.reason.length > GLOSSARY_LIMITS.reason) out.push({ field: "reason", code: "too_long" });
   return out;
 }
 
-export function createBody(pairId: string, f: EntryForm): GlossaryCreate {
+export function createBody(pairId: string, f: EntryForm, lang: TargetLang = "en"): GlossaryCreate {
   return {
     pair_id: pairId,
     lemma: f.lemma.trim(),
-    forms: parseForms(f.forms, f.lemma),
+    forms: parseForms(f.forms, f.lemma, lang),
     part_of_speech: f.part_of_speech || null,
     gloss: { ru: f.ru.trim(), uz: f.uz.trim() },
     example_en: f.example_en.trim() || null,
@@ -101,11 +103,11 @@ export function createBody(pairId: string, f: EntryForm): GlossaryCreate {
 }
 
 /** PATCH of a methodist / AI entry: only what changed (+ the reason); null — nothing to save. */
-export function patchBody(e: Pick<GlossaryEntry, "lemma" | "forms" | "part_of_speech" | "gloss" | "example_en">, f: EntryForm): GlossaryPatch | null {
+export function patchBody(e: Pick<GlossaryEntry, "lemma" | "forms" | "part_of_speech" | "gloss" | "example_en">, f: EntryForm, lang: TargetLang = "en"): GlossaryPatch | null {
   const out: GlossaryPatch = {};
   const lemma = f.lemma.trim();
   if (lemma !== e.lemma) out.lemma = lemma;
-  const forms = parseForms(f.forms, f.lemma);
+  const forms = parseForms(f.forms, f.lemma, lang);
   if (forms.join("\n") !== e.forms.join("\n")) out.forms = forms;
   const pos = f.part_of_speech || null;
   if (pos !== e.part_of_speech) out.part_of_speech = pos;

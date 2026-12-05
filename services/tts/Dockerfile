@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # tts: Python-сервис по шаблону TilHero + голоса Piper в образе (скачиваются при сборке, проверяются по SHA-256) +
-# модель распознавания речи faster-whisper (релиз 5.1; Hugging Face по закреплённому коммиту).
+# модель распознавания речи faster-whisper (релиз 5.1; Hugging Face по закреплённому коммиту) + китайский синтез
+# Kokoro-82M v1.1-zh (спринт 10; GitHub Releases thewh1teagle/kokoro-onnx, SHA-256 — build-arg).
 # Контекст сборки — корень репозитория (Railway: Root Directory пустой, Dockerfile Path = services/tts/Dockerfile).
 FROM python:3.13-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
@@ -52,12 +53,41 @@ RUN set -eu; \
     fetch vocabulary.txt "$ASR_SHA256_VOCABULARY"; \
     ls -la
 
+# Китайский синтез (спринт 10, К12): Kokoro-82M v1.1-zh (Apache-2.0, hexgrad), ONNX-экспорт thewh1teagle/kokoro-onnx,
+# релиз model-files-v1.1 (переэкспорт: скорость — float, словарь фонем встроен в модель — config.json не нужен).
+# Модель по умолчанию — fp32 kokoro-v1.1-zh.onnx (326 МБ: качество тонов важнее размера; синтез — один раз на фразу,
+# дальше кеш Redis и прогрев scripts/warm_zh.py); kokoro-v1.1-zh.fp16.onnx (164 МБ, спектральная корреляция 0,994 к
+# fp32) и .int8.onnx (114 МБ, 0,874) — build-arg KOKORO_MODEL (и TTS_ZH_MODEL — его же имя в рантайме). Голоса — все
+# 100 дикторов в voices-v1.1-zh.bin (53 МБ): смена голоса — переменной TTS_VOICE_ZH_CN / TTS_VOICE_ZH_CN_M без сборки.
+# SHA-256 — build-arg KOKORO_SHA256_MODEL / KOKORO_SHA256_VOICES: заданы — сверяются (несовпадение — сборка падает);
+# не заданы — sha256sum печатается в лог сборки («KOKORO_SHA256 not pinned …»), суммы закрепляются здесь следующим
+# коммитом (со стенда разработки GitHub Releases недоступен — как суммы модели распознавания 20.11.2026). Файл
+# kokoro-v1.1-zh.onnx в релизе уже заменяли (файл от 1.03.2025 → переэкспорт) — суммы обязательны к закреплению.
+FROM debian:bookworm-slim AS kokoro
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+ARG KOKORO_RELEASE=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1
+ARG KOKORO_MODEL=kokoro-v1.1-zh.onnx
+ARG KOKORO_SHA256_MODEL=
+ARG KOKORO_SHA256_VOICES=
+WORKDIR /kokoro
+RUN set -eu; \
+    fetch() { curl -fsSL --retry 3 -o "$1" "$KOKORO_RELEASE/$1"; \
+              if [ -n "$2" ]; then echo "$2  $1" | sha256sum -c -; \
+              else echo "KOKORO_SHA256 not pinned for $KOKORO_RELEASE/$1:"; sha256sum "$1"; fi; }; \
+    fetch "$KOKORO_MODEL" "$KOKORO_SHA256_MODEL"; \
+    fetch voices-v1.1-zh.bin "$KOKORO_SHA256_VOICES"; \
+    ls -la
+
 FROM python:3.13-slim
 ARG ASR_MODEL=base.en
+ARG KOKORO_MODEL=kokoro-v1.1-zh.onnx
 # HF_HUB_OFFLINE: модель — только из образа, сети к Hugging Face в рантайме нет и не нужно
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH="/app/.venv/bin:$PATH" TTS_VOICES_DIR=/app/voices \
-    ASR_MODEL_DIR=/app/asr ASR_MODEL=${ASR_MODEL} HF_HUB_OFFLINE=1
-# onnxruntime (Piper, VAD faster-whisper) и ctranslate2 — C++: libstdc++ и libgcc_s
+    ASR_MODEL_DIR=/app/asr ASR_MODEL=${ASR_MODEL} HF_HUB_OFFLINE=1 \
+    TTS_ZH_MODEL_DIR=/app/kokoro TTS_ZH_MODEL=${KOKORO_MODEL}
+# onnxruntime (Piper, Kokoro, VAD faster-whisper) и ctranslate2 — C++: libstdc++ и libgcc_s; espeak-ng (зависимость
+# kokoro-onnx, для китайского не используется) — своя библиотека в колесе espeakng-loader
 RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 libgcc-s1 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --no-create-home app
@@ -65,6 +95,7 @@ WORKDIR /app/service
 COPY --from=build /app/.venv /app/.venv
 COPY --from=voices /voices /app/voices
 COPY --from=asr /asr /app/asr
+COPY --from=kokoro /kokoro /app/kokoro
 USER app
 EXPOSE 8000
 # Слушает :: в режиме dual-stack (IPv4 + IPv6): healthcheck Railway — IPv4, приватная сеть — оба. PORT — от платформы.

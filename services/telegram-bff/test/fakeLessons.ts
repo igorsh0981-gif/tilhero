@@ -33,6 +33,8 @@ interface Sess {
   level: "A0" | "A1" | "A2";
   tooHard: boolean;
   rating: "hard" | "ok" | "easy" | null;
+  /** спринт 10: пара старта (?pair_id=); не ru-en — в ответах too-hard / difficulty (как lessons) */
+  pair?: string;
 }
 
 /** Спринт 9: короткий урок подделки (format micro) — все шаги частей «Слова», «Фразы», «Диалог и проверка». */
@@ -364,6 +366,7 @@ export class FakeLessons {
       if (active) return err(409, "SESSION_ACTIVE", { session_id: active.view.session_id, kind: active.view.kind, title: active.view.title });
       const kind = m[1] === "lessons" ? "lesson" : m[1] === "scenarios" ? "scenario" : "media";
       const s = this.newSession(lrn, kind, kids, m[1] === "lessons" ? { lesson_id: m[2]! } : m[1] === "scenarios" ? { scenario_id: m[2]! } : { asset_id: m[2]! });
+      s.pair = typeof r.query.pair_id === "string" ? r.query.pair_id : undefined;
       this.idem.set(`${lrn}:${key}`, s.view.session_id);
       return json(201, s.view);
     }
@@ -497,7 +500,8 @@ export class FakeLessons {
         s.view.easy_mode = true;
       }
       const lower = s.level === "A2" ? "A1" : "A0";
-      return json(200, { lesson_level: s.level, easy_mode: true, suggested_band: lower, report_id: SECRET });
+      const pair = s.pair && s.pair !== "ru-en" ? { pair_id: s.pair } : {};
+      return json(200, { lesson_level: s.level, easy_mode: true, suggested_band: lower, report_id: SECRET, ...pair });
     }
     if (action === "difficulty" && r.method === "POST") {
       const rating = (r.body as { rating?: "hard" | "ok" | "easy" })?.rating ?? "ok";

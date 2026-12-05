@@ -51,7 +51,7 @@ class LanguageRow(Base):
     __tablename__ = "languages"
     __table_args__ = (
         CheckConstraint("code ~ '^[a-z]{2,3}(-[A-Z]{2})?$'", name="ck_languages_code"),
-        CheckConstraint("script IN ('Latn', 'Cyrl')", name="ck_languages_script"),
+        CheckConstraint("script IN ('Latn', 'Cyrl', 'Hans')", name="ck_languages_script"),  # Hans — 0007
         CheckConstraint("status IN ('active', 'planned')", name="ck_languages_status"),
     )
 
@@ -77,6 +77,7 @@ class LanguagePairRow(Base):
         CheckConstraint("status IN ('planned', 'development', 'review', 'pilot', 'published', 'archived')",
                         name="ck_language_pairs_status"),
         CheckConstraint("source <> target", name="ck_language_pairs_distinct"),
+        CheckConstraint("audiences IS NULL OR jsonb_typeof(audiences) = 'array'", name="ck_language_pairs_audiences"),
     )
 
     pair_id: Mapped[str] = mapped_column(String(16), primary_key=True)
@@ -93,6 +94,8 @@ class LanguagePairRow(Base):
     created_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=func.now())
     updated_by: Mapped[str] = mapped_column(String(64), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=func.now())
+    # спринт 10 (0007): аудитории пары (ru-zh — teens, adults); NULL — всем
+    audiences: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class ContentVersion(Base):
@@ -310,6 +313,8 @@ class GlossaryEntryRow(Base):
     updated_by: Mapped[str | None] = mapped_column(String(64))
     updated_at: Mapped[datetime] = mapped_column(TS, nullable=False, server_default=func.now())
     archived_at: Mapped[datetime | None] = mapped_column(TS)
+    # спринт 10 (0007): пиньинь леммы — статьи пары с изучаемым zh (из контента)
+    pinyin: Mapped[str | None] = mapped_column(String(240))
 
 
 class GlossaryFormRow(Base):

@@ -27,8 +27,11 @@ async def test_pairs_for_services(env) -> None:
     items = r.json()["items"]
     assert all(set(i) == PAIR_FIELDS for i in items)
     status = {i["pair_id"]: i["status"] for i in items}
+    # спринт 10: ru-zh — из 0007 (planned, пока нет сида китайского; аудитории teens, adults)
     assert status == {"en-kk": "planned", "en-uz": "planned", "ru-en": "published", "ru-kk": "planned",
-                      "ru-uz": "planned"}
+                      "ru-uz": "planned", "ru-zh": "planned"}
+    assert {i["pair_id"]: i["audiences"] for i in items} == {
+        "en-kk": None, "en-uz": None, "ru-en": None, "ru-kk": None, "ru-uz": None, "ru-zh": ["teens", "adults"]}
     assert next(i for i in items if i["pair_id"] == "ru-en")["course_id"] == "en-core"
     r = await env.c.get("/internal/v1/pairs", headers=env.svc("notifications"))
     assert r.status_code == 403 and r.json()["code"] == "CALLER_NOT_ALLOWED"
@@ -49,7 +52,9 @@ async def test_course_snapshot_shape_and_no_answers(env) -> None:
     r = await env.c.get("/internal/v1/courses/en-core/snapshot", headers=env.svc("learning-plan"))
     assert r.status_code == 200
     snap = r.json()
-    assert set(snap) == set(ts.fields("bff.ts", "CourseSnapshot"))
+    # спринт 10: level_labels — необязательное поле (только у курса с подписями уровней, zh-core); снимок английского
+    # курса — прежний, без него (подписи — test_catalog_zh)
+    assert set(snap) == set(ts.fields("bff.ts", "CourseSnapshot")) - {"level_labels"}
     assert [m["module_id"] for m in snap["modules"]] == ["m1-meet", "m2-city"]
     assert [les["lesson_id"] for les in snap["lessons"]] == ["l-01-greetings", "l-07-coffee"]
     lesson_fields = set(ts.fields("bff.ts", "LessonCard")) | {
@@ -128,6 +133,9 @@ async def test_scenario_detail_without_full_graph(env) -> None:
     assert d["opening"]["speaker"] == "Mia" and d["opening"]["line_en"] == "Hi there! What can I get you?"
     assert [x["example_en"] for x in d["opening"]["replies"]] == ["A hot chocolate, please.",
                                                                   "Can I see the menu, please?"]
+    # спринт 10: пиньинь превью — только у сценариев китайского; английский ответ — прежний
+    assert set(d["opening"]) == {"speaker", "line_en", "gloss", "replies"}
+    assert all(set(x) == {"description", "example_en"} for x in d["opening"]["replies"])
     assert [o["outcome"] for o in d["outcomes"]] == ["success", "alt_success"]
     assert "nodes" not in r.text and "Sure! Small or large?" not in r.text  # граф не раскрывается
     r = await env.c.get("/internal/v1/scenarios/sc-adult", params={"audience": "kids"}, headers=h)

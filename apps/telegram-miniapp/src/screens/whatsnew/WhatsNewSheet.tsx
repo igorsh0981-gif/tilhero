@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n";
 import { Icon } from "../../ui/Icon";
 import { Btn, Pill } from "../../ui/kit";
 import { Sheet } from "../../ui/overlays";
+import { zhInline } from "../../ui/han";
 
 /**
  * «Что нового» (AT-11): mode welcome — getting to know the whole app after the first registration; mode updates —
@@ -66,9 +67,9 @@ export function WhatsNewSheet({ data, onClose }: { data: WhatsNew; onClose: (see
               <Icon name={card.item.icon} size={20} />
             </span>
           ) : null}
-          <h3 className="h3">{card.item.title}</h3>
+          <h3 className="h3">{zhInline(card.item.title)}</h3>
         </div>
-        <p className="sub">{card.item.text}</p>
+        <p className="sub">{zhInline(card.item.text)}</p>
       </div>
       <div className="dots" aria-hidden="true">
         {cards.map((c, i) => (

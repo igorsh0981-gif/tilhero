@@ -11,6 +11,7 @@ from tilhero_common.app import Runtime
 from tilhero_common.internal_auth import HEADER, issue_token
 from tilhero_common.testing import TEST_REDIS_URL
 from tilhero_tts.asr import FakeRecognizer, WhisperRecognizer
+from tilhero_tts.hints import PinyinHints
 from tilhero_tts.main import build_app
 from tilhero_tts.settings import Settings
 from tilhero_tts.synth import FakeSynthesizer
@@ -47,11 +48,12 @@ class Env:
         return await self.c.post("/internal/v1/recognize", content=wav, headers=headers)
 
 
-async def _env(recognizer: FakeRecognizer | WhisperRecognizer | None = None, **kw: Any) -> AsyncIterator[Env]:
+async def _env(recognizer: FakeRecognizer | WhisperRecognizer | None = None, hints: PinyinHints | None = None,
+               **kw: Any) -> AsyncIterator[Env]:
     settings = make_settings(**kw)
     synth = FakeSynthesizer(settings)
     rec = recognizer or FakeRecognizer()
-    app = build_app(settings, Runtime(settings), synth=synth, recognizer=rec)
+    app = build_app(settings, Runtime(settings), synth=synth, recognizer=rec, hints=hints)
     async with app.router.lifespan_context(app):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://tts") as c:
             yield Env(c, settings, synth, rec)

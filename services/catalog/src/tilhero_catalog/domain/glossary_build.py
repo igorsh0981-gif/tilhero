@@ -20,6 +20,10 @@
 - форма у статьи ai (любой статус проверки) → статья ai архивируется (course главнее), форма освобождается.
 История: created / updated / archived (кто — опубликовавший, у миграции — система). Повтор той же версии — без
 изменений. Возвращает изменения для события catalog.glossary.changed.v1 (его публикует вызывающий в рантайме).
+
+Спринт 10: у пары с изучаемым zh формы и ключи — по правилам китайского (domain/text.py, lang="zh": без пробелов и
+знаков), у статьи — пиньинь леммы (`pinyin` ключевого слова урока и слова набора). Столбец `pinyin` появился в 0007:
+английские элементы его не пишут (миграции 0004–0006 работают на схеме без него).
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ from tilhero_catalog.domain.common import GLOSSARY_CHANGED, emit_event, iso_z
 from tilhero_catalog.domain.text import (
     MAX_FORM_LEN,
     MAX_FORMS,
+    Lang,
     clean_lemma,
     contains,
     form_key,
@@ -64,6 +69,7 @@ entries_t = sa.table(
     sa.column("created_by", sa.String),
     sa.column("created_at", sa.DateTime(timezone=True)), sa.column("updated_by", sa.String),
     sa.column("updated_at", sa.DateTime(timezone=True)), sa.column("archived_at", sa.DateTime(timezone=True)),
+    sa.column("pinyin", sa.String),  # с 0007 (спринт 10) — пишется только для статей с пиньинем
 )
 forms_t = sa.table(
     "glossary_forms",
@@ -90,16 +96,17 @@ class Item:
     note: dict[str, str] | None = None
     part_of_speech: str | None = None
     extra_forms: tuple[str, ...] = ()
+    pinyin: str | None = None  # спринт 10: пиньинь (zh)
 
 
-def item_forms(item: Item) -> list[str]:
+def item_forms(item: Item, lang: Lang = "en") -> list[str]:
     """Нормализованные формы элемента: варианты текста через « / », затем дополнительные — без повторов по ключу,
     не больше 8 (ограничение статьи)."""
-    out = forms_of(item.text)
-    keys = {form_key(f) for f in out}
+    out = forms_of(item.text, lang)
+    keys = {form_key(f, lang) for f in out}
     for raw in item.extra_forms:
-        form = normalize_form(raw)
-        key = form_key(form)
+        form = normalize_form(raw, lang)
+        key = form_key(form, lang)
         if not key or key in keys or len(form) > MAX_FORM_LEN:
             continue
         keys.add(key)
@@ -139,7 +146,8 @@ def _first_containing(texts: list[str], phrase: str) -> str | None:
 def content_items(kind: str, payload: dict[str, Any]) -> list[Item]:
     """Элементы версии контента, из которых строятся статьи course."""
     if kind == "lesson":
-        return [Item(str(kw["en"]), dict(kw["gloss"]), (kw.get("example_en") or None)) for kw in payload["key_words"]]
+        return [Item(str(kw["en"]), dict(kw["gloss"]), (kw.get("example_en") or None),
+                     pinyin=str(kw["pinyin"]) if kw.get("pinyin") else None) for kw in payload["key_words"]]
     if kind == "media_asset":
         if "dictionary" not in ((payload.get("rights") or {}).get("allowed_uses") or []):
             return []
@@ -153,7 +161,8 @@ def content_items(kind: str, payload: dict[str, Any]) -> list[Item]:
     if kind == "word_set":
         return [Item(str(w["en"]), dict(w["gloss"]), (w.get("example_en") or None),
                      part_of_speech=str(w["part_of_speech"]) if w.get("part_of_speech") else None,
-                     extra_forms=tuple(str(f) for f in w.get("forms") or []))
+                     extra_forms=tuple(str(f) for f in w.get("forms") or []),
+                     pinyin=str(w["pinyin"]) if w.get("pinyin") else None)
                 for w in payload["words"]]
     return []
 
@@ -174,6 +183,12 @@ def pairs_for(conn: Connection, kind: str, payload: dict[str, Any]) -> list[str]
     return [str(p) for p in conn.execute(sa.text(
         "SELECT pair_id FROM language_pairs WHERE target = :t AND status <> 'archived' ORDER BY pair_id"),
         {"t": language}).scalars()]
+
+
+def pair_lang(conn: Connection, pair_id: str) -> Lang:
+    """Изучаемый язык пары для правил форм: zh или en (остальные — как en)."""
+    target = conn.execute(sa.text("SELECT target FROM language_pairs WHERE pair_id = :p"), {"p": pair_id}).scalar()
+    return "zh" if target == "zh" else "en"
 
 
 def lock_pair(conn: Connection, pair_id: str) -> None:
@@ -210,12 +225,12 @@ def with_ref(refs: list[dict[str, Any]], ref: dict[str, Any]) -> list[dict[str, 
 
 
 def _apply_item(conn: Connection, pair_id: str, item: Item, ref: dict[str, Any], *, by: str | None, reason: str,
-                now: datetime) -> list[Change]:
-    forms = item_forms(item)
-    lemma = clean_lemma(item.text)[:MAX_LEMMA].strip()
+                now: datetime, lang: Lang = "en") -> list[Change]:
+    forms = item_forms(item, lang)
+    lemma = clean_lemma(item.text, lang)[:MAX_LEMMA].strip()
     if not forms or not lemma:
         return []
-    keys = {form_key(f): f for f in forms}
+    keys = {form_key(f, lang): f for f in forms}
     held = conn.execute(
         sa.select(forms_t.c.form_key, entries_t.c.entry_id, entries_t.c.source, entries_t.c.refs, entries_t.c.gloss,
                   entries_t.c.example_en, entries_t.c.forms)
@@ -253,17 +268,21 @@ def _apply_item(conn: Connection, pair_id: str, item: Item, ref: dict[str, Any],
             history(conn, entry_id, "updated", before={"gloss": dict(row.gloss), "example_en": row.example_en},
                     after={"gloss": gloss, "example_en": example}, by=by, reason=reason, at=now)
             changes.append(Change(pair_id, str(entry_id), tuple(row.forms), "updated"))
+        if same_origin and item.pinyin is not None:
+            values["pinyin"] = item.pinyin  # спринт 10: пиньинь статьи — из новой версии своего контента
         if values:
             conn.execute(entries_t.update().where(entries_t.c.entry_id == entry_id).values(**values))
     if free:
         entry_id = uuid.uuid4()
-        pos = item.part_of_speech or ("phrase" if any(" " in f for f in free) else None)
+        pos = item.part_of_speech or ("phrase" if lang == "en" and any(" " in f for f in free) else None)
+        # pinyin — только если есть (столбец с 0007; английские элементы его не пишут)
+        extra = {"pinyin": item.pinyin} if item.pinyin is not None else {}
         conn.execute(entries_t.insert().values(
             entry_id=entry_id, pair_id=pair_id, lemma=lemma, forms=free, part_of_speech=pos, gloss=gloss,
             example_en=example, source="course", review_status="not_required", confidence=None, agent_version=None,
             refs=[ref], override=None, corrected=False, created_by=by, created_at=now, updated_by=by,
-            updated_at=now, archived_at=None))
-        conn.execute(forms_t.insert(), [{"pair_id": pair_id, "form_key": form_key(f), "form": f,
+            updated_at=now, archived_at=None, **extra))
+        conn.execute(forms_t.insert(), [{"pair_id": pair_id, "form_key": form_key(f, lang), "form": f,
                                          "entry_id": entry_id} for f in free])
         history(conn, entry_id, "created", before=None,
                 after={"lemma": lemma, "forms": free, "gloss": gloss, "example_en": example, "source": "course",
@@ -285,8 +304,9 @@ def build_for_version(conn: Connection, kind: str, key: str, version: int, paylo
     changes: list[Change] = []
     for pair_id in pairs_for(conn, kind, payload):
         lock_pair(conn, pair_id)
+        lang = pair_lang(conn, pair_id)
         for item in items:
-            changes.extend(_apply_item(conn, pair_id, item, ref, by=by, reason=why, now=now))
+            changes.extend(_apply_item(conn, pair_id, item, ref, by=by, reason=why, now=now, lang=lang))
     return changes
 
 

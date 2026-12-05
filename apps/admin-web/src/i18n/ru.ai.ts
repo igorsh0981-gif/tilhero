@@ -717,4 +717,7 @@ export const ruAi = {
   "err.NO_PREVIOUS_VERSION": "Нет предыдущей версии для отката",
   "err.EVALUATION_SUPERSEDED": "Эту оценку уже заменила переоценка — откройте актуальную",
   "err.SELF_REEVALUATION": "Нельзя переоценивать собственную оценку",
+  // sprint 10: agents of the Chinese course (*_zh) — drafts until the owner publishes them
+  "ag.langZh": "китайский",
+  "ag.langZhHint": "Агент курса китайского: черновик, публикует владелец после эталонных тестов",
 } as const;

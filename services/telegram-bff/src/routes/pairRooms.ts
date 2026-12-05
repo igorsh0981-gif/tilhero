@@ -29,7 +29,9 @@ import type * as C from "@tilhero/contracts/bff";
 import type { Localized } from "@tilhero/contracts/content";
 import type { FastifyError } from "fastify";
 import { expectShape } from "../check.js";
+import { AppError } from "@tilhero/ts-common";
 import type { BffContext } from "../context.js";
+import { fullFeatures, pairInfo } from "../pairs.js";
 import { BEARER, authOf, errorResponses, idempotencyKey, localeOf, schemaErrors, type App, type LocaleSource } from "../http.js";
 import {
   DuelReviewSchema,
@@ -268,6 +270,8 @@ export async function pairRoomsRoutes(app: App, ctx: BffContext): Promise<void> 
       const key = idempotencyKey(req, true)!;
       const b = req.body;
       checkStart(b.start);
+      // спринт 10: уроки вдвоём — только у пар с английским (features.pair_lessons); ru-zh — 409 PAIR_NOT_AVAILABLE
+      if (!fullFeatures((await pairInfo(ctx, b.pair_id)).target)) throw new AppError(409, "PAIR_NOT_AVAILABLE", "Уроки вдвоём на этом языке пока недоступны", { pair_id: b.pair_id });
       const res = await call(
         authOf(req),
         ROOM_WRITE,

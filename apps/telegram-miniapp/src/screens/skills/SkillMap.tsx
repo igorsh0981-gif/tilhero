@@ -7,6 +7,7 @@ import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, Skeleton } from "../../ui/kit";
+import { useStudy } from "../../state/study";
 
 export function StateChip({ state }: { state: SkillState }) {
   const { t } = useI18n();
@@ -25,6 +26,7 @@ export function StateChip({ state }: { state: SkillState }) {
 export function SkillMap() {
   const { bff, nav, session } = useApp();
   const { t } = useI18n();
+  const study = useStudy();
   const map = useLoad(() => bff.skillMap(), [session.learner.learner_id]);
   const dx = useLoad(() => bff.diagnosticsState(true), [session.learner.learner_id]);
   const [open, setOpen] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function SkillMap() {
               <span className="nic"><Icon name="target" size={20} /></span>
               <span className="t">
                 <b>{t("sk.lastResult")}</b>
-                {dx.data.last_result.provisional_level ? <span>{t("dxr.historyLevel", { band: dx.data.last_result.provisional_level })}</span> : null}
+                {dx.data.last_result.provisional_level ? <span>{t("dxr.historyLevel", { band: study.level(dx.data.last_result.provisional_level) })}</span> : null}
               </span>
               <Icon name="chevron" size={18} stroke={2} />
             </button>
@@ -112,6 +114,7 @@ export function SkillMap() {
 
 function SkillRow({ s, open, onToggle, names }: { s: MapSkill; open: boolean; onToggle: () => void; names: Map<string, MapSkill> }) {
   const { t, l, fmt } = useI18n();
+  const study = useStudy();
   const prereq = s.prerequisites.map((p) => (names.get(p) ? l(names.get(p)!.title) : null)).filter(Boolean);
   const panel = `sk-h-${s.skill_id.replace(/[^a-z0-9]/gi, "-")}`;
   return (
@@ -120,7 +123,7 @@ function SkillRow({ s, open, onToggle, names }: { s: MapSkill; open: boolean; on
         <span className="t">
           <b>{l(s.title)}</b>
           <span>
-            {t("sk.level", { band: s.level })}
+            {t("sk.level", { band: study.level(s.level) })}
             {prereq.length ? ` · ${t("sk.needs", { list: prereq.join(", ") })}` : ""}
           </span>
         </span>

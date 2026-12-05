@@ -5,6 +5,9 @@
  * «Опубликовать» (step-up), «Снять с публикации», «Откатить к версии N» (step-up). 422 CONTENT_INVALID {errors} is shown
  * at the fields by `path`. The editor of the kind (lesson, scenario, rubric, media, …) renders the form; buttons follow
  * the permissions of the role (the catalog re-checks every command, with step-up in admin-bff).
+ * Sprint 10: the target language of the payload (refs.tsx useTargetLang — the pair of the course or of the scenario)
+ * drives the live checks and the editors (pinyin, split); the dry run may answer `warnings` (PINYIN_SUSPECT) — listed
+ * apart from the errors and at the fields, they never block submission or publication.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ContentRow, ContentValidationError, ContentVersion, ContentVersionMeta } from "@tilhero/contracts/admin";
@@ -24,7 +27,8 @@ import { useToast } from "../../ui/toasts";
 import { errText } from "../../ui/errors";
 import { EdCtx, fieldId, useIssueText } from "./fields";
 import { byPath, clone, emptyPayload, ID_RE, KEY_FIELD, langOfPath, missingByLang, pathPrefixes, sameJson, validatePayload, type Issue, type NewCtx } from "./model";
-import { useRefs } from "./refs";
+import { useRefs, useTargetLang } from "./refs";
+import type { TargetLang } from "./text";
 
 export const STATUS_TONE: Record<VersionStatus, Tone> = { draft: "warn", in_review: "info", approved: "accent", published: "good", suspended: "bad", archived: "neutral" };
 export const LOCALE_TONE: Record<LocaleCheck, Tone> = { missing: "bad", draft: "warn", checked: "good" };
@@ -56,7 +60,7 @@ export interface EditorProps<P = AnyPayload> {
 export interface KindSpec {
   kind: ContentKind;
   Editor: (p: EditorProps) => JSX.Element;
-  Preview?: (p: { payload: AnyPayload }) => JSX.Element;
+  Preview?: (p: { payload: AnyPayload; target?: TargetLang }) => JSX.Element;
   /** why submit / publish of this version is closed beyond the status (scenario: test run; media: rights) */
   gate?: (ver: ContentVersion, dirty: boolean) => { submit?: MessageKey | null; publish?: MessageKey | null };
   /** sprint 9: a block of the saved entity above its tabs (lesson: «Сложность» — how learners found it) */
@@ -117,6 +121,8 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
   const [error, setError] = useState<unknown>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [issuesFrom, setIssuesFrom] = useState<"server" | "local" | "validate" | null>(null);
+  /** sprint 10: warnings of the last dry run of the saved version (PINYIN_SUSPECT) */
+  const [warnings, setWarnings] = useState<Issue[]>([]);
   const [validated, setValidated] = useState<"ok" | null>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -133,6 +139,7 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
 
   const resetIssues = () => {
     setIssues([]);
+    setWarnings([]);
     setIssuesFrom(null);
     setValidated(null);
     setTried(false);
@@ -207,7 +214,9 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
   const dirty = isNew ? true : draft != null && base != null && !sameJson(draft, base);
   const row = meta?.row ?? null;
   const hasOpen = !!meta?.versions.some((v) => v.status === "draft" || v.status === "in_review");
-  const live = useMemo(() => (draft ? validatePayload(kind, draft) : []), [draft, kind]);
+  const target = useTargetLang(kind, draft);
+  const live = useMemo(() => (draft ? validatePayload(kind, draft, { lang: target }) : []), [draft, kind, target]);
+  const warnMap = useMemo(() => byPath(warnings), [warnings]);
   const shown = useMemo(() => {
     const m = byPath(issues);
     if (tried) for (const x of live) if (!(m[x.path] ?? []).some((y) => y.code === x.code)) (m[x.path] ??= []).push(x);
@@ -292,6 +301,7 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
     try {
       const v = await Content.save(kind, ver.key, ver.version, draft, ver.payload_hash);
       setIssues([]);
+      setWarnings([]);
       setIssuesFrom(null);
       setTried(false);
       await after(v, "ct.saved", "content.version_updated");
@@ -316,6 +326,7 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
     try {
       const r = await Content.validate(kind, ver.key, ver.version);
       setIssues(r.errors.map((x) => ({ path: x.path, code: x.code, message: x.message })));
+      setWarnings((r.warnings ?? []).map((x) => ({ path: x.path, code: x.code, message: x.message })));
       setIssuesFrom("validate");
       setValidated(r.ok ? "ok" : null);
       const l = r.errors[0] ? langOfPath(r.errors[0].path) : null;
@@ -402,6 +413,11 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
             </Pill>
           )}
           {dirty && !isNew && <Pill tone="info">{t("ct.unsaved")}</Pill>}
+          {target === "zh" && (
+            <Pill tone="accent" dot={false} testId="ws-target">
+              {t("zh.target", { l: t("zh.lang.zh") })}
+            </Pill>
+          )}
         </div>
       </div>
 
@@ -458,6 +474,7 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
       {(issuesFrom || validated) && (
         <IssuesPanel issues={issueList} from={issuesFrom} ok={validated === "ok"} onGo={goTo} onClose={() => (setIssues([]), setIssuesFrom(null), setValidated(null))} />
       )}
+      {warnings.length > 0 && <WarningsPanel warnings={warnings} onGo={goTo} onClose={() => setWarnings([])} />}
 
       {Panel && !isNew && ver && <Panel entityKey={ver.key} />}
 
@@ -474,7 +491,7 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
       />
       <TabPanel id={`ws-${kind}`} value={tab}>
         {tab === "content" && draft != null && (
-          <EdCtx.Provider value={{ lang, editable, issues: shown, tried }}>
+          <EdCtx.Provider value={{ lang, editable, issues: shown, tried, target, warnings: warnMap }}>
             <div className="ws-langbar">
               <Tabs<UiLang>
                 id={`ws-lang-${kind}`}
@@ -532,7 +549,7 @@ export function Workspace({ spec, entityKey, newCtx, onOpen, onChanged, onCancel
             />
           </EdCtx.Provider>
         )}
-        {tab === "preview" && Preview && draft != null && <Preview payload={draft} />}
+        {tab === "preview" && Preview && draft != null && <Preview payload={draft} target={target} />}
         {tab === "versions" && meta && (
           <VersionsTable versions={meta.versions} current={ver?.version ?? null} published={meta.row.published_version} onOpen={(v) => void load(v)} onRollback={canRollback} rollback={(v) => setCmd({ kind: "rollback", to: v })} />
         )}
@@ -668,6 +685,34 @@ export function IssuesPanel({ issues, from, ok, onGo, onClose }: { issues: Issue
               <span className="mono xs muted block">{x.path}</span>
             </span>
             <Btn size="xs" icon="right" label={t("ct.toField")} onClick={() => onGo(x.path)} testId={`go-${x.path}`} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Sprint 10: warnings of the dry run (PINYIN_SUSPECT) — not blocking; «→ к полю» as for the errors. */
+export function WarningsPanel({ warnings, onGo, onClose }: { warnings: Issue[]; onGo: (path: string) => void; onClose: () => void }) {
+  const { t } = useI18n();
+  const text = useIssueText();
+  return (
+    <section className="issues-panel is-warn" aria-labelledby="warn-h" data-testid="ws-warnings">
+      <div className="row between">
+        <h3 className="h3" id="warn-h">
+          <Icon name="alert" /> {t("ct.warnings", { n: warnings.length })}
+        </h3>
+        <Btn size="xs" kind="ghost" icon="x" aria={t("common.close")} onClick={onClose} />
+      </div>
+      <p className="xs muted">{t("ct.warningsNote")}</p>
+      <ul className="issue-list">
+        {warnings.slice(0, 60).map((x, n) => (
+          <li key={`${x.path}-${x.code}-${n}`} data-testid={`warning-${x.code}`}>
+            <span className="grow">
+              <span className="b">{text(x)}</span>
+              <span className="mono xs muted block">{x.path}</span>
+            </span>
+            <Btn size="xs" icon="right" label={t("ct.toField")} onClick={() => onGo(x.path)} testId={`wgo-${x.path}`} />
           </li>
         ))}
       </ul>

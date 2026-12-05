@@ -98,7 +98,9 @@ async def test_plan_invalid_reasons(env, user) -> None:
         ({"ui_lang": "en"}, "ui_lang", "unknown_value"),
         ({"goal": None}, "goal", "null_not_allowed"),
         ({"schedule": {"reminders_enabled": None}}, "schedule.reminders_enabled", "null_not_allowed"),
-        ({"course_pair": "ru-de"}, "course_pair", "unknown_field"),
+        # спринт 10 (К5): course_pair правится (раньше — unknown_field); формат проверяется, доступность — 409
+        # PAIR_NOT_AVAILABLE (test_lp_pair_switch.py)
+        ({"course_pair": "RU-EN"}, "course_pair", "format"),
         ({"schedule": {"days": "1,2"}}, "schedule.days", "list_type"),
     ]
     for body, field, reason in cases:

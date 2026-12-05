@@ -48,7 +48,8 @@ export interface OptVerdict {
  */
 export function Opt(props: {
   on: boolean;
-  title: string;
+  /** sprint 10: characters with their pinyin (ui/zh.tsx Tl) — a node */
+  title: ReactNode;
   note?: string;
   onClick: () => void;
   disabled?: boolean;

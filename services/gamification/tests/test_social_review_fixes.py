@@ -294,7 +294,9 @@ async def test_duel_pair_from_server_and_sanctions(env: Env) -> None:
     await pair(env, a, b)
     await pair(env, a, c, "Alpha", "Charlie")
     await env.diag(b, "B2", pair="ru-en")
-    await env.diag(a, "A2", pair="uz-en")  # активная пара a — последней диагностики (uz-en), а не ru-en из запроса
+    # спринт 10 (ревью бэкенда 🟡2): пара дуэли — активная пара плана a (uz-en), а не ru-en из запроса
+    await env.plan(a, pair="uz-en")
+    await env.diag(a, "A2", pair="uz-en")
     out = await env.challenge(a, b, 422, pair_id="ru-en")
     assert out["code"] == "VALIDATION_ERROR" and out["details"] == {"pair_id": "uz-en"}
     d = await env.challenge(a, b)

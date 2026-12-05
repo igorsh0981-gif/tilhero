@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tilhero_common.app import Runtime, get_runtime
 from tilhero_common.errors import unprocessable
 from tilhero_learning_plan.api.common import clock_of, current_user, settings_of, trajectory_user
-from tilhero_learning_plan.domain import course_tree, levels, trajectory
+from tilhero_learning_plan.domain import course_tree, levels, plans, trajectory
 from tilhero_learning_plan.domain.snapshot import CourseSnapshot
 from tilhero_learning_plan.schemas import (
     CourseTreeOut,
@@ -30,7 +30,7 @@ router = APIRouter(prefix="/internal/v1/plan", tags=["client"])
 
 PAIR_PATTERN = r"^[a-z]{2,8}-[a-z]{2,8}$"
 Audience = Literal["kids", "teens", "adults"]
-_PAIR_DOC = "языковая пара; по умолчанию ru-en"
+_PAIR_DOC = "языковая пара; по умолчанию — активная пара плана (спринт 10; плана нет — ru-en)"
 _AUDIENCE_DOC = ("сегмент активного ученика (как `audience=` у catalog): BFF знает возраст из профиля; без параметра — "
                  "проекция профиля identity-consent; детский сегмент не понижается")
 _TRAJECTORY_ERRORS: dict[int | str, dict[str, str]] = {
@@ -38,6 +38,14 @@ _TRAJECTORY_ERRORS: dict[int | str, dict[str, str]] = {
     410: {"description": "USER_DELETED"},
     503: {"description": "CATALOG_UNAVAILABLE — catalog недоступен и снимка курса в кеше нет"},
 }
+
+
+async def _pair(rt: Runtime, request: Request, user_id: uuid.UUID, pair_id: str | None) -> str:
+    """Спринт 10 (К5, INTERNAL_API §3): пара не передана — активная пара плана (`plan.course_pair`), не DEFAULT_PAIR."""
+    if pair_id:
+        return pair_id
+    async with rt.transaction() as session:
+        return await plans.active_pair(session, user_id, settings_of(request).default_pair)
 
 
 @router.get(
@@ -52,7 +60,7 @@ _TRAJECTORY_ERRORS: dict[int | str, dict[str, str]] = {
 async def get_trajectory(
     request: Request,
     pair_id: str | None = Query(default=None, max_length=17, pattern=PAIR_PATTERN,
-                                description="языковая пара; по умолчанию ru-en"),
+                                description=_PAIR_DOC),
     audience: Literal["kids", "teens", "adults"] | None = Query(
         default=None,
         description="сегмент активного ученика (как `audience=` у catalog): BFF знает возраст из профиля; "
@@ -63,9 +71,8 @@ async def get_trajectory(
 ) -> TrajectoryOut:
     """→ Trajectory. Входы изменились (диагностика, освоенные навыки, цель/темы плана, сегмент, опубликованный
     курс, пройденные уроки) — новая ревизия + `learning.trajectory.updated.v1`; иначе — последняя ревизия."""
-    settings = settings_of(request)
     body = await trajectory.get_trajectory(
-        rt, user_id=user_id, pair_id=pair_id or settings.default_pair, audience_hint=audience,
+        rt, user_id=user_id, pair_id=await _pair(rt, request, user_id, pair_id), audience_hint=audience,
         now=clock_of(request)(),
     )
     return TrajectoryOut.model_validate(body)
@@ -98,7 +105,7 @@ async def put_level(
                                  "level_end": snapshot.level_end})
         await levels.set_by_learner(session, user_id=user_id, pair_id=pid, band=body.band, at=now)
 
-    pid = pair_id or settings_of(request).default_pair
+    pid = await _pair(rt, request, user_id, pair_id)
     result = await trajectory.get_trajectory(rt, user_id=user_id, pair_id=pid, audience_hint=audience, now=now,
                                              before=choose)
     return TrajectoryOut.model_validate(result)
@@ -115,7 +122,7 @@ async def lower_level(
     """«Слишком сложно» (telegram-bff после lessons too-hard): рабочий уровень — ступень ниже уровня урока, не ниже A0
     и не выше текущего; урок A0 уровень не меняет. Идемпотентно по session_id (повтор — тот же ответ). Траектория
     пересчитывается при следующем чтении (BFF читает её для предложенного урока)."""
-    pid = pair_id or settings_of(request).default_pair
+    pid = await _pair(rt, request, user_id, pair_id)
     async with rt.transaction() as session:
         result = await levels.lower(session, user_id=user_id, pair_id=pid, session_id=body.session_id,
                                     lesson_level=body.lesson_level, at=clock_of(request)())
@@ -132,6 +139,6 @@ async def get_course(
 ) -> CourseTreeOut:
     """«Все уроки» → CourseTree: уровни → модули → уроки своей аудитории со статусами (по текущей траектории) и
     «Проверить уровень» по каждому уровню (lessons; недоступен — available true, срока нет)."""
-    tree = await course_tree.course_tree(rt, user_id=user_id, pair_id=pair_id or settings_of(request).default_pair,
+    tree = await course_tree.course_tree(rt, user_id=user_id, pair_id=await _pair(rt, request, user_id, pair_id),
                                          audience_hint=audience, now=clock_of(request)())
     return CourseTreeOut.model_validate(tree)

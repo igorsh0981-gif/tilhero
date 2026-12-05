@@ -75,7 +75,8 @@ async def duel_review(session_id: uuid.UUID, ctx: Ctx = Depends(learner_ctx)) ->
     200: {"description": "повтор с тем же Idempotency-Key"},
     403: {"description": "BLOCKED | SOCIAL_RESTRICTED {until} | PARTNER_NOT_ALLOWED | FRIENDS_NOT_ALLOWED {reason}"},
     404: {"description": "MEMBER_NOT_FOUND | LESSON_NOT_AVAILABLE"},
-    409: {"description": "ROOM_LIMIT {room_id} | PAIR_NOT_AVAILABLE"},
+    409: {"description": "ROOM_LIMIT {room_id} | PAIR_NOT_AVAILABLE | SCENARIO_PAIR_MISMATCH {scenario_pair_id, "
+                         "pair_id}"},
     422: {"description": "VALIDATION_ERROR (start, себе) | IDEMPOTENCY_KEY_REUSED"},
     503: {"description": "UPSTREAM_UNAVAILABLE {service: social} | CATALOG_UNAVAILABLE"}})
 async def invite(body: PairRoomInviteIn, key: str | None = Header(default=None, alias="Idempotency-Key"),

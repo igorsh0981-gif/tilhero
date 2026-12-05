@@ -5,6 +5,8 @@ content_versions: {"lesson"|"scenario"|"rubric"|"media_asset"|"reading": {"key",
 "level_check": [{"key", "version"}] — уроки заданий «Проверить уровень».
 Ключи ответов (control_items[].answer, упражнения) используются только здесь — для проверки повторения и проверки
 понимания; в ответах ученику их нет (render_* строят StepItem без answer).
+Спринт 10: у заданий пары с целевым языком zh — поля StepItem lang, prompt_pinyin, options_pinyin (пиньинь вариантов
+перемешан вместе с вариантами); «по порядку» — склейка без пробелов; голоса — zh-CN / zh-CN-m.
 """
 
 from __future__ import annotations
@@ -87,24 +89,40 @@ def order_key(item_type: str, options: list[str], answer: Any) -> list[str] | No
     return None
 
 
+def _shown_order(seed: str, item_id: str, item_type: str, options: list[str],
+                 answer: Any) -> tuple[list[str], list[int] | None]:
+    """(варианты для показа, их номера в options — None, если показаны слова ответа)."""
+    if item_type not in ORDER_TYPES:
+        return list(options), list(range(len(options)))
+    key = order_key(item_type, options, answer)
+    pool = [str(o) for o in options] or (list(key) if item_type == "order_words" and key else [])
+    pairs = seeded_order(seed, f"order:{item_id}", list(enumerate(pool)), key=lambda p: str(p[0]))
+    if key is not None and len(pairs) > 1 and [w for _, w in pairs] == key:
+        pairs = pairs[1:] + pairs[:1]
+    return [w for _, w in pairs], ([i for i, _ in pairs] if options else None)
+
+
 def shown_options(seed: str, item_id: str, item_type: str, options: list[str], answer: Any) -> list[str]:
     """Варианты для показа. Слова order_words и реплики order_lines перемешиваются по seed сессии (R1-13):
     воспроизводимо для сессии, у разных сессий — по-разному; совпал перемешанный порядок с ответом — сдвиг на один.
     У order_words без вариантов (опубликовано до запрета в catalog) — слова ответа. Остальные типы — как в контенте
     (ответ — индекс варианта)."""
-    if item_type not in ORDER_TYPES:
-        return list(options)
-    key = order_key(item_type, options, answer)
-    pool = [str(o) for o in options] or (list(key) if item_type == "order_words" and key else [])
-    ordered = [w for _, w in seeded_order(seed, f"order:{item_id}", list(enumerate(pool)), key=lambda p: str(p[0]))]
-    if key is not None and len(ordered) > 1 and ordered == key:
-        ordered = ordered[1:] + ordered[:1]
-    return ordered
+    return _shown_order(seed, item_id, item_type, options, answer)[0]
 
 
-def control_item_view(item: dict[str, Any], seed: str) -> dict[str, Any]:
-    options = shown_options(seed, item["item_id"], item["type"], item.get("options") or [], item.get("answer"))
-    return item_view(item["item_id"], item["type"], item["instruction"], item.get("prompt_en"), options)
+def control_item_view(item: dict[str, Any], seed: str, lang: str = "en") -> dict[str, Any]:
+    """StepItem контрольного задания. Китайский (спринт 10): + lang, prompt_pinyin, options_pinyin (в порядке показа;
+    нет пиньиня у какого-то варианта — null)."""
+    options, order = _shown_order(seed, item["item_id"], item["type"], item.get("options") or [], item.get("answer"))
+    view = item_view(item["item_id"], item["type"], item["instruction"], item.get("prompt_en"), options)
+    if lang != "zh":
+        return view
+    raw = item.get("options_pinyin")
+    pins: list[str] | None = None
+    if isinstance(raw, list) and order is not None and len(raw) == len(item.get("options") or []) \
+            and all(isinstance(p, str) and p for p in raw):
+        pins = [str(raw[i]) for i in order]
+    return {**view, "lang": "zh", "prompt_pinyin": item.get("prompt_pinyin") or None, "options_pinyin": pins}
 
 
 def exercise_view(ex: dict[str, Any], seed: str) -> dict[str, Any]:
@@ -157,8 +175,9 @@ def grade_control_item(item: dict[str, Any], answer: Any) -> bool:
     return False
 
 
-def correct_text(item: dict[str, Any]) -> str | None:
-    """Верный ответ текстом — для обратной связи повторения после ответа ученика."""
+def correct_text(item: dict[str, Any], lang: str = "en") -> str | None:
+    """Верный ответ текстом — для обратной связи повторения после ответа ученика (китайский порядок слов — без
+    пробелов)."""
     key = item.get("answer")
     options = item.get("options") or []
     if item["type"] in ("single_choice", "translate_choice") and isinstance(key, int) and 0 <= key < len(options):
@@ -166,7 +185,7 @@ def correct_text(item: dict[str, Any]) -> str | None:
     if item["type"] == "gap_fill" and isinstance(key, list) and key:
         return str(key[0])
     if item["type"] == "order_words" and isinstance(key, list):
-        return " ".join(str(k) for k in key)
+        return ("" if lang == "zh" else " ").join(str(k) for k in key)
     return None
 
 
@@ -186,8 +205,8 @@ def item_hint(item: dict[str, Any], n: int) -> Localized:
                "Oʻtgan darsdagi misolni eslang — javob unga oʻxshaydi.")
 
 
-def answer_text(options: list[str], answer: Any) -> str | None:
-    """Ответ ученика текстом (транскрипт для QA, «ваш ответ»)."""
+def answer_text(options: list[str], answer: Any, lang: str = "en") -> str | None:
+    """Ответ ученика текстом (транскрипт для QA, «ваш ответ»); китайский порядок слов — без пробелов."""
     if answer is None:
         return None
     if isinstance(answer, bool):
@@ -195,7 +214,7 @@ def answer_text(options: list[str], answer: Any) -> str | None:
     if isinstance(answer, int):
         return str(options[answer]) if 0 <= answer < len(options) else str(answer)
     if isinstance(answer, list):
-        return " ".join(str(a) for a in answer)
+        return ("" if lang == "zh" else " ").join(str(a) for a in answer)
     if isinstance(answer, dict):
         return str(answer["text"]) if isinstance(answer.get("text"), str) else None
     return str(answer)
@@ -258,11 +277,12 @@ def scenario_node(scenario: dict[str, Any], node_id: str) -> dict[str, Any]:
     return dict(scenario["nodes"][node_id])
 
 
-def character(scenario: dict[str, Any], speaker: str) -> dict[str, Any]:
+def character(scenario: dict[str, Any], speaker: str, lang: str = "en") -> dict[str, Any]:
+    default = VOICES.get(lang, VOICES["en"])[0]
     for c in scenario.get("characters") or []:
         if c.get("id") == speaker:
-            return {"id": c["id"], "name": c["name"], "role": c["role"], "voice": c.get("voice", "en-GB")}
-    return {"id": speaker, "name": speaker, "role": loc(speaker, speaker), "voice": "en-GB"}
+            return {"id": c["id"], "name": c["name"], "role": c["role"], "voice": c.get("voice", default)}
+    return {"id": speaker, "name": speaker, "role": loc(speaker, speaker), "voice": default}
 
 
 def distance_to_end(scenario: dict[str, Any], start: str) -> int:
@@ -282,11 +302,16 @@ def distance_to_end(scenario: dict[str, Any], start: str) -> int:
     return 0
 
 
-def voices(transcript: list[dict[str, Any]]) -> dict[str, str]:
-    """Голоса синтеза речи по говорящим (как catalog): по очереди en-GB / en-US."""
+# голоса синтеза речи языка (спринт 10, К12): по очереди — свои для изучаемого языка
+VOICES: dict[str, tuple[str, str]] = {"en": ("en-GB", "en-US"), "zh": ("zh-CN", "zh-CN-m")}
+
+
+def voices(transcript: list[dict[str, Any]], lang: str = "en") -> dict[str, str]:
+    """Голоса синтеза речи по говорящим (как catalog): по очереди en-GB / en-US (китайский — zh-CN / zh-CN-m)."""
+    pair = VOICES.get(lang, VOICES["en"])
     out: dict[str, str] = {}
     for line in transcript:
         speaker = str(line.get("speaker"))
         if speaker not in out:
-            out[speaker] = "en-GB" if len(out) % 2 == 0 else "en-US"
+            out[speaker] = pair[0] if len(out) % 2 == 0 else pair[1]
     return out

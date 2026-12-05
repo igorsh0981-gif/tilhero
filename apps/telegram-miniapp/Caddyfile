@@ -37,6 +37,13 @@
 		file_server
 	}
 
+	# Спринт 10: данные порядка черт «Как пишется» (public/hanzi/<иероглиф>.json, лицензия — ARPHICPL.TXT): меняются только
+	# с новым сидом китайского — кэш на сутки; нет файла — честный 404 (Mini App тогда не показывает кнопку), а не SPA.
+	handle /hanzi/* {
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+
 	# Юридические страницы (оферта для /terms бота и каталога, релиз 8.1): статический HTML из public/legal/,
 	# адрес без расширения (/legal/offer → legal/offer.html); нет файла — честный 404, а не SPA.
 	handle /legal/* {

@@ -64,11 +64,14 @@ from tilhero_catalog.domain.validation import (
     refs_of,
     validate,
 )
+from tilhero_catalog.domain.validation import check as check_payload
 from tilhero_catalog.models import ContentPointer, ContentVersion, LanguagePairRow, MediaBlob, ScenarioTestRunRow
 from tilhero_common.errors import ApiError, conflict, unprocessable
 from tilhero_common.internal_auth import Actor
 
 LOCK_CLASS: Final = 811_001
+# виды, проверке которых нужен справочник пар (существование и изучаемый язык, спринт 10)
+PAIR_AWARE_KINDS: Final = ("course", "scenario", "lesson", "word_set", "skill", "module")
 GRAPH_LOCK_CLASS: Final = 811_003
 OPEN_STATUSES: Final = ("draft", "in_review")
 CV = ContentVersion
@@ -207,8 +210,11 @@ async def load_context(session: AsyncSession, kind: str, payload: dict[str, Any]
     ctx = RefContext(mode=mode, today=policy.today, external_sources=policy.external_sources,
                      existing=await latest_payloads(session, refs, all_of),
                      published=await published_payloads(session, refs, all_of))
-    if kind == "course":
-        ctx.pairs = set((await session.execute(select(LanguagePairRow.pair_id))).scalars().all())
+    if kind in PAIR_AWARE_KINDS:
+        # курс — пара существует; сценарий (спринт 10) — тоже; урок, набор слов — изучаемый язык пары курса
+        rows = (await session.execute(select(LanguagePairRow.pair_id, LanguagePairRow.target))).all()
+        ctx.pairs = {str(r.pair_id) for r in rows}
+        ctx.pair_targets = {str(r.pair_id): str(r.target) for r in rows}
     blob = payload.get("audio_blob_id") if kind == "media_asset" else None
     if isinstance(blob, str):
         try:
@@ -424,11 +430,12 @@ async def update_draft(session: AsyncSession, kind: str, key: str, version: int,
 
 
 async def check(session: AsyncSession, kind: str, key: str, version: int, policy: Policy,
-                mode: Mode = "publish") -> list[Issue]:
-    """Сухая проверка (validate): по умолчанию — в режиме публикации."""
+                mode: Mode = "publish") -> tuple[list[Issue], list[Issue]]:
+    """Сухая проверка: (ошибки, предупреждения) — по умолчанию в режиме публикации. Предупреждения (спринт 10:
+    PINYIN_SUSPECT) публикацию не блокируют."""
     row = await get_version(session, kind, key, version)
     ctx = await load_context(session, kind, row.payload, mode, policy, row)
-    return validate(kind, row.payload, ctx)
+    return check_payload(kind, row.payload, ctx)
 
 
 async def submit(session: AsyncSession, kind: str, key: str, version: int, actor: Actor,

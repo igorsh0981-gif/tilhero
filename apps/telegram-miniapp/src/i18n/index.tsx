@@ -33,6 +33,14 @@ export function interpolate(s: string, vars?: Vars): string {
   return s.replace(/\{(\w+)\}/g, (m, name: string) => (vars[name] == null ? m : String(vars[name])));
 }
 
+/** Sprint 10: the variant of a text for the studied language — `key.zh` for Chinese when the dictionary has it
+ *  («Зачем вам китайский?»), the key itself otherwise (English, AT-128). */
+export function byTarget(key: MessageKey, target: string): MessageKey {
+  if (target !== "zh") return key;
+  const k = `${key}.zh` as MessageKey;
+  return k in DICTS.ru ? k : key;
+}
+
 export function translate(lang: Lang, key: MessageKey, vars?: Vars): string {
   const s = DICTS[lang][key] ?? DICTS.ru[key] ?? key;
   return interpolate(s, vars);

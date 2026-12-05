@@ -29,6 +29,8 @@ export interface ContentScenario {
 }
 
 const L = (ru: string, uz: string) => ({ ru, uz });
+/** Sprint 10: the labels of the levels of zh-core. */
+export const ZH_LEVEL_LABELS = { A0: L("Пиньинь и тоны", "Pinyin va tonlar"), A1: L("HSK 1", "HSK 1"), A2: L("HSK 2", "HSK 2"), B1: L("HSK 3", "HSK 3") };
 const DAY = 24 * 3600_000;
 
 export const DX_ITEMS: DiagnosticItem[] = [
@@ -264,11 +266,28 @@ export class MockContent {
     return { pair_id: "ru-en", course_id: "en-core", counts, skills };
   }
 
-  readonly scenarios: Array<ScenarioDetail & { audience: AudienceSegment[] }> = [
+  /** `pair` — sprint 10: the scenarios of the active pair (BFF: by `plan.course_pair`); none — ru-en */
+  readonly scenarios: Array<ScenarioDetail & { audience: AudienceSegment[]; pair?: string }> = [
     scenario("sc-travel-hotel", ["adults", "teens"], "A1", ["travel"], L("Заселение в гостиницу", "Mehmonxonaga joylashish"), L("Заселиться и узнать, когда завтрак", "Joylashish va nonushta vaqtini bilish"), "Anna", L("Администратор", "Administrator"), "Good evening! Do you have a reservation?", L("Добрый вечер! У вас есть бронь?", "Xayrli kech! Bron qilganmisiz?")),
     scenario("sc-cafe-order", ["adults", "teens"], "A1", ["daily", "travel"], L("Заказ в кафе", "Kafeda buyurtma"), L("Заказать напиток и попросить счёт", "Ichimlik buyurtma qilish va hisobni soʻrash"), "Tom", L("Официант", "Ofitsiant"), "Hi! What can I get you?", L("Привет! Что вам принести?", "Salom! Sizga nima olib kelay?")),
     scenario("sc-work-standup", ["adults"], "A2", ["work", "career"], L("Утренняя планёрка", "Ertalabki yigʻilish"), L("Рассказать, что сделали вчера", "Kecha nima qilganingizni aytib berish"), "Lisa", L("Руководитель", "Rahbar"), "Morning, team! What did you do yesterday?", L("Доброе утро! Что вы сделали вчера?", "Xayrli tong! Kecha nima qildingiz?")),
     scenario("sc-kids-zoo", ["kids"], "A0", ["daily"], L("В зоопарке", "Hayvonot bogʻida"), L("Назвать животных и цвета", "Hayvonlar va ranglarni aytish"), "Max", L("Смотритель зоопарка", "Hayvonot bogʻi xodimi"), "Look! What is this animal?", L("Смотри! Что это за животное?", "Qara! Bu qanday hayvon?")),
+    // sprint 10: a scenario of Chinese (HSK 1) — pinyin of the first line and of the examples (catalog: only for ru-zh)
+    {
+      ...scenario("zh-sc-a1-01-name", ["adults", "teens"], "A1", ["daily"], L("Знакомство в клубе", "Klubda tanishuv"), L("Первый день в языковом клубе. Назовите своё имя.", "Til klubidagi birinchi kun. Ismingizni ayting."), "王方", L("Участница клуба", "Klub aʼzosi"), "你好！我叫王方。你叫什么名字？", L("Привет! Меня зовут Ван Фан. Как тебя зовут?", "Salom! Mening ismim Van Fan. Ismingiz nima?")),
+      pair: "ru-zh",
+      difficulty: 1,
+      opening: {
+        speaker: "王方",
+        line_en: "你好！我叫王方。你叫什么名字？",
+        line_pinyin: "nǐ hǎo! wǒ jiào Wáng Fāng. nǐ jiào shénme míngzi?",
+        gloss: L("Привет! Меня зовут Ван Фан. Как тебя зовут?", "Salom! Mening ismim Van Fan. Ismingiz nima?"),
+        replies: [
+          { description: L("Назовите своё имя", "Ismingizni ayting"), example_en: "我叫李明。", example_pinyin: "wǒ jiào Lǐ Míng." },
+          { description: L("Переспросите", "Qayta soʻrang"), example_en: "对不起，请再说一遍。", example_pinyin: "duìbuqǐ, qǐng zài shuō yí biàn." },
+        ],
+      },
+    },
   ];
 
   readonly media: Array<MediaDetail & { audience: AudienceSegment[] }> = [
@@ -327,15 +346,25 @@ export class MockContent {
     },
   ];
 
-  languages(): MyLanguages {
+  /** Sprint 10: ru-zh — for teens and adults (children never see it), when the scenario publishes it; the active pair —
+   *  of the plan. */
+  languages(o: { zh?: boolean; kid?: boolean; active?: string; choiceAfterAge?: boolean } = {}): MyLanguages {
+    const full = { duels: true, pair_lessons: true, media: true, reading: true, pronunciation: true };
+    const none = { duels: false, pair_lessons: false, media: false, reading: false, pronunciation: false };
+    const soon = { level_labels: null, features: none };
     return {
-      active_pair_id: "ru-en",
+      active_pair_id: o.active ?? "ru-en",
       pairs: [
-        { pair_id: "ru-en", source: "ru", target: "en", title: L("Английский (объяснения на русском)", "Ingliz tili (rus tilida tushuntirish)"), status: "published", available: true },
-        { pair_id: "ru-uz", source: "ru", target: "uz", title: L("Узбекский (объяснения на русском)", "Oʻzbek tili (rus tilida tushuntirish)"), status: "development", available: false },
-        { pair_id: "ru-kk", source: "ru", target: "kk", title: L("Казахский (объяснения на русском)", "Qozoq tili (rus tilida tushuntirish)"), status: "planned", available: false },
-        { pair_id: "en-uz", source: "en", target: "uz", title: L("Узбекский (объяснения на английском)", "Oʻzbek tili (ingliz tilida tushuntirish)"), status: "planned", available: false },
+        { pair_id: "ru-en", source: "ru", target: "en", title: L("Английский (объяснения на русском)", "Ingliz tili (rus tilida tushuntirish)"), status: "published", available: true, level_labels: null, features: full },
+        ...(o.zh && !o.kid
+          ? [{ pair_id: "ru-zh", source: "ru", target: "zh", title: L("Китайский (объяснения на русском)", "Xitoy tili (izohlar rus tilida)"), status: "published" as const, available: true, level_labels: ZH_LEVEL_LABELS, features: none }]
+          : []),
+        { pair_id: "ru-uz", source: "ru", target: "uz", title: L("Узбекский (объяснения на русском)", "Oʻzbek tili (rus tilida tushuntirish)"), status: "development", available: false, ...soon },
+        { pair_id: "ru-kk", source: "ru", target: "kk", title: L("Казахский (объяснения на русском)", "Qozoq tili (rus tilida tushuntirish)"), status: "planned", available: false, ...soon },
+        { pair_id: "en-uz", source: "en", target: "uz", title: L("Узбекский (объяснения на английском)", "Oʻzbek tili (ingliz tilida tushuntirish)"), status: "planned", available: false, ...soon },
       ],
+      // the age is not chosen yet (pairs as for children) and 14+ will choose between English and Chinese (F10-2)
+      ...(o.choiceAfterAge ? { choice_after_age: true } : {}),
     };
   }
 
@@ -348,12 +377,15 @@ export class MockContent {
     q: URLSearchParams,
     b: Record<string, unknown>,
     headers: Record<string, string>,
-    ctx: { kid: boolean; goal: string | null; idem: Map<string, unknown>; completed?: Trajectory["completed"] },
+    ctx: { kid: boolean; goal: string | null; idem: Map<string, unknown>; completed?: Trajectory["completed"]; zh?: boolean; pair?: string; choiceAfterAge?: boolean; languagesDown?: boolean },
     res: (status: number, body?: unknown, code?: string, details?: Record<string, unknown>, raw?: { contentType: string; body: Buffer }) => Promise<void>,
   ): Promise<void> | false {
     const key = `${method} ${path}`;
     const audience: AudienceSegment = ctx.kid ? "kids" : "adults";
-    if (key === "GET /v1/languages") return res(200, this.languages());
+    if (key === "GET /v1/languages") {
+      if (ctx.languagesDown) return res(503, undefined, "UPSTREAM_UNAVAILABLE", { service: "catalog" });
+      return res(200, this.languages({ zh: ctx.zh, kid: ctx.kid, active: ctx.pair, choiceAfterAge: ctx.choiceAfterAge }));
+    }
     if (key === "GET /v1/diagnostics/state") return res(200, { ...this.state(), audience: ctx.kid ? "kids" : "adults" });
     if (key === "POST /v1/diagnostics/sessions") {
       const k = `dx:${headers["idempotency-key"]}`;
@@ -409,16 +441,16 @@ export class MockContent {
     if (key === "GET /v1/plan/trajectory") return res(200, this.trajectory(ctx.goal, audience, ctx.completed ?? []));
     if (key === "GET /v1/scenarios") {
       const items = this.scenarios
-        .filter((s) => s.audience.includes(audience))
+        .filter((s) => s.audience.includes(audience) && (s.pair ?? "ru-en") === (ctx.pair ?? "ru-en"))
         .filter((s) => (!q.get("goal") || s.goals.includes(q.get("goal") as never)) && (!q.get("level") || s.level === q.get("level")))
-        .map(({ audience: _a, completion: _c, opening: _o, outcomes: _x, ...card }) => card);
+        .map(({ audience: _a, pair: _p, completion: _c, opening: _o, outcomes: _x, ...card }) => card);
       return res(200, { items, next_cursor: null });
     }
     m = /^\/v1\/scenarios\/([a-z0-9._-]+)$/.exec(path);
     if (m) {
       const s = this.scenarios.find((x) => x.scenario_id === m![1] && x.audience.includes(audience));
       if (!s) return res(404, undefined, "SCENARIO_NOT_FOUND");
-      const { audience: _a, ...detail } = s;
+      const { audience: _a, pair: _p, ...detail } = s;
       return res(200, detail);
     }
     if (key === "GET /v1/media/requests") {

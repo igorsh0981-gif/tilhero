@@ -279,7 +279,8 @@ describe("дуэли", () => {
     const call = gameCalls("POST", "/internal/v1/game/duels").at(-1)!;
     expect(call.subject).toBe(s.userId);
     expect(call.claims).toMatchObject({ lrn: child, age_band: "10-13" });
-    expect(call.body).toEqual({ opponent_member_id: memberIdOf(s.userId) });
+    // спринт 10: pair_id по умолчанию — активная пара плана (детский профиль — ru-en)
+    expect(call.body).toEqual({ opponent_member_id: memberIdOf(s.userId), pair_id: "ru-en" });
   });
 });
 

@@ -7,6 +7,7 @@ import { useLoad } from "../../state/hooks";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, ErrorLine, Margin, Pill } from "../../ui/kit";
 import { Bar } from "../../ui/shell";
+import { useStudy } from "../../state/study";
 
 /** Why a retake is not allowed yet (409 DIAGNOSTIC_TOO_SOON `details.reason`, DiagnosticState `next_allowed_reason`):
  *  the retest interval after a real result, or three results without an assessed area in that period. Sprint 9
@@ -40,6 +41,7 @@ export function ResultView(props: {
   const { result } = props;
   const { bff, nav, session } = useApp();
   const { t, fmt, l } = useI18n();
+  const study = useStudy();
   const kid = session.learner.kind === "child";
   const history = useLoad(() => bff.diagnosticResults(), [result.result_id, result.revision]);
   const areas = orderedAreas(result.areas);
@@ -56,8 +58,8 @@ export function ResultView(props: {
             {result.revision > 1 ? ` · ${t("dxr.revised")}` : ""}
           </div>
           {kid ? <p className="sub ink">{t("dxr.levelKid")}</p> : null}
-          <h1 className="h1" data-testid="dx-level">{lvl ? t("dxr.level", { band: lvl }) : t("dxr.levelNone")}</h1>
-          <p className="sub">{lvl ? `${lvl} — ${t(`band.${lvl}` as MessageKey)}` : t("dxr.levelNoneText")}</p>
+          <h1 className="h1" data-testid="dx-level">{lvl ? t("dxr.level", { band: study.level(lvl) }) : t("dxr.levelNone")}</h1>
+          <p className="sub">{lvl ? `${study.level(lvl)} — ${t(`band.${lvl}` as MessageKey)}` : t("dxr.levelNoneText")}</p>
         </div>
 
         <div className="pad">
@@ -146,7 +148,7 @@ export function ResultView(props: {
             <div className="list">
               {history.data.items.map((r) => {
                 const current = r.result_id === result.result_id;
-                const label = `${fmt.date(r.created_at)} · ${r.provisional_level ? t("dxr.historyLevel", { band: r.provisional_level }) : t("dxr.historyNoLevel")}`;
+                const label = `${fmt.date(r.created_at)} · ${r.provisional_level ? t("dxr.historyLevel", { band: study.level(r.provisional_level) }) : t("dxr.historyNoLevel")}`;
                 const badges = (
                   <>
                     {r.revision > 1 ? <Pill tone="mute">{t("dxr.revised")}</Pill> : null}

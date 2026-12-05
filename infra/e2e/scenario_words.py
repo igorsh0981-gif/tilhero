@@ -109,12 +109,14 @@ def active_seconds(sid: str) -> int:
 
 
 def published_word_sets() -> dict[str, dict[str, Any]]:
-    """Опубликованные наборы слов (catalog): set_id → {audience, level, category, words}."""
+    """Опубликованные наборы слов курса en-core (catalog): set_id → {audience, level, category, words}. Спринт 10:
+    у пары ru-zh свои наборы (zh-core, HSK) — ученику английского они не показываются (scenario_zh.py)."""
     return pj("SELECT coalesce(json_object_agg(cv.key, json_build_object('audience', cv.payload->'audience', 'level', "
               "cv.payload->>'level', 'category', cv.payload->>'category', 'words', "
               "jsonb_array_length(cv.payload->'words'), 'version', cv.version)), '{}') FROM catalog.content_versions cv "
               "JOIN catalog.content_pointers p ON p.kind = cv.kind AND p.key = cv.key "
-              "AND p.published_version = cv.version WHERE cv.kind = 'word_set'") or {}
+              "AND p.published_version = cv.version WHERE cv.kind = 'word_set' "
+              f"AND cv.payload->>'course_id' = '{COURSE}'") or {}
 
 
 def lesson_audiences() -> dict[str, list[str]]:

@@ -19,6 +19,11 @@ tip | part_done; подстройка — state.adapt. Проверка уров
 (или unclear/off_topic → уточнение, после 2 подряд — только варианты); ИИ недоступен → «Давайте выберем ответ»
 (варианты), сессия ai_degraded, ИИ не вызывается до конца этапа. Конец графа → roleplay_end с исходом; fail →
 одна повторная попытка с ближайшей точки восстановления. После паузы — продолжение с ближайшей точки восстановления.
+
+Спринт 10: язык сессии — plan.lang ("zh" у пары с целевым китайским; нет поля — английский, всё как раньше). У шагов
+китайского — поля пиньиня (StepItem.lang/prompt_pinyin/options_pinyin, знакомство, подсказка, ролевая игра
+line_pinyin / choices[].text_pinyin / history[].text_pinyin, reply.text_pinyin); голоса zh-CN / zh-CN-m; реплики
+«Давайте выберем ответ» / «Повторите» — по-китайски; ИИ — с target_language "zh" (агенты *_zh выбирает ai-gateway).
 """
 
 from __future__ import annotations
@@ -33,7 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_common.errors import ApiError, conflict
 from tilhero_lessons.clients import AgentResult
-from tilhero_lessons.domain import micro
+from tilhero_lessons.domain import micro, micro_zh
 from tilhero_lessons.domain.common import (
     Localized,
     answer_invalid,
@@ -128,6 +133,15 @@ def text_allowed(s: Session, unclear: int) -> bool:
 
 def is_micro(s: Session) -> bool:
     return micro.is_micro(s.plan)
+
+
+def lang(s: Session) -> str:
+    """Изучаемый язык сессии (спринт 10): plan.lang, по умолчанию en."""
+    return "zh" if (s.plan or {}).get("lang") == "zh" else "en"
+
+
+def is_zh(s: Session) -> bool:
+    return lang(s) == "zh"
 
 
 def adapt(s: Session) -> dict[str, Any]:
@@ -236,23 +250,25 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
     if t == "roleplay":
         assert b.scenario is not None
         put(s, rp={"attempt": 1, "path": [], "count": 0, "unclear": 0, "retry_used": False, "outcome": None})
+        if is_zh(s):  # пиньинь реплик сцены — для истории чата (реплики хранятся текстом)
+            put(s, rp_pinyin=scenario_pinyin(b.scenario))
         return await enter_node(db, s, b, str(b.scenario["start_node"]), now)
     if t == "notice":
         return _add_step(db, s, stype, "notice", {**base, "text": unit.get("text") or NOTICE_NOTHING}, {}, now)
     if t == "word_intro":
         assert b.lesson is not None
-        return _add_step(db, s, stype, "word_intro", {**base, **micro.intro_payload(b.lesson, unit)},
+        return _add_step(db, s, stype, "word_intro", {**base, **micro.intro_payload(b.lesson, unit, lang(s))},
                          {"words": [micro.word_id(i) for i in unit["words"]]}, now)
     if t == "tip":
         assert b.lesson is not None
-        return _add_step(db, s, stype, "tip", {**base, **micro.tip_payload(b.lesson, bool(lesson_examples(b)))}, {},
-                         now)
+        return _add_step(db, s, stype, "tip",
+                         {**base, **micro.tip_payload(b.lesson, bool(lesson_examples(b)), lang(s))}, {}, now)
     if t == "practice":
         assert b.lesson is not None
         a = adapt(s)
         if micro.should_skip(a, unit):  # 5 верных подряд без подсказок — оставшиеся задания группы пропускаются
             view, ref = micro.make_item(b.lesson, unit, seed=s.seed, salt=str(s.step_index + 1), locale=s.locale,
-                                        easy=False)
+                                        easy=False, lang=lang(s))
             step = _add_step(db, s, stype, "item", {**base, "item": view, "hint_available": False,
                                                     "graded_later": False},
                              {**ref, "skip_reason": "mastered"}, now)
@@ -261,7 +277,7 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
             put_adapt(s, {**a, "skipped": [*a["skipped"], step.step_id]})
             return await advance(db, s, b, now)
         view, ref = micro.make_item(b.lesson, unit, seed=s.seed, salt=str(s.step_index + 1), locale=s.locale,
-                                    easy=bool(a["easy"]))
+                                    easy=bool(a["easy"]), lang=lang(s))
         return _add_step(db, s, stype, "item", {**base, "item": view, "hint_available": True, "graded_later": False},
                          ref, now)
     if t == "requeue":
@@ -274,9 +290,11 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
         i = micro.word_index(wid)
         assert i is not None
         kind = str((a["rq_kind"].get(wid) or {}).get("kind") or "meaning_choice")
+        if is_zh(s) and not micro_zh.feasible(kind, i, list(b.lesson.get("key_words") or [])):
+            kind = "meaning_choice"
         rq_unit = {"t": "practice", "kind": kind, "word": i, "part": unit.get("part") or "words"}
         view, ref = micro.make_item(b.lesson, rq_unit, seed=s.seed, salt=str(s.step_index + 1), locale=s.locale,
-                                    easy=bool(a["easy"]), repeat=True)
+                                    easy=bool(a["easy"]), repeat=True, lang=lang(s))
         put_adapt(s, {**a, "requeue": [w for w in a["requeue"] if w != wid], "repeated": [*a["repeated"], wid]})
         return _add_step(db, s, stype, "item", {**base, "item": view, "hint_available": True, "graded_later": False},
                          ref, now)
@@ -310,7 +328,7 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
             lesson = b.retrieval[(unit["key"], int(unit["version"]))]
             item = find_control_item(lesson, unit["item_id"])
             assert item is not None
-            view = control_item_view(item, s.seed)
+            view = control_item_view(item, s.seed, lang(s))
             if is_micro(s):  # короткий урок: повторение — тоже правильность сразу (StepItem.practice)
                 view = {**view, **micro.ITEM_DEFAULTS, "practice": True}
             return _add_step(db, s, stype, "item",
@@ -324,7 +342,7 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
         # key_seen — верный ответ ученик видел в итогах прошлой сессии урока (R2-01): в оценку — как подсказка
         ref = {"src": "lesson", "item_id": unit["item_id"], **({"key_seen": True} if unit.get("key_seen") else {})}
         return _add_step(db, s, stype, "item",
-                         {**base, "item": control_item_view(item, s.seed), "hint_available": False,
+                         {**base, "item": control_item_view(item, s.seed, lang(s)), "hint_available": False,
                           "graded_later": True}, ref, now)
     if t == "check_item":
         # «Проверить уровень» (спринт 9): контрольное задание урока уровня — без подсказок и ИИ, правильность не
@@ -333,7 +351,7 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
         item = find_control_item(lesson, unit["item_id"])
         assert item is not None
         return _add_step(db, s, stype, "item",
-                         {**base, "item": {**control_item_view(item, s.seed), **micro.ITEM_DEFAULTS},
+                         {**base, "item": {**control_item_view(item, s.seed, lang(s)), **micro.ITEM_DEFAULTS},
                           "hint_available": False, "graded_later": True},
                          {"src": "level_check", "key": unit["key"], "version": int(unit["version"]),
                           "item_id": unit["item_id"]}, now)
@@ -439,8 +457,12 @@ async def render(db: AsyncSession, s: Session, step: Step) -> dict[str, Any]:
                     "hints_used": step.hints, "graded_later": p["graded_later"]})
     elif step.type == "word_intro":
         out.update({k: p[k] for k in ("group", "groups", "words")})
+        if p.get("lang"):  # спринт 10: китайский
+            out["lang"] = p["lang"]
     elif step.type == "tip":
         out.update({k: p[k] for k in ("text", "examples", "can_simplify")})
+        if p.get("lang"):
+            out["lang"] = p["lang"]
     elif step.type == "part_done":
         out.update({k: p[k] for k in ("part", "part_index", "parts_total", "next_part", "correct", "total")})
     elif step.type == "roleplay":
@@ -449,6 +471,9 @@ async def render(db: AsyncSession, s: Session, step: Step) -> dict[str, Any]:
         out["hints_used"] = step.hints
         out["choices_first"] = bool(p.get("choices_first", False))
         out["history"] = await history(db, s, int(p["attempt"]), int(p["turn_mark"]), HISTORY_IN_STEP)
+        if p.get("lang"):  # спринт 10: китайский — пиньинь реплики и вариантов (в payload choices — с text_pinyin)
+            out["lang"] = p["lang"]
+            out["line_pinyin"] = p.get("line_pinyin")
     elif step.type == "roleplay_end":
         out.update({k: p[k] for k in ("outcome", "summary", "can_retry")})
     elif step.type == "listen":
@@ -465,8 +490,33 @@ async def history(db: AsyncSession, s: Session, attempt: int, upto: int, limit: 
         select(Turn).where(Turn.session_id == s.session_id, Turn.attempt == attempt, Turn.seq <= upto)
         .order_by(Turn.seq.desc()).limit(limit)
     )).scalars().all()
-    return [{"turn_id": t.turn_id, "speaker": t.speaker, "text_en": t.text or "", "character_id": t.character_id}
-            for t in reversed(rows)]
+    out = [{"turn_id": t.turn_id, "speaker": t.speaker, "text_en": t.text or "", "character_id": t.character_id}
+           for t in reversed(rows)]
+    if is_zh(s):  # спринт 10: пиньинь реплик сценария (свой ответ ученика и ответы ИИ — без пиньиня)
+        known = st(s).get("rp_pinyin") or {}
+        for item in out:
+            item["text_pinyin"] = known.get(item["text_en"]) if isinstance(known, dict) else None
+    return out
+
+
+def scenario_pinyin(scn: dict[str, Any]) -> dict[str, str]:
+    """Пиньинь реплик сценария китайского: реплики персонажей и образцы ответов ученика (текст → пиньинь)."""
+    out: dict[str, str] = {micro_zh.LETS_CHOOSE: micro_zh.LETS_CHOOSE_PINYIN,
+                           micro_zh.SAY_AGAIN: micro_zh.SAY_AGAIN_PINYIN}
+    for node in (scn.get("nodes") or {}).values():
+        if node.get("line_pinyin"):
+            out.setdefault(str(node["line_en"]), str(node["line_pinyin"]))
+        for t in node.get("transitions") or []:
+            pins = t.get("examples_pinyin") or []
+            for k, text in enumerate(t.get("examples_en") or []):
+                if k < len(pins) and pins[k]:
+                    out.setdefault(str(text), str(pins[k]))
+    return out
+
+
+def _example_pinyin(t: dict[str, Any]) -> str | None:
+    pins = t.get("examples_pinyin") or []
+    return str(pins[0]) if pins and pins[0] else None
 
 
 async def ai_history(db: AsyncSession, s: Session, step: Step) -> list[dict[str, str]]:
@@ -507,15 +557,20 @@ async def enter_node(db: AsyncSession, s: Session, b: Bundle, node_id: str, now:
                          {"node_id": node_id}, now)
     transitions = node.get("transitions") or []
     ordered = seeded_order(s.seed, f"choices:{node_id}", transitions, key=lambda t: str(t["intent"]))
-    choices = [{"choice_id": f"c{i + 1}", "text_en": str((t.get("examples_en") or [""])[0])}
+    zh = is_zh(s)
+    choices = [{"choice_id": f"c{i + 1}", "text_en": str((t.get("examples_en") or [""])[0]),
+                **({"text_pinyin": _example_pinyin(t)} if zh else {})}
                for i, t in enumerate(ordered)]
     unclear = int(state.get("unclear", 0))
     put(s, rp=state)
     payload = {"position": count, "stage_total": count + distance_to_end(scn, node_id), "node_id": node_id,
-               "character": character(scn, node["speaker"]), "line_en": node["line_en"], "gloss": node["gloss"],
+               "character": character(scn, node["speaker"], lang(s)), "line_en": node["line_en"],
+               "gloss": node["gloss"],
                "choices": choices, "free_text_allowed": text_allowed(s, unclear), "hint_available": True,
                "unclear_attempts": unclear, "turn_mark": turn_mark, "attempt": int(state.get("attempt", 1)),
                "choices_first": choices_first(s)}
+    if zh:
+        payload.update(lang="zh", line_pinyin=node.get("line_pinyin") or None)
     ref = {"node_id": node_id, "choices": {f"c{i + 1}": str(t["intent"]) for i, t in enumerate(ordered)}}
     return _add_step(db, s, "roleplay", "roleplay", payload, ref, now)
 
@@ -552,6 +607,8 @@ async def roleplay_choice(db: AsyncSession, s: Session, b: Bundle, step: Step, c
     target = b.scenario["nodes"][t["to"]]
     reply = {"character_id": target["speaker"], "text_en": target["line_en"], "gloss": target["gloss"],
              "clarification": False}
+    if is_zh(s):
+        reply["text_pinyin"] = target.get("line_pinyin") or None
     return reply, nxt
 
 
@@ -589,13 +646,19 @@ async def roleplay_text(db: AsyncSession, s: Session, b: Bundle, step: Step, tex
                      if reply_en else
                      {"character_id": target["speaker"], "text_en": target["line_en"], "gloss": target["gloss"],
                       "clarification": False})
+            if is_zh(s):  # ответ ИИ — иероглифы без пиньиня (формат ответа агентов *_zh — как у английских)
+                reply["text_pinyin"] = None if reply_en else (target.get("line_pinyin") or None)
             return reply, nxt
-        question = reply_en or SAY_AGAIN_EN
+        question = reply_en or (micro_zh.SAY_AGAIN if is_zh(s) else SAY_AGAIN_EN)
         _add_turn(db, s, step_seq=step.seq, node_id=node_id, speaker="character", mode="text", text=question,
                   character_id=node["speaker"], ai_call_id=ai.request_id, now=now)
         put_rp(s, unclear=int(rp(s).get("unclear", 0)) + 1)
         nxt = await enter_node(db, s, b, node_id, now, announce=False)
-        return {"character_id": node["speaker"], "text_en": question, "gloss": None, "clarification": True}, nxt
+        clarify: dict[str, Any] = {"character_id": node["speaker"], "text_en": question, "gloss": None,
+                                   "clarification": True}
+        if is_zh(s):
+            clarify["text_pinyin"] = None if reply_en else micro_zh.SAY_AGAIN_PINYIN
+        return clarify, nxt
     # ИИ недоступен (выключен, бюджет, сбой) или отказал: продолжаем выбором реплик, ученик не видит ошибку
     _add_turn(db, s, step_seq=step.seq, node_id=node_id, speaker="learner", mode="text", text=text, intent=None,
               hinted=hinted, ai_call_id=ai.request_id, now=now)
@@ -605,6 +668,9 @@ async def roleplay_text(db: AsyncSession, s: Session, b: Bundle, step: Step, tex
         s.ai_degraded = True
         put(s, ai_off="roleplay")
     nxt = await enter_node(db, s, b, node_id, now, announce=False)
+    if is_zh(s):
+        return {"character_id": node["speaker"], "text_en": micro_zh.LETS_CHOOSE, "gloss": LETS_CHOOSE,
+                "clarification": True, "text_pinyin": micro_zh.LETS_CHOOSE_PINYIN}, nxt
     return {"character_id": node["speaker"], "text_en": LETS_CHOOSE_EN, "gloss": LETS_CHOOSE,
             "clarification": True}, nxt
 
@@ -678,7 +744,7 @@ async def answer_item(db: AsyncSession, s: Session, b: Bundle, step: Step, answe
         correct, right, wrong = micro.grade(view, step.ref, b.lesson, s.locale, value)
         result = "skipped" if dont_know else ("correct" if correct else "incorrect")
         put_adapt(s, micro.on_result(adapt(s), step_id=step.step_id, ref=step.ref, correct=correct,
-                                     hinted=step.hints > 0, wrong_words=wrong, stage=step.stage))
+                                     hinted=step.hints > 0, wrong_words=wrong, stage=step.stage, lang=lang(s)))
         return result, {"correct": correct, "correct_answer": None if correct else right}, stored
     if pairs is not None:
         raise answer_invalid("pairs", "Пары — только для задания «Соедините пары»")
@@ -704,7 +770,7 @@ async def answer_item(db: AsyncSession, s: Session, b: Bundle, step: Step, answe
         if is_micro(s):  # повторение в части «Слова» тоже двигает счётчики подстройки
             put_adapt(s, micro.on_result(adapt(s), step_id=step.step_id, ref=step.ref, correct=correct,
                                          hinted=hinted, wrong_words=[], stage=step.stage))
-        return result, {"correct": correct, "correct_answer": None if correct else correct_text(item)}, stored
+        return result, {"correct": correct, "correct_answer": None if correct else correct_text(item, lang(s))}, stored
     if src == "level_check":  # без обратной связи — разбор ошибок в итогах проверки
         lesson = b.retrieval[(step.ref["key"], int(step.ref["version"]))]
         item = find_control_item(lesson, step.ref["item_id"])
@@ -731,6 +797,15 @@ def lesson_examples(b: Bundle) -> list[tuple[str, Localized]]:
     return out
 
 
+def lesson_examples_pinyin(b: Bundle) -> list[str | None]:
+    """Пиньинь примеров lesson_examples (спринт 10, китайский) — в том же порядке."""
+    if b.lesson is None:
+        return []
+    out: list[str | None] = [e.get("pinyin") or None for e in b.lesson.get("examples") or []]
+    out += [k.get("example_pinyin") or None for k in b.lesson.get("key_words") or []]
+    return out
+
+
 async def hint(db: AsyncSession, s: Session, b: Bundle, step: Step) -> Localized:
     """Подсказка текущего шага (отмечается): повторение, проверка понимания, ролевая ситуация.
     Проверка без подсказок, упражнения к медиа и прочие шаги — 409 HINTS_NOT_ALLOWED."""
@@ -739,7 +814,7 @@ async def hint(db: AsyncSession, s: Session, b: Bundle, step: Step) -> Localized
     if step.type == "item" and step.payload.get("hint_available"):
         if step.ref.get("src") == "practice":
             assert b.lesson is not None
-            text = micro.hint(b.lesson, step.ref, n)
+            text = micro.hint(b.lesson, step.ref, n, lang(s))
         elif step.ref.get("src") == "retrieval":
             lesson = b.retrieval[(step.ref["key"], int(step.ref["version"]))]
             item = find_control_item(lesson, step.ref["item_id"])

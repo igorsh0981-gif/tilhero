@@ -1,0 +1,86 @@
+[
+  {
+    "module_id": "zh-m0-pinyin",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Пиньинь и тоны",
+      "uz": "Pinyin va tonlar"
+    },
+    "goal": {
+      "ru": "С нуля: четыре тона, звуки пиньиня, первые иероглифы и вежливые фразы",
+      "uz": "Noldan: toʻrtta ton, pinyin tovushlari, ilk iyerogliflar va xushmuomala iboralar"
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "zh-l-a0-01-tones",
+      "zh-l-a0-02-initials",
+      "zh-l-a0-03-finals",
+      "zh-l-a0-04-yi-bu",
+      "zh-l-a0-05-strokes",
+      "zh-l-a0-06-phrases"
+    ]
+  },
+  {
+    "module_id": "zh-m1-meet",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Знакомство",
+      "uz": "Tanishuv"
+    },
+    "goal": {
+      "ru": "Представиться, рассказать о стране, работе, семье и возрасте, задавать вопросы с 吗 и 呢",
+      "uz": "Oʻzingizni tanishtirish, mamlakat, ish, oila va yosh haqida gapirish, 吗 va 呢 bilan savol berish"
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "zh-l-a1-01-name",
+      "zh-l-a1-02-country",
+      "zh-l-a1-03-job",
+      "zh-l-a1-04-family",
+      "zh-l-a1-05-age",
+      "zh-l-a1-06-who"
+    ]
+  },
+  {
+    "module_id": "zh-m2-day",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Время и места",
+      "uz": "Vaqt va joylar"
+    },
+    "goal": {
+      "ru": "Называть дату и время, рассказывать о вчера и завтра, о местах в городе и о том, как куда добраться",
+      "uz": "Sana va vaqtni aytish, kecha va ertaga haqida, shahardagi joylar va qayerga qanday borish haqida gapirish"
+    },
+    "theme": "travel",
+    "lesson_ids": [
+      "zh-l-a1-07-date",
+      "zh-l-a1-08-time",
+      "zh-l-a1-09-days",
+      "zh-l-a1-10-places",
+      "zh-l-a1-11-where",
+      "zh-l-a1-12-transport"
+    ]
+  },
+  {
+    "module_id": "zh-m3-life",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Еда, покупки, погода",
+      "uz": "Taom, xaridlar, ob-havo"
+    },
+    "goal": {
+      "ru": "Заказать еду, спросить цену, поговорить о погоде, позвонить и рассказать, что вам нравится",
+      "uz": "Taom buyurtma qilish, narx soʻrash, ob-havo haqida gaplashish, telefon qilish va nima yoqishini aytish"
+    },
+    "theme": "food",
+    "lesson_ids": [
+      "zh-l-a1-13-food",
+      "zh-l-a1-14-shop",
+      "zh-l-a1-15-weather",
+      "zh-l-a1-16-phone",
+      "zh-l-a1-17-likes",
+      "zh-l-a1-18-movies"
+    ]
+  }
+]

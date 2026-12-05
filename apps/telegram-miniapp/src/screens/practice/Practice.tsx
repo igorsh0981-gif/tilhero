@@ -1,6 +1,6 @@
 import type { MediaCard, Page, ScenarioCard } from "@tilhero/contracts/bff";
 import type { Band, GoalCode, MediaType } from "@tilhero/contracts/content";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { errorText } from "../../api/errors";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
@@ -9,6 +9,9 @@ import { Icon, type IconName } from "../../ui/Icon";
 import { Btn, Chip, ErrorLine, NavRow, Pill, Seg, Skeleton } from "../../ui/kit";
 import { Bar } from "../../ui/shell";
 import { ReadingList } from "../reading/ReadingScreen";
+import { useStudy } from "../../state/study";
+import { EnglishOnly } from "../../ui/zh";
+import { langOfText } from "../../domain/zh";
 
 const GOALS: readonly GoalCode[] = ["work", "career", "travel", "daily", "study", "exam"];
 const LEVELS: readonly Band[] = ["A0", "A1", "A2", "B1", "B2"];
@@ -67,6 +70,7 @@ export function usePaged<T>(load: (cursor: string | null) => Promise<Page<T>>, k
 export function Practice({ tab: initial }: { tab?: PracticeTab }) {
   const { nav } = useApp();
   const { t } = useI18n();
+  const study = useStudy();
   const [tab, setTabState] = useState<PracticeTab>(initial ?? memory.tab);
   const setTab = (x: PracticeTab) => {
     memory.tab = x;
@@ -96,7 +100,16 @@ export function Practice({ tab: initial }: { tab?: PracticeTab }) {
               testId="pr-tabs"
             />
           </div>
-          {tab === "scenarios" ? <Scenarios /> : tab === "media" ? <Media /> : <ReadingList />}
+          {/* sprint 10: media and reading are English only — for another studied language the notice instead */}
+          {tab === "scenarios" ? (
+            <Scenarios />
+          ) : tab === "media" ? (
+            study.features.media ? <Media /> : <div className="pad"><EnglishOnly testId="media-en-only" /></div>
+          ) : study.features.reading ? (
+            <ReadingList />
+          ) : (
+            <div className="pad"><EnglishOnly testId="reading-en-only" /></div>
+          )}
         </div>
       </main>
     </>
@@ -105,13 +118,21 @@ export function Practice({ tab: initial }: { tab?: PracticeTab }) {
 
 export function LevelFilter({ value, onChange, id }: { value: Band | null; onChange: (b: Band | null) => void; id: string }) {
   const { t } = useI18n();
+  const study = useStudy();
+  // sprint 10: only the bands of the course of the active pair (zh-core has no B2); a band kept from the other
+  // language that this course has not — «Все»
+  const bands = LEVELS.filter((b) => study.bands.includes(b));
+  const stale = value !== null && !bands.includes(value);
+  useEffect(() => {
+    if (stale) onChange(null);
+  }, [stale, onChange]);
   return (
     <div className="stack tight">
       <p className="lb" id={`${id}-l`}>{t("pr.filterLevel")}</p>
       <div className="chips x" role="group" aria-labelledby={`${id}-l`} data-testid={id}>
-        <Chip on={value === null} label={t("pr.all")} onClick={() => onChange(null)} />
-        {LEVELS.map((b) => (
-          <Chip key={b} on={value === b} label={b} ariaLabel={`${b} — ${t(`band.${b}` as MessageKey)}`} onClick={() => onChange(value === b ? null : b)} />
+        <Chip on={value === null || stale} label={t("pr.all")} onClick={() => onChange(null)} />
+        {bands.map((b) => (
+          <Chip key={b} on={value === b} label={study.level(b)} ariaLabel={`${study.level(b)} — ${t(`band.${b}` as MessageKey)}`} onClick={() => onChange(value === b ? null : b)} />
         ))}
       </div>
     </div>
@@ -143,6 +164,7 @@ export function ListState(props: { busy: boolean; error: string | null; count: n
 function Scenarios() {
   const { bff, nav } = useApp();
   const { t, l } = useI18n();
+  const study = useStudy();
   const [goal, setGoalState] = useState<GoalCode | null>(memory.goal);
   const [level, setLevelState] = useState<Band | null>(memory.scLevel);
   const setGoal = (g: GoalCode | null) => setGoalState((memory.goal = g));
@@ -167,10 +189,18 @@ function Scenarios() {
         <div className="pad stack tight" data-testid="sc-list">
           {list.items.map((s) => (
             <button type="button" key={s.scenario_id} className="card stack tight" onClick={() => nav.push({ name: "scenario", id: s.scenario_id })} data-testid={`sc-${s.scenario_id}`}>
-              <span className="cap">{t("sc.meta", { level: s.level, n: s.difficulty })}</span>
+              <span className="cap">{t("sc.meta", { level: study.level(s.level), n: s.difficulty })}</span>
               <b className="h3">{l(s.title)}</b>
               <span className="sub">{l(s.task)}</span>
-              <span className="sub small">{s.characters.map((c) => `${c.name} — ${l(c.role)}`).join(", ")}</span>
+              {/* sprint 10: the names in the language of the scenario (王方 — zh-Hans, not the Russian font) */}
+              <span className="sub small">
+                {s.characters.map((c, i) => (
+                  <Fragment key={i}>
+                    {i ? ", " : null}
+                    <span lang={langOfText(c.name)}>{c.name}</span> — {l(c.role)}
+                  </Fragment>
+                ))}
+              </span>
               <span className="pills">
                 {s.goals.map((g) => (
                   <Pill key={g} tone="mute">{t(`goal.${g}` as MessageKey)}</Pill>

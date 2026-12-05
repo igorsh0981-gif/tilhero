@@ -53,6 +53,22 @@ def pair_not_available(pair_id: str) -> ApiError:
     return conflict("PAIR_NOT_AVAILABLE", "Языковая пара пока недоступна", {"pair_id": pair_id})
 
 
+# INTERNAL_API спринта 10 §1.2: ScenarioPayload.pair_id null — сценарий английского (ru-en)
+SCENARIO_DEFAULT_PAIR = "ru-en"
+
+
+def scenario_pair(scenario: dict[str, Any]) -> str:
+    """Пара сценария (контент): `pair_id`, нет — ru-en."""
+    return str(scenario.get("pair_id") or SCENARIO_DEFAULT_PAIR)
+
+
+def scenario_pair_mismatch(scenario_pair_id: str, pair_id: str) -> ApiError:
+    """Спринт 10 (ревью бэкенда 🟡3): сценарий другой пары не стартует — язык сессии, агенты ИИ и засчитывание
+    занятия идут по паре ученика, а контент — по паре сценария."""
+    return conflict("SCENARIO_PAIR_MISMATCH", "Этот сценарий — для другого языка курса",
+                    {"scenario_pair_id": scenario_pair_id, "pair_id": pair_id})
+
+
 def session_active(session_id: uuid.UUID, kind: str, title: Localized) -> ApiError:
     return conflict("SESSION_ACTIVE", "Есть незавершённое занятие — продолжите или отмените его",
                     {"session_id": str(session_id), "kind": kind, "title": title})

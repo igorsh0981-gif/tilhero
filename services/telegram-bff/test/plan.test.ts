@@ -94,7 +94,8 @@ describe("PATCH /v1/plan (AT-06)", () => {
       [{ schedule: { duration_min: "20" } }, "schedule.duration_min"],
       [{ topics: ["a", "b", "c", "d", "e", "f"] }, "topics"],
       [{ goal: "fun" }, "goal"],
-      [{ course_pair: "ru-de" }, "course_pair"],
+      // спринт 10: course_pair меняется (пара — по шаблону; доступность пары — learning-plan, 409 PAIR_NOT_AVAILABLE)
+      [{ course_pair: "russian-english" }, "course_pair"],
       [{ schedule: { timezone: "../../etc" } }, "schedule.timezone"],
     ];
     for (const [body, field] of cases) {

@@ -125,6 +125,27 @@ class Params(BaseModel):
 OPEN = {"ru": "Открыть TilHero", "uz": "TilHeroʼni ochish"}
 START = {"ru": "Начать занятие", "uz": "Mashgʻulotni boshlash"}
 
+# ---------------------------------------------------------------- спринт 10: изучаемый язык активной пары (§10)
+# Название языка — в нужном падеже (RU: «15 минут английского», «вернёмся к английскому»; UZ: «ingliz tili»,
+# «ingliz tiliga»). Код языка — `language` в параметрах (из пары плана в событии learning-plan); нет — английский.
+TargetLanguage = Literal["en", "zh"]
+DEFAULT_LANGUAGE: TargetLanguage = "en"
+LANGUAGE_FORMS: dict[str, dict[str, str]] = {
+    "en": {"ru_gen": "английского", "ru_dat": "английскому", "uz": "ingliz tili", "uz_dat": "ingliz tiliga"},
+    "zh": {"ru_gen": "китайского", "ru_dat": "китайскому", "uz": "xitoy tili", "uz_dat": "xitoy tiliga"},
+}
+
+
+def language_of_pair(pair_id: str | None) -> TargetLanguage | None:
+    """Пара плана (`ru-zh`) → код изучаемого языка для параметров шаблона; английский и неизвестный — None (текст по
+    умолчанию — английский, параметры английских уведомлений не меняются)."""
+    _, _, target = (pair_id or "").partition("-")
+    return "zh" if target == "zh" else None
+
+
+def _lang_forms(language: str | None) -> dict[str, str]:
+    return LANGUAGE_FORMS.get(language or DEFAULT_LANGUAGE, LANGUAGE_FORMS[DEFAULT_LANGUAGE])
+
 # ---------------------------------------------------------------- lesson.* (learning-plan)
 
 
@@ -133,15 +154,18 @@ class ReminderParams(Params):
     slot_time: Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
     duration_min: Literal[10, 15, 20, 30]
     streak_days: Annotated[int, Field(ge=0, le=100_000)] | None = None
+    # спринт 10: изучаемый язык активной пары (нет — английский)
+    language: TargetLanguage | None = None
 
 
 def _reminder(lang: Lang, p: ReminderParams, ctx: Context) -> Rendered:
+    forms = _lang_forms(p.language)
     if lang == "ru":
-        body = f"По графику — {_minutes_ru(p.duration_min)} английского. Начнём?"
+        body = f"По графику — {_minutes_ru(p.duration_min)} {forms['ru_gen']}. Начнём?"
         if p.streak_days and p.streak_days >= 2:
             body += f" Вы занимаетесь {_days_ru(p.streak_days)} подряд — отлично!"
         return Rendered("Время занятия", body, START[lang], "route_home")
-    body = f"Jadval boʻyicha — {p.duration_min} daqiqa ingliz tili. Boshlaymizmi?"
+    body = f"Jadval boʻyicha — {p.duration_min} daqiqa {forms['uz']}. Boshlaymizmi?"
     if p.streak_days and p.streak_days >= 2:
         body += f" Ketma-ket {p.streak_days} kun shugʻullanyapsiz — ajoyib!"
     return Rendered("Mashgʻulot vaqti", body, START[lang], "route_home")
@@ -149,12 +173,14 @@ def _reminder(lang: Lang, p: ReminderParams, ctx: Context) -> Rendered:
 
 def _reminder_kid(lang: Lang, p: ReminderParams, ctx: Context) -> Rendered:
     name = ctx.learner_name
+    forms = _lang_forms(p.language)
     if lang == "ru":
         title = f"{name}: время занятия" if name else "Время занятия ребёнка"
-        body = f"По графику — {_minutes_ru(p.duration_min)} английского. Позанимайтесь вместе — будет интересно!"
+        body = (f"По графику — {_minutes_ru(p.duration_min)} {forms['ru_gen']}. "
+                "Позанимайтесь вместе — будет интересно!")
         return Rendered(title, body, START[lang], "route_home")
     title = f"{name}: mashgʻulot vaqti" if name else "Farzandingizning mashgʻulot vaqti"
-    body = f"Jadval boʻyicha — {p.duration_min} daqiqa ingliz tili. Birga shugʻullaning — qiziqarli boʻladi!"
+    body = f"Jadval boʻyicha — {p.duration_min} daqiqa {forms['uz']}. Birga shugʻullaning — qiziqarli boʻladi!"
     return Rendered(title, body, START[lang], "route_home")
 
 
@@ -190,6 +216,8 @@ def _missed_kid(lang: Lang, p: MissedParams, ctx: Context) -> Rendered:
 class ComebackParams(Params):
     local_date: date
     consecutive_missed: Annotated[int, Field(ge=1, le=100_000)]
+    # спринт 10: изучаемый язык активной пары (нет — английский)
+    language: TargetLanguage | None = None
 
 
 def _comeback(lang: Lang, p: ComebackParams, ctx: Context) -> Rendered:
@@ -210,11 +238,13 @@ def _comeback(lang: Lang, p: ComebackParams, ctx: Context) -> Rendered:
 
 def _comeback_kid(lang: Lang, p: ComebackParams, ctx: Context) -> Rendered:
     name = ctx.learner_name
+    forms = _lang_forms(p.language)
     if lang == "ru":
-        title = f"{name}: вернёмся к английскому?" if name else "Вернёмся к английскому?"
+        title = f"{name}: вернёмся к {forms['ru_dat']}?" if name else f"Вернёмся к {forms['ru_dat']}?"
         body = "План занятий сохранён. Попробуйте вместе короткое занятие на 10 минут — это весело!"
         return Rendered(title, body, START[lang], "route_home")
-    title = f"{name}: ingliz tiliga qaytamizmi?" if name else "Ingliz tiliga qaytamizmi?"
+    target = forms["uz_dat"]
+    title = f"{name}: {target} qaytamizmi?" if name else f"{target[:1].upper()}{target[1:]} qaytamizmi?"
     body = "Mashgʻulotlar rejasi saqlangan. Birga 10 daqiqalik qisqa mashgʻulotni sinab koʻring — bu qiziqarli!"
     return Rendered(title, body, START[lang], "route_home")
 
@@ -1634,7 +1664,10 @@ class TemplateSpec:
         validated = self.validate(params)
         context = ctx or Context()
         rendered = self.renderer(lang, validated, context)
-        if override is not None and self.editable:
+        # спринт 10: тексты сотрудника написаны для английского (плейсхолдера языка нет) — для другого изучаемого
+        # языка текст из кода, с названием языка пары
+        foreign = getattr(validated, "language", None) not in (None, DEFAULT_LANGUAGE)
+        if override is not None and self.editable and not foreign:
             try:
                 rendered = self.apply(lang, validated, context, rendered, override.texts)
             except TextError as exc:

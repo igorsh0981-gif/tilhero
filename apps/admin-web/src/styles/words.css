@@ -71,3 +71,48 @@
 /* format of a lesson session (QA card) */
 .lfm{border:1px dashed var(--line-strong);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
 .lfm .blk-sub{margin-top:0}
+
+/* ---------------------------------------------------------------------
+   sprint 10 — Chinese content: hanzi with pinyin, the pinyin fields with their live counter, the split helper of a
+   sentence, the warnings of the dry run. Hanzi use the system CJK fonts (К18, no heavy font downloads); a state is
+   never colour alone — a text and an icon go with it.
+   --------------------------------------------------------------------- */
+:lang(zh-Hans){font-family:"PingFang SC","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",var(--font-ui)}
+.zh-pair{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1.25;min-width:0;vertical-align:bottom}
+.zh-pair.block{display:flex}
+.zh-hz{font-weight:600;overflow-wrap:anywhere}
+.zh-py-line{font:500 11.5px/1.3 var(--font-ui);color:var(--ink2);letter-spacing:.01em;overflow-wrap:anywhere}
+.mx-lesson .zh-py-line{color:var(--mx-ink);opacity:.78}
+.ws-pv-zh .zh-hz{font-size:30px;line-height:1.2}
+.ws-pv-zh .zh-py-line{font-size:14px}
+.ws-word-zh .zh-hz{font-size:15px}
+.zh-py,.zh-tok{font-feature-settings:"case" 0}
+.zh-py-row{gap:6px;align-items:flex-start}
+.zh-py-row>.input,.zh-py-row>.textarea{flex:1;min-width:0}
+.zh-count{font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.zh-count.is-ok{background:var(--ok-soft);color:var(--ok)}
+.zh-count.is-bad{background:var(--warn-soft);color:var(--warn)}
+.zh-count.is-bad::before{content:"≠ "}
+.zh-tok-state{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink2);flex-wrap:wrap}
+.zh-tok-state svg{width:14px;height:14px;flex:none}
+.zh-tok-state.is-ok svg{color:var(--ok)}
+.zh-tok-state.is-bad{color:var(--warn)}
+.zh-tok-state .zh-hz{font-size:14px;color:var(--ink)}
+.zh-note{gap:8px;align-items:center;flex-wrap:wrap;margin:0}
+.zh-words-py .opt{flex-wrap:wrap}
+.zh-words-py .zh-hz{min-width:3em}
+.zh-words-py .input{max-width:220px}
+.opt .input.zh-py{max-width:200px}
+.opt .input.is-soft{border-style:dashed}
+.ws-cells-zh .ws-noforms{min-height:34px;display:flex;align-items:center}
+.ws-cells-zh .zh-tok-field .input{min-height:34px;font-size:13px}
+.warn-line{font-size:12px;color:var(--warn);display:flex;gap:5px;align-items:flex-start;font-weight:500}
+.warn-line svg{width:14px;height:14px;margin-top:1px;flex:none}
+.issues-panel.is-warn{border-color:var(--warn-line);background:var(--warn-soft)}
+.issues-panel.is-warn .h3{color:var(--warn)}
+/* the word table of a Chinese set: row 2 — id, example, its pinyin; row 3 — the split, the translation of the example */
+@media (min-width:1101px){
+  .ws-cells.ws-cells-zh>.ws-cell.wide{grid-column:span 2}
+  .ws-cells.ws-cells-zh>.ws-cell.wide:last-child{grid-column:span 3}
+}
+.ws-cells-zh .zh-tok-field>.field-top label{font-size:11.5px;font-weight:600;color:var(--ink2)}

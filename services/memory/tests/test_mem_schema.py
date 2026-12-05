@@ -23,7 +23,7 @@ from tilhero_memory.settings import Settings
 
 TABLES = ("cards", "review_log", "review_sessions", "review_tasks", "retention_checks", "pronunciation_attempts",
           "learner_projection", "skill_projection", "reminders_sent", "activity_days", "feed_log", "idempotency",
-          "deleted_users", "outbox", "inbox", "word_set_lists", "word_set_versions")
+          "deleted_users", "outbox", "inbox", "word_set_lists", "word_set_versions", "catalog_pairs")
 
 
 async def test_models_match_migrations_and_runtime_role() -> None:

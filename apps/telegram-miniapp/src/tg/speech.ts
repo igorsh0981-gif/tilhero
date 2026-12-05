@@ -6,6 +6,11 @@
  * Voices load asynchronously in Chrome / Android WebView: wait for `voiceschanged` (bounded).
  */
 export type EnVariant = "en-GB" | "en-US";
+/** Sprint 10: the voice of the server speech — English or Chinese (zh-CN female, zh-CN-m male; К12). */
+export type SpeechVariant = EnVariant | "zh-CN" | "zh-CN-m";
+export const isZhVariant = (v: string | undefined): v is "zh-CN" | "zh-CN-m" => v === "zh-CN" || v === "zh-CN-m";
+/** BCP 47 language of a variant for the device synthesis (zh-CN-m is the male voice of the server only). */
+export const deviceLangOf = (v: SpeechVariant): string => (isZhVariant(v) ? "zh-CN" : v);
 
 interface VoiceLike {
   lang: string;
@@ -55,6 +60,19 @@ export function loadVoices(timeoutMs = 1500): Promise<SpeechSynthesisVoice[]> {
   });
 }
 
+/** Sprint 10: a Chinese device voice — zh-CN first, then any zh-* (cmn-*); local voices first. */
+export function pickChineseVoice<V extends VoiceLike>(voices: readonly V[]): V | null {
+  const zh = voices.filter((v) => /^(zh|cmn)([-_]|$)/.test(norm(v.lang)));
+  if (!zh.length) return null;
+  const score = (v: V) => (norm(v.lang) === "zh-cn" ? 0 : norm(v.lang).startsWith("zh-hans") ? 1 : 2) * 2 + (v.localService === false ? 1 : 0);
+  return [...zh].sort((a, b) => score(a) - score(b))[0] ?? null;
+}
+
+/** The device voice for a variant: Chinese for zh-*, English otherwise. */
+export function pickVoice<V extends VoiceLike>(voices: readonly V[], variant: SpeechVariant): V | null {
+  return isZhVariant(variant) ? pickChineseVoice(voices) : pickEnglishVoice(voices, variant);
+}
+
 /** Is there an English voice on this device? */
 export async function hasEnglishVoice(timeoutMs?: number): Promise<boolean> {
   return pickEnglishVoice(await loadVoices(timeoutMs)) !== null;
@@ -65,7 +83,7 @@ export const SPEAK_START_TIMEOUT_MS = 5000;
 
 export interface SpeakOptions {
   voice?: SpeechSynthesisVoice | null;
-  variant?: EnVariant;
+  variant?: SpeechVariant;
   rate?: number;
   /** the phrase actually started sounding (`start`, or a normal `end` without one) */
   onStart?: () => void;
@@ -84,7 +102,7 @@ export function speak(text: string, opts: SpeakOptions = {}): Promise<boolean> {
     const u = new SpeechSynthesisUtterance(text);
     const v = opts.voice ?? null;
     if (v) u.voice = v;
-    u.lang = v?.lang ?? opts.variant ?? "en-GB";
+    u.lang = v?.lang ?? (opts.variant ? deviceLangOf(opts.variant) : "en-GB");
     u.rate = opts.rate ?? 0.95;
     let started = false;
     let done = false;

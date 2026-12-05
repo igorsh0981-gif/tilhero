@@ -71,6 +71,7 @@ export const RATE_LIMIT_POLICIES: readonly PolicySpec[] = [
   P("tg.lessons.level_check", "telegram-bff", "user", 5, 3600, "open", null, "«Проверить уровень» (POST /v1/level-checks) — на ученика в час (спринт 9)"),
   P("tg.memory.learn", "telegram-bff", "user", 30, 3600, "open", null, "«Учить 5 / 10» из набора слов (POST /v1/memory/word-sets/*/learn) — на ученика в час (спринт 9)"),
   P("tg.plan.level", "telegram-bff", "user", 20, 3600, "open", null, "Смена рабочего уровня в «Все уроки» (PUT /v1/plan/level) — на ученика в час (спринт 9)"),
+  P("tg.languages.active", "telegram-bff", "user", 20, 3600, "open", null, "Смена изучаемого языка в «Мои языки» и шапке «Уроков» (PUT /v1/languages/active) — на ученика в час (спринт 10)"),
   P("web.auth_ip", "telegram-bff", "ip", 20, 60, "closed", null, "Сайт оплаты: вход через Telegram и выход (/web/v1/auth/*) — с одного IP в минуту (спринт 8)"),
   P("web.read", "telegram-bff", "user", 120, 60, "open", null, "Сайт оплаты: профиль, тарифы, подписка, заказы (GET /web/v1/*) — на аккаунт в минуту (спринт 8)"),
   P("web.order", "telegram-bff", "user", 10, 600, "open", null, "Сайт оплаты: заказ и отмена (POST /web/v1/orders*) — на аккаунт за 10 минут (спринт 8)"),

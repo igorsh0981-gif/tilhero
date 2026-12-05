@@ -39,6 +39,9 @@ class PlanPatchIn(BaseModel):
     ui_lang: StrictStr | None = Field(default=None, max_length=8)
     explain_lang: StrictStr | None = Field(default=None, max_length=8)
     schedule: SchedulePatchIn | None = None
+    # спринт 10 (К5): смена активной пары — пара опубликована, у неё есть курс, аудитория ученика в её audiences
+    # (иначе 409 PAIR_NOT_AVAILABLE); формат — шаблон пары (иначе 422 PLAN_INVALID {course_pair, format})
+    course_pair: StrictStr | None = Field(default=None, max_length=32)
 
 
 class ScheduleOut(BaseModel):
@@ -57,7 +60,7 @@ class LearningPlanOut(BaseModel):
     topics: list[str]
     ui_lang: UiLang
     explain_lang: UiLang
-    course_pair: Literal["ru-en"]
+    course_pair: str  # спринт 10: активная пара ("ru-en" | "ru-zh" …; по умолчанию ru-en)
     schedule: ScheduleOut
     onboarding_completed_at: datetime | None
     updated_at: datetime

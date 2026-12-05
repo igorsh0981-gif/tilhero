@@ -79,6 +79,9 @@ def build_request(s: Session, steps: list[Step], turns: list[Turn]) -> dict[str,
         # спринт 9: учебные задания частей 1–2 короткого урока — на зачёт не влияют (assessment принимает и не
         # оценивает); у классического урока поля нет (совместимость со старым assessment)
         **({"practice": practice} if practice else {}),
+        # спринт 10 (INTERNAL_API §2.3): китайский — порядок слов склеивается без пробелов, оценщик — *_zh; у
+        # английского поля нет (тело запроса прежнее)
+        **({"target_language": "zh"} if flow.is_zh(s) else {}),
     }
 
 
@@ -143,6 +146,9 @@ def key_words(s: Session, b: Bundle) -> list[dict[str, Any]]:
     if b.reading is not None and s.kind == "reading":
         return [{"en": g["en"], "gloss": g["gloss"]} for g in b.reading.get("glossary") or []]
     if b.lesson is not None and s.kind in ("lesson", "review"):
+        if flow.is_zh(s):  # спринт 10: слова итогов китайского — с пиньинем
+            return [{"en": k["en"], "gloss": k["gloss"], "pinyin": k.get("pinyin") or None}
+                    for k in b.lesson.get("key_words") or []]
         return [{"en": k["en"], "gloss": k["gloss"]} for k in b.lesson.get("key_words") or []]
     if b.media is not None and "dictionary" in ((b.media.get("rights") or {}).get("allowed_uses") or []):
         return [{"en": p["en"], "gloss": p["gloss"]} for p in b.media.get("phrases") or []]

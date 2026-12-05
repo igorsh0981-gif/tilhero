@@ -202,18 +202,20 @@ def test_lesson_services_sprint4():
 
 
 def test_tts_service_release_4_1():
-    """Релиз 4.1: tts — приватный, без БД и шины, проверяет только токены telegram-bff (закрытый ключ для
-    ServiceSettings, открытый никому не раздаётся); TTS_URL — у telegram-bff."""
+    """Релиз 4.1: tts — приватный, без БД и шины; TTS_URL — у telegram-bff. Спринт 10 (M10-2): tts вызывает catalog
+    (подсказки чтения китайского) — CATALOG_URL у tts, его открытый ключ — в INTERNAL_JWT_PUBLIC_KEYS (catalog)."""
     sec = rs.Secrets.new()
     files = rs.build(sec, env="prod", bot_username="TilHeroBot", app_name="app")
     svc = rs.by_name("tts")
-    assert svc.port == 8115 and svc.schema is None and not svc.public and svc.calls == ()
+    assert svc.port == 8115 and svc.schema is None and not svc.public and svc.calls == ("catalog",)
     tts = env_of(files, "tts")
     assert tts["PORT"] == "8115" and tts["RAILWAY_DOCKERFILE_PATH"] == "services/tts/Dockerfile"
     assert "DATABASE_URL" not in tts and "NATS_URL" not in tts and tts["REDIS_URL"]
     assert tts["INTERNAL_JWT_PRIVATE_KEY"] and len(tts["INTERNAL_JWT_SECRET"]) >= 32
+    assert tts["CATALOG_URL"] == "http://${{catalog.RAILWAY_PRIVATE_DOMAIN}}:8110"
+    assert "tts" in rs.JWT_ISSUERS and rs.VERIFY_ONLY == ()
     pub = json.loads(tts["INTERNAL_JWT_PUBLIC_KEYS"])
-    assert "telegram-bff" in pub and "tts" not in pub and "tts" not in json.loads(sec.public_keys())
+    assert "telegram-bff" in pub and "tts" in json.loads(env_of(files, "catalog")["INTERNAL_JWT_PUBLIC_KEYS"])
     assert env_of(files, "telegram-bff")["TTS_URL"].endswith(":8115")
 
 

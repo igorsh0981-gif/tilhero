@@ -397,13 +397,19 @@ async def compute(rt: Runtime, *, user_id: uuid.UUID, pair_id: str, audience_hin
                   now: datetime, before: Before | None = None) -> Computed:
     settings = cast(Settings, rt.settings)
     # спринт 9: курс пары — из справочника catalog (кеш как у снимка), PAIR_COURSES — запасной вариант
-    course_id = await pairs.course_for(rt, pair_id)
-    if course_id is None:
+    info = await pairs.available_pair(rt, pair_id)
+    if info is None or info.course_id is None:
         raise pair_not_available(pair_id)
+    course_id = info.course_id
 
     async with rt.transaction() as session:
         if await session.get(DeletedUser, user_id) is not None:
             raise user_deleted()
+        if info.audiences is not None:
+            # спринт 10 (К5, К15): пара не для аудитории ученика (детям — ru-zh) — как неопубликованная
+            aud = await session.get(LearnerAudience, user_id)
+            if not info.open_to(effective_audience(audience_hint, aud.audience if aud is not None else None)):
+                raise pair_not_available(pair_id)
         cached = await session.get(CourseSnapshotCache, course_id)
         snapshot = _parse_cached(cached, course_id)
         # невалидный кеш (например, после смены модели) — как отсутствующий: безусловный запрос и замена

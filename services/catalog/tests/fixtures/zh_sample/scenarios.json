@@ -1,0 +1,249 @@
+[
+  {
+    "scenario_id": "zh-sc-a1-01-club",
+    "title": {
+      "ru": "В языковом клубе",
+      "uz": "Til klubida"
+    },
+    "task": {
+      "ru": "Вы впервые пришли в клуб китайского языка. Поздоровайтесь с учительницей Ли, назовите имя, скажите, откуда вы, и познакомьтесь с Ван Мином.",
+      "uz": "Siz xitoy tili klubiga birinchi marta keldingiz. Li oʻqituvchi bilan salomlashing, ismingizni ayting, qayerdan ekaningizni ayting va Van Min bilan tanishing."
+    },
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "li",
+        "name": "李老师",
+        "role": {
+          "ru": "Учительница китайского",
+          "uz": "Xitoy tili oʻqituvchisi"
+        },
+        "voice": "zh-CN"
+      },
+      {
+        "id": "wang",
+        "name": "王明",
+        "role": {
+          "ru": "Студент из Китая",
+          "uz": "Xitoylik talaba"
+        },
+        "voice": "zh-CN-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "li",
+        "line_en": "你好！我是李老师。你叫什么名字？",
+        "line_pinyin": "nǐ hǎo! wǒ shì Lǐ lǎoshī. nǐ jiào shénme míngzi?",
+        "gloss": {
+          "ru": "Здравствуйте! Я учительница Ли. Как вас зовут?",
+          "uz": "Salom! Men Li oʻqituvchiman. Ismingiz nima?"
+        },
+        "hint": {
+          "ru": "Поздоровайтесь и назовите имя: 我叫…… (wǒ jiào …).",
+          "uz": "Salomlashing va ismingizni ayting: 我叫…… (wǒ jiào …)."
+        },
+        "recovery_point": true,
+        "event": null,
+        "end": null,
+        "transitions": [
+          {
+            "intent": "greet_introduce",
+            "description": {
+              "ru": "Поздоровайтесь и назовите имя",
+              "uz": "Salomlashing va ismingizni ayting"
+            },
+            "examples_en": [
+              "李老师好！我叫阿齐兹。",
+              "老师好！我叫李月。"
+            ],
+            "examples_pinyin": [
+              "Lǐ lǎoshī hǎo! wǒ jiào Āqízī.",
+              "lǎoshī hǎo! wǒ jiào Lǐ Yuè."
+            ],
+            "to": "country"
+          },
+          {
+            "intent": "introduce",
+            "description": {
+              "ru": "Назовите имя",
+              "uz": "Ismingizni ayting"
+            },
+            "examples_en": [
+              "我叫王丽。",
+              "我叫马克。"
+            ],
+            "examples_pinyin": [
+              "wǒ jiào Wáng Lì.",
+              "wǒ jiào Mǎkè."
+            ],
+            "to": "country"
+          }
+        ]
+      },
+      "country": {
+        "speaker": "li",
+        "line_en": "你是哪国人？",
+        "line_pinyin": "nǐ shì nǎ guó rén?",
+        "gloss": {
+          "ru": "Вы откуда?",
+          "uz": "Qaysi mamlakatdansiz?"
+        },
+        "hint": {
+          "ru": "Скажите, откуда вы: 我是……人 (wǒ shì … rén).",
+          "uz": "Qayerdan ekaningizni ayting: 我是……人 (wǒ shì … rén)."
+        },
+        "recovery_point": true,
+        "event": null,
+        "end": null,
+        "transitions": [
+          {
+            "intent": "say_country",
+            "description": {
+              "ru": "Скажите, откуда вы",
+              "uz": "Qayerdan ekaningizni ayting"
+            },
+            "examples_en": [
+              "我是乌兹别克斯坦人。",
+              "我是俄罗斯人。"
+            ],
+            "examples_pinyin": [
+              "wǒ shì Wūzībiékèsītǎnrén.",
+              "wǒ shì Éluósīrén."
+            ],
+            "to": "classmate"
+          },
+          {
+            "intent": "not_chinese",
+            "description": {
+              "ru": "Скажите, что вы не из Китая",
+              "uz": "Xitoylik emasligingizni ayting"
+            },
+            "examples_en": [
+              "我不是中国人。"
+            ],
+            "examples_pinyin": [
+              "wǒ bú shì Zhōngguórén."
+            ],
+            "to": "classmate"
+          }
+        ]
+      },
+      "classmate": {
+        "speaker": "wang",
+        "line_en": "你好！我叫王明，我是中国人。",
+        "line_pinyin": "nǐ hǎo! wǒ jiào Wáng Míng, wǒ shì Zhōngguórén.",
+        "gloss": {
+          "ru": "Привет! Меня зовут Ван Мин, я китаец.",
+          "uz": "Salom! Mening ismim Van Min, men xitoylikman."
+        },
+        "hint": {
+          "ru": "Поздоровайтесь с Ван Мином или попрощайтесь.",
+          "uz": "Van Min bilan salomlashing yoki xayrlashing."
+        },
+        "recovery_point": false,
+        "event": null,
+        "end": null,
+        "transitions": [
+          {
+            "intent": "greet",
+            "description": {
+              "ru": "Поздоровайтесь с Ван Мином",
+              "uz": "Van Min bilan salomlashing"
+            },
+            "examples_en": [
+              "你好，王明！",
+              "王明，你好！"
+            ],
+            "examples_pinyin": [
+              "nǐ hǎo, Wáng Míng!",
+              "Wáng Míng, nǐ hǎo!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "thank_bye",
+            "description": {
+              "ru": "Поблагодарите и попрощайтесь",
+              "uz": "Rahmat ayting va xayrlashing"
+            },
+            "examples_en": [
+              "谢谢！再见！"
+            ],
+            "examples_pinyin": [
+              "xièxie! zàijiàn!"
+            ],
+            "to": "end_alt"
+          }
+        ]
+      },
+      "end_success": {
+        "speaker": "li",
+        "line_en": "好！谢谢！",
+        "line_pinyin": "hǎo! xièxie!",
+        "gloss": {
+          "ru": "Хорошо! Спасибо!",
+          "uz": "Yaxshi! Rahmat!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы познакомились с учительницей и с Ван Мином.",
+            "uz": "Siz oʻqituvchi va Van Min bilan tanishdingiz."
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "wang",
+        "line_en": "不客气！再见！",
+        "line_pinyin": "bú kèqi! zàijiàn!",
+        "gloss": {
+          "ru": "Не за что! До свидания!",
+          "uz": "Arzimaydi! Xayr!"
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы представились, но не поздоровались с Ван Мином.",
+            "uz": "Siz oʻzingizni tanishtirdingiz, lekin Van Min bilan salomlashmadingiz."
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Назвать имя и страну, поздороваться с новым знакомым",
+        "uz": "Ism va mamlakatni aytish, yangi tanish bilan salomlashish"
+      }
+    },
+    "skill_ids": [
+      "zh.a1.function.greet",
+      "zh.a1.function.name",
+      "zh.a1.vocabulary.country"
+    ],
+    "rubric_id": "r-roleplay",
+    "pair_id": "ru-zh"
+  }
+]

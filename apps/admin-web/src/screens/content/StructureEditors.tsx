@@ -2,11 +2,13 @@
  * Editors of the course structure (ADM-CONT-01/02): course (pair, levels, order of modules), module (theme, order of
  * lessons) and skill (area, level, prerequisites — no cycles, checked by the catalog at publication — rubric and the
  * diagnostic tags that count as evidence of the skill).
+ * Sprint 10: the course has the labels of its bands for learners (`level_labels`: zh-core — A0 «Пиньинь и тоны», A1
+ * «HSK 1» …): a label per band of the course, none — the band code; a label outside the bands is LEVEL_RANGE.
  */
-import type { CoursePayload, ModulePayload, SkillPayload } from "@tilhero/contracts/content";
+import type { Band, CourseLevelLabels, CoursePayload, Localized, ModulePayload, SkillPayload } from "@tilhero/contracts/content";
 import { useI18n, type MessageKey } from "../../i18n";
-import { LocField, RefList, Sec, SelectField, TagsField, TextField } from "./fields";
-import { BANDS, SKILL_AREAS, TOPICS } from "./model";
+import { PathIssues, LocField, RefList, Sec, SelectField, TagsField, TextField, useEd } from "./fields";
+import { BANDS, L, SKILL_AREAS, TOPICS } from "./model";
 import { useRefs, withCurrent } from "./refs";
 import type { EditorProps } from "./Workspace";
 
@@ -29,7 +31,46 @@ export function CourseEditor({ payload: p, set }: EditorProps<CoursePayload>) {
       <Sec path="payload.module_ids" title={t("co.modules")}>
         <RefList path="payload.module_ids" label={t("co.modulesOrder")} values={p.module_ids} options={refs.options("module")} ordered onChange={(v) => up("module_ids", v)} required />
       </Sec>
+      <LevelLabels p={p} set={set} />
     </div>
+  );
+}
+
+/** Sprint 10: the labels of the bands (a band of the course — on / off; a label outside the bands is shown to remove). */
+function LevelLabels({ p, set }: { p: CoursePayload; set: EditorProps<CoursePayload>["set"] }) {
+  const { t } = useI18n();
+  const { editable } = useEd();
+  const labels: CourseLevelLabels = p.level_labels ?? {};
+  const lo = BANDS.indexOf(p.level_start);
+  const hi = BANDS.indexOf(p.level_end);
+  const shown = BANDS.filter((b, i) => (lo <= i && i <= hi) || labels[b] != null);
+  const put = (band: Band, v: Localized | null) =>
+    set((x) => {
+      const next: CourseLevelLabels = { ...(x.level_labels ?? {}) };
+      if (v) next[band] = v;
+      else delete next[band];
+      const out: CoursePayload = { ...x, level_labels: next };
+      if (!Object.keys(next).length) delete out.level_labels;
+      return out;
+    });
+  return (
+    <Sec path="payload.level_labels" title={t("co.levelLabels")} sub={t("co.levelLabelsHint")} testId="co-labels">
+      <div className="form-grid">
+        {shown.map((b) => {
+          const v = labels[b];
+          return (
+            <div key={b} className="field" data-path={`payload.level_labels.${b}`}>
+              <label className="check">
+                <input type="checkbox" checked={v != null} disabled={!editable} onChange={(e) => put(b, e.target.checked ? L() : null)} data-testid={`co-label-on-${b}`} />
+                <span>{t("co.hasLabel", { b })}</span>
+              </label>
+              {v != null && <LocField path={`payload.level_labels.${b}`} label={t("co.levelLabel", { b })} value={v} max={40} onChange={(x) => put(b, x)} testId={`co-label-${b}`} />}
+              <PathIssues path={`payload.level_labels.${b}`} />
+            </div>
+          );
+        })}
+      </div>
+    </Sec>
   );
 }
 

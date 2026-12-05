@@ -19,6 +19,10 @@
 domain/micro.py из версии урока); начатые до выкладки доигрываются по-старому (R4). Пауза на шаге part_done —
 «Позже»: шаг закрывается, следующая часть начинается при продолжении. «Проверить уровень» — kind level_check
 (domain/levels.py): итог кодом, без assessment, ИИ и минут.
+
+Спринт 10 (INTERNAL_API §2.1): изучаемый язык сессии — по паре (`pair.target` из кеша пар catalog); для zh сессия урока
+всегда короткая (micro, LESSON_FORMAT — только английский), plan.lang = "zh" у любой сессии пары (урок, сценарий,
+повтор, проверка уровня); ИИ — с context.target_language "zh". У английских сессий плана без lang — всё как раньше.
 """
 
 from __future__ import annotations
@@ -57,6 +61,8 @@ from tilhero_lessons.domain.common import (
     no_exercises,
     pair_not_available,
     reading_not_available,
+    scenario_pair,
+    scenario_pair_mismatch,
     seeded_order,
     session_active,
     session_not_found,
@@ -110,7 +116,14 @@ class Ctx:
 
 
 def session_view(s: Session, settings: Settings) -> dict[str, Any]:
-    """LessonSession (bff.ts)."""
+    """LessonSession (bff.ts); спринт 10 — у сессии китайского поле lang: "zh" (у английской поля нет)."""
+    view = _session_view(s, settings)
+    if flow.is_zh(s):
+        view["lang"] = "zh"
+    return view
+
+
+def _session_view(s: Session, settings: Settings) -> dict[str, Any]:
     return {
         "session_id": str(s.session_id), "kind": s.kind, "title": s.title, "lesson_id": s.lesson_id,
         "scenario_id": s.scenario_id, "asset_id": s.asset_id, "status": s.status,
@@ -237,6 +250,12 @@ async def _course(ctx: Ctx, pair_id: str) -> tuple[bool, str]:
     return (info is not None and info.available and bool(course)), course
 
 
+async def _lang(ctx: Ctx, pair_id: str) -> str:
+    """Изучаемый язык пары (спринт 10): zh — китайский; всё остальное (и неизвестная пара) — английский путь."""
+    info = await ctx.catalog.pair(pair_id)
+    return "zh" if info is not None and info.target == "zh" else "en"
+
+
 async def _snapshot_lesson(ctx: Ctx, course: str, lesson_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
     snapshot = await ctx.catalog.snapshot(course) if course else None
     if snapshot is None:
@@ -288,20 +307,23 @@ async def card(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None) -> dict
         "available": reason is None, "unavailable_reason": reason,
         "active_session_id": str(active) if active else None,
         # спринт 9: короткий формат — три части с минутами (оценка по числу шагов); LESSON_FORMAT=classic — частей нет
-        "format": micro.FORMAT, "parts": _parts(ctx, lesson, scenario),
+        "format": micro.FORMAT, "parts": _parts(ctx, lesson, scenario, await _lang(ctx, pair_id)),
     }
 
 
-def _parts(ctx: Ctx, lesson: dict[str, Any], scenario: tuple[int, dict[str, Any]] | None) -> list[dict[str, Any]]:
-    """Части новой сессии урока; новые сессии — classic (LESSON_FORMAT) — [] (Mini App показывает этапы урока)."""
-    if ctx.lesson_format != micro.FORMAT:
+def _parts(ctx: Ctx, lesson: dict[str, Any], scenario: tuple[int, dict[str, Any]] | None,
+           lang: str = "en") -> list[dict[str, Any]]:
+    """Части новой сессии урока; новые сессии — classic (LESSON_FORMAT) — [] (Mini App показывает этапы урока).
+    Китайский (спринт 10, К20) — всегда короткий урок."""
+    if ctx.lesson_format != micro.FORMAT and lang != "zh":
         return []
-    return micro.parts_minutes(lesson, scenario[1] if scenario else None)
+    return micro.parts_minutes(lesson, scenario[1] if scenario else None, lang)
 
 
 async def lesson_parts(ctx: Ctx, lesson_ids: list[str], pair_id: str) -> dict[str, Any]:
     """LessonPartsInfo опубликованных уроков (для карточек списков — снимок курса частей не содержит)."""
     _, course = await _course(ctx, pair_id)
+    lang = await _lang(ctx, pair_id)
     snapshot = await ctx.catalog.snapshot(course) if course else None
     hints = {str(x.get("lesson_id")): _int_or_none(x.get("version")) for x in (snapshot or {}).get("lessons") or []}
     items = []
@@ -316,7 +338,7 @@ async def lesson_parts(ctx: Ctx, lesson_ids: list[str], pair_id: str) -> dict[st
         scenario = await ctx.catalog.published("scenario", lesson["scenario_id"]) if lesson.get("scenario_id") \
             else None
         items.append({"lesson_id": lesson_id, "version": version, "format": micro.FORMAT,
-                      "parts": _parts(ctx, lesson, scenario)})
+                      "parts": _parts(ctx, lesson, scenario, lang)})
     return {"items": items}
 
 
@@ -366,11 +388,14 @@ async def _insert(ctx: Ctx, s: Session, key: str, rhash: str) -> tuple[Session, 
 
 def _new_session(ctx: Ctx, *, kind: str, pair_id: str, course_id: str | None, audience: str, locale: str,
                  title: dict[str, Any], level: str | None, duration: int, cv: dict[str, Any],
-                 plan: list[dict[str, Any]], seed: str, ai_mode: str, fmt: str | None = None,
+                 plan: list[dict[str, Any]], seed: str, ai_mode: str, fmt: str | None = None, lang: str = "en",
                  **targets: Any) -> Session:
     state: dict[str, Any] = {"cursor": {"stage": 0, "unit": 0}, "turns": 0}
     if fmt == micro.FORMAT:
         state["adapt"] = micro.new_adapt()
+    body: dict[str, Any] = {"format": fmt, "stages": plan} if fmt else {"stages": plan}
+    if lang == "zh":  # спринт 10: у английских сессий поля нет — план прежний
+        body["lang"] = "zh"
     return Session(
         session_id=uuid.uuid4(), user_id=ctx.learner.user_id, account_id=ctx.learner.account_id, kind=kind,
         pair_id=pair_id, course_id=course_id, title=title, level=level, audience=audience, locale=locale,
@@ -378,7 +403,7 @@ def _new_session(ctx: Ctx, *, kind: str, pair_id: str, course_id: str | None, au
         # без ИИ — норма
         ai_mode=ai_mode, ai_degraded=ai_mode == "choices" and audience != "kids" and kind not in NO_AI_KINDS,
         ai_used=False, hints_used=0, seed=seed, content_versions=cv,
-        plan={"format": fmt, "stages": plan} if fmt else {"stages": plan}, state=state, status="ready", stage=None,
+        plan=body, state=state, status="ready", stage=None,
         step_index=0, duration_min=duration, created_at=ctx.now, active_seconds=0, minutes=0,
         practice_only=kind in PRACTICE_ONLY_KINDS or kind == "level_check", evaluation_status="none",
         evaluation_attempts=0,
@@ -515,7 +540,9 @@ async def start_lesson(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None,
             scenario = found
             cv["scenario"] = ref(lesson["scenario_id"], found[0])
     seed = ctx.seed_factory()
-    fmt = micro.FORMAT if ctx.lesson_format == micro.FORMAT else None
+    lang = await _lang(ctx, pair_id)
+    # китайский — всегда короткий урок (К20); LESSON_FORMAT — только для английского
+    fmt = micro.FORMAT if ctx.lesson_format == micro.FORMAT or lang == "zh" else None
     retrieval, retrieval_refs = await _retrieval(ctx, pair_id=pair_id, lesson=lesson, snapshot=snapshot,
                                                  audience=audience, seed=seed,
                                                  limit=micro.RETRIEVAL_MAX if fmt else RETRIEVAL_MAX)
@@ -532,7 +559,7 @@ async def start_lesson(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None,
         assessment.append({"t": "open_answer"})  # открытое задание для оценщика — не детям, при ИИ
     if fmt:  # спринт 9: короткий формат — три части из контента урока (domain/micro.py)
         plan = micro.build_plan(lesson, seed=seed, retrieval=retrieval, has_scenario=scenario is not None,
-                                assessment=assessment)
+                                assessment=assessment, lang=lang)
     else:
         plan = [
             {"type": "retrieval", "units": retrieval},
@@ -543,7 +570,7 @@ async def start_lesson(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None,
         ]
     s = _new_session(ctx, kind="lesson", pair_id=pair_id, course_id=course, audience=audience, locale=locale,
                      title=lesson["title"], level=lesson.get("level"), duration=int(lesson["duration_min"]), cv=cv,
-                     plan=plan, seed=seed, ai_mode=ai_mode, fmt=fmt, lesson_id=lesson_id,
+                     plan=plan, seed=seed, ai_mode=ai_mode, fmt=fmt, lang=lang, lesson_id=lesson_id,
                      scenario_id=lesson.get("scenario_id") if scenario else None)
     if billable:
         _billing_pending(s)
@@ -682,6 +709,10 @@ async def start_scenario(ctx: Ctx, scenario_id: str, pair_id: str, hint: str | N
     if found is None or audience not in (found[1].get("audience") or []):
         raise lesson_not_available()
     version, scenario = found
+    # спринт 10 (ревью бэкенда 🟡3): сценарий — только своей пары (язык сессии, агенты ИИ `*_zh` / английские и
+    # засчитывание занятия — по паре ученика); список «Практики» и превью catalog фильтруют так же
+    if scenario_pair(scenario) != pair_id:
+        raise scenario_pair_mismatch(scenario_pair(scenario), pair_id)
     rubric = await ctx.catalog.published("rubric", scenario["rubric_id"])
     if rubric is None:
         raise lesson_not_available()
@@ -691,7 +722,8 @@ async def start_scenario(ctx: Ctx, scenario_id: str, pair_id: str, hint: str | N
     s = _new_session(ctx, kind="scenario", pair_id=pair_id, course_id=course or None, audience=audience,
                      locale=locale, title=scenario["title"], level=scenario.get("level"),
                      duration=ctx.settings.practice_duration_min, cv=cv, plan=plan, seed=ctx.seed_factory(),
-                     ai_mode="choices" if billable else await _ai_mode(ctx, audience), scenario_id=scenario_id)
+                     ai_mode="choices" if billable else await _ai_mode(ctx, audience), scenario_id=scenario_id,
+                     lang=await _lang(ctx, pair_id))
     if billable:
         _billing_pending(s)
     created, replayed = await _insert(ctx, s, key, rhash)
@@ -792,7 +824,8 @@ async def start_review(ctx: Ctx, source_id: uuid.UUID, locale: str, key: str) ->
     plan = [{"type": "assessment", "units": units}, {"type": "summary", "units": [{"t": "done"}]}]
     s = _new_session(ctx, kind="review", pair_id=src.pair_id, course_id=src.course_id, audience=audience,
                      locale=locale, title=src.title, level=src.level, duration=ctx.settings.practice_duration_min,
-                     cv=cv, plan=plan, seed=ctx.seed_factory(), ai_mode="choices", source_session_id=src.session_id,
+                     cv=cv, plan=plan, seed=ctx.seed_factory(), ai_mode="choices", lang=flow.lang(src),
+                     source_session_id=src.session_id,
                      lesson_id=src.lesson_id, scenario_id=src.scenario_id, asset_id=src.asset_id)
     return await _insert(ctx, s, key, rhash)
 
@@ -1060,10 +1093,36 @@ async def _converse(ctx: Ctx, s: Session, b: Bundle, step_id: str, text: str) ->
         "learner_turn": text[:500],
         "attempts_on_node": int(step.payload.get("unclear_attempts", 0)),
     }
+    if flow.is_zh(s):
+        _zh_partner_context(context, node)
     request_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"lessons:{s.session_id}:{step_id}:{digest(text)}"))
     return await clients.invoke_agent(ctx.rt, "conversation_partner", request_id=request_id, session_id=s.session_id,
                                       session_kind=s.kind, user_id=s.user_id, audience=s.audience, locale=s.locale,
                                       context=context)
+
+
+def _zh_partner_context(context: dict[str, Any], node: dict[str, Any]) -> None:
+    """Спринт 10 (INTERNAL_API §6): китайский — target_language "zh" (ai-gateway выбирает conversation_partner_zh) и
+    пиньинь реплики и образцов ответа (если он есть у всех образцов перехода)."""
+    context["target_language"] = "zh"
+    if node.get("line_pinyin"):
+        context["node"]["line_pinyin"] = str(node["line_pinyin"])
+    for out, t in zip(context["node"]["transitions"], node.get("transitions") or [], strict=True):
+        pins = t.get("examples_pinyin")
+        if isinstance(pins, list) and len(pins) == len(out["examples_en"]) and all(isinstance(p, str) and p
+                                                                                    for p in pins):
+            out["examples_pinyin"] = list(pins)
+
+
+def _zh_coach_context(context: dict[str, Any], lesson: dict[str, Any]) -> None:
+    """Спринт 10: teaching_coach_zh — target_language и пиньинь ключевых слов и примеров (если он есть у всех)."""
+    context["target_language"] = "zh"
+    words = [k.get("pinyin") for k in lesson.get("key_words") or []]
+    if words and all(isinstance(p, str) and p for p in words):
+        context["lesson"]["key_words_pinyin"] = words
+    examples = [e.get("pinyin") for e in lesson.get("examples") or []]
+    if examples and all(isinstance(p, str) and p for p in examples):
+        context["lesson"]["examples_pinyin"] = examples
 
 
 async def hint(ctx: Ctx, session_id: uuid.UUID, step_id: str) -> dict[str, Any]:
@@ -1140,6 +1199,8 @@ async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None,
             "request": "simpler_example", "explain_locale": locale or s.locale,
             "already_shown": [*(e["en"] for e in lesson.get("examples") or []), *shown][-20:],
         }
+        if flow.is_zh(s):
+            _zh_coach_context(context, lesson)
         n = int(flow.st(s).get("simpler", 0))
         explain_locale = locale or s.locale
         seed = f"sim:{n}" if key is None else f"sim:key:{key}:{explain_locale}"
@@ -1163,16 +1224,20 @@ async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None,
             example = str(out.get("example_en") or "")[:160]
             flow.put(s, simpler_shown=[*shown, example][-10:])
             text, gloss = str(out.get("explanation") or "")[:400], str(out.get("example_gloss") or "")[:200]
+            # спринт 10: пример ИИ на китайском — иероглифы без пиньиня (формат ответа как у английского агента)
+            zh_extra = {"example_pinyin": None} if flow.is_zh(s) else {}
             return _simpler_remember(s, key, {"explanation": {"ru": text, "uz": text}, "example_en": example,
-                                              "example_gloss": {"ru": gloss, "uz": gloss}, "source": "ai"})
+                                              "example_gloss": {"ru": gloss, "uz": gloss}, "source": "ai",
+                                              **zh_extra})
         if ai is not None:
             if ai.status == "unavailable":
                 s.ai_degraded = True
             flow.put(s, ai_off="all" if ai.status == "refused" else ai_stage)
         examples = flow.lesson_examples(b)
         en, gloss_l = examples[n % len(examples)]
+        lesson_zh = {"example_pinyin": flow.lesson_examples_pinyin(b)[n % len(examples)]} if flow.is_zh(s) else {}
         return _simpler_remember(s, key, {"explanation": None, "example_en": en, "example_gloss": gloss_l,
-                                          "source": "lesson"})
+                                          "source": "lesson", **lesson_zh})
 
 
 async def retry(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:

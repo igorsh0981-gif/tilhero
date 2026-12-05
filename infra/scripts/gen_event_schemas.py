@@ -16,6 +16,8 @@ HHMM = {"type": "string", "pattern": r"^([01]\d|2[0-3]):[0-5]\d$"}
 INT = {"type": "integer", "minimum": 0}
 AGE_BAND = {"type": "string", "enum": ["6-9", "10-13", "14-17", "18+"]}
 UI_LANG = {"type": "string", "enum": ["ru", "uz"]}
+# спринт 10: языковая пара (pair_id catalog: источник-изучаемый)
+PAIR_ID = {"type": "string", "pattern": r"^[a-z]{2,3}-[a-z]{2,3}$"}
 
 
 def enum(*v):
@@ -453,13 +455,15 @@ CATALOG = {
                                              "enum": ["daily", "weekdays", "three_per_week", "custom"]}},
                                  ["user_id", "changed_fields"]),
     # наступил слот графика, занятия сегодня ещё не было, напоминания включены
+    # course_pair (спринт 10, необязательное) — активная пара плана, если не ru-en (notifications называет язык)
     "learning.reminder.due.v1": ({"user_id": UUID, "local_date": DATE, "slot_time": HHMM, "timezone": STR,
-                                  "duration_min": {"type": "integer", "enum": [10, 15, 20, 30]}, "streak_days": INT},
+                                  "duration_min": {"type": "integer", "enum": [10, 15, 20, 30]}, "streak_days": INT,
+                                  "course_pair": PAIR_ID},
                                  ["user_id", "local_date", "slot_time", "timezone", "duration_min"]),
-    # местный день слота закончился без занятия
+    # местный день слота закончился без занятия; course_pair (спринт 10) — как у напоминания
     "learning.session.missed.v1": ({"user_id": UUID, "local_date": DATE, "slot_time": HHMM, "timezone": STR,
                                     "consecutive_missed": {"type": "integer", "minimum": 1},
-                                    "next_slot_date": DATE},
+                                    "next_slot_date": DATE, "course_pair": PAIR_ID},
                                    ["user_id", "local_date", "slot_time", "timezone", "consecutive_missed"]),
     # занятие засчитано в день графика (урок, повторение, практика)
     # streak_days (спринт 6, необязательное) — серия после записи занятия (gamification: значки серии)

@@ -107,7 +107,7 @@ async def create_session(request: Request, body: SessionCreateIn | None = Body(d
 
 
 @router.get("/diagnostics/sessions/{session_id}/next", response_model=DiagnosticItemOut | DoneOut,
-            responses=_SESSION_ERRORS)
+            response_model_exclude_unset=True, responses=_SESSION_ERRORS)
 async def get_next(session_id: uuid.UUID, request: Request, user_id: uuid.UUID = Depends(current_user),
                    rt: Runtime = Depends(get_runtime)) -> dict[str, Any]:
     async with rt.transaction() as session:
@@ -116,6 +116,7 @@ async def get_next(session_id: uuid.UUID, request: Request, user_id: uuid.UUID =
 
 
 @router.post("/diagnostics/sessions/{session_id}/answers", response_model=AnswerResultOut,
+             response_model_exclude_unset=True,  # спринт 10: пиньинь задания — только если задан
              responses={**_SESSION_ERRORS,
                         409: {"description": "ITEM_NOT_CURRENT | DIAGNOSTIC_SESSION_EXPIRED | "
                                              "DIAGNOSTIC_SESSION_CLOSED"},

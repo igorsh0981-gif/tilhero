@@ -83,7 +83,7 @@ function Shell({ kid, age, bff, children }: { kid: boolean; age?: "18+" | "14-17
     patchSession: () => undefined,
     plan,
     setPlan,
-    reloadPlan: async () => plan,
+    reloadPlan: async () => plan, langs: null, reloadLangs: async () => null,
     config: FALLBACK_CONFIG,
     nav,
     unread: 0,

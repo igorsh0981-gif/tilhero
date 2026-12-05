@@ -4,7 +4,9 @@ import { errorText } from "../../api/errors";
 import { MAX_LISTENS, orderAnswer, orderPick, orderStart, orderUnpick, splitGap, type OrderState } from "../../domain/diagnostics";
 import { useI18n } from "../../i18n";
 import { useDelayedFlag } from "../../state/hooks";
-import { haptic, playSpeech, prefetchSpeech, SpeechUnavailableError, stopSpeech, type EnVariant, type SpeechSpeed } from "../../tg";
+import { haptic, playSpeech, prefetchSpeech, SpeechUnavailableError, stopSpeech, type SpeechSpeed, type SpeechVariant } from "../../tg";
+import { hasHan, joinWords, textLangOf, voiceOf, type Target } from "../../domain/zh";
+import { Tl } from "../../ui/zh";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, ErrorLine, Opt } from "../../ui/kit";
 
@@ -32,25 +34,34 @@ export function ItemView(props: {
   const { t, l } = useI18n();
   const setDraft = props.onDraft;
   const qId = `dx-q-${item.item_id}`;
+  // sprint 10: the test of ru-zh — characters (pinyin where the item has it: A0–A1; A2–B1 — recognition without it)
+  const zt = diagTarget(item);
 
   return (
     <section className="stack" aria-labelledby={qId} data-testid={`dx-item-${item.type}`} data-item={item.item_id}>
       <p className="dx-instr">{l(item.instruction)}</p>
       {item.type === "read_choice" && item.passage_en ? (
-        <div className="card passage" lang="en" aria-label={t("dx.read.passage")} data-testid="dx-passage">
-          {item.passage_en}
+        <div className="card passage" aria-label={t("dx.read.passage")} data-testid="dx-passage">
+          <Tl text={item.passage_en} target={zt} pinyin={item.passage_pinyin} />
         </div>
       ) : null}
       {item.type === "listen_choice" ? (
-        <Listen text={item.audio_text_en ?? ""} kid={kid} blocked={props.listenBlocked} onUnavailable={props.onListenUnavailable} />
+        <Listen text={item.audio_text_en ?? ""} kid={kid} blocked={props.listenBlocked} onUnavailable={props.onListenUnavailable} variant={voiceOf(zt)} />
       ) : null}
-      <Prompt item={item} id={qId} />
+      <Prompt item={item} id={qId} target={zt} />
       {item.type === "order_words" ? (
-        <OrderWords options={item.options} onChange={setDraft} />
+        <OrderWords options={item.options} onChange={setDraft} target={zt} />
       ) : (
-        <div className="opts" role="group" aria-labelledby={qId}>
+        <div className={cx("opts", zt === "zh" && item.options.some(hasHan) && "zh")} role="group" aria-labelledby={qId}>
           {item.options.map((o, i) => (
-            <Opt key={i} on={draft === i} title={o} onClick={() => setDraft(i)} disabled={props.busy || (item.type === "listen_choice" && props.listenBlocked)} testId={`dx-opt-${i}`} />
+            <Opt
+              key={i}
+              on={draft === i}
+              title={zt === "zh" && hasHan(o) ? <Tl text={o} target="zh" pinyin={item.options_pinyin?.[i] ?? null} /> : o}
+              onClick={() => setDraft(i)}
+              disabled={props.busy || (item.type === "listen_choice" && props.listenBlocked)}
+              testId={`dx-opt-${i}`}
+            />
           ))}
         </div>
       )}
@@ -75,29 +86,37 @@ export function ItemActions(props: { kid: boolean; busy: boolean; draft: Answer;
   );
 }
 
-function Prompt({ item, id }: { item: DiagnosticItem; id: string }) {
+/** Sprint 10: the language of a test item — characters in its texts (the test of ru-zh) or English. */
+export function diagTarget(item: Pick<DiagnosticItem, "prompt_en" | "passage_en" | "options" | "prompt_pinyin" | "options_pinyin">): Target {
+  if (item.prompt_pinyin != null || item.options_pinyin != null) return "zh";
+  return hasHan(`${item.prompt_en}${item.passage_en ?? ""}${item.options.join("")}`) ? "zh" : "en";
+}
+
+function Prompt({ item, id, target }: { item: DiagnosticItem; id: string; target: Target }) {
   const { t } = useI18n();
   const gap = item.type === "gap_choice" ? splitGap(item.prompt_en) : null;
   return (
-    <h2 className="dx-q" id={id} lang="en" data-testid="dx-prompt">
-      {gap ? (
-        <>
-          {gap[0]}
-          <span className="gap" role="img" aria-label={t("dx.gap")}>…</span>
-          {gap[1]}
-        </>
-      ) : (
-        item.prompt_en
-      )}
+    <h2 className="dx-q" id={id} data-testid="dx-prompt">
+      <Tl text={item.prompt_en} target={target} pinyin={item.prompt_pinyin}>
+        {gap ? (
+          <>
+            {gap[0]}
+            <span className="gap" role="img" aria-label={t("dx.gap")}>…</span>
+            {gap[1]}
+          </>
+        ) : (
+          item.prompt_en
+        )}
+      </Tl>
     </h2>
   );
 }
 
 /* ---------- listening: server speech (MP3), the device voice as a fallback, at most two plays ---------- */
 /** The voice of the placement test (the device fallback preferred en-GB as well). */
-const LISTEN_VARIANT: EnVariant = "en-GB";
+const LISTEN_VARIANT: SpeechVariant = "en-GB";
 
-function Listen({ text, kid, blocked, onUnavailable }: { text: string; kid: boolean; blocked: boolean; onUnavailable: () => void }) {
+function Listen({ text, kid, blocked, onUnavailable, variant = LISTEN_VARIANT }: { text: string; kid: boolean; blocked: boolean; onUnavailable: () => void; variant?: SpeechVariant }) {
   const { t, fmt } = useI18n();
   const [plays, setPlays] = useState(0);
   const [phase, setPhase] = useState<"idle" | "waiting" | "playing">("idle");
@@ -109,7 +128,7 @@ function Listen({ text, kid, blocked, onUnavailable }: { text: string; kid: bool
   useEffect(() => {
     alive.current = true;
     // the item is on screen: fetch its MP3 now, so the first tap plays at once (a blocked item is never played)
-    if (text && !blocked) void prefetchSpeech(text, LISTEN_VARIANT, speed);
+    if (text && !blocked) void prefetchSpeech(text, variant, speed);
     return () => {
       alive.current = false;
       stopSpeech();
@@ -123,7 +142,7 @@ function Listen({ text, kid, blocked, onUnavailable }: { text: string; kid: bool
     haptic.impact("light");
     setError(null);
     setPhase("waiting");
-    playSpeech(text, LISTEN_VARIANT, {
+    playSpeech(text, variant, {
       speed,
       // a listening is spent only when the sound actually started (not on a tap that played nothing)
       onStart: () => {
@@ -181,8 +200,9 @@ function Listen({ text, kid, blocked, onUnavailable }: { text: string; kid: bool
 /* ---------- word order: tap a word to add it, tap it in the answer to return it; drag and drop works too ---------- */
 /** Words (or, with `lines`, dialogue lines of a media exercise) in order — taps or drag and drop. Reused by the lesson
  *  player (order_words, order_lines). */
-export function OrderWords({ options, onChange, lines, hint }: { options: string[]; onChange: (a: string[] | null) => void; lines?: boolean; hint?: string }) {
+export function OrderWords({ options, onChange, lines, hint, target = "en" }: { options: string[]; onChange: (a: string[] | null) => void; lines?: boolean; hint?: string; target?: Target }) {
   const { t } = useI18n();
+  const tl = textLangOf(target);
   const uid = useId();
   const [st, setSt] = useState<OrderState>(() => orderStart(options.length));
   const [over, setOver] = useState(false);
@@ -223,7 +243,7 @@ export function OrderWords({ options, onChange, lines, hint }: { options: string
         className={cx("ow-line", over && "over", lines && "lines")}
         role="group"
         aria-labelledby={`${uid}-line`}
-        lang="en"
+        lang={tl}
         data-testid="ow-line"
         onDragOver={(e) => {
           e.preventDefault();
@@ -250,6 +270,10 @@ export function OrderWords({ options, onChange, lines, hint }: { options: string
           </button>
         ))}
       </div>
+      {target === "zh" && st.line.length ? (
+        // sprint 10: the phrase as it is written — without spaces
+        <p className="zh-joined" lang="zh-Hans" data-testid="ow-joined">{joinWords("zh", st.line.map((tk) => options[tk] ?? ""))}</p>
+      ) : null}
       <div className="hrow between">
         <p className="lb" id={`${uid}-bank`}>{t("dx.order.bank")}</p>
         {st.line.length ? (
@@ -258,7 +282,7 @@ export function OrderWords({ options, onChange, lines, hint }: { options: string
           </Btn>
         ) : null}
       </div>
-      <div className={cx("ow-bank", lines && "lines")} role="group" aria-labelledby={`${uid}-bank`} lang="en" data-testid="ow-bank" onDragOver={(e) => e.preventDefault()} onDrop={dropOnBank}>
+      <div className={cx("ow-bank", lines && "lines")} role="group" aria-labelledby={`${uid}-bank`} lang={tl} data-testid="ow-bank" onDragOver={(e) => e.preventDefault()} onDrop={dropOnBank}>
         {st.bank.map((tk) => (
           <button
             key={tk}

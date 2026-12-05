@@ -101,7 +101,9 @@ class PracticeIn(_In):
     принимается для полноты запроса и не хранится."""
 
     item_id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9._:-]{0,63}$")
-    type: Literal["meaning_choice", "en_choice", "listen_choice", "match_pairs", "assemble", "gap_fill"]
+    # спринт 10 (китайский, INTERNAL_API §2.2): + tone_choice, pinyin_choice, hanzi_choice
+    type: Literal["meaning_choice", "en_choice", "listen_choice", "match_pairs", "assemble", "gap_fill",
+                  "tone_choice", "pinyin_choice", "hanzi_choice"]
     part: Literal["words", "phrases"]
     result: Literal["correct", "incorrect", "skipped"]
     hinted: StrictBool = False
@@ -125,6 +127,8 @@ class EvaluationRequestIn(_In):
     practice_only: StrictBool = False
     # спринт 9: учебные задания короткого урока — не оцениваются (PracticeIn)
     practice: list[PracticeIn] = Field(default_factory=list, max_length=120)
+    # спринт 10 (INTERNAL_API §2.3): изучаемый язык — zh: порядок слов склеивается без пробелов, оценщик — *_zh
+    target_language: Literal["en", "zh"] = "en"
 
     @field_validator("content_refs", mode="before")
     @classmethod

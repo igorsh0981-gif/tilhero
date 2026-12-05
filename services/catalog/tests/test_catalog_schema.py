@@ -23,7 +23,14 @@ from sqlalchemy.engine import make_url
 
 from tilhero_catalog.content import KEY_FIELDS, PAYLOAD_MODELS
 from tilhero_catalog.domain.common import SEED_ACTOR_ID
-from tilhero_catalog.domain.seed import SeedInvalid, apply_seed, load_readings, load_seed_dir
+from tilhero_catalog.domain.seed import (
+    SeedInvalid,
+    apply_seed,
+    load_readings,
+    load_seed_dir,
+    load_zh_seed,
+    zh_entries,
+)
 from tilhero_catalog.domain.text import forms_of, normalize_form
 from tilhero_catalog.main import build_app
 from tilhero_catalog.models import Base
@@ -54,10 +61,15 @@ def _word_sets() -> list[tuple[str, dict[str, Any]]]:
     return [("word_set", p) for p in json.loads((REAL_SEED / "word_sets.json").read_text(encoding="utf-8"))]
 
 
+def _zh_seed() -> list[tuple[str, dict[str, Any]]]:
+    """Спринт 10: что публикует 0008 из seed/zh (курс zh-core с модулями, которые уже есть; нет сида — пусто)."""
+    return zh_entries(load_zh_seed(REAL_SEED))
+
+
 def _all_seed() -> list[tuple[str, dict[str, Any]]]:
-    """Сид методистов по миграциям: 0003 (спринт 3), 0005 (тексты), 0006 (модуль A0, наборы слов). Курс публикуется
-    дважды: v1 — 0003, v2 — 0006 (m0-start первым)."""
-    return load_seed_dir(REAL_SEED) + load_readings(REAL_SEED) + load_seed_dir(A0_SEED) + _word_sets()
+    """Сид методистов по миграциям: 0003 (спринт 3), 0005 (тексты), 0006 (модуль A0, наборы слов), 0008 (китайский,
+    спринт 10). Курс en-core публикуется дважды: v1 — 0003, v2 — 0006 (m0-start первым)."""
+    return load_seed_dir(REAL_SEED) + load_readings(REAL_SEED) + load_seed_dir(A0_SEED) + _word_sets() + _zh_seed()
 
 
 def _course_v2() -> dict[str, Any]:
@@ -110,15 +122,16 @@ async def test_real_seed_loaded_as_published(roles_env) -> None:
     _, roles = roles_env
     entries = _all_seed()
     expected = Counter(kind for kind, _ in entries)
-    assert expected["course"] == 1 and expected["scenario"] >= 20 and expected["media_asset"] >= 1
-    published = sum(expected.values()) + 1  # курс: v1 (0003) и v2 (0006)
+    zh = 1 if _zh_seed() else 0  # курс zh-core (0008) — v1
+    assert expected["course"] == 1 + zh and expected["scenario"] >= 20 and expected["media_asset"] >= 1
+    published = sum(expected.values()) + 1  # курс en-core: v1 (0003) и v2 (0006)
     rows = await _fetch(roles.runtime_url, roles.schema,
                         "SELECT kind, key, version, status, author_id, reviewer_id, published_by, locale_checks, "
                         "rights_approved_by FROM content_versions")
     assert Counter(r["kind"] for r in rows) == expected + Counter({"course": 1})
     for r in rows:
-        course_v1 = r["kind"] == "course" and r["version"] == 1
-        version = 2 if r["kind"] == "course" and not course_v1 else 1
+        course_v1 = r["kind"] == "course" and r["key"] == "en-core" and r["version"] == 1
+        version = 2 if r["kind"] == "course" and r["key"] == "en-core" and not course_v1 else 1
         assert (r["version"], r["status"], r["author_id"], r["reviewer_id"], r["published_by"]) == (
             version, "archived" if course_v1 else "published", SEED_ACTOR_ID, SEED_ACTOR_ID, SEED_ACTOR_ID)
         assert json.loads(r["locale_checks"]) == {"ru": "checked", "uz": "checked"}
@@ -286,6 +299,10 @@ async def test_real_seed_glossary_built_and_readings_served(roles_env) -> None:
     a0_forms = {normalize_form(f) for kind, p in load_seed_dir(A0_SEED) if kind == "lesson"
                 for kw in p["key_words"] for f in forms_of(kw["en"])}
     a0_forms |= {normalize_form(f) for _, p in _word_sets() for w in p["words"] for f in [w["en"], *w["forms"]]}
+    # спринт 10: 0008 — статьи пары ru-zh из уроков и наборов китайского сида (формы — по правилам zh)
+    zh_texts = [kw["en"] for kind, p in _zh_seed() if kind == "lesson" for kw in p["key_words"]]
+    zh_texts += [w["en"] for kind, p in _zh_seed() if kind == "word_set" for w in p["words"]]
+    a0_forms |= {f for text in zh_texts for f in forms_of(text, "zh")}
     outbox = await _fetch(roles.runtime_url, roles.schema,
                           "SELECT envelope FROM outbox WHERE event_type = 'catalog.glossary.changed.v1'")
     assert outbox and all(set(json.loads(r["envelope"])["payload"]["forms"]) <= a0_forms for r in outbox)

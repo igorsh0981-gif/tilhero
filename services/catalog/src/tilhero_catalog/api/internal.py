@@ -3,7 +3,7 @@
 - пары и снимок курса — telegram-bff, learning-plan, diagnostics, lessons (снимок кешируется по ETag =
   snapshot_version);
 - сценарии и медиатека — telegram-bff и lessons (аудио — только telegram-bff); `audience` обязателен (BFF знает возраст
-  ученика): детям 6–13 — только kids.
+  ученика): детям 6–13 — только kids. Спринт 10: сценарии — по паре `pair_id` (нет — ru-en), медиа — только английский.
   Защита в глубину: детский профиль по claims (`lrn` ≠ `sub` или `age_band` 6–13) — аудитория kids принудительно,
   что бы ни пришло в `?audience=` (и для аудио без параметра);
 - заявки на песни и фильмы — telegram-bff, sub = аккаунт (детский профиль → 403 KIDS_NOT_ALLOWED на создание и чтение);
@@ -17,7 +17,9 @@
 - словарь курса для memory (спринт 5, §2.3): поиск слова в опубликованной версии и статьи, переводы ИИ, статьи по
   формам; задания проверок удержания навыка (§2.4) — с ключами, только memory;
 - наборы слов (спринт 9, §1.2) — memory и telegram-bff: список опубликованных без слов и опубликованная версия набора
-  (ETag, If-None-Match → 304); аудитория необязательна, детский профиль по claims — kids принудительно.
+  (ETag, If-None-Match → 304); аудитория необязательна, детский профиль по claims — kids принудительно;
+- подсказки чтения китайского для озвучки (спринт 10, ревью фронтенда M10-2) — только tts: тексты опубликованного
+  контента с авторским пиньинем (слоги по иероглифам), без ключей ответов (ETag, If-None-Match → 304).
 Ответы ученику — без ключей ответов и полного графа сценария; медиа — только с действующими сегодня правами.
 """
 
@@ -40,15 +42,17 @@ from tilhero_catalog.api.common import (
     learner_auth,
     memory_auth,
     now_of,
+    pairs_readers,
     policy_of,
     request_readers,
     settings_of,
     subject_id,
+    tts_auth,
     version_readers,
     word_set_readers,
 )
 from tilhero_catalog.content import CONTENT_KINDS, ID_PATTERN, AudienceSegment, Band, GoalCode, MediaType, TopicCode
-from tilhero_catalog.domain import glossary, languages, learner, readings, requests, word_sets
+from tilhero_catalog.domain import glossary, languages, learner, readings, requests, tts_hints, word_sets
 from tilhero_catalog.schemas import PAIR_PATTERN, AiEntryIn, GlossaryLookupIn, MediaRequestCreateIn
 from tilhero_common.app import Runtime, get_runtime
 from tilhero_common.errors import forbidden, not_found, unprocessable
@@ -103,8 +107,9 @@ def _not_modified(if_none_match: str | None, etag: str) -> bool:
 
 
 @router.get("/pairs")
-async def pairs(_: Principal = Depends(course_readers), rt: Runtime = Depends(get_runtime)) -> dict:
-    """{items: LanguagePair[]} — кроме archived; неопубликованные ученик видит «скоро»."""
+async def pairs(_: Principal = Depends(pairs_readers), rt: Runtime = Depends(get_runtime)) -> dict:
+    """{items: LanguagePair[]} — кроме archived; неопубликованные ученик видит «скоро». Спринт 10: с `audiences`
+    (null — всем); читает и memory (пара → курс, изучаемый язык)."""
     async with rt.transaction() as session:
         rows = await languages.list_pairs(session, include_archived=False)
     return {"items": [languages.pair_view(r) for r in rows]}
@@ -129,23 +134,26 @@ async def course_snapshot(course_id: str, _: Principal = Depends(course_readers)
 async def scenarios(principal: Principal = Depends(content_readers), rt: Runtime = Depends(get_runtime),
                     audience: AudienceSegment = Query(), goal: GoalCode | None = Query(default=None),
                     level: Band | None = Query(default=None), topic: TopicCode | None = Query(default=None),
+                    pair_id: str | None = Query(default=None, pattern=PAIR_PATTERN),
                     limit: int = Query(default=20, ge=1, le=100),
                     cursor: str | None = Query(default=None, max_length=200)) -> dict:
-    """Page<ScenarioCard> опубликованных сценариев аудитории ученика."""
+    """Page<ScenarioCard> опубликованных сценариев аудитории ученика и пары (спринт 10; нет pair_id — ru-en)."""
     async with rt.transaction() as session:
         return await learner.scenario_cards(session, audience=effective_audience(principal, audience),
                                             goal=goal, level=level, topic=topic,
-                                            cursor=cursor, limit=limit)
+                                            cursor=cursor, limit=limit, pair_id=pair_id)
 
 
 @router.get("/scenarios/{scenario_id}", responses={404: {"description": "SCENARIO_NOT_FOUND"}})
 async def scenario(scenario_id: str, principal: Principal = Depends(content_readers),
                    rt: Runtime = Depends(get_runtime),
-                   audience: AudienceSegment = Query()) -> dict:
-    """ScenarioDetail: задача, персонажи, критерии, первая реплика и варианты ответа, исходы — без полного графа."""
+                   audience: AudienceSegment = Query(),
+                   pair_id: str | None = Query(default=None, pattern=PAIR_PATTERN)) -> dict:
+    """ScenarioDetail: задача, персонажи, критерии, первая реплика и варианты ответа, исходы — без полного графа.
+    С `pair_id` (спринт 10) — только сценарий этой пары, иначе 404."""
     async with rt.transaction() as session:
         return await learner.scenario_detail(session, scenario_id[:64],
-                                             effective_audience(principal, audience))
+                                             effective_audience(principal, audience), pair_id)
 
 
 @router.get("/media")
@@ -409,6 +417,22 @@ async def word_set_detail(set_id: str, principal: Principal = Depends(word_set_r
     if _not_modified(if_none_match, etag):
         return Response(status_code=304, headers=headers)
     return JSONResponse(body, headers=headers)
+
+
+@router.get("/tts/pinyin-hints", responses={304: {"description": "If-None-Match совпал"}})
+async def tts_pinyin_hints(_: Principal = Depends(tts_auth), rt: Runtime = Depends(get_runtime),
+                           if_none_match: str | None = Header(default=None, alias="If-None-Match",
+                                                              max_length=200)) -> Response:
+    """{version, items: [{text, syllables}], ambiguous} — тексты опубликованного китайского контента и их авторское
+    чтение по иероглифам («основа + тон», 儿 эризации — `r`) для озвучки (спринт 10, M10-2). Без ключей ответов.
+    ETag = version, `Cache-Control: private, no-cache`."""
+    async with rt.transaction() as session:
+        hints = await tts_hints.current(session)
+    etag = f'"{hints.version}"'
+    headers = {"ETag": etag, "Cache-Control": "private, no-cache"}
+    if _not_modified(if_none_match, etag):
+        return Response(status_code=304, headers=headers)
+    return JSONResponse(hints.body, headers=headers)
 
 
 @router.get("/skills/{skill_id}/check-items", responses={404: {"description": "SKILL_NOT_FOUND"}})

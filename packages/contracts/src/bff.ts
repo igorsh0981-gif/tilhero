@@ -25,8 +25,8 @@
  */
 
 import type {
-  AudienceSegment, Band, ControlItemType, GlossarySource, GoalCode, LanguagePair, LessonStageType, Localized,
-  MediaRequestStatus, MediaType, MediaUse, PartOfSpeech, ReadingQuestionType, SkillArea, TopicCode,
+  AudienceSegment, Band, ControlItemType, CourseLevelLabels, GlossarySource, GoalCode, LanguagePair, LessonStageType, Localized,
+  MediaRequestStatus, MediaType, MediaUse, PartOfSpeech, ReadingQuestionType, SkillArea, TopicCode, Voice,
   WordSetSummary, WordSetWord,
 } from "./content.js";
 import type { ConfirmedError, PronunciationErrorType, RubricCriterionCode, SessionKind } from "./ai.js";
@@ -299,7 +299,8 @@ export interface LearningPlan {
   topics: string[]; // коды из GET /v1/directory/topics, ≤ 5
   ui_lang: UiLang;
   explain_lang: UiLang;
-  course_pair: "ru-en";
+  /** спринт 10 (раздел «Спринт 10 · поток D»): активная пара — "ru-en" (по умолчанию) | "ru-zh" … */
+  course_pair: CoursePairId;
   schedule: Schedule;
   onboarding_completed_at: string | null;
   updated_at: string;
@@ -316,6 +317,8 @@ export interface PlanPatch {
   ui_lang?: UiLang;
   explain_lang?: UiLang;
   schedule?: Partial<Schedule>;
+  /** спринт 10: смена активной пары (раздел «Спринт 10 · поток D»): 409 PAIR_NOT_AVAILABLE {pair_id} */
+  course_pair?: CoursePairId;
 }
 /** POST /v1/plan/onboarding/complete → LearningPlan. 409 PLAN_INCOMPLETE {missing: ["goal", ...]} */
 
@@ -575,10 +578,20 @@ export interface DeletionResponse {
 // =====================================================================================================================
 
 // ---------- Языки (APP-LANG-01/02) ----------
-/** GET /v1/languages → MyLanguages. Неопубликованные пары видны как «скоро», начать их нельзя. */
+/** GET /v1/languages → MyLanguages. Неопубликованные пары видны как «скоро», начать их нельзя.
+ *  Спринт 10 (раздел «Спринт 10 · поток F»): active_pair_id — активная пара плана; пары — только для аудитории
+ *  ученика; available — опубликована, есть курс и аудитория ученика входит в audiences; level_labels, features. */
 export interface MyLanguages {
   active_pair_id: string; // "ru-en"
-  pairs: Array<Pick<LanguagePair, "pair_id" | "source" | "target" | "title" | "status"> & { available: boolean }>;
+  pairs: Array<Pick<LanguagePair, "pair_id" | "source" | "target" | "title" | "status"> & { available: boolean;
+    /** спринт 10: подписи полос уровня курса пары (zh-core — «HSK 1» …); null — коды полос */
+    level_labels: CourseLevelLabels | null;
+    /** спринт 10: что есть у пары (у ru-zh — нет дуэлей, уроков вдвоём, медиа, чтения и проверки произношения) */
+    features: PairFeatures }>;
+  /** спринт 10 (ревью F10-2): возраст аккаунта ещё не выбран (пары выше — для самой строгой аудитории, kids), а
+   *  подросткам и взрослым открыто больше одной пары — первый экран онбординга не обещает английский («язык курса
+   *  выберете дальше»). Только `true`; нет поля — нет (возраст известен или пара одна) */
+  choice_after_age?: boolean;
 }
 
 // ---------- Диагностика (APP-DIAG-01…04) ----------
@@ -634,6 +647,11 @@ export interface DiagnosticItem {
   audio_text_en: string | null;
   options: string[];
   position: number; // 1-based
+  /** спринт 10 (тест ru-zh, раздел «Спринт 10 · поток C»): пиньинь задания, текста и вариантов (по одному на вариант);
+   *  у английских тестов полей нет; null — пиньинь не показывается (распознавание иероглифов A2–B1) */
+  prompt_pinyin?: string | null;
+  passage_pinyin?: string | null;
+  options_pinyin?: string[] | null;
 }
 
 /** POST /v1/diagnostics/sessions/{id}/answers → AnswerResult. answer: индекс варианта | слова по порядку | null.
@@ -755,8 +773,11 @@ export interface ScenarioCard {
  *  GET /v1/scenarios/{id} → ScenarioDetail */
 export interface ScenarioDetail extends ScenarioCard {
   completion: Localized;
-  /** первая реплика и варианты ответа ученика — превью; полный граф — в уроке (спринт 4) */
-  opening: { speaker: string; line_en: string; gloss: Localized; replies: Array<{ description: Localized; example_en: string }> };
+  /** первая реплика и варианты ответа ученика — превью; полный граф — в уроке (спринт 4).
+   *  Спринт 10 (сценарий китайского): line_pinyin — пиньинь реплики, replies[].example_pinyin — пиньинь примера; у
+   *  английских сценариев полей нет */
+  opening: { speaker: string; line_en: string; gloss: Localized; line_pinyin?: string | null;
+             replies: Array<{ description: Localized; example_en: string; example_pinyin?: string | null }> };
   outcomes: Array<{ outcome: "success" | "alt_success" | "fail"; summary: Localized }>;
 }
 
@@ -815,6 +836,8 @@ export interface CourseSnapshot {
   title: Localized;
   level_start: Band;
   level_end: Band;
+  /** спринт 10 (раздел «Спринт 10 · поток F»): подписи полос уровня (только если есть у курса) */
+  level_labels?: CourseLevelLabels | null;
   modules: Array<{ module_id: string; title: Localized; goal: Localized; theme: TopicCode; lesson_ids: string[] }>;
   skills: Array<{ skill_id: string; area: SkillArea; title: Localized; level: Band; prerequisites: string[]; diagnostic_tags: string[] }>;
   lessons: Array<LessonCard & {
@@ -903,6 +926,8 @@ export interface LessonSession {
   easy_mode: boolean;
   /** спринт 9: уровень «Проверки уровня» (kind level_check); иначе null */
   level_band: Band | null;
+  /** спринт 10: изучаемый язык занятия (пара ru-zh — "zh"); нет поля — английский */
+  lang?: TargetLanguage;
 }
 
 // ---------- Шаги (GET /v1/sessions/{id}/current → LessonStep; авто-продолжение после паузы) ----------
@@ -912,7 +937,10 @@ export type StepItemType = ControlItemType | "comprehension" | "gap_fill_media" 
   /** спринт 9 — учебные задания короткого урока (практика, правильность сразу): meaning_choice — англ. → перевод
    *  (слово или фраза), en_choice — перевод → англ., listen_choice — озвучка → англ., match_pairs — пары англ. ↔
    *  перевод, assemble — сборка фразы из слов (перевод — в instruction); gap_fill практики — с вариантами */
-  | "meaning_choice" | "en_choice" | "listen_choice" | "match_pairs" | "assemble";
+  | "meaning_choice" | "en_choice" | "listen_choice" | "match_pairs" | "assemble"
+  /** спринт 10 — шаги китайского (раздел «Спринт 10 · поток C»): tone_choice — тон на слух, pinyin_choice — чтение
+   *  иероглифа, hanzi_choice — перевод → иероглифы (вместо en_choice) */
+  | ZhStepItemType;
 
 export interface StepItem {
   item_id: string;
@@ -923,14 +951,21 @@ export interface StepItem {
   options: string[];
   /** спринт 9: listen_choice — что озвучить (POST /v1/speech), иначе null */
   speech_text: string | null;
-  /** спринт 9: match_pairs — английский и переводы, каждый столбец перемешан; иначе null */
-  pairs: { left: string[]; right: string[] } | null;
+  /** спринт 9: match_pairs — английский и переводы, каждый столбец перемешан; иначе null.
+   *  Спринт 10: left_pinyin — пиньинь слов left (китайский; по одному на слово) */
+  pairs: { left: string[]; right: string[]; left_pinyin?: string[] | null } | null;
   /** спринт 9: лёгкий режим на этом задании (меньше вариантов, перевод-подсказка) */
   easy: boolean;
   /** спринт 9: подсказка лёгкого режима — показывать сразу; не считается подсказкой ученика */
   auto_hint: Localized | null;
   /** спринт 9: учебное задание (части «Слова» и «Фразы») — правильность в StepResult.feedback сразу */
   practice: boolean;
+  /** спринт 10 (раздел «Спринт 10 · поток C»): язык текста задания — "zh" у заданий китайского; нет поля — "en" */
+  lang?: TargetLanguage;
+  /** спринт 10: пиньинь prompt_en (null — не показывать: ответ — пиньинь или тон) */
+  prompt_pinyin?: string | null;
+  /** спринт 10: пиньинь вариантов-иероглифов (по одному на вариант, в порядке показа); null — без пиньиня */
+  options_pinyin?: string[] | null;
 }
 
 interface StepBase {
@@ -948,17 +983,22 @@ export type LessonStep =
       /** проверка без подсказок — правильность не показывается до итогов */
       graded_later: boolean })
   | (StepBase & { type: "roleplay"; node_id: string;
-      character: { id: string; name: string; role: Localized; voice: "en-GB" | "en-US" };
+      /** спринт 10: голос — и zh-CN / zh-CN-m (сценарий пары ru-zh) */
+      character: { id: string; name: string; role: Localized; voice: Voice };
       line_en: string; gloss: Localized;
-      choices: Array<{ choice_id: string; text_en: string }>;
+      /** спринт 10 (китайский): text_pinyin — пиньинь варианта */
+      choices: Array<{ choice_id: string; text_en: string; text_pinyin?: string | null }>;
       free_text_allowed: boolean; hint_available: boolean; hints_used: number;
-      /** последние реплики сцены для чата */
-      history: Array<{ turn_id: string; speaker: "learner" | "character"; text_en: string; character_id: string | null }>;
+      /** последние реплики сцены для чата; спринт 10 — text_pinyin у реплик сценария (свой ответ и ответ ИИ — null) */
+      history: Array<{ turn_id: string; speaker: "learner" | "character"; text_en: string; character_id: string | null;
+                       text_pinyin?: string | null }>;
       /** сколько непонятных ответов подряд на этом узле (после 2 — только варианты) */
       unclear_attempts: number;
       /** спринт 9 (К5): показывать сначала варианты, свободный ответ — кнопкой «Ответить своими словами» (короткий
        *  урок уровня A0–A1, детский профиль, лёгкий режим «Слишком сложно»); free_text_allowed — по прежним правилам */
-      choices_first: boolean })
+      choices_first: boolean;
+      /** спринт 10: китайский — lang "zh" и пиньинь реплики персонажа */
+      lang?: TargetLanguage; line_pinyin?: string | null })
   | (StepBase & { type: "roleplay_end"; outcome: "success" | "alt_success" | "fail"; summary: Localized; can_retry: boolean })
   | (StepBase & { type: "listen"; asset_id: string; title: Localized; has_audio: boolean;
       transcript: Array<{ speaker: string; text_en: string; gloss: Localized | null }> | null;
@@ -993,8 +1033,10 @@ export interface StepResult {
   /** только повторение, проверка понимания и (спринт 9) учебные задания practice; на проверке без подсказок — null.
    *  match_pairs: correct — все пары верны, correct_answer — верные пары «en — перевод; …» для ошибочных */
   feedback: { correct: boolean; correct_answer: string | null } | null;
-  /** ролевая ситуация: ответ персонажа (ИИ или реплика следующего узла графа) */
-  reply: { character_id: string; text_en: string; gloss: Localized | null; clarification: boolean } | null;
+  /** ролевая ситуация: ответ персонажа (ИИ или реплика следующего узла графа); спринт 10 — text_pinyin у китайского
+   *  (реплика графа или «Давайте выберем ответ»; ответ ИИ — null) */
+  reply: { character_id: string; text_en: string; gloss: Localized | null; clarification: boolean;
+           text_pinyin?: string | null } | null;
   next: LessonStep;
 }
 
@@ -1007,6 +1049,8 @@ export interface SimplerExplanation {
   example_en: string;
   example_gloss: Localized;
   source: "ai" | "lesson";
+  /** спринт 10: китайский — пиньинь примера урока (пример ИИ — null: иероглифы без пиньиня); у английского поля нет */
+  example_pinyin?: string | null;
 }
 
 // ---------- Итоги и оценка (APP-LESS-07, APP-COACH-02/04/05) ----------
@@ -1020,7 +1064,8 @@ export interface LessonSummary {
   minutes: number;
   evaluation: EvaluationView | null;
   skills: Array<{ skill_id: string; title: Localized; from: SkillState; to: SkillState }>;
-  key_words: Array<{ en: string; gloss: Localized }>;
+  /** спринт 10: pinyin — у слов урока китайского */
+  key_words: Array<{ en: string; gloss: Localized; pinyin?: string | null }>;
   next_lesson: LessonCard | null;
   /** есть задания с ошибкой — можно повторить (без влияния на освоение): POST /v1/sessions/{id}/review
    *  (Idempotency-Key) → LessonSession (201, kind review); 409 NOTHING_TO_REVIEW */
@@ -1130,16 +1175,22 @@ export interface WordIntroStep {
   /** номер группы 1-based из groups */
   group: number;
   groups: number;
+  /** спринт 10 (китайский): pinyin, example_pinyin, strokes — раздел «Спринт 10 · поток C» */
   words: Array<{ word_id: string; en: string; gloss: Localized; example_en: string; example_gloss: Localized | null;
-                 speech_text: string }>;
+                 speech_text: string; pinyin?: string | null; example_pinyin?: string | null; strokes?: string[] }>;
+  /** спринт 10: "zh" — знакомство со словами китайского */
+  lang?: TargetLanguage;
 }
 /** Шаг «Подсказка» части «Фразы»: ≤ 2 предложения объяснения и 1–2 примера; «Объясни проще» — POST …/simpler (как
  *  explanation спринта 4: ИИ при ai_mode full и не ребёнку, иначе следующий пример урока). */
 export interface TipStep {
   type: "tip";
   text: Localized;
-  examples: Array<{ en: string; gloss: Localized }>;
+  /** спринт 10: pinyin — у примеров китайского */
+  examples: Array<{ en: string; gloss: Localized; pinyin?: string | null }>;
   can_simplify: boolean;
+  /** спринт 10: "zh" — подсказка урока китайского */
+  lang?: TargetLanguage;
 }
 /** «Часть N из 3 готова»: {} — следующая часть; «Позже» — POST …/pause (продолжение — со следующей части, время
  *  паузы не считается). correct / total — учебные задания и повторение этой части (пропущенные не считаются). */
@@ -1169,6 +1220,8 @@ export interface LessonTooHard {
   lesson_level: Band;
   easy_mode: true;
   suggested_band: Band;
+  /** спринт 10 (ревью бэкенда 🟢6): пара сессии, если не ru-en (нет поля — ru-en): уровень понижается у неё */
+  pair_id?: string;
 }
 /** Ответ BFF: lessons too-hard → learning-plan level/lower (PlanLevelLowerResult) → траектория. suggested — следующий
  *  урок плана, если уровень изменился; иначе null (урок A0 — уровень не меняется, остаётся лёгкий режим). */
@@ -1194,6 +1247,8 @@ export interface LessonDifficulty {
   rating: DifficultyRating;
   lesson_level: Band;
   suggested_band: Band;
+  /** спринт 10 (ревью бэкенда 🟢6): пара сессии, если не ru-en (нет поля — ru-en) */
+  pair_id?: string;
 }
 
 // ---------- «Проверить уровень» (К9, AT-111) ----------
@@ -1213,7 +1268,9 @@ export interface LevelCheckResult {
   correct: number;
   total: number;
   passed: boolean;
-  mistakes: Array<{ item_id: string; prompt_en: string; your_answer: string | null; correct_answer: string }>;
+  /** спринт 10: prompt_pinyin — у заданий китайского; your_answer / correct_answer порядка слов — без пробелов */
+  mistakes: Array<{ item_id: string; prompt_en: string; your_answer: string | null; correct_answer: string;
+                    prompt_pinyin?: string | null }>;
   next_attempt_at: string;
 }
 /** 409 LEVEL_CHECK_TOO_SOON — details */
@@ -1234,6 +1291,88 @@ export interface LevelCheckStatus {
 }
 
 
+// =====================================================================================================================
+// Спринт 10 · поток C — короткий урок китайского, проверка уровня и диагностика пары ru-zh (lessons, assessment,
+// diagnostics; docs/sprint10/INTERNAL_API.md §2, К2, К3, К8–К10, К20). Изменения форм (помечены «спринт 10»), ВСЕ
+// необязательные: у английских занятий полей спринта 10 нет вовсе (ответы lessons байт-в-байт прежние), отсутствие поля
+// = английский / без пиньиня. StepItemType + tone_choice | pinyin_choice | hanzi_choice; StepItem + lang,
+// prompt_pinyin, options_pinyin, pairs.left_pinyin; WordIntroStep + lang, words[].pinyin / example_pinyin / strokes;
+// TipStep + lang, examples[].pinyin; roleplay + lang, line_pinyin, choices[].text_pinyin, history[].text_pinyin,
+// character.voice: Voice; StepResult.reply.text_pinyin; SimplerExplanation.example_pinyin; LessonSummary.key_words[].pinyin;
+// LessonSession.lang; LevelCheckResult.mistakes[].prompt_pinyin; DiagnosticItem + prompt_pinyin, passage_pinyin,
+// options_pinyin.
+//
+// Что рисует Mini App для занятия китайского (lang "zh"): тексты изучаемого языка (prompt_en, options, en, line_en,
+// text_en) — иероглифы с `lang="zh-Hans"`, пиньинь — над/под строкой при включённом «Показывать пиньинь» (по умолчанию
+// вкл., хранится на устройстве); null — пиньинь не показывается никогда (он — ответ). В лёгком режиме (`easy`) пиньинь
+// prompt_pinyin / options_pinyin / left_pinyin показывается и при выключенном переключателе (подсказка, AT-119).
+//  - tone_choice: «Послушайте и выберите тон» — кнопка озвучки speech_text (иероглифы, голос zh-CN), prompt_en —
+//    иероглифы без пиньиня, варианты — пиньинь одного слова с разными тонами (меняется тон одного слога; варианты —
+//    реальные слоги; звучащих так же из-за сандхи нет). Ответ — индекс.
+//  - pinyin_choice: prompt_en — иероглифы без пиньиня, варианты — пиньинь (верный, 1–2 тоновых варианта, пиньинь других
+//    слов урока). Озвучки нет (иначе это tone_choice).
+//  - hanzi_choice: перевод — в instruction, prompt_en пуст, prompt_pinyin — пиньинь ответа (по переключателю), варианты —
+//    иероглифы без пиньиня (options_pinyin = null).
+//  - listen_choice / meaning_choice / match_pairs — как у английского, плюс options_pinyin / prompt_pinyin /
+//    pairs.left_pinyin; listen_choice — голос zh-CN.
+//  - assemble: options — слова фразы (tokens) без знаков препинания, собранная фраза показывается склейкой БЕЗ
+//    пробелов; options_pinyin — пиньинь слов (в порядке показа); верный ответ в feedback — предложение контента со
+//    знаками препинания.
+//  - gap_fill: перевод фразы — в instruction (пропуск однозначен), prompt_pinyin — пиньинь фразы с «___».
+//  - word_intro: words[].pinyin, example_pinyin; strokes — иероглифы слова без повторов для «Как пишется» (Hanzi Writer,
+//    данные public/hanzi/<иероглиф>.json; нет файла — кнопки нет); озвучка speech_text — голос zh-CN.
+//  - roleplay: голос персонажа — character.voice (zh-CN / zh-CN-m), пиньинь реплики и вариантов.
+//  - Контрольные задания (graded_later), повторение и «Проверить уровень»: lang, prompt_pinyin, options_pinyin; порядок
+//    слов (order_words) — склейка без пробелов.
+// Озвучка (POST /v1/speech): variant zh-CN для заданий и знакомства китайского. Лёгкий режим: подсказка auto_hint —
+// пиньинь ответа или первый слог (не «начинается на …» для иероглифов); у tone_choice — напоминание о тонах.
+// telegram-bff (поток F): speech_text передаётся и у tone_choice (не только listen_choice); поля спринта 10 — из
+// ответа lessons, при отсутствии — не добавляются (английский).
+// =====================================================================================================================
+
+/** Изучаемый язык занятия (pair.target): нет поля — "en". */
+export type TargetLanguage = "en" | "zh";
+/** Учебные задания короткого урока китайского (StepItemType). */
+export type ZhStepItemType = "tone_choice" | "pinyin_choice" | "hanzi_choice";
+
+// =====================================================================================================================
+// Спринт 10 · поток D — активная пара (learning-plan), память по парам и китайский в «Повторении» (memory),
+// уведомления (notifications), дуэли (gamification); docs/sprint10/INTERNAL_API.md §3, §4, §7, §10; К5, К7, К8, К15.
+// Изменения форм (помечены «спринт 10»), все новые поля необязательные; у английского полей нет (формы прежние, кроме
+// ReviewSession.pair_id — есть у всех сессий). LearningPlan.course_pair: CoursePairId; PlanPatch + course_pair;
+// ReviewTaskType + hanzi_choice | pinyin_choice; ReviewTask + lang, options_pinyin, prompt.pinyin / example_pinyin,
+// voice: Voice; ReviewSession + pair_id; DictionaryCard + pinyin; DictionaryCardDetail + example_pinyin; слова
+// WordSetDetail — поля WordSetWord спринта 10 (pinyin, example_pinyin, example_tokens), если они есть в наборе.
+//
+// Активная пара — `LearningPlan.course_pair` (по умолчанию ru-en). Смена: PATCH /v1/plan {course_pair} (BFF:
+// PUT /v1/languages/active → learning-plan PATCH /internal/v1/me/plan?audience=<сегмент ученика>): пара опубликована,
+// у неё есть курс и аудитория ученика входит в LanguagePair.audiences (null — всем; ru-zh — teens, adults; детям — нет),
+// иначе 409 PAIR_NOT_AVAILABLE {pair_id}; формат — 422 PLAN_INVALID {course_pair, format}; та же пара — 200 без новой
+// версии и события. У каждой пары — свои траектория, рабочий уровень, «Все уроки»: маршруты /v1/plan/trajectory,
+// /v1/plan/course, /v1/plan/level без pair_id берут активную пару плана. Новая пара без диагностики — рабочий уровень
+// level_start курса (A0, working_source onboarding); «С нуля» онбординга — у пары, выбранной в онбординге.
+//
+// memory: обзор, словарь, журнал ошибок, «Повторение дня», наборы слов, добавление карточки, перевод по тапу —
+// `?pair_id=` (BFF передаёт активную пару; без него — пара плана). Английские и китайские карточки, лимиты новых и
+// «повторение сегодня было» — по паре; активная сессия повторения — одна на все пары (ReviewSession.pair_id).
+// Китайский (lang "zh"): только задания с выбором — intro (иероглифы + pinyin, пример + example_pinyin),
+// meaning_choice (иероглифы + pinyin → перевод), listen_choice (speech_text — иероглифы, голос zh-CN; варианты —
+// иероглифы, options_pinyin), hanzi_choice (перевод + pinyin → иероглифы, options_pinyin []), pinyin_choice
+// (иероглифы без пиньиня → пиньинь: верный, тоновые варианты, пиньинь других слов; pinyin null). Ответ — choice;
+// подсказка — только reveal; ввода текста и сборки нет. Проверка удержания китайского — без gap_fill, порядок слов —
+// склейка без пробелов, prompt.pinyin / options_pinyin из контрольного задания. Карточек ошибок (журнал) у китайского
+// нет. Произношение китайского: MemoryOverview.pronunciation "unavailable", POST /v1/memory/pronunciation —
+// 422 LANGUAGE_NOT_SUPPORTED.
+// Дуэли: у пары без дуэльных наборов (ru-zh) POST /v1/game/duels — 409 DUELS_NOT_AVAILABLE {pair_id} (BFF для
+// активной пары ru-zh показывает дуэли недоступными, available: false — поток F).
+// Уведомления: напоминание и возврат к занятиям называют язык активной пары («15 минут китайского», «xitoy tili»).
+// =====================================================================================================================
+
+/** Языковая пара (pair_id catalog: `источник-изучаемый`, ^[a-z]{2,3}-[a-z]{2,3}$). */
+export type CoursePairId = string;
+/** Задания «Повторения» китайского сверх английских. */
+export type ZhReviewTaskType = "hanzi_choice" | "pinyin_choice";
+
 // ---------- Озвучка (release 4.1: серверный синтез речи вместо синтеза устройства) ----------
 /** POST /v1/speech SpeechRequest → 200 `audio/mpeg` (MP3, моно; Cache-Control: private, max-age=86400).
  *  Озвучка английских фраз контента: аудирование теста на уровень, «Прослушать» в разговоре, медиа без файла.
@@ -1242,8 +1381,10 @@ export interface LevelCheckStatus {
  *  нет латиницы); 429 RATE_LIMITED; 503 SPEECH_UNAVAILABLE — клиент откатывается на синтез устройства, если он есть.
  *  BFF → tts `POST /internal/v1/speech` (то же тело; вызывающий — только telegram-bff). Кеш озвучки — у tts. */
 export interface SpeechRequest {
-  text: string; // 1–400 знаков, английский текст контента
-  variant: "en-GB" | "en-US"; // голос: en-US — мужской (ryan), en-GB — женский (southern english female)
+  text: string; // 1–400 знаков, английский текст контента (спринт 10: для zh-* — иероглифы)
+  /** голос: en-US — мужской (ryan), en-GB — женский (southern english female); спринт 10 (раздел «Спринт 10 · поток F»):
+   *  zh-CN — женский, zh-CN-m — мужской (китайский: текст с иероглифами, «есть латиница» — только для en-*) */
+  variant: Voice;
   speed?: "normal" | "slow"; // slow — для детей 6–13 и повторного прослушивания; по умолчанию normal
 }
 
@@ -1283,6 +1424,7 @@ export interface MemoryOverview {
   active_session_id: string | null;
   /** ближайший срок, если сегодня повторять нечего */
   next_due_at: string | null;
+  /** спринт 10: карточек пары (как и остальные счётчики обзора — по паре) */
   total_cards: number;
   /** оценка произношения: available — можно записывать; consent_self — нужно своё согласие (настройки);
    *  consent_guardian — нужно согласие родителя (подросток — ссылка родителю, ребёнок — родитель в карточке ребёнка);
@@ -1307,6 +1449,8 @@ export interface DictionaryCard {
   due_at: string | null; // null — known/frozen
   last_reviewed_at: string | null;
   created_at: string;
+  /** спринт 10: пиньинь (карточка китайского; text_en — иероглифы); у английской карточки поля нет */
+  pinyin?: string;
 }
 /** GET /v1/memory/cards?kind=&status=&q=&cursor=&limit= → Page<DictionaryCard> (q — по английскому и переводу, ≤ 60;
  *  limit необязателен, как у остальных списков; так же /v1/memory/errors и /v1/practice/readings). */
@@ -1321,6 +1465,8 @@ export interface CardSource {
 /** GET /v1/memory/cards/{id} → DictionaryCardDetail */
 export interface DictionaryCardDetail extends DictionaryCard {
   example_en: string | null;
+  /** спринт 10: пиньинь примера (только у карточки китайского) */
+  example_pinyin?: string | null;
   /** ошибка (kind error): что исправить; evidence — ваш фрагмент (стирается через 90 дней — null) */
   error: { correction: string; evidence: string | null; error_code: string; explanation: Localized } | null;
   sources: CardSource[];
@@ -1359,7 +1505,9 @@ export interface ErrorJournalItem {
 // ---------- «Повторение дня» (APP-MEM-03/04) ----------
 export type ReviewSessionStatus = "active" | "completed" | "expired" | "cancelled";
 export type ReviewTaskType =
-  | "intro" | "meaning_choice" | "listen_choice" | "typed" | "cloze" | "assemble" | "error_fix" | "check_item";
+  | "intro" | "meaning_choice" | "listen_choice" | "typed" | "cloze" | "assemble" | "error_fix" | "check_item"
+  /** спринт 10 (раздел «Спринт 10 · поток D»): китайский — «воспроизведение» выбором */
+  | ZhReviewTaskType;
 
 /** POST /v1/memory/review-sessions (Idempotency-Key) → ReviewSession (201; есть активная — 200 она же).
  *  409 NOTHING_TO_REVIEW {next_due_at}. GET /v1/memory/review-sessions/active → {session: ReviewSession | null}.
@@ -1379,6 +1527,8 @@ export interface ReviewSession {
   mode: ReviewSessionMode;
   /** спринт 9: набор слов сессии learn; у review — null */
   word_set_id: string | null;
+  /** спринт 10: пара сессии (активная сессия у ученика одна на все пары) */
+  pair_id?: CoursePairId;
 }
 export type ReviewSessionMode = "review" | "learn";
 
@@ -1408,14 +1558,22 @@ export interface ReviewTask {
     evidence: string | null;
     instruction: Localized | null;
     prompt_en: string | null;
+    /** спринт 10 (китайский): пиньинь text_en / prompt_en (null — не показывать: это ответ) и примера */
+    pinyin?: string | null;
+    example_pinyin?: string | null;
   };
   options: string[];
+  /** спринт 10 (китайский): пиньинь вариантов-иероглифов (по одному на вариант) или [] */
+  options_pinyin?: string[];
+  /** спринт 10: "zh" — задание китайского; нет поля — английский */
+  lang?: TargetLanguage;
   tiles: string[];
   /** вид ответа: none — только «Понятно»/«Знаю это» (intro); choice — индекс; text — ввод (≤ 200); order — порядок tiles/options */
   answer_kind: "none" | "choice" | "text" | "order";
   hints: Array<"first_letter" | "reveal">; // check_item — []
   hints_used: Array<"first_letter" | "reveal">;
-  voice: "en-GB" | "en-US";
+  /** спринт 10: у китайского — zh-CN (или zh-CN-m) */
+  voice: Voice;
 }
 
 /** POST /v1/memory/review-sessions/{id}/tasks/{task_id} ReviewAnswer → ReviewTaskResult. Повтор — тот же результат.
@@ -2196,6 +2354,7 @@ export interface DuelView {
  *  {duel_id} (≤ 1 активной дуэли между парой учеников); 409 LEVELS_INCOMPATIBLE (полосы уровня различаются больше чем
  *  на одну; при разнице в одну набор — по нижней); 403 BLOCKED | SOCIAL_RESTRICTED | PARTNER_NOT_ALLOWED |
  *  FRIENDS_NOT_ALLOWED; 404 MEMBER_NOT_FOUND; себе — 422 VALIDATION_ERROR. pair_id по умолчанию — активная пара.
+ *  Спринт 10: пара без дуэльных наборов (ru-zh) — 409 DUELS_NOT_AVAILABLE {pair_id}.
  *  GET /v1/game/duels?status=active|finished&cursor= → Page<DuelView> (active — challenged и accepted).
  *  GET /v1/game/duels/{duel_id} → DuelView; 404 DUEL_NOT_FOUND (чужая неотличима).
  *  POST /v1/game/duels/{duel_id}/accept → DuelView (набор заданий выдаёт lessons синхронно; 503 DUEL_SET_UNAVAILABLE —
@@ -2620,6 +2779,8 @@ export type LessonStatus = "passed" | "repeat" | "next" | "in_plan" | "covered" 
 export interface CourseTree {
   pair_id: string;
   course_id: string;
+  /** спринт 10 (раздел «Спринт 10 · поток F»): подписи полос уровня курса (из снимка catalog); null — коды полос */
+  level_labels: CourseLevelLabels | null;
   /** null — уровень неизвестен (нет диагностики, рабочего уровня и «С нуля») */
   working_band: Band | null;
   working_source: WorkingLevelSource | null;
@@ -2690,3 +2851,67 @@ export interface WordSetLearnRequest {
 
 /** POST /v1/memory/word-sets/{set_id}/words/{word_id}/known → DictionaryCard (status known; карточки не было —
  *  создаётся сразу known). 404 WORD_SET_NOT_FOUND | WORD_NOT_FOUND; 409 CARD_STATE (заморожена); 422 CARDS_LIMIT. */
+
+// =====================================================================================================================
+// Спринт 10 · поток F — telegram-bff и Mini App: активная пара, «Мои языки», переключение языка, озвучка китайского
+// (docs/sprint10/INTERNAL_API.md §7, §8; К5, К6, К11, К12, К18). Изменения форм (помечены «спринт 10»): MyLanguages
+// (active_pair_id — из плана; пары по аудитории ученика; pairs[].level_labels, pairs[].features); CourseSnapshot +
+// level_labels; CourseTree + level_labels; SpeechRequest.variant: Voice (+ zh-CN, zh-CN-m).
+//
+// Активная пара = LearningPlan.course_pair (по умолчанию ru-en). telegram-bff передаёт её (`pair_id`) во все вызовы
+// доменов: уроки (карточка, старт, части, «Проверить уровень»), траектория и «Все уроки», рабочий уровень, сценарии
+// практики (catalog), словарь, «Повторение дня», наборы слов, перевод по тапу (memory), диагностика и карта навыков.
+// ?pair_id= маршрута (где он есть) важнее активной пары. Медиатека и чтение — только английский: при активной паре
+// с другим изучаемым языком списки GET /v1/media и GET /v1/practice/readings пусты (features.media / reading = false).
+// Дуэли и уроки вдвоём для пары без них (ru-zh): features.duels / pair_lessons = false; POST /v1/game/duels —
+// 409 DUELS_NOT_AVAILABLE {pair_id}, POST /v1/pair-rooms — 409 PAIR_NOT_AVAILABLE {pair_id}.
+//
+// PUT /v1/languages/active ActivePairRequest → ActivePairResult (лимит tg.languages.active — 20 в час на ученика).
+// BFF → learning-plan PATCH /internal/v1/me/plan?audience=<сегмент> {course_pair}. Та же пара — 200 без изменений.
+// 409 PAIR_NOT_AVAILABLE {pair_id} — пара не опубликована, без курса или не для аудитории ученика (детям ru-zh — нет);
+// 409 SESSION_ACTIVE (ActivePairSessionActive) — есть незавершённое занятие другой пары (урок, сценарий, проверка
+// уровня — lessons; «Повторение дня» / «Учить» — memory): Mini App предлагает закончить его или отменить
+// (POST /v1/sessions/{id}/cancel или /v1/memory/review-sessions/{id}/cancel) и повторяет смену; 422 VALIDATION_ERROR.
+//
+// Mini App: активная пара — из плана, язык (target), подписи уровней и features — из GET /v1/languages. Переключатель —
+// «Мои языки» и шапка «Уроков» (язык ▾); онбординг — шаг «Какой язык учим?», если доступных пар больше одной (детям
+// не показывается: у них одна пара). Китайский: иероглифы — lang="zh-Hans" (системные шрифты CJK, К18), пиньинь —
+// по переключателю «Показывать пиньинь» (по умолчанию вкл., хранится на устройстве), «Как пишется» — Hanzi Writer
+// (MIT), данные — public/hanzi/<иероглиф>.json (Arphic Public License, public/hanzi/ARPHICPL.TXT).
+// =====================================================================================================================
+
+/** Что доступно у языковой пары (Mini App прячет недоступное). */
+export interface PairFeatures {
+  /** дуэли друзей (есть дуэльные наборы заданий пары) */
+  duels: boolean;
+  /** уроки вдвоём */
+  pair_lessons: boolean;
+  /** «Кино и музыка» (медиатека) — только английский */
+  media: boolean;
+  /** тексты для чтения — только английский */
+  reading: boolean;
+  /** проверка произношения по микрофону — только английский */
+  pronunciation: boolean;
+}
+
+/** PUT /v1/languages/active */
+export interface ActivePairRequest {
+  pair_id: CoursePairId;
+}
+/** Ответ PUT /v1/languages/active: активная пара и план после смены (новая версия; та же пара — прежний план). */
+export interface ActivePairResult {
+  active_pair_id: CoursePairId;
+  plan: LearningPlan;
+}
+/** 409 SESSION_ACTIVE на PUT /v1/languages/active — details: незавершённое занятие другой пары. */
+export interface ActivePairSessionActive {
+  session_id: string;
+  /** lesson — занятие lessons (урок, сценарий, медиа, чтение, проверка уровня); review — «Повторение дня» / «Учить» */
+  source: "lesson" | "review";
+  /** вид занятия lessons или режим сессии повторения */
+  kind: LearnerSessionKind | ReviewSessionMode;
+  /** название занятия (у повторения — null) */
+  title: Localized | null;
+  /** пара занятия */
+  pair_id: CoursePairId;
+}

@@ -14,6 +14,8 @@ import { Btn, ErrorLine, Opt, Pill, Seg, Skeleton } from "../../ui/kit";
 import { showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { MemberAvatar, PickMemberSheet, SocialError, useSocialAction } from "./parts";
+import { EnglishOnly } from "../../ui/zh";
+import { useStudy } from "../../state/study";
 
 /** The status line of a pair lesson from my side. */
 export function pairLine(v: PairRoomView, t: (k: MessageKey, vars?: Record<string, string | number>) => string, kid: boolean): string {
@@ -37,6 +39,8 @@ export function PairRoomsScreen() {
   const kid = session.learner.kind === "child";
   const [tab, setTab] = useState<"active" | "finished">("active");
   const list = useLoad(() => bff.pairRooms(tab), [tab, session.learner.learner_id]);
+  // sprint 10: pair lessons — only in English (features.pair_lessons)
+  const study = useStudy();
   const items = list.data?.items ?? [];
   return (
     <>
@@ -50,10 +54,14 @@ export function PairRoomsScreen() {
               {!kid ? <p className="sub small">{t("pair.minutes")}</p> : null}
             </div>
           </div>
-          <Btn onClick={() => nav.push({ name: "pairInvite" })} data-testid="pair-new">
-            <Icon name="plus" size={18} />
-            {t("pair.new")}
-          </Btn>
+          {study.features.pair_lessons ? (
+            <Btn onClick={() => nav.push({ name: "pairInvite" })} data-testid="pair-new">
+              <Icon name="plus" size={18} />
+              {t("pair.new")}
+            </Btn>
+          ) : (
+            <EnglishOnly testId="pair-en-only" />
+          )}
           <Seg label={t("pair.title")} value={tab} onChange={setTab} options={[{ value: "active", label: t("pair.active") }, { value: "finished", label: t("pair.finished") }]} testId="pair-tabs" />
           {!list.data ? (
             list.loading ? <Skeleton lines={2} /> : <SocialError error={list.error} errorObj={list.errorObj} onRetry={() => void list.reload()} service="lessons" />
@@ -99,6 +107,7 @@ export function PairInviteScreen({ partner: initial, partnerLabel }: { partner?:
   const [when, setWhen] = useState<"now" | "later">("now");
   const [at, setAt] = useState("");
   const scenarios = useLoad(() => bff.scenarios({}, null), [session.learner.learner_id]);
+  const inviteStudy = useStudy();
   const key = useRef<DraftKey | null>(null);
   // sprint 8: 403 SUBSCRIPTION_REQUIRED {feature, reason} — «Уроки вдвоём — в подписке» (accepting is free)
   const [locked, setLocked] = useState<SubscriptionRequiredReason | null>(null);
@@ -128,6 +137,19 @@ export function PairInviteScreen({ partner: initial, partnerLabel }: { partner?:
     }
   });
   const items: ScenarioCard[] = scenarios.data?.items ?? [];
+  // sprint 10: pair lessons — only in English; another studied language — the notice instead of the form
+  if (!inviteStudy.features.pair_lessons) {
+    return (
+      <>
+        <Bar title={t("pair.new")} onBack={nav.back} />
+        <main className="scroll" data-testid="pair-invite">
+          <div className="pad stack">
+            <EnglishOnly testId="pair-en-only" />
+          </div>
+        </main>
+      </>
+    );
+  }
   return (
     <>
       <Bar title={t("pair.new")} onBack={nav.back} />

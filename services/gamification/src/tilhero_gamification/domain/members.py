@@ -38,6 +38,7 @@ from tilhero_gamification.models import (
 from tilhero_gamification.settings import Settings
 
 MEMBER_RE: Final = re.compile(r"^mb_[A-Za-z0-9_-]{22}$")
+PAIR_RE: Final = re.compile(r"^[a-z]{2,3}-[a-z]{2,3}$")
 BANDS: Final = ("A0-A1", "A2", "B1+")
 DEFAULT_BAND: Final = "A0-A1"
 # provisional_level диагностики → полоса лиги
@@ -129,9 +130,17 @@ async def banned_among(session: AsyncSession, ids: Iterable[uuid.UUID], now: dat
 
 
 async def active_pair(session: AsyncSession, settings: Settings, user_id: uuid.UUID) -> str:
-    """Активная пара — пара последней диагностики; без диагностики — DEFAULT_PAIR_ID."""
+    """Пара лиги — пара последней диагностики; без диагностики — DEFAULT_PAIR_ID (PLAN спринта 10 «Не входит»:
+    лиги по языку). Для дуэлей — `plan_pair`."""
     pair = (await session.execute(select(LearnerLevel.pair_id).where(LearnerLevel.user_id == user_id)
                                   .order_by(LearnerLevel.completed_at.desc()).limit(1))).scalar()
+    return str(pair) if pair else settings.default_pair_id
+
+
+async def plan_pair(session: AsyncSession, settings: Settings, user_id: uuid.UUID) -> str:
+    """Спринт 10: активная пара плана — проекция `course_pair` из learning.plan.updated.v1 (без синхронного вызова
+    learning-plan); нет проекции — DEFAULT_PAIR_ID (до спринта 10 у всех планов `ru-en`)."""
+    pair = (await session.execute(select(Learner.course_pair).where(Learner.user_id == user_id))).scalar()
     return str(pair) if pair else settings.default_pair_id
 
 

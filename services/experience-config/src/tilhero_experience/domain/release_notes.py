@@ -95,6 +95,8 @@ ILLUSTRATIONS: Final[dict[str, tuple[int, int]]] = {
     # спринт 9: короткие уроки и наборы слов — взрослым (14+) и детям (6–13)
     "s9-words": (1200, 675),
     "s9-words-kids": (1200, 675),
+    # спринт 10: китайский язык — только 14+ (курс китайского детям недоступен, К15)
+    "s10-zh": (1200, 675),
 }
 ILLUSTRATION_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
 SLUG_PATTERN = r"^[0-9A-Za-z][0-9A-Za-z.-]{0,31}$"
@@ -115,7 +117,7 @@ Route = Literal["home", "lessons", "review", "progress", "profile", "schedule", 
 IconName = Literal["spark", "hero", "calendar", "clock", "bell", "book", "chat", "mic", "star", "flame", "users",
                    "gift", "shield", "globe", "trophy", "news"]
 Illustration = Literal["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids", "s9-words",
-                       "s9-words-kids"]
+                       "s9-words-kids", "s10-zh"]
 
 # управляющие C0/C1, разделители строк, невидимые и bidi: U+061C, U+200B–U+200F (ZWSP, ZWNJ, ZWJ, LRM, RLM),
 # U+2028–U+202E (в т. ч. LRE…RLO), U+2060–U+2064, U+2066–U+2069 (изоляты), U+FEFF (BOM)

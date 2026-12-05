@@ -1,6 +1,7 @@
 """Клиент catalog (INTERNAL_API §1.4 спринта 3 и §4 спринта 4) с кешами.
 
 - `GET /internal/v1/pairs` → пары (кеш PAIRS_CACHE_TTL_SECONDS; catalog недоступен — только пара по умолчанию);
+  спринт 10 — и изучаемый язык пары `target` (en | zh; нет поля — en);
 - `GET /internal/v1/courses/{course_id}/snapshot` — снимок курса (опубликованные уроки, навыки) по ETag;
 - `GET /internal/v1/versions/{kind}/{key}/{version}` — полная версия с ключами (published или archived);
   версии неизменяемы — кеш бессрочный (LRU). Ключи используются только для формирования и проверки шагов
@@ -44,6 +45,7 @@ class PairInfo:
     pair_id: str
     status: str
     course_id: str | None
+    target: str = "en"  # спринт 10: изучаемый язык пары (pair.target)
 
     @property
     def available(self) -> bool:
@@ -104,7 +106,7 @@ class CatalogGateway:
 
     def _fallback(self) -> dict[str, PairInfo]:
         s = self.settings
-        return {s.default_pair_id: PairInfo(s.default_pair_id, "published", s.default_course_id)}
+        return {s.default_pair_id: PairInfo(s.default_pair_id, "published", s.default_course_id, "en")}
 
     async def pairs(self) -> dict[str, PairInfo]:
         now = time.monotonic()
@@ -117,7 +119,8 @@ class CatalogGateway:
                 raise ValueError("pairs: items is not a list")
             pairs = {
                 str(p["pair_id"]): PairInfo(str(p["pair_id"]), str(p.get("status", "")),
-                                            str(p["course_id"]) if p.get("course_id") else None)
+                                            str(p["course_id"]) if p.get("course_id") else None,
+                                            str(p.get("target") or "en"))
                 for p in items if isinstance(p, dict) and p.get("pair_id")
             }
             self._pairs = (now + self.settings.pairs_cache_ttl_seconds, pairs)

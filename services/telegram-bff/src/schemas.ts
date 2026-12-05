@@ -322,7 +322,8 @@ export const LearningPlanSchema = Type.Object({
   topics: Type.Array(Type.String()),
   ui_lang: UiLang,
   explain_lang: UiLang,
-  course_pair: Type.Literal("ru-en"),
+  // спринт 10 (раздел «Спринт 10 · поток D»): активная пара — "ru-en" (по умолчанию) | "ru-zh" …
+  course_pair: Type.String(),
   schedule: ScheduleSchema,
   onboarding_completed_at: Nullable(IsoTime),
   updated_at: IsoTime,
@@ -331,6 +332,9 @@ export const LearningPlanSchema = Type.Object({
 assertSame<Same<Static<typeof LearningPlanSchema>, C.LearningPlan>>();
 
 const TopicCode = Type.String({ minLength: 1, maxLength: 64, pattern: "^[a-z0-9][a-z0-9_.-]*$" });
+/** Спринт 10: пара плана (learning-plan: ^[a-z]{2,3}-[a-z]{2,3}$). */
+export const PLAN_PAIR_PATTERN = "^[a-z]{2,3}-[a-z]{2,3}$";
+const PlanPairId = Type.String({ pattern: PLAN_PAIR_PATTERN, maxLength: 7 });
 
 /** Структурные проверки (ошибка → 422 PLAN_INVALID {field, reason}); зона и темы из справочника — в learning-plan. */
 export const PlanPatchSchema = Type.Object(
@@ -353,6 +357,8 @@ export const PlanPatchSchema = Type.Object(
         strict,
       ),
     ),
+    // спринт 10: смена активной пары (409 PAIR_NOT_AVAILABLE — learning-plan; BFF передаёт ?audience=)
+    course_pair: Type.Optional(PlanPairId),
   },
   strict,
 );
@@ -710,14 +716,45 @@ export const LanguagePairDomainSchema = Type.Object({
   title: Localized,
   status: PairStatus,
   course_id: Nullable(Type.String()),
+  // спринт 10: кому доступна пара (null или нет поля — всем)
+  audiences: Type.Optional(Nullable(Type.Array(Enum(["kids", "teens", "adults"])))),
 });
+/** Спринт 10: подписи полос уровня курса (content.ts CourseLevelLabels). */
+const LevelLabel = Type.Optional(Nullable(Localized));
+export const CourseLevelLabelsSchema = Type.Object({ A0: LevelLabel, A1: LevelLabel, A2: LevelLabel, B1: LevelLabel, B2: LevelLabel });
+assertSame<Same<Static<typeof CourseLevelLabelsSchema>, K.CourseLevelLabels>>();
+/** Спринт 10 (раздел «Спринт 10 · поток F»): что есть у пары. */
+export const PairFeaturesSchema = Type.Object({
+  duels: Type.Boolean(),
+  pair_lessons: Type.Boolean(),
+  media: Type.Boolean(),
+  reading: Type.Boolean(),
+  pronunciation: Type.Boolean(),
+});
+assertSame<Same<Static<typeof PairFeaturesSchema>, C.PairFeatures>>();
 export const MyLanguagesSchema = Type.Object({
   active_pair_id: Type.String(),
   pairs: Type.Array(
-    Type.Object({ pair_id: Type.String(), source: Type.String(), target: Type.String(), title: Localized, status: PairStatus, available: Type.Boolean() }),
+    Type.Object({
+      pair_id: Type.String(),
+      source: Type.String(),
+      target: Type.String(),
+      title: Localized,
+      status: PairStatus,
+      available: Type.Boolean(),
+      level_labels: Nullable(CourseLevelLabelsSchema),
+      features: PairFeaturesSchema,
+    }),
   ),
+  // спринт 10 (F10-2): возраст не выбран, а 14+ открыто больше одной пары — только true
+  choice_after_age: Type.Optional(Type.Boolean()),
 });
 assertSame<Same<Static<typeof MyLanguagesSchema>, C.MyLanguages>>();
+/** PUT /v1/languages/active (спринт 10). */
+export const ActivePairRequestSchema = Type.Object({ pair_id: PlanPairId }, strict);
+assertSame<Same<Static<typeof ActivePairRequestSchema>, C.ActivePairRequest>>();
+export const ActivePairResultSchema = Type.Object({ active_pair_id: Type.String(), plan: LearningPlanSchema });
+assertSame<Same<Static<typeof ActivePairResultSchema>, C.ActivePairResult>>();
 
 // ---------- Диагностика ----------
 const DiagnosticArea = Enum(["vocabulary", "grammar", "reading", "listening", "speaking", "writing"]);
@@ -751,6 +788,10 @@ export const DiagnosticItemSchema = Type.Object({
   audio_text_en: Nullable(Type.String()),
   options: Type.Array(Type.String()),
   position: Type.Integer({ minimum: 1 }),
+  // спринт 10 (тест ru-zh): пиньинь задания, текста и вариантов; у английских тестов полей нет
+  prompt_pinyin: Type.Optional(Nullable(Type.String())),
+  passage_pinyin: Type.Optional(Nullable(Type.String())),
+  options_pinyin: Type.Optional(Nullable(Type.Array(Type.String()))),
 });
 assertSame<Same<Static<typeof DiagnosticItemSchema>, C.DiagnosticItem>>();
 
@@ -874,6 +915,8 @@ export const SkillMapDomainSchema = Type.Object({
 export const CourseSnapshotSkillsSchema = Type.Object({
   course_id: Type.String(),
   snapshot_version: Type.String(),
+  // спринт 10: подписи полос уровня (только если есть у курса)
+  level_labels: Type.Optional(Nullable(CourseLevelLabelsSchema)),
   skills: Type.Array(Type.Object({ skill_id: Type.String(), area: SkillArea, title: Localized, level: Band, prerequisites: Type.Array(Type.String()) })),
 });
 
@@ -937,7 +980,9 @@ export const ScenarioDetailSchema = Type.Object({
     speaker: Type.String(),
     line_en: Type.String(),
     gloss: Localized,
-    replies: Type.Array(Type.Object({ description: Localized, example_en: Type.String() })),
+    // спринт 10: пиньинь превью сценария китайского (catalog отдаёт только у сценариев пары ru-zh)
+    line_pinyin: Type.Optional(Nullable(Type.String())),
+    replies: Type.Array(Type.Object({ description: Localized, example_en: Type.String(), example_pinyin: Type.Optional(Nullable(Type.String())) })),
   }),
   outcomes: Type.Array(Type.Object({ outcome: Enum(["success", "alt_success", "fail"]), summary: Localized })),
 });
@@ -1053,7 +1098,16 @@ assertSame<Same<Static<typeof LessonFormat>, C.LessonFormat>>();
 const LessonPartMinutesSchema = Type.Object({ part: LessonPart, minutes: Type.Integer({ minimum: 0 }) });
 assertSame<Same<Static<typeof LessonPartMinutesSchema>, C.LessonPartMinutes>>();
 const Outcome = Enum(["success", "alt_success", "fail"]);
-const Voice = Enum(["en-GB", "en-US"]);
+/** Голос английского контента (медиа, чтение). */
+const EnVoice = Enum(["en-GB", "en-US"]);
+/** Спринт 10: голос персонажа и задания — и китайский (zh-CN, zh-CN-m). */
+export const VOICES = ["en-GB", "en-US", "zh-CN", "zh-CN-m"] as const;
+const Voice = Enum(VOICES);
+assertSame<Same<Static<typeof Voice>, K.Voice>>();
+/** Спринт 10: изучаемый язык занятия / задания (нет поля — en). */
+const TargetLanguage = Enum(["en", "zh"]);
+assertSame<Same<Static<typeof TargetLanguage>, C.TargetLanguage>>();
+const OptPinyin = () => Type.Optional(Nullable(Type.String()));
 const RubricCriterionCode = Enum(["task", "vocabulary", "grammar", "independence", "pronunciation", "fluency", "comprehension"]);
 assertSame<Same<Static<typeof RubricCriterionCode>, AI.RubricCriterionCode>>();
 
@@ -1132,6 +1186,8 @@ export const LessonSessionSchema = Type.Object({
   ...LESSON_SESSION_PROPS,
   ai_locked: Nullable(AiLockSchema),
   ai_minutes_left: Nullable(Type.Integer({ minimum: 0 })),
+  // спринт 10: изучаемый язык занятия (zh); нет поля — английский
+  lang: Type.Optional(TargetLanguage),
 });
 assertSame<Same<Static<typeof LessonSessionSchema>, C.LessonSession>>();
 /** Сессия от lessons: поля пэйвола приходят после потока C — до этого их нет (BFF отдаёт null, sessionView).
@@ -1145,6 +1201,7 @@ export const LessonSessionDomainSchema = Type.Object({
   part: Type.Optional(LESSON_SESSION_PROPS.part),
   easy_mode: Type.Optional(Type.Boolean()),
   level_band: Type.Optional(Nullable(Band)),
+  lang: Type.Optional(TargetLanguage),
 });
 export const ActiveSessionSchema = Type.Object({ session: Nullable(LessonSessionSchema) });
 assertSame<Same<Static<typeof ActiveSessionSchema>, { session: C.LessonSession | null }>>();
@@ -1154,6 +1211,8 @@ const StepItemType = Enum([
   "single_choice", "gap_fill", "order_words", "translate_choice", "comprehension", "gap_fill_media", "order_lines", "phrase_meaning", "meaning_check",
   // спринт 9: учебные задания короткого урока
   "meaning_choice", "en_choice", "listen_choice", "match_pairs", "assemble",
+  // спринт 10: шаги китайского — тон на слух, чтение иероглифа, перевод → иероглифы
+  "tone_choice", "pinyin_choice", "hanzi_choice",
 ]);
 assertSame<Same<Static<typeof StepItemType>, C.StepItemType>>();
 /** Задание шага: варианты или слова для порядка — ключа ответа нет (схема и явная сборка stepView). Спринт 9: пары —
@@ -1165,10 +1224,21 @@ export const StepItemSchema = Type.Object({
   prompt_en: Type.String(),
   options: Type.Array(Type.String()),
   speech_text: Nullable(Type.String({ maxLength: 400 })),
-  pairs: Nullable(Type.Object({ left: Type.Array(Type.String(), { maxItems: 8 }), right: Type.Array(Type.String(), { maxItems: 8 }) })),
+  pairs: Nullable(
+    Type.Object({
+      left: Type.Array(Type.String(), { maxItems: 8 }),
+      right: Type.Array(Type.String(), { maxItems: 8 }),
+      // спринт 10: пиньинь слов left (китайский)
+      left_pinyin: Type.Optional(Nullable(Type.Array(Type.String(), { maxItems: 8 }))),
+    }),
+  ),
   easy: Type.Boolean(),
   auto_hint: Nullable(Localized),
   practice: Type.Boolean(),
+  // спринт 10 (китайский): язык задания, пиньинь задания и вариантов-иероглифов; у английского полей нет
+  lang: Type.Optional(TargetLanguage),
+  prompt_pinyin: OptPinyin(),
+  options_pinyin: Type.Optional(Nullable(Type.Array(Type.String()))),
 });
 assertSame<Same<Static<typeof StepItemSchema>, C.StepItem>>();
 /** Задание от lessons: поля спринта 9 у lessons до спринта 9 нет — BFF подставляет null / false (itemView). */
@@ -1211,16 +1281,25 @@ export const RoleplayStepSchema = Type.Object({
   character: Type.Object({ id: Type.String(), name: Type.String(), role: Localized, voice: Voice }),
   line_en: Type.String(),
   gloss: Localized,
-  choices: Type.Array(Type.Object({ choice_id: Type.String({ minLength: 1, maxLength: 64 }), text_en: Type.String() })),
+  choices: Type.Array(Type.Object({ choice_id: Type.String({ minLength: 1, maxLength: 64 }), text_en: Type.String(), text_pinyin: OptPinyin() })),
   free_text_allowed: Type.Boolean(),
   hint_available: Type.Boolean(),
   hints_used: Type.Integer({ minimum: 0 }),
   history: Type.Array(
-    Type.Object({ turn_id: Type.String(), speaker: Enum(["learner", "character"]), text_en: Type.String(), character_id: Nullable(Type.String()) }),
+    Type.Object({
+      turn_id: Type.String(),
+      speaker: Enum(["learner", "character"]),
+      text_en: Type.String(),
+      character_id: Nullable(Type.String()),
+      text_pinyin: OptPinyin(),
+    }),
   ),
   unclear_attempts: Type.Integer({ minimum: 0 }),
   // спринт 9 (К5): сначала варианты, свободный ответ — кнопкой «Ответить своими словами»
   choices_first: Type.Boolean(),
+  // спринт 10 (китайский): язык и пиньинь реплики персонажа
+  lang: Type.Optional(TargetLanguage),
+  line_pinyin: OptPinyin(),
 });
 /** Шаги от lessons (спринт 9, окно выкладки): у lessons до спринта 9 нет полей задания спринта 9 и choices_first —
  *  BFF подставляет прежнее поведение (stepView / itemView). Ответ Mini App — по строгим схемам выше. */
@@ -1234,7 +1313,7 @@ export const ListenStepSchema = Type.Object({
   title: Localized,
   has_audio: Type.Boolean(),
   transcript: Nullable(Type.Array(Type.Object({ speaker: Type.String(), text_en: Type.String(), gloss: Nullable(Localized) }))),
-  voices: Type.Record(Type.String(), Voice),
+  voices: Type.Record(Type.String(), EnVoice),
   can_listen: Type.Boolean(),
 });
 export const OpenAnswerStepSchema = Type.Object({ ...stepBase, type: Type.Literal("open_answer"), prompt: Localized, max_length: Type.Integer({ minimum: 1, maximum: 1000 }) });
@@ -1253,16 +1332,22 @@ export const WordIntroStepSchema = Type.Object({
       example_en: Type.String(),
       example_gloss: Nullable(Localized),
       speech_text: Type.String({ maxLength: 400 }),
+      // спринт 10 (китайский): пиньинь слова и примера, иероглифы для «Как пишется»
+      pinyin: OptPinyin(),
+      example_pinyin: OptPinyin(),
+      strokes: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 2 }), { maxItems: 16 })),
     }),
     { maxItems: 8 },
   ),
+  lang: Type.Optional(TargetLanguage),
 });
 export const TipStepSchema = Type.Object({
   ...stepBase,
   type: Type.Literal("tip"),
   text: Localized,
-  examples: Type.Array(Type.Object({ en: Type.String(), gloss: Localized })),
+  examples: Type.Array(Type.Object({ en: Type.String(), gloss: Localized, pinyin: OptPinyin() })),
   can_simplify: Type.Boolean(),
+  lang: Type.Optional(TargetLanguage),
 });
 export const PartDoneStepSchema = Type.Object({
   ...stepBase,
@@ -1283,7 +1368,7 @@ const readingViewFields = {
   version: Type.Integer({ minimum: 1 }),
   title: Localized,
   level: Band,
-  voice: Voice,
+  voice: EnVoice,
   paragraphs: Type.Array(
     Type.Object({ p_id: Type.String(), sentences: Type.Array(Type.Object({ s_id: Type.String(), text_en: Type.String(), gloss: Localized })) }),
   ),
@@ -1367,7 +1452,9 @@ assertSame<Same<Static<typeof StepAnswerSchema>, C.StepAnswer>>();
 export const StepResultSchema = Type.Object({
   accepted: Type.Boolean(),
   feedback: Nullable(Type.Object({ correct: Type.Boolean(), correct_answer: Nullable(Type.String()) })),
-  reply: Nullable(Type.Object({ character_id: Type.String(), text_en: Type.String(), gloss: Nullable(Localized), clarification: Type.Boolean() })),
+  reply: Nullable(
+    Type.Object({ character_id: Type.String(), text_en: Type.String(), gloss: Nullable(Localized), clarification: Type.Boolean(), text_pinyin: OptPinyin() }),
+  ),
   next: LessonStepSchema,
 });
 assertSame<Same<Static<typeof StepResultSchema>, C.StepResult>>();
@@ -1385,6 +1472,8 @@ export const SimplerExplanationSchema = Type.Object({
   example_en: Type.String(),
   example_gloss: Localized,
   source: Enum(["ai", "lesson"]),
+  // спринт 10: пиньинь примера урока китайского
+  example_pinyin: OptPinyin(),
 });
 assertSame<Same<Static<typeof SimplerExplanationSchema>, C.SimplerExplanation>>();
 
@@ -1453,7 +1542,7 @@ export const LessonSummarySchema = Type.Object({
   minutes: Type.Integer({ minimum: 0 }),
   evaluation: Nullable(EvaluationViewSchema),
   skills: Type.Array(Type.Object({ skill_id: Type.String(), title: Localized, from: SkillState, to: SkillState })),
-  key_words: Type.Array(Type.Object({ en: Type.String(), gloss: Localized })),
+  key_words: Type.Array(Type.Object({ en: Type.String(), gloss: Localized, pinyin: OptPinyin() })),
   next_lesson: Nullable(LessonCardSchema),
   can_review: Type.Boolean(),
 });
@@ -1497,7 +1586,8 @@ export const StepParamsSchema = Type.Object({ id: Uuid, step_id: StepId }, stric
 export const SpeechRequestSchema = Type.Object(
   {
     text: Type.String({ maxLength: 2000 }),
-    variant: Enum(["en-GB", "en-US"]),
+    // спринт 10: + zh-CN, zh-CN-m (китайский — иероглифы)
+    variant: Voice,
     speed: Type.Optional(Enum(["normal", "slow"])),
   },
   strict,
@@ -1568,6 +1658,8 @@ const dictionaryCardFields = {
   due_at: Nullable(IsoTime),
   last_reviewed_at: Nullable(IsoTime),
   created_at: IsoTime,
+  // спринт 10: пиньинь карточки китайского (у английской поля нет)
+  pinyin: Type.Optional(Type.String()),
 };
 export const DictionaryCardSchema = Type.Object(dictionaryCardFields);
 assertSame<Same<Static<typeof DictionaryCardSchema>, C.DictionaryCard>>();
@@ -1585,6 +1677,7 @@ assertSame<Same<Static<typeof CardSourceSchema>, C.CardSource>>();
 export const DictionaryCardDetailSchema = Type.Object({
   ...dictionaryCardFields,
   example_en: Nullable(Type.String()),
+  example_pinyin: OptPinyin(),
   error: Nullable(Type.Object({ correction: Type.String(), evidence: Nullable(Type.String()), error_code: Type.String(), explanation: Localized })),
   sources: Type.Array(CardSourceSchema),
   history: Type.Array(
@@ -1645,7 +1738,11 @@ assertSame<Same<Static<typeof ErrorJournalPageSchema>, C.Page<C.ErrorJournalItem
 // ---------- «Повторение дня» ----------
 const ReviewSessionStatus = Enum(["active", "completed", "expired", "cancelled"]);
 assertSame<Same<Static<typeof ReviewSessionStatus>, C.ReviewSessionStatus>>();
-export const REVIEW_TASK_TYPES = ["intro", "meaning_choice", "listen_choice", "typed", "cloze", "assemble", "error_fix", "check_item"] as const;
+export const REVIEW_TASK_TYPES = [
+  "intro", "meaning_choice", "listen_choice", "typed", "cloze", "assemble", "error_fix", "check_item",
+  // спринт 10: китайский — «воспроизведение» выбором
+  "hanzi_choice", "pinyin_choice",
+] as const;
 const ReviewTaskType = Enum(REVIEW_TASK_TYPES);
 assertSame<Same<Static<typeof ReviewTaskType>, C.ReviewTaskType>>();
 const ReviewHintKind = Enum(["first_letter", "reveal"]);
@@ -1664,6 +1761,8 @@ export const ReviewSessionSchema = Type.Object({
   // спринт 9: learn — знакомство со словами набора
   mode: Enum(["review", "learn"]),
   word_set_id: Nullable(Type.String({ pattern: CONTENT_ID_PATTERN })),
+  // спринт 10: пара сессии (активная сессия одна на все пары)
+  pair_id: Type.Optional(Type.String()),
 });
 assertSame<Same<Static<typeof ReviewSessionSchema>, C.ReviewSession>>();
 export const ActiveReviewSessionSchema = Type.Object({ session: Nullable(ReviewSessionSchema) });
@@ -1689,6 +1788,9 @@ export const ReviewPromptSchema = Type.Object(
     evidence: Nullable(Type.String()),
     instruction: Nullable(LocalizedStrict),
     prompt_en: Nullable(Type.String()),
+    // спринт 10 (китайский): пиньинь text_en / prompt_en (null — это ответ) и примера
+    pinyin: Type.Optional(Nullable(Type.String())),
+    example_pinyin: Type.Optional(Nullable(Type.String())),
   },
   strict,
 );
@@ -1704,6 +1806,9 @@ export const ReviewTaskSchema = Type.Object(
     ),
     prompt: ReviewPromptSchema,
     options: Type.Array(Type.String()),
+    // спринт 10 (китайский): пиньинь вариантов-иероглифов и язык задания
+    options_pinyin: Type.Optional(Type.Array(Type.String())),
+    lang: Type.Optional(TargetLanguage),
     tiles: Type.Array(Type.String()),
     answer_kind: Enum(["none", "choice", "text", "order"]),
     hints: Type.Array(ReviewHintKind),
@@ -2524,7 +2629,8 @@ assertSame<Same<Static<typeof TooHardReason>, C.TooHardReason>>();
 export const TooHardRequestSchema = Type.Object({ reason: Type.Optional(Nullable(TooHardReason)) }, strict);
 assertSame<Same<Required<Static<typeof TooHardRequestSchema>>, C.TooHardRequest>>();
 /** lessons POST /internal/v1/sessions/{id}/too-hard */
-export const LessonTooHardSchema = Type.Object({ lesson_level: Band, easy_mode: Type.Literal(true), suggested_band: Band });
+// спринт 10 (ревью бэкенда 🟢6): pair_id — пара сессии у пары не по умолчанию (нет поля — ru-en)
+export const LessonTooHardSchema = Type.Object({ lesson_level: Band, easy_mode: Type.Literal(true), suggested_band: Band, pair_id: Type.Optional(PlanPairId) });
 assertSame<Same<Static<typeof LessonTooHardSchema>, C.LessonTooHard>>();
 /** learning-plan POST /internal/v1/plan/level/lower */
 export const PlanLevelLowerResultSchema = Type.Object({ previous_band: Nullable(Band), band: Nullable(Band), changed: Type.Boolean() });
@@ -2544,7 +2650,7 @@ assertSame<Same<Static<typeof DifficultyRating>, C.DifficultyRating>>();
 export const DifficultyRequestSchema = Type.Object({ rating: DifficultyRating }, strict);
 assertSame<Same<Static<typeof DifficultyRequestSchema>, C.DifficultyRequest>>();
 /** lessons POST /internal/v1/sessions/{id}/difficulty (BFF ученику — 204) */
-export const LessonDifficultySchema = Type.Object({ session_id: Uuid, rating: DifficultyRating, lesson_level: Band, suggested_band: Band });
+export const LessonDifficultySchema = Type.Object({ session_id: Uuid, rating: DifficultyRating, lesson_level: Band, suggested_band: Band, pair_id: Type.Optional(PlanPairId) });
 assertSame<Same<Static<typeof LessonDifficultySchema>, C.LessonDifficulty>>();
 
 // ---------- «Проверить уровень» ----------
@@ -2557,7 +2663,9 @@ export const LevelCheckResultSchema = Type.Object({
   correct: Count,
   total: Count,
   passed: Type.Boolean(),
-  mistakes: Type.Array(Type.Object({ item_id: Type.String(), prompt_en: Type.String(), your_answer: Nullable(Type.String()), correct_answer: Type.String() })),
+  mistakes: Type.Array(
+    Type.Object({ item_id: Type.String(), prompt_en: Type.String(), your_answer: Nullable(Type.String()), correct_answer: Type.String(), prompt_pinyin: OptPinyin() }),
+  ),
   next_attempt_at: IsoTime,
 });
 assertSame<Same<Static<typeof LevelCheckResultSchema>, C.LevelCheckResult>>();
@@ -2579,14 +2687,17 @@ export const CourseTreeLevelSchema = Type.Object({
   ),
 });
 assertSame<Same<Static<typeof CourseTreeLevelSchema>, C.CourseTreeLevel>>();
-export const CourseTreeSchema = Type.Object({
+const courseTreeFields = {
   pair_id: Type.String(),
   course_id: Type.String(),
   working_band: Nullable(Band),
   working_source: Nullable(WorkingLevelSource),
   levels: Type.Array(CourseTreeLevelSchema),
-});
+};
+export const CourseTreeSchema = Type.Object({ ...courseTreeFields, level_labels: Nullable(CourseLevelLabelsSchema) });
 assertSame<Same<Static<typeof CourseTreeSchema>, C.CourseTree>>();
+/** Ответ learning-plan: подписей уровней в нём нет — BFF добавляет их из снимка курса catalog (спринт 10). */
+export const CourseTreeDomainSchema = Type.Object(courseTreeFields);
 export const PlanLevelRequestSchema = Type.Object({ band: Band }, strict);
 assertSame<Same<Static<typeof PlanLevelRequestSchema>, C.PlanLevelRequest>>();
 
@@ -2634,6 +2745,10 @@ export const WordSetDetailSchema = Type.Object({
       gloss: Localized,
       example_en: Type.String(),
       example_gloss: Localized,
+      // спринт 10 (китайский): пиньинь слова и примера, разбиение примера
+      pinyin: OptPinyin(),
+      example_pinyin: OptPinyin(),
+      example_tokens: Type.Optional(Nullable(Type.Array(Type.String(), { maxItems: 30 }))),
       card_id: Nullable(Uuid),
       status: WordSetWordStatus,
     }),

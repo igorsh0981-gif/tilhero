@@ -1,0 +1,7986 @@
+[
+  {
+    "set_id": "zh-ws-hsk3-verbs-daily",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Глаголы: дом и дела",
+      "uz": "Feʼllar: uy va ishlar"
+    },
+    "description": {
+      "ru": "Глаголы HSK 3 на каждый день: переехать, убрать, взять, встретить, потратить",
+      "uz": "Har kungi HSK 3 feʼllari: koʻchmoq, tozalamoq, olmoq, kutib olmoq, sarflamoq"
+    },
+    "category": "pos",
+    "part_of_speech": "verb",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "verb",
+    "order": 1,
+    "words": [
+      {
+        "word_id": "ban",
+        "en": "搬",
+        "pinyin": "bān",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "переезжать; переносить",
+          "uz": "koʻchmoq; tashimoq"
+        },
+        "example_en": "我们上个月搬家了。",
+        "example_pinyin": "wǒmen shàng gè yuè bān jiā le.",
+        "example_tokens": [
+          "我们",
+          "上",
+          "个",
+          "月",
+          "搬",
+          "家",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мы переехали в прошлом месяце.",
+          "uz": "Biz oʻtgan oy koʻchdik."
+        }
+      },
+      {
+        "word_id": "fang",
+        "en": "放",
+        "pinyin": "fàng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "класть, ставить",
+          "uz": "qoʻymoq"
+        },
+        "example_en": "请把书放在桌子上。",
+        "example_pinyin": "qǐng bǎ shū fàng zài zhuōzi shàng.",
+        "example_tokens": [
+          "请",
+          "把",
+          "书",
+          "放",
+          "在",
+          "桌子",
+          "上",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Положи, пожалуйста, книгу на стол.",
+          "uz": "Iltimos, kitobni stol ustiga qoʻy."
+        }
+      },
+      {
+        "word_id": "na",
+        "en": "拿",
+        "pinyin": "ná",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "брать (в руки), нести",
+          "uz": "olmoq, qoʻlda koʻtarmoq"
+        },
+        "example_en": "你能把杯子拿来吗？",
+        "example_pinyin": "nǐ néng bǎ bēizi ná lái ma?",
+        "example_tokens": [
+          "你",
+          "能",
+          "把",
+          "杯子",
+          "拿",
+          "来",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Можешь принести чашку?",
+          "uz": "Piyolani olib kela olasanmi?"
+        }
+      },
+      {
+        "word_id": "dai",
+        "en": "带",
+        "pinyin": "dài",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "брать с собой",
+          "uz": "oʻzi bilan olmoq"
+        },
+        "example_en": "别忘记带手机！",
+        "example_pinyin": "bié wàngjì dài shǒujī!",
+        "example_tokens": [
+          "别",
+          "忘记",
+          "带",
+          "手机",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Не забудь взять телефон!",
+          "uz": "Telefonni olishni unutma!"
+        }
+      },
+      {
+        "word_id": "dasao",
+        "en": "打扫",
+        "pinyin": "dǎsǎo",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "убирать (помещение)",
+          "uz": "tozalamoq, yigʻishtirmoq"
+        },
+        "example_en": "周末我打扫房间。",
+        "example_pinyin": "zhōumò wǒ dǎsǎo fángjiān.",
+        "example_tokens": [
+          "周末",
+          "我",
+          "打扫",
+          "房间",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "В выходные я убираю комнату.",
+          "uz": "Dam olish kuni xonamni tozalayman."
+        }
+      },
+      {
+        "word_id": "xizao",
+        "en": "洗澡",
+        "pinyin": "xǐzǎo",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "мыться, принимать душ",
+          "uz": "yuvinmoq, dush qabul qilmoq"
+        },
+        "example_en": "我一般晚上洗澡。",
+        "example_pinyin": "wǒ yìbān wǎnshang xǐzǎo.",
+        "example_tokens": [
+          "我",
+          "一般",
+          "晚上",
+          "洗澡",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Обычно я принимаю душ вечером.",
+          "uz": "Odatda kechqurun yuvinaman."
+        }
+      },
+      {
+        "word_id": "shua",
+        "en": "刷",
+        "pinyin": "shuā",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "чистить (щёткой)",
+          "uz": "choʻtkalamoq"
+        },
+        "example_en": "我起床以后刷牙。",
+        "example_pinyin": "wǒ qǐchuáng yǐhòu shuā yá.",
+        "example_tokens": [
+          "我",
+          "起床",
+          "以后",
+          "刷牙",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Встав, я чищу зубы.",
+          "uz": "Turgandan keyin tishimni yuvaman."
+        }
+      },
+      {
+        "word_id": "guan",
+        "en": "关",
+        "pinyin": "guān",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "выключать, закрывать",
+          "uz": "oʻchirmoq, yopmoq"
+        },
+        "example_en": "请把灯关了。",
+        "example_pinyin": "qǐng bǎ dēng guān le.",
+        "example_tokens": [
+          "请",
+          "把",
+          "灯",
+          "关",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Выключи, пожалуйста, свет.",
+          "uz": "Iltimos, chiroqni oʻchir."
+        }
+      },
+      {
+        "word_id": "huan",
+        "en": "换",
+        "pinyin": "huàn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "менять, обменивать",
+          "uz": "almashtirmoq"
+        },
+        "example_en": "鞋太大了，我想换一双。",
+        "example_pinyin": "xié tài dà le, wǒ xiǎng huàn yì shuāng.",
+        "example_tokens": [
+          "鞋",
+          "太",
+          "大",
+          "了",
+          "，",
+          "我",
+          "想",
+          "换",
+          "一",
+          "双",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Обувь великовата, хочу поменять.",
+          "uz": "Poyabzal katta ekan, almashtirmoqchiman."
+        }
+      },
+      {
+        "word_id": "yong",
+        "en": "用",
+        "pinyin": "yòng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "пользоваться",
+          "uz": "foydalanmoq, ishlatmoq"
+        },
+        "example_en": "我可以用一下你的手机吗？",
+        "example_pinyin": "wǒ kěyǐ yòng yí xià nǐ de shǒujī ma?",
+        "example_tokens": [
+          "我",
+          "可以",
+          "用",
+          "一",
+          "下",
+          "你",
+          "的",
+          "手机",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Можно воспользоваться твоим телефоном?",
+          "uz": "Telefoningdan foydalansam boʻladimi?"
+        }
+      },
+      {
+        "word_id": "jie",
+        "en": "借",
+        "pinyin": "jiè",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "одалживать, брать на время",
+          "uz": "qarzga olmoq, berib turmoq"
+        },
+        "example_en": "我可以借你的书吗？",
+        "example_pinyin": "wǒ kěyǐ jiè nǐ de shū ma?",
+        "example_tokens": [
+          "我",
+          "可以",
+          "借",
+          "你",
+          "的",
+          "书",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Можно взять у тебя книгу?",
+          "uz": "Kitobingni olib tursam boʻladimi?"
+        }
+      },
+      {
+        "word_id": "jie-verb",
+        "en": "接",
+        "pinyin": "jiē",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "встречать (кого-то)",
+          "uz": "kutib olmoq"
+        },
+        "example_en": "你能去机场接我吗？",
+        "example_pinyin": "nǐ néng qù jīchǎng jiē wǒ ma?",
+        "example_tokens": [
+          "你",
+          "能",
+          "去",
+          "机场",
+          "接",
+          "我",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Можешь встретить меня в аэропорту?",
+          "uz": "Meni aeroportda kutib ola olasanmi?"
+        }
+      },
+      {
+        "word_id": "qi",
+        "en": "骑",
+        "pinyin": "qí",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "ездить (верхом, на велосипеде)",
+          "uz": "minmoq (ot, velosiped)"
+        },
+        "example_en": "我骑自行车去学校。",
+        "example_pinyin": "wǒ qí zìxíngchē qù xuéxiào.",
+        "example_tokens": [
+          "我",
+          "骑",
+          "自行车",
+          "去",
+          "学校",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я езжу в школу на велосипеде.",
+          "uz": "Maktabga velosipedda boraman."
+        }
+      },
+      {
+        "word_id": "pashan",
+        "en": "爬山",
+        "pinyin": "páshān",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "ходить в горы",
+          "uz": "togʻga chiqmoq"
+        },
+        "example_en": "周末我们去爬山吧！",
+        "example_pinyin": "zhōumò wǒmen qù páshān ba!",
+        "example_tokens": [
+          "周末",
+          "我们",
+          "去",
+          "爬山",
+          "吧",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Давай в выходные пойдём в горы!",
+          "uz": "Dam olish kuni togʻga chiqaylik!"
+        }
+      },
+      {
+        "word_id": "shangwang",
+        "en": "上网",
+        "pinyin": "shàngwǎng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "выходить в интернет",
+          "uz": "internetga kirmoq"
+        },
+        "example_en": "我经常上网买东西。",
+        "example_pinyin": "wǒ jīngcháng shàngwǎng mǎi dōngxi.",
+        "example_tokens": [
+          "我",
+          "经常",
+          "上网",
+          "买",
+          "东西",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я часто покупаю вещи в интернете.",
+          "uz": "Men tez-tez internetdan xarid qilaman."
+        }
+      },
+      {
+        "word_id": "hua",
+        "en": "画",
+        "pinyin": "huà",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "рисовать",
+          "uz": "chizmoq, rasm solmoq"
+        },
+        "example_en": "我妹妹喜欢画猫。",
+        "example_pinyin": "wǒ mèimei xǐhuan huà māo.",
+        "example_tokens": [
+          "我",
+          "妹妹",
+          "喜欢",
+          "画",
+          "猫",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Моя младшая сестра любит рисовать кошек.",
+          "uz": "Singlim mushuk chizishni yaxshi koʻradi."
+        }
+      },
+      {
+        "word_id": "hua-verb",
+        "en": "花",
+        "pinyin": "huā",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "тратить (деньги, время)",
+          "uz": "sarflamoq (pul, vaqt)"
+        },
+        "example_en": "我这个月花了很多钱。",
+        "example_pinyin": "wǒ zhè gè yuè huā le hěn duō qián.",
+        "example_tokens": [
+          "我",
+          "这",
+          "个",
+          "月",
+          "花",
+          "了",
+          "很",
+          "多",
+          "钱",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "В этом месяце я потратил много денег.",
+          "uz": "Bu oy koʻp pul sarfladim."
+        }
+      },
+      {
+        "word_id": "bangmang",
+        "en": "帮忙",
+        "pinyin": "bāngmáng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "помогать",
+          "uz": "yordam bermoq"
+        },
+        "example_en": "你能来帮忙吗？",
+        "example_pinyin": "nǐ néng lái bāngmáng ma?",
+        "example_tokens": [
+          "你",
+          "能",
+          "来",
+          "帮忙",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Можешь прийти помочь?",
+          "uz": "Yordamga kela olasanmi?"
+        }
+      },
+      {
+        "word_id": "zhaogu",
+        "en": "照顾",
+        "pinyin": "zhàogù",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "присматривать, заботиться",
+          "uz": "qarab turmoq, parvarish qilmoq"
+        },
+        "example_en": "奶奶照顾我的弟弟。",
+        "example_pinyin": "nǎinai zhàogù wǒ de dìdi.",
+        "example_tokens": [
+          "奶奶",
+          "照顾",
+          "我",
+          "的",
+          "弟弟",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Бабушка присматривает за моим братом.",
+          "uz": "Buvim ukamga qarab turadi."
+        }
+      },
+      {
+        "word_id": "jiancha",
+        "en": "检查",
+        "pinyin": "jiǎnchá",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "проверять, осматривать",
+          "uz": "tekshirmoq"
+        },
+        "example_en": "医生检查了我的耳朵。",
+        "example_pinyin": "yīshēng jiǎnchá le wǒ de ěrduo.",
+        "example_tokens": [
+          "医生",
+          "检查",
+          "了",
+          "我",
+          "的",
+          "耳朵",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Врач осмотрел моё ухо.",
+          "uz": "Shifokor qulogʻimni tekshirdi."
+        }
+      },
+      {
+        "word_id": "duanlian",
+        "en": "锻炼",
+        "pinyin": "duànliàn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "тренироваться",
+          "uz": "mashq qilmoq, chiniqmoq"
+        },
+        "example_en": "我每个星期锻炼三次。",
+        "example_pinyin": "wǒ měi gè xīngqī duànliàn sān cì.",
+        "example_tokens": [
+          "我",
+          "每",
+          "个",
+          "星期",
+          "锻炼",
+          "三",
+          "次",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я тренируюсь три раза в неделю.",
+          "uz": "Haftada uch marta mashq qilaman."
+        }
+      },
+      {
+        "word_id": "chidao",
+        "en": "迟到",
+        "pinyin": "chídào",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "опаздывать",
+          "uz": "kechikmoq"
+        },
+        "example_en": "对不起，我迟到了。",
+        "example_pinyin": "duìbuqǐ, wǒ chídào le.",
+        "example_tokens": [
+          "对不起",
+          "，",
+          "我",
+          "迟到",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Извините, я опоздал.",
+          "uz": "Kechirasiz, kechikdim."
+        }
+      },
+      {
+        "word_id": "jianmian",
+        "en": "见面",
+        "pinyin": "jiànmiàn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "встречаться",
+          "uz": "uchrashmoq"
+        },
+        "example_en": "我们七点半见面吧。",
+        "example_pinyin": "wǒmen qī diǎn bàn jiànmiàn ba.",
+        "example_tokens": [
+          "我们",
+          "七",
+          "点",
+          "半",
+          "见面",
+          "吧",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Давай встретимся в половине восьмого.",
+          "uz": "Yetti yarimda uchrashaylik."
+        }
+      },
+      {
+        "word_id": "jiehun",
+        "en": "结婚",
+        "pinyin": "jiéhūn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "пожениться",
+          "uz": "turmush qurmoq"
+        },
+        "example_en": "爷爷奶奶结婚五十年了。",
+        "example_pinyin": "yéye nǎinai jiéhūn wǔshí nián le.",
+        "example_tokens": [
+          "爷爷",
+          "奶奶",
+          "结婚",
+          "五十",
+          "年",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Бабушка и дедушка женаты пятьдесят лет.",
+          "uz": "Bobom va buvim turmush qurganiga ellik yil boʻldi."
+        }
+      },
+      {
+        "word_id": "likai",
+        "en": "离开",
+        "pinyin": "líkāi",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "уезжать, покидать",
+          "uz": "tark etmoq, joʻnab ketmoq"
+        },
+        "example_en": "我明天离开北京。",
+        "example_pinyin": "wǒ míngtiān líkāi Běijīng.",
+        "example_tokens": [
+          "我",
+          "明天",
+          "离开",
+          "北京",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Завтра я уезжаю из Пекина.",
+          "uz": "Ertaga Pekindan joʻnab ketaman."
+        }
+      },
+      {
+        "word_id": "jingguo",
+        "en": "经过",
+        "pinyin": "jīngguò",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "проезжать мимо, через",
+          "uz": "yonidan, orqali oʻtmoq"
+        },
+        "example_en": "这辆公共汽车经过火车站吗？",
+        "example_pinyin": "zhè liàng gōnggòng qìchē jīngguò huǒchēzhàn ma?",
+        "example_tokens": [
+          "这",
+          "辆",
+          "公共汽车",
+          "经过",
+          "火车站",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Этот автобус идёт мимо вокзала?",
+          "uz": "Bu avtobus vokzal orqali oʻtadimi?"
+        }
+      },
+      {
+        "word_id": "zhan",
+        "en": "站",
+        "pinyin": "zhàn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "стоять",
+          "uz": "turmoq (tik)"
+        },
+        "example_en": "他站在我旁边。",
+        "example_pinyin": "tā zhàn zài wǒ pángbiān.",
+        "example_tokens": [
+          "他",
+          "站",
+          "在",
+          "我",
+          "旁边",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Он стоит рядом со мной.",
+          "uz": "U yonimda turibdi."
+        }
+      },
+      {
+        "word_id": "zhu",
+        "en": "祝",
+        "pinyin": "zhù",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "желать, поздравлять",
+          "uz": "tilamoq, tabriklamoq"
+        },
+        "example_en": "祝你生日快乐！",
+        "example_pinyin": "zhù nǐ shēngrì kuàilè!",
+        "example_tokens": [
+          "祝",
+          "你",
+          "生日",
+          "快乐",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "С днём рождения!",
+          "uz": "Tugʻilgan kuning bilan!"
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-verbs-mind",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Глаголы: думать и решать",
+      "uz": "Feʼllar: oʻylash va qaror qilish"
+    },
+    "description": {
+      "ru": "Мысли, мнение и решения: считать, верить, помнить, решать, выбирать",
+      "uz": "Fikr va qarorlar: hisoblamoq, ishonmoq, eslamoq, qaror qilmoq, tanlamoq"
+    },
+    "category": "pos",
+    "part_of_speech": "verb",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "verb",
+    "order": 2,
+    "words": [
+      {
+        "word_id": "renwei",
+        "en": "认为",
+        "pinyin": "rènwéi",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "считать, полагать",
+          "uz": "hisoblamoq, deb oʻylamoq"
+        },
+        "example_en": "我认为学习汉语很重要。",
+        "example_pinyin": "wǒ rènwéi xuéxí Hànyǔ hěn zhòngyào.",
+        "example_tokens": [
+          "我",
+          "认为",
+          "学习",
+          "汉语",
+          "很",
+          "重要",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я считаю, что учить китайский очень важно.",
+          "uz": "Xitoy tilini oʻrganish juda muhim deb hisoblayman."
+        }
+      },
+      {
+        "word_id": "yiwei",
+        "en": "以为",
+        "pinyin": "yǐwéi",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "думать (ошибочно)",
+          "uz": "deb oʻylamoq (xato)"
+        },
+        "example_en": "我以为你是老师。",
+        "example_pinyin": "wǒ yǐwéi nǐ shì lǎoshī.",
+        "example_tokens": [
+          "我",
+          "以为",
+          "你",
+          "是",
+          "老师",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я думал, ты учитель.",
+          "uz": "Seni oʻqituvchi deb oʻylabman."
+        }
+      },
+      {
+        "word_id": "xiangxin",
+        "en": "相信",
+        "pinyin": "xiāngxìn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "верить",
+          "uz": "ishonmoq"
+        },
+        "example_en": "我相信你！",
+        "example_pinyin": "wǒ xiāngxìn nǐ!",
+        "example_tokens": [
+          "我",
+          "相信",
+          "你",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Я тебе верю!",
+          "uz": "Senga ishonaman!"
+        }
+      },
+      {
+        "word_id": "tongyi",
+        "en": "同意",
+        "pinyin": "tóngyì",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "соглашаться",
+          "uz": "rozi boʻlmoq"
+        },
+        "example_en": "我同意你说的。",
+        "example_pinyin": "wǒ tóngyì nǐ shuō de.",
+        "example_tokens": [
+          "我",
+          "同意",
+          "你",
+          "说",
+          "的",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я согласен с тем, что ты сказал.",
+          "uz": "Aytganingga roziman."
+        }
+      },
+      {
+        "word_id": "jide",
+        "en": "记得",
+        "pinyin": "jìde",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "помнить",
+          "uz": "esda tutmoq, eslamoq"
+        },
+        "example_en": "你还记得我吗？",
+        "example_pinyin": "nǐ hái jìde wǒ ma?",
+        "example_tokens": [
+          "你",
+          "还",
+          "记得",
+          "我",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Ты меня ещё помнишь?",
+          "uz": "Meni hali eslaysanmi?"
+        }
+      },
+      {
+        "word_id": "wangji",
+        "en": "忘记",
+        "pinyin": "wàngjì",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "забывать",
+          "uz": "unutmoq"
+        },
+        "example_en": "对不起，我忘记了！",
+        "example_pinyin": "duìbuqǐ, wǒ wàngjì le!",
+        "example_tokens": [
+          "对不起",
+          "，",
+          "我",
+          "忘记",
+          "了",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Извини, я забыл!",
+          "uz": "Kechir, unutibman!"
+        }
+      },
+      {
+        "word_id": "mingbai",
+        "en": "明白",
+        "pinyin": "míngbai",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "понимать",
+          "uz": "tushunmoq"
+        },
+        "example_en": "老师，我明白了。",
+        "example_pinyin": "lǎoshī, wǒ míngbai le.",
+        "example_tokens": [
+          "老师",
+          "，",
+          "我",
+          "明白",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Учитель, я понял.",
+          "uz": "Ustoz, tushundim."
+        }
+      },
+      {
+        "word_id": "liaojie",
+        "en": "了解",
+        "pinyin": "liǎojiě",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "хорошо знать, понимать",
+          "uz": "yaxshi bilmoq, tushunmoq"
+        },
+        "example_en": "我想了解中国文化。",
+        "example_pinyin": "wǒ xiǎng liǎojiě Zhōngguó wénhuà.",
+        "example_tokens": [
+          "我",
+          "想",
+          "了解",
+          "中国",
+          "文化",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Хочу лучше узнать китайскую культуру.",
+          "uz": "Xitoy madaniyatini yaxshiroq bilmoqchiman."
+        }
+      },
+      {
+        "word_id": "jueding",
+        "en": "决定",
+        "pinyin": "juédìng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "решать",
+          "uz": "qaror qilmoq"
+        },
+        "example_en": "我决定学习汉语。",
+        "example_pinyin": "wǒ juédìng xuéxí Hànyǔ.",
+        "example_tokens": [
+          "我",
+          "决定",
+          "学习",
+          "汉语",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я решил учить китайский.",
+          "uz": "Xitoy tilini oʻrganishga qaror qildim."
+        }
+      },
+      {
+        "word_id": "dasuan",
+        "en": "打算",
+        "pinyin": "dǎsuàn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "собираться, планировать",
+          "uz": "rejalashtirmoq"
+        },
+        "example_en": "周末你打算做什么？",
+        "example_pinyin": "zhōumò nǐ dǎsuàn zuò shénme?",
+        "example_tokens": [
+          "周末",
+          "你",
+          "打算",
+          "做",
+          "什么",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Что ты собираешься делать в выходные?",
+          "uz": "Dam olish kuni nima qilmoqchisan?"
+        }
+      },
+      {
+        "word_id": "xuanze",
+        "en": "选择",
+        "pinyin": "xuǎnzé",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "выбирать",
+          "uz": "tanlamoq"
+        },
+        "example_en": "这儿有很多颜色，你可以选择。",
+        "example_pinyin": "zhèr yǒu hěn duō yánsè, nǐ kěyǐ xuǎnzé.",
+        "example_tokens": [
+          "这儿",
+          "有",
+          "很",
+          "多",
+          "颜色",
+          "，",
+          "你",
+          "可以",
+          "选择",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Здесь много цветов, можешь выбрать.",
+          "uz": "Bu yerda ranglar koʻp, tanlashing mumkin."
+        }
+      },
+      {
+        "word_id": "xuyao",
+        "en": "需要",
+        "pinyin": "xūyào",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "нуждаться, нужно",
+          "uz": "kerak boʻlmoq"
+        },
+        "example_en": "我们需要一个新冰箱。",
+        "example_pinyin": "wǒmen xūyào yí gè xīn bīngxiāng.",
+        "example_tokens": [
+          "我们",
+          "需要",
+          "一",
+          "个",
+          "新",
+          "冰箱",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Нам нужен новый холодильник.",
+          "uz": "Bizga yangi muzlatgich kerak."
+        }
+      },
+      {
+        "word_id": "yaoqiu",
+        "en": "要求",
+        "pinyin": "yāoqiú",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "требовать, просить",
+          "uz": "talab qilmoq"
+        },
+        "example_en": "老师要求我们说汉语。",
+        "example_pinyin": "lǎoshī yāoqiú wǒmen shuō Hànyǔ.",
+        "example_tokens": [
+          "老师",
+          "要求",
+          "我们",
+          "说",
+          "汉语",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Учитель требует, чтобы мы говорили по-китайски.",
+          "uz": "Oʻqituvchi bizdan xitoycha gapirishni talab qiladi."
+        }
+      },
+      {
+        "word_id": "zhuyi",
+        "en": "注意",
+        "pinyin": "zhùyì",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "обращать внимание",
+          "uz": "eʼtibor bermoq"
+        },
+        "example_en": "请注意时间！",
+        "example_pinyin": "qǐng zhùyì shíjiān!",
+        "example_tokens": [
+          "请",
+          "注意",
+          "时间",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Следите за временем!",
+          "uz": "Vaqtga eʼtibor bering!"
+        }
+      },
+      {
+        "word_id": "xiaoxin",
+        "en": "小心",
+        "pinyin": "xiǎoxīn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "быть осторожным",
+          "uz": "ehtiyot boʻlmoq"
+        },
+        "example_en": "路上小心！",
+        "example_pinyin": "lù shàng xiǎoxīn!",
+        "example_tokens": [
+          "路",
+          "上",
+          "小心",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Береги себя в дороге!",
+          "uz": "Yoʻlda ehtiyot boʻl!"
+        }
+      },
+      {
+        "word_id": "yuanyi",
+        "en": "愿意",
+        "pinyin": "yuànyì",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "охотно, быть готовым",
+          "uz": "jon deb, tayyor boʻlmoq"
+        },
+        "example_en": "我愿意帮助你。",
+        "example_pinyin": "wǒ yuànyì bāngzhù nǐ.",
+        "example_tokens": [
+          "我",
+          "愿意",
+          "帮助",
+          "你",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я охотно тебе помогу.",
+          "uz": "Senga jon deb yordam beraman."
+        }
+      },
+      {
+        "word_id": "gan",
+        "en": "敢",
+        "pinyin": "gǎn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "сметь, решиться",
+          "uz": "jurʼat qilmoq"
+        },
+        "example_en": "我不敢一个人去。",
+        "example_pinyin": "wǒ bù gǎn yí gè rén qù.",
+        "example_tokens": [
+          "我",
+          "不",
+          "敢",
+          "一",
+          "个",
+          "人",
+          "去",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я не решаюсь идти один.",
+          "uz": "Yolgʻiz borishga jurʼat qilolmayman."
+        }
+      },
+      {
+        "word_id": "jiang",
+        "en": "讲",
+        "pinyin": "jiǎng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "рассказывать, объяснять",
+          "uz": "gapirib bermoq, tushuntirmoq"
+        },
+        "example_en": "奶奶给我讲故事。",
+        "example_pinyin": "nǎinai gěi wǒ jiǎng gùshi.",
+        "example_tokens": [
+          "奶奶",
+          "给",
+          "我",
+          "讲",
+          "故事",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Бабушка рассказывает мне истории.",
+          "uz": "Buvim menga hikoya aytib beradi."
+        }
+      },
+      {
+        "word_id": "jiao",
+        "en": "教",
+        "pinyin": "jiāo",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "учить (кого-то), преподавать",
+          "uz": "oʻrgatmoq, dars bermoq"
+        },
+        "example_en": "她教我们汉语。",
+        "example_pinyin": "tā jiāo wǒmen Hànyǔ.",
+        "example_tokens": [
+          "她",
+          "教",
+          "我们",
+          "汉语",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Она преподаёт нам китайский.",
+          "uz": "U bizga xitoy tilidan dars beradi."
+        }
+      },
+      {
+        "word_id": "biaoshi",
+        "en": "表示",
+        "pinyin": "biǎoshì",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "означать, выражать",
+          "uz": "bildirmoq, ifodalamoq"
+        },
+        "example_en": "这个字表示什么？",
+        "example_pinyin": "zhè gè zì biǎoshì shénme?",
+        "example_tokens": [
+          "这",
+          "个",
+          "字",
+          "表示",
+          "什么",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Что означает этот иероглиф?",
+          "uz": "Bu iyeroglif nimani bildiradi?"
+        }
+      },
+      {
+        "word_id": "yinggai",
+        "en": "应该",
+        "pinyin": "yīnggāi",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "следует, нужно",
+          "uz": "kerak, lozim"
+        },
+        "example_en": "你应该多休息。",
+        "example_pinyin": "nǐ yīnggāi duō xiūxi.",
+        "example_tokens": [
+          "你",
+          "应该",
+          "多",
+          "休息",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Тебе следует больше отдыхать.",
+          "uz": "Koʻproq dam olishing kerak."
+        }
+      },
+      {
+        "word_id": "shi",
+        "en": "使",
+        "pinyin": "shǐ",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "вызывать, делать (каким-то)",
+          "uz": "…ga sabab boʻlmoq"
+        },
+        "example_en": "这种药使人想睡觉。",
+        "example_pinyin": "zhè zhǒng yào shǐ rén xiǎng shuìjiào.",
+        "example_tokens": [
+          "这",
+          "种",
+          "药",
+          "使",
+          "人",
+          "想",
+          "睡觉",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "От этого лекарства клонит в сон.",
+          "uz": "Bu dori uyqu keltiradi."
+        }
+      },
+      {
+        "word_id": "xiang",
+        "en": "像",
+        "pinyin": "xiàng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "быть похожим",
+          "uz": "oʻxshamoq"
+        },
+        "example_en": "你很像你妈妈。",
+        "example_pinyin": "nǐ hěn xiàng nǐ māma.",
+        "example_tokens": [
+          "你",
+          "很",
+          "像",
+          "你",
+          "妈妈",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Ты очень похожа на маму.",
+          "uz": "Sen onangga juda oʻxshaysan."
+        }
+      },
+      {
+        "word_id": "xiguan",
+        "en": "习惯",
+        "pinyin": "xíguàn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "привыкать; привычка",
+          "uz": "oʻrganmoq; odat"
+        },
+        "example_en": "我习惯早上跑步。",
+        "example_pinyin": "wǒ xíguàn zǎoshang pǎobù.",
+        "example_tokens": [
+          "我",
+          "习惯",
+          "早上",
+          "跑步",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я привык бегать по утрам.",
+          "uz": "Ertalab yugurishga oʻrganganman."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-verbs-events",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Глаголы: события и результат",
+      "uz": "Feʼllar: voqealar va natija"
+    },
+    "description": {
+      "ru": "Участвовать, проводить, закончить, решить, улучшить",
+      "uz": "Qatnashmoq, oʻtkazmoq, tugatmoq, hal qilmoq, yaxshilamoq"
+    },
+    "category": "pos",
+    "part_of_speech": "verb",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "verb",
+    "order": 3,
+    "words": [
+      {
+        "word_id": "canjia",
+        "en": "参加",
+        "pinyin": "cānjiā",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "участвовать",
+          "uz": "qatnashmoq"
+        },
+        "example_en": "我想参加这个比赛。",
+        "example_pinyin": "wǒ xiǎng cānjiā zhè gè bǐsài.",
+        "example_tokens": [
+          "我",
+          "想",
+          "参加",
+          "这",
+          "个",
+          "比赛",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я хочу участвовать в этом соревновании.",
+          "uz": "Bu musobaqada qatnashmoqchiman."
+        }
+      },
+      {
+        "word_id": "juxing",
+        "en": "举行",
+        "pinyin": "jǔxíng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "проводить (мероприятие)",
+          "uz": "oʻtkazmoq (tadbir)"
+        },
+        "example_en": "学校星期五举行表演。",
+        "example_pinyin": "xuéxiào xīngqīwǔ jǔxíng biǎoyǎn.",
+        "example_tokens": [
+          "学校",
+          "星期五",
+          "举行",
+          "表演",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "В пятницу в школе пройдёт концерт.",
+          "uz": "Juma kuni maktabda konsert oʻtkaziladi."
+        }
+      },
+      {
+        "word_id": "biaoyan",
+        "en": "表演",
+        "pinyin": "biǎoyǎn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "выступать",
+          "uz": "chiqish qilmoq"
+        },
+        "example_en": "他们在学校表演。",
+        "example_pinyin": "tāmen zài xuéxiào biǎoyǎn.",
+        "example_tokens": [
+          "他们",
+          "在",
+          "学校",
+          "表演",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Они выступают в школе.",
+          "uz": "Ular maktabda chiqish qilishadi."
+        }
+      },
+      {
+        "word_id": "wancheng",
+        "en": "完成",
+        "pinyin": "wánchéng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "завершить, выполнить",
+          "uz": "bajarmoq, yakunlamoq"
+        },
+        "example_en": "我完成了今天的工作。",
+        "example_pinyin": "wǒ wánchéng le jīntiān de gōngzuò.",
+        "example_tokens": [
+          "我",
+          "完成",
+          "了",
+          "今天",
+          "的",
+          "工作",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я закончил сегодняшнюю работу.",
+          "uz": "Bugungi ishni bajarib boʻldim."
+        }
+      },
+      {
+        "word_id": "jieshu",
+        "en": "结束",
+        "pinyin": "jiéshù",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "заканчиваться",
+          "uz": "tugamoq"
+        },
+        "example_en": "会议几点结束？",
+        "example_pinyin": "huìyì jǐ diǎn jiéshù?",
+        "example_tokens": [
+          "会议",
+          "几",
+          "点",
+          "结束",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Во сколько заканчивается совещание?",
+          "uz": "Yigʻilish soat nechada tugaydi?"
+        }
+      },
+      {
+        "word_id": "jiejue",
+        "en": "解决",
+        "pinyin": "jiějué",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "решать (проблему)",
+          "uz": "hal qilmoq"
+        },
+        "example_en": "这个问题很容易解决。",
+        "example_pinyin": "zhè gè wèntí hěn róngyì jiějué.",
+        "example_tokens": [
+          "这",
+          "个",
+          "问题",
+          "很",
+          "容易",
+          "解决",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эту проблему легко решить.",
+          "uz": "Bu muammoni hal qilish oson."
+        }
+      },
+      {
+        "word_id": "faxian",
+        "en": "发现",
+        "pinyin": "fāxiàn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "обнаружить, заметить",
+          "uz": "payqamoq, topmoq"
+        },
+        "example_en": "我发现护照没有了！",
+        "example_pinyin": "wǒ fāxiàn hùzhào méiyǒu le!",
+        "example_tokens": [
+          "我",
+          "发现",
+          "护照",
+          "没有",
+          "了",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Я обнаружил, что паспорта нет!",
+          "uz": "Pasport yoʻqligini payqadim!"
+        }
+      },
+      {
+        "word_id": "chuxian",
+        "en": "出现",
+        "pinyin": "chūxiàn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "появляться",
+          "uz": "paydo boʻlmoq"
+        },
+        "example_en": "太阳出现了。",
+        "example_pinyin": "tàiyáng chūxiàn le.",
+        "example_tokens": [
+          "太阳",
+          "出现",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Появилось солнце.",
+          "uz": "Quyosh chiqdi."
+        }
+      },
+      {
+        "word_id": "yudao",
+        "en": "遇到",
+        "pinyin": "yùdào",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "встретить, столкнуться",
+          "uz": "duch kelmoq, uchratmoq"
+        },
+        "example_en": "我在路上遇到了老师。",
+        "example_pinyin": "wǒ zài lù shàng yùdào le lǎoshī.",
+        "example_tokens": [
+          "我",
+          "在",
+          "路",
+          "上",
+          "遇到",
+          "了",
+          "老师",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "По дороге я встретил учителя.",
+          "uz": "Yoʻlda oʻqituvchini uchratdim."
+        }
+      },
+      {
+        "word_id": "tigao",
+        "en": "提高",
+        "pinyin": "tígāo",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "повышать, улучшать",
+          "uz": "oshirmoq, yaxshilamoq"
+        },
+        "example_en": "我想提高汉语水平。",
+        "example_pinyin": "wǒ xiǎng tígāo Hànyǔ shuǐpíng.",
+        "example_tokens": [
+          "我",
+          "想",
+          "提高",
+          "汉语",
+          "水平",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я хочу повысить уровень китайского.",
+          "uz": "Xitoy tili darajamni oshirmoqchiman."
+        }
+      },
+      {
+        "word_id": "yingxiang",
+        "en": "影响",
+        "pinyin": "yǐngxiǎng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "влиять",
+          "uz": "taʼsir qilmoq"
+        },
+        "example_en": "这种药不影响学习。",
+        "example_pinyin": "zhè zhǒng yào bù yǐngxiǎng xuéxí.",
+        "example_tokens": [
+          "这",
+          "种",
+          "药",
+          "不",
+          "影响",
+          "学习",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это лекарство не мешает учёбе.",
+          "uz": "Bu dori oʻqishga taʼsir qilmaydi."
+        }
+      },
+      {
+        "word_id": "fuxi",
+        "en": "复习",
+        "pinyin": "fùxí",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "повторять (материал)",
+          "uz": "takrorlamoq"
+        },
+        "example_en": "明天考试，今天我要复习。",
+        "example_pinyin": "míngtiān kǎoshì, jīntiān wǒ yào fùxí.",
+        "example_tokens": [
+          "明天",
+          "考试",
+          "，",
+          "今天",
+          "我",
+          "要",
+          "复习",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Завтра экзамен, сегодня мне надо повторять.",
+          "uz": "Ertaga imtihon, bugun takrorlashim kerak."
+        }
+      },
+      {
+        "word_id": "lianxi",
+        "en": "练习",
+        "pinyin": "liànxí",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "упражняться",
+          "uz": "mashq qilmoq"
+        },
+        "example_en": "我每个星期练习汉语。",
+        "example_pinyin": "wǒ měi gè xīngqī liànxí Hànyǔ.",
+        "example_tokens": [
+          "我",
+          "每",
+          "个",
+          "星期",
+          "练习",
+          "汉语",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Каждую неделю я занимаюсь китайским.",
+          "uz": "Har hafta xitoy tilini mashq qilaman."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-adjectives",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Прилагательные: какой?",
+      "uz": "Sifatlar: qanday?"
+    },
+    "description": {
+      "ru": "Тихий и удобный, простой и трудный, молодой и старый",
+      "uz": "Tinch va qulay, oson va qiyin, yosh va keksa"
+    },
+    "category": "pos",
+    "part_of_speech": "adjective",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "adjective",
+    "order": 4,
+    "words": [
+      {
+        "word_id": "anjing",
+        "en": "安静",
+        "pinyin": "ānjìng",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "тихий, спокойный",
+          "uz": "tinch, jim"
+        },
+        "example_en": "我们的楼很安静。",
+        "example_pinyin": "wǒmen de lóu hěn ānjìng.",
+        "example_tokens": [
+          "我们",
+          "的",
+          "楼",
+          "很",
+          "安静",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У нас в доме тихо.",
+          "uz": "Binomiz juda tinch."
+        }
+      },
+      {
+        "word_id": "fangbian",
+        "en": "方便",
+        "pinyin": "fāngbiàn",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "удобный",
+          "uz": "qulay"
+        },
+        "example_en": "坐地铁很方便。",
+        "example_pinyin": "zuò dìtiě hěn fāngbiàn.",
+        "example_tokens": [
+          "坐",
+          "地铁",
+          "很",
+          "方便",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "На метро ездить удобно.",
+          "uz": "Metroda yurish qulay."
+        }
+      },
+      {
+        "word_id": "ganjing",
+        "en": "干净",
+        "pinyin": "gānjìng",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "чистый",
+          "uz": "toza"
+        },
+        "example_en": "房间打扫干净了。",
+        "example_pinyin": "fángjiān dǎsǎo gānjìng le.",
+        "example_tokens": [
+          "房间",
+          "打扫",
+          "干净",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Комната убрана дочиста.",
+          "uz": "Xona toza qilib yigʻishtirildi."
+        }
+      },
+      {
+        "word_id": "huai",
+        "en": "坏",
+        "pinyin": "huài",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "сломанный; плохой",
+          "uz": "buzuq; yomon"
+        },
+        "example_en": "我的手机坏了。",
+        "example_pinyin": "wǒ de shǒujī huài le.",
+        "example_tokens": [
+          "我",
+          "的",
+          "手机",
+          "坏",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мой телефон сломался.",
+          "uz": "Telefonim buzildi."
+        }
+      },
+      {
+        "word_id": "jiandan",
+        "en": "简单",
+        "pinyin": "jiǎndān",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "простой",
+          "uz": "oddiy, oson"
+        },
+        "example_en": "这个问题很简单。",
+        "example_pinyin": "zhè gè wèntí hěn jiǎndān.",
+        "example_tokens": [
+          "这",
+          "个",
+          "问题",
+          "很",
+          "简单",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это простой вопрос.",
+          "uz": "Bu oddiy savol."
+        }
+      },
+      {
+        "word_id": "rongyi",
+        "en": "容易",
+        "pinyin": "róngyì",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "лёгкий, нетрудный",
+          "uz": "oson"
+        },
+        "example_en": "汉语不容易，但是很有意思。",
+        "example_pinyin": "Hànyǔ bù róngyì, dànshì hěn yǒu yìsi.",
+        "example_tokens": [
+          "汉语",
+          "不",
+          "容易",
+          "，",
+          "但是",
+          "很",
+          "有",
+          "意思",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Китайский нелёгкий, но очень интересный.",
+          "uz": "Xitoy tili oson emas, lekin juda qiziq."
+        }
+      },
+      {
+        "word_id": "nan",
+        "en": "难",
+        "pinyin": "nán",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "трудный",
+          "uz": "qiyin"
+        },
+        "example_en": "这个题很难。",
+        "example_pinyin": "zhè gè tí hěn nán.",
+        "example_tokens": [
+          "这",
+          "个",
+          "题",
+          "很",
+          "难",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это задание очень трудное.",
+          "uz": "Bu masala juda qiyin."
+        }
+      },
+      {
+        "word_id": "qingchu",
+        "en": "清楚",
+        "pinyin": "qīngchu",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "ясный, понятный",
+          "uz": "aniq, ravshan"
+        },
+        "example_en": "老师讲得很清楚。",
+        "example_pinyin": "lǎoshī jiǎng de hěn qīngchu.",
+        "example_tokens": [
+          "老师",
+          "讲",
+          "得",
+          "很",
+          "清楚",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Учитель объясняет очень понятно.",
+          "uz": "Oʻqituvchi juda aniq tushuntiradi."
+        }
+      },
+      {
+        "word_id": "renzhen",
+        "en": "认真",
+        "pinyin": "rènzhēn",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "добросовестный, внимательный",
+          "uz": "jiddiy, puxta"
+        },
+        "example_en": "她学习很认真。",
+        "example_pinyin": "tā xuéxí hěn rènzhēn.",
+        "example_tokens": [
+          "她",
+          "学习",
+          "很",
+          "认真",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Она учится очень старательно.",
+          "uz": "U juda puxta oʻqiydi."
+        }
+      },
+      {
+        "word_id": "nuli",
+        "en": "努力",
+        "pinyin": "nǔlì",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "старательный",
+          "uz": "tirishqoq"
+        },
+        "example_en": "你要努力学习。",
+        "example_pinyin": "nǐ yào nǔlì xuéxí.",
+        "example_tokens": [
+          "你",
+          "要",
+          "努力",
+          "学习",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Тебе нужно усердно учиться.",
+          "uz": "Tirishib oʻqishing kerak."
+        }
+      },
+      {
+        "word_id": "congming",
+        "en": "聪明",
+        "pinyin": "cōngming",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "умный, сообразительный",
+          "uz": "aqlli, zehnli"
+        },
+        "example_en": "这个孩子很聪明。",
+        "example_pinyin": "zhè gè háizi hěn cōngming.",
+        "example_tokens": [
+          "这",
+          "个",
+          "孩子",
+          "很",
+          "聪明",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Этот ребёнок очень сообразительный.",
+          "uz": "Bu bola juda zehnli."
+        }
+      },
+      {
+        "word_id": "reqing",
+        "en": "热情",
+        "pinyin": "rèqíng",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "приветливый, радушный",
+          "uz": "samimiy, mehmondoʻst"
+        },
+        "example_en": "邻居对我们很热情。",
+        "example_pinyin": "línjū duì wǒmen hěn rèqíng.",
+        "example_tokens": [
+          "邻居",
+          "对",
+          "我们",
+          "很",
+          "热情",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Соседи к нам очень приветливы.",
+          "uz": "Qoʻshnilar bizga juda samimiy."
+        }
+      },
+      {
+        "word_id": "qiguai",
+        "en": "奇怪",
+        "pinyin": "qíguài",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "странный",
+          "uz": "gʻalati"
+        },
+        "example_en": "这个人很奇怪。",
+        "example_pinyin": "zhè gè rén hěn qíguài.",
+        "example_tokens": [
+          "这",
+          "个",
+          "人",
+          "很",
+          "奇怪",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Этот человек очень странный.",
+          "uz": "Bu odam juda gʻalati."
+        }
+      },
+      {
+        "word_id": "keai",
+        "en": "可爱",
+        "pinyin": "kě'ài",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "милый, симпатичный",
+          "uz": "yoqimtoy, shirin"
+        },
+        "example_en": "这只小狗很可爱。",
+        "example_pinyin": "zhè zhī xiǎo gǒu hěn kě'ài.",
+        "example_tokens": [
+          "这",
+          "只",
+          "小",
+          "狗",
+          "很",
+          "可爱",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Этот щенок очень милый.",
+          "uz": "Bu kuchukcha juda yoqimtoy."
+        }
+      },
+      {
+        "word_id": "youming",
+        "en": "有名",
+        "pinyin": "yǒumíng",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "известный, знаменитый",
+          "uz": "mashhur"
+        },
+        "example_en": "长城很有名。",
+        "example_pinyin": "Chángchéng hěn yǒumíng.",
+        "example_tokens": [
+          "长城",
+          "很",
+          "有名",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Великая стена очень известна.",
+          "uz": "Buyuk Xitoy devori juda mashhur."
+        }
+      },
+      {
+        "word_id": "zhongyao",
+        "en": "重要",
+        "pinyin": "zhòngyào",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "важный",
+          "uz": "muhim"
+        },
+        "example_en": "这个会议很重要。",
+        "example_pinyin": "zhè gè huìyì hěn zhòngyào.",
+        "example_tokens": [
+          "这",
+          "个",
+          "会议",
+          "很",
+          "重要",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это совещание очень важное.",
+          "uz": "Bu yigʻilish juda muhim."
+        }
+      },
+      {
+        "word_id": "zhuyao",
+        "en": "主要",
+        "pinyin": "zhǔyào",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "главный, основной",
+          "uz": "asosiy"
+        },
+        "example_en": "主要的问题是时间。",
+        "example_pinyin": "zhǔyào de wèntí shì shíjiān.",
+        "example_tokens": [
+          "主要",
+          "的",
+          "问题",
+          "是",
+          "时间",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Главная проблема — время.",
+          "uz": "Asosiy muammo — vaqt."
+        }
+      },
+      {
+        "word_id": "yiban",
+        "en": "一般",
+        "pinyin": "yìbān",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "обычный; обычно",
+          "uz": "oddiy; odatda"
+        },
+        "example_en": "我一般坐地铁上班。",
+        "example_pinyin": "wǒ yìbān zuò dìtiě shàngbān.",
+        "example_tokens": [
+          "我",
+          "一般",
+          "坐",
+          "地铁",
+          "上班",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Обычно я езжу на работу на метро.",
+          "uz": "Odatda ishga metroda boraman."
+        }
+      },
+      {
+        "word_id": "yiyang",
+        "en": "一样",
+        "pinyin": "yíyàng",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "одинаковый",
+          "uz": "bir xil"
+        },
+        "example_en": "我们的衣服一样。",
+        "example_pinyin": "wǒmen de yīfu yíyàng.",
+        "example_tokens": [
+          "我们",
+          "的",
+          "衣服",
+          "一样",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У нас одинаковая одежда.",
+          "uz": "Kiyimlarimiz bir xil."
+        }
+      },
+      {
+        "word_id": "xiangtong",
+        "en": "相同",
+        "pinyin": "xiāngtóng",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "одинаковый, такой же",
+          "uz": "bir xil, oʻxshash"
+        },
+        "example_en": "我们的爱好相同。",
+        "example_pinyin": "wǒmen de àihào xiāngtóng.",
+        "example_tokens": [
+          "我们",
+          "的",
+          "爱好",
+          "相同",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У нас одинаковые увлечения.",
+          "uz": "Qiziqishlarimiz bir xil."
+        }
+      },
+      {
+        "word_id": "nianqing",
+        "en": "年轻",
+        "pinyin": "niánqīng",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "молодой",
+          "uz": "yosh"
+        },
+        "example_en": "他很年轻，才二十岁。",
+        "example_pinyin": "tā hěn niánqīng, cái èrshí suì.",
+        "example_tokens": [
+          "他",
+          "很",
+          "年轻",
+          "，",
+          "才",
+          "二十",
+          "岁",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Он очень молод, ему всего двадцать.",
+          "uz": "U juda yosh, endigina yigirma yoshda."
+        }
+      },
+      {
+        "word_id": "lao",
+        "en": "老",
+        "pinyin": "lǎo",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "старый (о людях); давний",
+          "uz": "keksa; eski (qadrdon)"
+        },
+        "example_en": "他是我的老朋友。",
+        "example_pinyin": "tā shì wǒ de lǎo péngyou.",
+        "example_tokens": [
+          "他",
+          "是",
+          "我",
+          "的",
+          "老",
+          "朋友",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Он мой старый друг.",
+          "uz": "U mening eski doʻstim."
+        }
+      },
+      {
+        "word_id": "jiu",
+        "en": "旧",
+        "pinyin": "jiù",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "старый (о вещах)",
+          "uz": "eski (narsa)"
+        },
+        "example_en": "这是一张旧照片。",
+        "example_pinyin": "zhè shì yì zhāng jiù zhàopiàn.",
+        "example_tokens": [
+          "这",
+          "是",
+          "一",
+          "张",
+          "旧",
+          "照片",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это старая фотография.",
+          "uz": "Bu eski surat."
+        }
+      },
+      {
+        "word_id": "jiu-adje",
+        "en": "久",
+        "pinyin": "jiǔ",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "долгий (о времени)",
+          "uz": "uzoq (vaqt)"
+        },
+        "example_en": "我们等了很久。",
+        "example_pinyin": "wǒmen děng le hěn jiǔ.",
+        "example_tokens": [
+          "我们",
+          "等",
+          "了",
+          "很",
+          "久",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мы долго ждали.",
+          "uz": "Uzoq kutdik."
+        }
+      },
+      {
+        "word_id": "duan",
+        "en": "短",
+        "pinyin": "duǎn",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "короткий",
+          "uz": "qisqa, kalta"
+        },
+        "example_en": "她的头发很短。",
+        "example_pinyin": "tā de tóufa hěn duǎn.",
+        "example_tokens": [
+          "她",
+          "的",
+          "头发",
+          "很",
+          "短",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У неё короткие волосы.",
+          "uz": "Uning sochi kalta."
+        }
+      },
+      {
+        "word_id": "di",
+        "en": "低",
+        "pinyin": "dī",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "низкий",
+          "uz": "past"
+        },
+        "example_en": "冬天的时候，太阳很低。",
+        "example_pinyin": "dōngtiān de shíhou, tàiyáng hěn dī.",
+        "example_tokens": [
+          "冬天",
+          "的",
+          "时候",
+          "，",
+          "太阳",
+          "很",
+          "低",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Зимой солнце стоит низко.",
+          "uz": "Qishda quyosh past boʻladi."
+        }
+      },
+      {
+        "word_id": "cha",
+        "en": "差",
+        "pinyin": "chà",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "плохой, слабый",
+          "uz": "yomon, zaif"
+        },
+        "example_en": "他最近身体很差。",
+        "example_pinyin": "tā zuìjìn shēntǐ hěn chà.",
+        "example_tokens": [
+          "他",
+          "最近",
+          "身体",
+          "很",
+          "差",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У него в последнее время слабое здоровье.",
+          "uz": "Soʻnggi paytda uning sogʻligʻi yomon."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-adverbs",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Наречия: когда и насколько",
+      "uz": "Ravishlar: qachon va qanchalik"
+    },
+    "description": {
+      "ru": "Часто и всегда, сначала и наконец, почти и обязательно, 越来越",
+      "uz": "Tez-tez va doim, avval va nihoyat, deyarli va albatta, 越来越"
+    },
+    "category": "pos",
+    "part_of_speech": "adverb",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "adverb",
+    "order": 5,
+    "words": [
+      {
+        "word_id": "bijiao",
+        "en": "比较",
+        "pinyin": "bǐjiào",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "довольно, сравнительно",
+          "uz": "ancha, nisbatan"
+        },
+        "example_en": "这个宾馆比较贵。",
+        "example_pinyin": "zhè gè bīnguǎn bǐjiào guì.",
+        "example_tokens": [
+          "这",
+          "个",
+          "宾馆",
+          "比较",
+          "贵",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эта гостиница довольно дорогая.",
+          "uz": "Bu mehmonxona ancha qimmat."
+        }
+      },
+      {
+        "word_id": "bixu",
+        "en": "必须",
+        "pinyin": "bìxū",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "обязательно нужно",
+          "uz": "albatta kerak, shart"
+        },
+        "example_en": "坐飞机必须带护照。",
+        "example_pinyin": "zuò fēijī bìxū dài hùzhào.",
+        "example_tokens": [
+          "坐",
+          "飞机",
+          "必须",
+          "带",
+          "护照",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Чтобы лететь самолётом, обязательно нужен паспорт.",
+          "uz": "Samolyotda uchish uchun pasport albatta kerak."
+        }
+      },
+      {
+        "word_id": "cai",
+        "en": "才",
+        "pinyin": "cái",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "только (поздно), лишь",
+          "uz": "faqat (kech), endigina"
+        },
+        "example_en": "他九点才来。",
+        "example_pinyin": "tā jiǔ diǎn cái lái.",
+        "example_tokens": [
+          "他",
+          "九",
+          "点",
+          "才",
+          "来",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Он пришёл только в девять.",
+          "uz": "U faqat toʻqqizda keldi."
+        }
+      },
+      {
+        "word_id": "dangran",
+        "en": "当然",
+        "pinyin": "dāngrán",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "конечно",
+          "uz": "albatta"
+        },
+        "example_en": "当然可以！",
+        "example_pinyin": "dāngrán kěyǐ!",
+        "example_tokens": [
+          "当然",
+          "可以",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Конечно, можно!",
+          "uz": "Albatta, mumkin!"
+        }
+      },
+      {
+        "word_id": "duome",
+        "en": "多么",
+        "pinyin": "duōme",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "как же (восклицание)",
+          "uz": "naqadar, qanchalik"
+        },
+        "example_en": "今天的天气多么好啊！",
+        "example_pinyin": "jīntiān de tiānqì duōme hǎo a!",
+        "example_tokens": [
+          "今天",
+          "的",
+          "天气",
+          "多么",
+          "好",
+          "啊",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Какая же сегодня хорошая погода!",
+          "uz": "Bugun havo naqadar yaxshi!"
+        }
+      },
+      {
+        "word_id": "geng",
+        "en": "更",
+        "pinyin": "gèng",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "ещё более",
+          "uz": "yanada"
+        },
+        "example_en": "上海很大，北京更大。",
+        "example_pinyin": "Shànghǎi hěn dà, Běijīng gèng dà.",
+        "example_tokens": [
+          "上海",
+          "很",
+          "大",
+          "，",
+          "北京",
+          "更",
+          "大",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Шанхай большой, а Пекин ещё больше.",
+          "uz": "Shanxay katta, Pekin esa undan ham katta."
+        }
+      },
+      {
+        "word_id": "ji",
+        "en": "极",
+        "pinyin": "jí",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "крайне (…极了)",
+          "uz": "nihoyatda (…极了)"
+        },
+        "example_en": "这儿漂亮极了！",
+        "example_pinyin": "zhèr piàoliang jí le!",
+        "example_tokens": [
+          "这儿",
+          "漂亮",
+          "极",
+          "了",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Здесь невероятно красиво!",
+          "uz": "Bu yer nihoyatda chiroyli!"
+        }
+      },
+      {
+        "word_id": "jihu",
+        "en": "几乎",
+        "pinyin": "jīhū",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "почти",
+          "uz": "deyarli"
+        },
+        "example_en": "我的感冒几乎好了。",
+        "example_pinyin": "wǒ de gǎnmào jīhū hǎo le.",
+        "example_tokens": [
+          "我",
+          "的",
+          "感冒",
+          "几乎",
+          "好",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Моя простуда почти прошла.",
+          "uz": "Shamollashim deyarli oʻtdi."
+        }
+      },
+      {
+        "word_id": "jingchang",
+        "en": "经常",
+        "pinyin": "jīngcháng",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "часто",
+          "uz": "tez-tez"
+        },
+        "example_en": "他经常去游泳。",
+        "example_pinyin": "tā jīngcháng qù yóuyǒng.",
+        "example_tokens": [
+          "他",
+          "经常",
+          "去",
+          "游泳",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Он часто ходит плавать.",
+          "uz": "U tez-tez suzishga boradi."
+        }
+      },
+      {
+        "word_id": "mashang",
+        "en": "马上",
+        "pinyin": "mǎshàng",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "сейчас же, сразу",
+          "uz": "darhol, hoziroq"
+        },
+        "example_en": "别着急，我马上来！",
+        "example_pinyin": "bié zháojí, wǒ mǎshàng lái!",
+        "example_tokens": [
+          "别",
+          "着急",
+          "，",
+          "我",
+          "马上",
+          "来",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Не волнуйся, я сейчас приду!",
+          "uz": "Shoshilma, hoziroq kelaman!"
+        }
+      },
+      {
+        "word_id": "qishi",
+        "en": "其实",
+        "pinyin": "qíshí",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "на самом деле",
+          "uz": "aslida"
+        },
+        "example_en": "其实汉语不太难。",
+        "example_pinyin": "qíshí Hànyǔ bú tài nán.",
+        "example_tokens": [
+          "其实",
+          "汉语",
+          "不",
+          "太",
+          "难",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "На самом деле китайский не очень трудный.",
+          "uz": "Aslida xitoy tili unchalik qiyin emas."
+        }
+      },
+      {
+        "word_id": "turan",
+        "en": "突然",
+        "pinyin": "tūrán",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "вдруг",
+          "uz": "toʻsatdan"
+        },
+        "example_en": "下午突然下雨了。",
+        "example_pinyin": "xiàwǔ tūrán xià yǔ le.",
+        "example_tokens": [
+          "下午",
+          "突然",
+          "下雨",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Днём вдруг пошёл дождь.",
+          "uz": "Tushdan keyin toʻsatdan yomgʻir yogʻdi."
+        }
+      },
+      {
+        "word_id": "xian",
+        "en": "先",
+        "pinyin": "xiān",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "сначала",
+          "uz": "avval"
+        },
+        "example_en": "我们先买票吧。",
+        "example_pinyin": "wǒmen xiān mǎi piào ba.",
+        "example_tokens": [
+          "我们",
+          "先",
+          "买",
+          "票",
+          "吧",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Давай сначала купим билеты.",
+          "uz": "Avval chipta olaylik."
+        }
+      },
+      {
+        "word_id": "yiding",
+        "en": "一定",
+        "pinyin": "yídìng",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "обязательно",
+          "uz": "albatta"
+        },
+        "example_en": "我一定去！",
+        "example_pinyin": "wǒ yídìng qù!",
+        "example_tokens": [
+          "我",
+          "一定",
+          "去",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Я обязательно пойду!",
+          "uz": "Albatta boraman!"
+        }
+      },
+      {
+        "word_id": "yigong",
+        "en": "一共",
+        "pinyin": "yígòng",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "всего, итого",
+          "uz": "jami"
+        },
+        "example_en": "一共三百元。",
+        "example_pinyin": "yígòng sān bǎi yuán.",
+        "example_tokens": [
+          "一共",
+          "三",
+          "百",
+          "元",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Всего триста юаней.",
+          "uz": "Jami uch yuz yuan."
+        }
+      },
+      {
+        "word_id": "yizhi",
+        "en": "一直",
+        "pinyin": "yìzhí",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "прямо; всё время",
+          "uz": "toʻgʻri; doim"
+        },
+        "example_en": "一直走，银行就在右边。",
+        "example_pinyin": "yìzhí zǒu, yínháng jiù zài yòubian.",
+        "example_tokens": [
+          "一直",
+          "走",
+          "，",
+          "银行",
+          "就",
+          "在",
+          "右边",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Идите прямо — банк справа.",
+          "uz": "Toʻgʻri yuring, bank oʻng tomonda."
+        }
+      },
+      {
+        "word_id": "you",
+        "en": "又",
+        "pinyin": "yòu",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "опять, снова",
+          "uz": "yana"
+        },
+        "example_en": "你又迟到了！",
+        "example_pinyin": "nǐ yòu chídào le!",
+        "example_tokens": [
+          "你",
+          "又",
+          "迟到",
+          "了",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Ты опять опоздал!",
+          "uz": "Yana kechikding!"
+        }
+      },
+      {
+        "word_id": "yue",
+        "en": "越",
+        "pinyin": "yuè",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "всё более (越来越)",
+          "uz": "tobora (越来越)"
+        },
+        "example_en": "天气越来越冷了。",
+        "example_pinyin": "tiānqì yuè lái yuè lěng le.",
+        "example_tokens": [
+          "天气",
+          "越",
+          "来",
+          "越",
+          "冷",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Становится всё холоднее.",
+          "uz": "Havo tobora sovuqlashyapti."
+        }
+      },
+      {
+        "word_id": "zhongyu",
+        "en": "终于",
+        "pinyin": "zhōngyú",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "наконец",
+          "uz": "nihoyat"
+        },
+        "example_en": "你终于来了！",
+        "example_pinyin": "nǐ zhōngyú lái le!",
+        "example_tokens": [
+          "你",
+          "终于",
+          "来",
+          "了",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Наконец ты пришёл!",
+          "uz": "Nihoyat kelding!"
+        }
+      },
+      {
+        "word_id": "zongshi",
+        "en": "总是",
+        "pinyin": "zǒngshì",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "всегда",
+          "uz": "doim"
+        },
+        "example_en": "她总是七点起床。",
+        "example_pinyin": "tā zǒngshì qī diǎn qǐchuáng.",
+        "example_tokens": [
+          "她",
+          "总是",
+          "七",
+          "点",
+          "起床",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Она всегда встаёт в семь.",
+          "uz": "U doim soat yettida turadi."
+        }
+      },
+      {
+        "word_id": "tebie",
+        "en": "特别",
+        "pinyin": "tèbié",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "особенно",
+          "uz": "ayniqsa"
+        },
+        "example_en": "我特别喜欢中国菜。",
+        "example_pinyin": "wǒ tèbié xǐhuan Zhōngguó cài.",
+        "example_tokens": [
+          "我",
+          "特别",
+          "喜欢",
+          "中国",
+          "菜",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я особенно люблю китайскую кухню.",
+          "uz": "Men ayniqsa xitoy taomlarini yaxshi koʻraman."
+        }
+      },
+      {
+        "word_id": "yibian",
+        "en": "一边",
+        "pinyin": "yìbiān",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "одновременно (一边…一边…)",
+          "uz": "bir vaqtda (一边…一边…)"
+        },
+        "example_en": "她一边洗碗，一边唱歌。",
+        "example_pinyin": "tā yìbiān xǐ wǎn, yìbiān chànggē.",
+        "example_tokens": [
+          "她",
+          "一边",
+          "洗",
+          "碗",
+          "，",
+          "一边",
+          "唱歌",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Она моет посуду и поёт.",
+          "uz": "U idish yuvib, qoʻshiq aytadi."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-linking",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Связки и предлоги",
+      "uz": "Bogʻlovchilar va predloglar"
+    },
+    "description": {
+      "ru": "Слова, которые связывают фразу: 把, 被, 除了, 关于, 为了, 如果, 而且, 或者",
+      "uz": "Gapni bogʻlaydigan soʻzlar: 把, 被, 除了, 关于, 为了, 如果, 而且, 或者"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "small_talk",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "preposition",
+    "order": 1,
+    "words": [
+      {
+        "word_id": "ba",
+        "en": "把",
+        "pinyin": "bǎ",
+        "part_of_speech": "preposition",
+        "forms": [],
+        "gloss": {
+          "ru": "把 (предмет — перед глаголом)",
+          "uz": "把 (narsa — feʼldan oldin)"
+        },
+        "example_en": "我把书放在桌子上了。",
+        "example_pinyin": "wǒ bǎ shū fàng zài zhuōzi shàng le.",
+        "example_tokens": [
+          "我",
+          "把",
+          "书",
+          "放",
+          "在",
+          "桌子",
+          "上",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я положил книгу на стол.",
+          "uz": "Kitobni stol ustiga qoʻydim."
+        }
+      },
+      {
+        "word_id": "bei",
+        "en": "被",
+        "pinyin": "bèi",
+        "part_of_speech": "preposition",
+        "forms": [],
+        "gloss": {
+          "ru": "被 (пассив: «кем-то»)",
+          "uz": "被 (majhul nisbat)"
+        },
+        "example_en": "我的伞被朋友借走了。",
+        "example_pinyin": "wǒ de sǎn bèi péngyou jiè zǒu le.",
+        "example_tokens": [
+          "我",
+          "的",
+          "伞",
+          "被",
+          "朋友",
+          "借",
+          "走",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мой зонт одолжил друг.",
+          "uz": "Soyabonimni doʻstim olib ketdi."
+        }
+      },
+      {
+        "word_id": "chule",
+        "en": "除了",
+        "pinyin": "chúle",
+        "part_of_speech": "preposition",
+        "forms": [],
+        "gloss": {
+          "ru": "кроме",
+          "uz": "…dan tashqari"
+        },
+        "example_en": "除了跑步，我还喜欢游泳。",
+        "example_pinyin": "chúle pǎobù, wǒ hái xǐhuan yóuyǒng.",
+        "example_tokens": [
+          "除了",
+          "跑步",
+          "，",
+          "我",
+          "还",
+          "喜欢",
+          "游泳",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Кроме бега, я люблю плавание.",
+          "uz": "Yugurishdan tashqari suzishni ham yaxshi koʻraman."
+        }
+      },
+      {
+        "word_id": "gen",
+        "en": "跟",
+        "pinyin": "gēn",
+        "part_of_speech": "preposition",
+        "forms": [],
+        "gloss": {
+          "ru": "с, вместе с",
+          "uz": "bilan"
+        },
+        "example_en": "我跟朋友一起去医院。",
+        "example_pinyin": "wǒ gēn péngyou yìqǐ qù yīyuàn.",
+        "example_tokens": [
+          "我",
+          "跟",
+          "朋友",
+          "一起",
+          "去",
+          "医院",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я иду в больницу вместе с другом.",
+          "uz": "Doʻstim bilan birga kasalxonaga boraman."
+        }
+      },
+      {
+        "word_id": "genju",
+        "en": "根据",
+        "pinyin": "gēnjù",
+        "part_of_speech": "preposition",
+        "forms": [],
+        "gloss": {
+          "ru": "согласно, по",
+          "uz": "…ga koʻra, asosida"
+        },
+        "example_en": "根据天气，我们决定去哪儿。",
+        "example_pinyin": "gēnjù tiānqì, wǒmen juédìng qù nǎr.",
+        "example_tokens": [
+          "根据",
+          "天气",
+          "，",
+          "我们",
+          "决定",
+          "去",
+          "哪儿",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Куда пойти, решим по погоде.",
+          "uz": "Qayerga borishni ob-havoga qarab hal qilamiz."
+        }
+      },
+      {
+        "word_id": "guanyu",
+        "en": "关于",
+        "pinyin": "guānyú",
+        "part_of_speech": "preposition",
+        "forms": [],
+        "gloss": {
+          "ru": "о, про",
+          "uz": "haqida"
+        },
+        "example_en": "这是一本关于中国历史的书。",
+        "example_pinyin": "zhè shì yì běn guānyú Zhōngguó lìshǐ de shū.",
+        "example_tokens": [
+          "这",
+          "是",
+          "一",
+          "本",
+          "关于",
+          "中国",
+          "历史",
+          "的",
+          "书",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это книга об истории Китая.",
+          "uz": "Bu Xitoy tarixi haqidagi kitob."
+        }
+      },
+      {
+        "word_id": "weile",
+        "en": "为了",
+        "pinyin": "wèile",
+        "part_of_speech": "preposition",
+        "forms": [],
+        "gloss": {
+          "ru": "ради, чтобы",
+          "uz": "uchun, maqsadida"
+        },
+        "example_en": "为了健康，我经常跑步。",
+        "example_pinyin": "wèile jiànkāng, wǒ jīngcháng pǎobù.",
+        "example_tokens": [
+          "为了",
+          "健康",
+          "，",
+          "我",
+          "经常",
+          "跑步",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Ради здоровья я часто бегаю.",
+          "uz": "Sogʻliq uchun tez-tez yuguraman."
+        }
+      },
+      {
+        "word_id": "erqie",
+        "en": "而且",
+        "pinyin": "érqiě",
+        "part_of_speech": "conjunction",
+        "forms": [],
+        "gloss": {
+          "ru": "к тому же",
+          "uz": "bundan tashqari"
+        },
+        "example_en": "房间很大，而且很干净。",
+        "example_pinyin": "fángjiān hěn dà, érqiě hěn gānjìng.",
+        "example_tokens": [
+          "房间",
+          "很",
+          "大",
+          "，",
+          "而且",
+          "很",
+          "干净",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Номер большой и к тому же чистый.",
+          "uz": "Xona katta, bundan tashqari, toza."
+        }
+      },
+      {
+        "word_id": "huozhe",
+        "en": "或者",
+        "pinyin": "huòzhě",
+        "part_of_speech": "conjunction",
+        "forms": [],
+        "gloss": {
+          "ru": "или",
+          "uz": "yoki"
+        },
+        "example_en": "你可以跑步或者游泳。",
+        "example_pinyin": "nǐ kěyǐ pǎobù huòzhě yóuyǒng.",
+        "example_tokens": [
+          "你",
+          "可以",
+          "跑步",
+          "或者",
+          "游泳",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Можешь бегать или плавать.",
+          "uz": "Yugurishing yoki suzishing mumkin."
+        }
+      },
+      {
+        "word_id": "haishi",
+        "en": "还是",
+        "pinyin": "háishi",
+        "part_of_speech": "conjunction",
+        "forms": [],
+        "gloss": {
+          "ru": "или (в вопросе)",
+          "uz": "yoki (savolda)"
+        },
+        "example_en": "你要黑的还是白的？",
+        "example_pinyin": "nǐ yào hēi de háishi bái de?",
+        "example_tokens": [
+          "你",
+          "要",
+          "黑",
+          "的",
+          "还是",
+          "白",
+          "的",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Тебе чёрный или белый?",
+          "uz": "Senga qorasimi yoki oqi?"
+        }
+      },
+      {
+        "word_id": "ruguo",
+        "en": "如果",
+        "pinyin": "rúguǒ",
+        "part_of_speech": "conjunction",
+        "forms": [],
+        "gloss": {
+          "ru": "если",
+          "uz": "agar"
+        },
+        "example_en": "如果下雨，我们就坐地铁。",
+        "example_pinyin": "rúguǒ xià yǔ, wǒmen jiù zuò dìtiě.",
+        "example_tokens": [
+          "如果",
+          "下雨",
+          "，",
+          "我们",
+          "就",
+          "坐",
+          "地铁",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Если пойдёт дождь, поедем на метро.",
+          "uz": "Agar yomgʻir yogʻsa, metroda boramiz."
+        }
+      },
+      {
+        "word_id": "ranhou",
+        "en": "然后",
+        "pinyin": "ránhòu",
+        "part_of_speech": "conjunction",
+        "forms": [],
+        "gloss": {
+          "ru": "потом, затем",
+          "uz": "keyin, soʻngra"
+        },
+        "example_en": "先坐地铁，然后坐出租车。",
+        "example_pinyin": "xiān zuò dìtiě, ránhòu zuò chūzūchē.",
+        "example_tokens": [
+          "先",
+          "坐",
+          "地铁",
+          "，",
+          "然后",
+          "坐",
+          "出租车",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Сначала на метро, потом на такси.",
+          "uz": "Avval metroda, keyin taksida."
+        }
+      },
+      {
+        "word_id": "de",
+        "en": "地",
+        "pinyin": "de",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "地 (частица: как сделано)",
+          "uz": "地 (yuklama: qanday qilingani)"
+        },
+        "example_en": "她高兴地笑了。",
+        "example_pinyin": "tā gāoxìng de xiào le.",
+        "example_tokens": [
+          "她",
+          "高兴",
+          "地",
+          "笑",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Она радостно засмеялась.",
+          "uz": "U xursand boʻlib kuldi."
+        }
+      },
+      {
+        "word_id": "a-inte",
+        "en": "啊",
+        "pinyin": "a",
+        "part_of_speech": "interjection",
+        "forms": [],
+        "gloss": {
+          "ru": "啊 (частица восклицания)",
+          "uz": "啊 (hayajon yuklamasi)"
+        },
+        "example_en": "你家真漂亮啊！",
+        "example_pinyin": "nǐ jiā zhēn piàoliang a!",
+        "example_tokens": [
+          "你",
+          "家",
+          "真",
+          "漂亮",
+          "啊",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Какой у вас красивый дом!",
+          "uz": "Uyingiz qanday chiroyli!"
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-house",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Дом и квартира",
+      "uz": "Uy va kvartira"
+    },
+    "description": {
+      "ru": "Кухня, лифт, холодильник, соседи и всё, что рядом с домом",
+      "uz": "Oshxona, lift, muzlatgich, qoʻshnilar va uy atrofidagi hamma narsa"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "house",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "house",
+    "order": 2,
+    "words": [
+      {
+        "word_id": "bingxiang",
+        "en": "冰箱",
+        "pinyin": "bīngxiāng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "холодильник",
+          "uz": "muzlatgich"
+        },
+        "example_en": "冰箱里有什么？",
+        "example_pinyin": "bīngxiāng lǐ yǒu shénme?",
+        "example_tokens": [
+          "冰箱",
+          "里",
+          "有",
+          "什么",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Что в холодильнике?",
+          "uz": "Muzlatgichda nima bor?"
+        }
+      },
+      {
+        "word_id": "chufang",
+        "en": "厨房",
+        "pinyin": "chúfáng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "кухня",
+          "uz": "oshxona"
+        },
+        "example_en": "妈妈在厨房里。",
+        "example_pinyin": "māma zài chúfáng lǐ.",
+        "example_tokens": [
+          "妈妈",
+          "在",
+          "厨房",
+          "里",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мама на кухне.",
+          "uz": "Oyim oshxonada."
+        }
+      },
+      {
+        "word_id": "deng",
+        "en": "灯",
+        "pinyin": "dēng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "лампа, свет",
+          "uz": "chiroq"
+        },
+        "example_en": "灯在桌子上。",
+        "example_pinyin": "dēng zài zhuōzi shàng.",
+        "example_tokens": [
+          "灯",
+          "在",
+          "桌子",
+          "上",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Лампа на столе.",
+          "uz": "Chiroq stol ustida."
+        }
+      },
+      {
+        "word_id": "dianti",
+        "en": "电梯",
+        "pinyin": "diàntī",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "лифт",
+          "uz": "lift"
+        },
+        "example_en": "我们的楼有电梯。",
+        "example_pinyin": "wǒmen de lóu yǒu diàntī.",
+        "example_tokens": [
+          "我们",
+          "的",
+          "楼",
+          "有",
+          "电梯",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "В нашем доме есть лифт.",
+          "uz": "Binomizda lift bor."
+        }
+      },
+      {
+        "word_id": "kongtiao",
+        "en": "空调",
+        "pinyin": "kōngtiáo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "кондиционер",
+          "uz": "konditsioner"
+        },
+        "example_en": "房间里有空调吗？",
+        "example_pinyin": "fángjiān lǐ yǒu kōngtiáo ma?",
+        "example_tokens": [
+          "房间",
+          "里",
+          "有",
+          "空调",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "В комнате есть кондиционер?",
+          "uz": "Xonada konditsioner bormi?"
+        }
+      },
+      {
+        "word_id": "lou",
+        "en": "楼",
+        "pinyin": "lóu",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "здание; этаж",
+          "uz": "bino; qavat"
+        },
+        "example_en": "我家在五楼。",
+        "example_pinyin": "wǒ jiā zài wǔ lóu.",
+        "example_tokens": [
+          "我",
+          "家",
+          "在",
+          "五",
+          "楼",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Наша квартира на пятом этаже.",
+          "uz": "Uyimiz beshinchi qavatda."
+        }
+      },
+      {
+        "word_id": "ceng",
+        "en": "层",
+        "pinyin": "céng",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "этаж (счётное слово)",
+          "uz": "qavat (hisob soʻzi)"
+        },
+        "example_en": "这个楼有二十层。",
+        "example_pinyin": "zhè gè lóu yǒu èrshí céng.",
+        "example_tokens": [
+          "这",
+          "个",
+          "楼",
+          "有",
+          "二十",
+          "层",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "В этом доме двадцать этажей.",
+          "uz": "Bu bino yigirma qavatli."
+        }
+      },
+      {
+        "word_id": "panzi",
+        "en": "盘子",
+        "pinyin": "pánzi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "тарелка",
+          "uz": "tarelka"
+        },
+        "example_en": "请把盘子放在桌子上。",
+        "example_pinyin": "qǐng bǎ pánzi fàng zài zhuōzi shàng.",
+        "example_tokens": [
+          "请",
+          "把",
+          "盘子",
+          "放",
+          "在",
+          "桌子",
+          "上",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Поставь, пожалуйста, тарелки на стол.",
+          "uz": "Iltimos, tarelkalarni stolga qoʻy."
+        }
+      },
+      {
+        "word_id": "wan",
+        "en": "碗",
+        "pinyin": "wǎn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "миска, пиала",
+          "uz": "kosa"
+        },
+        "example_en": "我洗碗，你打扫厨房。",
+        "example_pinyin": "wǒ xǐ wǎn, nǐ dǎsǎo chúfáng.",
+        "example_tokens": [
+          "我",
+          "洗",
+          "碗",
+          "，",
+          "你",
+          "打扫",
+          "厨房",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я мою посуду, а ты убираешь кухню.",
+          "uz": "Men idish yuvaman, sen oshxonani tozalaysan."
+        }
+      },
+      {
+        "word_id": "kuaizi",
+        "en": "筷子",
+        "pinyin": "kuàizi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "палочки (для еды)",
+          "uz": "choʻp (ovqat uchun)"
+        },
+        "example_en": "你会用筷子吗？",
+        "example_pinyin": "nǐ huì yòng kuàizi ma?",
+        "example_tokens": [
+          "你",
+          "会",
+          "用",
+          "筷子",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Ты умеешь есть палочками?",
+          "uz": "Choʻp ishlata olasanmi?"
+        }
+      },
+      {
+        "word_id": "xishoujian",
+        "en": "洗手间",
+        "pinyin": "xǐshǒujiān",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "туалет, ванная",
+          "uz": "hojatxona, yuvinish xonasi"
+        },
+        "example_en": "洗手间在哪儿？",
+        "example_pinyin": "xǐshǒujiān zài nǎr?",
+        "example_tokens": [
+          "洗手间",
+          "在",
+          "哪儿",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Где туалет?",
+          "uz": "Hojatxona qayerda?"
+        }
+      },
+      {
+        "word_id": "linju",
+        "en": "邻居",
+        "pinyin": "línjū",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сосед",
+          "uz": "qoʻshni"
+        },
+        "example_en": "我的邻居是老师。",
+        "example_pinyin": "wǒ de línjū shì lǎoshī.",
+        "example_tokens": [
+          "我",
+          "的",
+          "邻居",
+          "是",
+          "老师",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мой сосед — учитель.",
+          "uz": "Qoʻshnim oʻqituvchi."
+        }
+      },
+      {
+        "word_id": "huanjing",
+        "en": "环境",
+        "pinyin": "huánjìng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "обстановка, окружение",
+          "uz": "muhit, atrof"
+        },
+        "example_en": "这儿的环境很好。",
+        "example_pinyin": "zhèr de huánjìng hěn hǎo.",
+        "example_tokens": [
+          "这儿",
+          "的",
+          "环境",
+          "很",
+          "好",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Здесь хорошая обстановка.",
+          "uz": "Bu yerning muhiti yaxshi."
+        }
+      },
+      {
+        "word_id": "shengyin",
+        "en": "声音",
+        "pinyin": "shēngyīn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "звук, голос",
+          "uz": "ovoz, tovush"
+        },
+        "example_en": "晚上声音太大了。",
+        "example_pinyin": "wǎnshang shēngyīn tài dà le.",
+        "example_tokens": [
+          "晚上",
+          "声音",
+          "太",
+          "大",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Вечером слишком шумно.",
+          "uz": "Kechqurun shovqin juda koʻp."
+        }
+      },
+      {
+        "word_id": "zhongjian",
+        "en": "中间",
+        "pinyin": "zhōngjiān",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "середина; между",
+          "uz": "oʻrta; orasida"
+        },
+        "example_en": "书在电脑和杯子中间。",
+        "example_pinyin": "shū zài diànnǎo hé bēizi zhōngjiān.",
+        "example_tokens": [
+          "书",
+          "在",
+          "电脑",
+          "和",
+          "杯子",
+          "中间",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Книга между компьютером и чашкой.",
+          "uz": "Kitob kompyuter bilan piyola orasida."
+        }
+      },
+      {
+        "word_id": "fujin",
+        "en": "附近",
+        "pinyin": "fùjìn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "поблизости, рядом",
+          "uz": "yaqinda, atrofda"
+        },
+        "example_en": "我家附近有一个超市。",
+        "example_pinyin": "wǒ jiā fùjìn yǒu yí gè chāoshì.",
+        "example_tokens": [
+          "我",
+          "家",
+          "附近",
+          "有",
+          "一",
+          "个",
+          "超市",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Рядом с моим домом есть супермаркет.",
+          "uz": "Uyim yaqinida supermarket bor."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-clothes",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Одежда и цвета",
+      "uz": "Kiyim va ranglar"
+    },
+    "description": {
+      "ru": "Рубашка, брюки, обувь, очки и цвета: синий, зелёный, жёлтый",
+      "uz": "Koʻylak, shim, poyabzal, koʻzoynak va ranglar: koʻk, yashil, sariq"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "clothes",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "clothes",
+    "order": 3,
+    "words": [
+      {
+        "word_id": "chenshan",
+        "en": "衬衫",
+        "pinyin": "chènshān",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "рубашка",
+          "uz": "koʻylak"
+        },
+        "example_en": "这件衬衫多少钱？",
+        "example_pinyin": "zhè jiàn chènshān duōshao qián?",
+        "example_tokens": [
+          "这",
+          "件",
+          "衬衫",
+          "多少",
+          "钱",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Сколько стоит эта рубашка?",
+          "uz": "Bu koʻylak qancha turadi?"
+        }
+      },
+      {
+        "word_id": "kuzi",
+        "en": "裤子",
+        "pinyin": "kùzi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "брюки",
+          "uz": "shim"
+        },
+        "example_en": "这条裤子太长了。",
+        "example_pinyin": "zhè tiáo kùzi tài cháng le.",
+        "example_tokens": [
+          "这",
+          "条",
+          "裤子",
+          "太",
+          "长",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эти брюки слишком длинные.",
+          "uz": "Bu shim juda uzun."
+        }
+      },
+      {
+        "word_id": "qunzi",
+        "en": "裙子",
+        "pinyin": "qúnzi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "юбка",
+          "uz": "yubka"
+        },
+        "example_en": "她穿了一条红裙子。",
+        "example_pinyin": "tā chuān le yì tiáo hóng qúnzi.",
+        "example_tokens": [
+          "她",
+          "穿",
+          "了",
+          "一",
+          "条",
+          "红",
+          "裙子",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Она надела красную юбку.",
+          "uz": "U qizil yubka kiydi."
+        }
+      },
+      {
+        "word_id": "maozi",
+        "en": "帽子",
+        "pinyin": "màozi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "шапка, шляпа",
+          "uz": "shapka, shlyapa"
+        },
+        "example_en": "这个帽子是我爸爸的。",
+        "example_pinyin": "zhè gè màozi shì wǒ bàba de.",
+        "example_tokens": [
+          "这",
+          "个",
+          "帽子",
+          "是",
+          "我",
+          "爸爸",
+          "的",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эта шапка — папина.",
+          "uz": "Bu shapka dadamniki."
+        }
+      },
+      {
+        "word_id": "xie",
+        "en": "鞋",
+        "pinyin": "xié",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "обувь",
+          "uz": "poyabzal"
+        },
+        "example_en": "这双鞋太小了。",
+        "example_pinyin": "zhè shuāng xié tài xiǎo le.",
+        "example_tokens": [
+          "这",
+          "双",
+          "鞋",
+          "太",
+          "小",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эта обувь мне мала.",
+          "uz": "Bu poyabzal kichik."
+        }
+      },
+      {
+        "word_id": "yanjing",
+        "en": "眼镜",
+        "pinyin": "yǎnjìng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "очки",
+          "uz": "koʻzoynak"
+        },
+        "example_en": "我的眼镜呢？",
+        "example_pinyin": "wǒ de yǎnjìng ne?",
+        "example_tokens": [
+          "我",
+          "的",
+          "眼镜",
+          "呢",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Где мои очки?",
+          "uz": "Koʻzoynagim qani?"
+        }
+      },
+      {
+        "word_id": "san",
+        "en": "伞",
+        "pinyin": "sǎn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "зонт",
+          "uz": "soyabon"
+        },
+        "example_en": "下雨了，你带伞了吗？",
+        "example_pinyin": "xià yǔ le, nǐ dài sǎn le ma?",
+        "example_tokens": [
+          "下雨",
+          "了",
+          "，",
+          "你",
+          "带",
+          "伞",
+          "了",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Пошёл дождь, ты взял зонт?",
+          "uz": "Yomgʻir yogʻyapti, soyabon olganmisan?"
+        }
+      },
+      {
+        "word_id": "bao",
+        "en": "包",
+        "pinyin": "bāo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сумка",
+          "uz": "sumka"
+        },
+        "example_en": "你的包在椅子上。",
+        "example_pinyin": "nǐ de bāo zài yǐzi shàng.",
+        "example_tokens": [
+          "你",
+          "的",
+          "包",
+          "在",
+          "椅子",
+          "上",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Твоя сумка на стуле.",
+          "uz": "Sumkang stul ustida."
+        }
+      },
+      {
+        "word_id": "shuang",
+        "en": "双",
+        "pinyin": "shuāng",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "пара (счётное слово)",
+          "uz": "juft (hisob soʻzi)"
+        },
+        "example_en": "我买了一双鞋。",
+        "example_pinyin": "wǒ mǎi le yì shuāng xié.",
+        "example_tokens": [
+          "我",
+          "买",
+          "了",
+          "一",
+          "双",
+          "鞋",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я купил пару обуви.",
+          "uz": "Bir juft poyabzal sotib oldim."
+        }
+      },
+      {
+        "word_id": "tiao",
+        "en": "条",
+        "pinyin": "tiáo",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "счётное слово для длинных предметов",
+          "uz": "uzun narsalar uchun hisob soʻzi"
+        },
+        "example_en": "这条街道很干净。",
+        "example_pinyin": "zhè tiáo jiēdào hěn gānjìng.",
+        "example_tokens": [
+          "这",
+          "条",
+          "街道",
+          "很",
+          "干净",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эта улица очень чистая.",
+          "uz": "Bu koʻcha juda toza."
+        }
+      },
+      {
+        "word_id": "lan",
+        "en": "蓝",
+        "pinyin": "lán",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "синий, голубой",
+          "uz": "koʻk, havorang"
+        },
+        "example_en": "我喜欢蓝衬衫。",
+        "example_pinyin": "wǒ xǐhuan lán chènshān.",
+        "example_tokens": [
+          "我",
+          "喜欢",
+          "蓝",
+          "衬衫",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мне нравятся голубые рубашки.",
+          "uz": "Menga koʻk koʻylaklar yoqadi."
+        }
+      },
+      {
+        "word_id": "lv",
+        "en": "绿",
+        "pinyin": "lǜ",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "зелёный",
+          "uz": "yashil"
+        },
+        "example_en": "公园里的草很绿。",
+        "example_pinyin": "gōngyuán lǐ de cǎo hěn lǜ.",
+        "example_tokens": [
+          "公园",
+          "里",
+          "的",
+          "草",
+          "很",
+          "绿",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Трава в парке очень зелёная.",
+          "uz": "Parkdagi maysa juda yashil."
+        }
+      },
+      {
+        "word_id": "huang",
+        "en": "黄",
+        "pinyin": "huáng",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "жёлтый",
+          "uz": "sariq"
+        },
+        "example_en": "香蕉是黄的。",
+        "example_pinyin": "xiāngjiāo shì huáng de.",
+        "example_tokens": [
+          "香蕉",
+          "是",
+          "黄",
+          "的",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Бананы жёлтые.",
+          "uz": "Banan sariq rangda."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-body",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Тело и самочувствие",
+      "uz": "Tana va sogʻliq"
+    },
+    "description": {
+      "ru": "Части тела, внешность и симптомы: нос, ухо, нога, температура, простуда",
+      "uz": "Tana aʼzolari, tashqi koʻrinish va belgilar: burun, quloq, oyoq, isitma, shamollash"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "body",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "body",
+    "order": 4,
+    "words": [
+      {
+        "word_id": "bizi",
+        "en": "鼻子",
+        "pinyin": "bízi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "нос",
+          "uz": "burun"
+        },
+        "example_en": "我的鼻子不舒服。",
+        "example_pinyin": "wǒ de bízi bù shūfu.",
+        "example_tokens": [
+          "我",
+          "的",
+          "鼻子",
+          "不",
+          "舒服",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У меня что-то с носом.",
+          "uz": "Burnim bezovta qilyapti."
+        }
+      },
+      {
+        "word_id": "erduo",
+        "en": "耳朵",
+        "pinyin": "ěrduo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "ухо",
+          "uz": "quloq"
+        },
+        "example_en": "孩子的耳朵疼。",
+        "example_pinyin": "háizi de ěrduo téng.",
+        "example_tokens": [
+          "孩子",
+          "的",
+          "耳朵",
+          "疼",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У ребёнка болит ухо.",
+          "uz": "Bolaning qulogʻi ogʻriyapti."
+        }
+      },
+      {
+        "word_id": "jiao-noun",
+        "en": "脚",
+        "pinyin": "jiǎo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "ступня",
+          "uz": "oyoq panjasi"
+        },
+        "example_en": "我的脚很大。",
+        "example_pinyin": "wǒ de jiǎo hěn dà.",
+        "example_tokens": [
+          "我",
+          "的",
+          "脚",
+          "很",
+          "大",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У меня большие ступни.",
+          "uz": "Oyogʻim katta."
+        }
+      },
+      {
+        "word_id": "tui",
+        "en": "腿",
+        "pinyin": "tuǐ",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "нога",
+          "uz": "oyoq"
+        },
+        "example_en": "他的腿很长。",
+        "example_pinyin": "tā de tuǐ hěn cháng.",
+        "example_tokens": [
+          "他",
+          "的",
+          "腿",
+          "很",
+          "长",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У него длинные ноги.",
+          "uz": "Uning oyoqlari uzun."
+        }
+      },
+      {
+        "word_id": "lian",
+        "en": "脸",
+        "pinyin": "liǎn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "лицо",
+          "uz": "yuz"
+        },
+        "example_en": "她的脸很红。",
+        "example_pinyin": "tā de liǎn hěn hóng.",
+        "example_tokens": [
+          "她",
+          "的",
+          "脸",
+          "很",
+          "红",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У неё красное лицо.",
+          "uz": "Uning yuzi qizarib ketgan."
+        }
+      },
+      {
+        "word_id": "toufa",
+        "en": "头发",
+        "pinyin": "tóufa",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "волосы",
+          "uz": "soch"
+        },
+        "example_en": "她的头发很长。",
+        "example_pinyin": "tā de tóufa hěn cháng.",
+        "example_tokens": [
+          "她",
+          "的",
+          "头发",
+          "很",
+          "长",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У неё длинные волосы.",
+          "uz": "Uning sochi uzun."
+        }
+      },
+      {
+        "word_id": "ai",
+        "en": "矮",
+        "pinyin": "ǎi",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "низкий (ростом)",
+          "uz": "past boʻyli"
+        },
+        "example_en": "我弟弟比我矮。",
+        "example_pinyin": "wǒ dìdi bǐ wǒ ǎi.",
+        "example_tokens": [
+          "我",
+          "弟弟",
+          "比",
+          "我",
+          "矮",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мой младший брат ниже меня.",
+          "uz": "Ukam mendan past."
+        }
+      },
+      {
+        "word_id": "pang",
+        "en": "胖",
+        "pinyin": "pàng",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "полный, толстый",
+          "uz": "semiz, toʻla"
+        },
+        "example_en": "我的猫很胖。",
+        "example_pinyin": "wǒ de māo hěn pàng.",
+        "example_tokens": [
+          "我",
+          "的",
+          "猫",
+          "很",
+          "胖",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мой кот очень толстый.",
+          "uz": "Mushugim juda semiz."
+        }
+      },
+      {
+        "word_id": "shou",
+        "en": "瘦",
+        "pinyin": "shòu",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "худой",
+          "uz": "ozgʻin"
+        },
+        "example_en": "你太瘦了，多吃一些吧！",
+        "example_pinyin": "nǐ tài shòu le, duō chī yì xiē ba!",
+        "example_tokens": [
+          "你",
+          "太",
+          "瘦",
+          "了",
+          "，",
+          "多",
+          "吃",
+          "一",
+          "些",
+          "吧",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Ты слишком худой, ешь побольше!",
+          "uz": "Juda ozgʻinsan, koʻproq ye!"
+        }
+      },
+      {
+        "word_id": "teng",
+        "en": "疼",
+        "pinyin": "téng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "болеть (о боли)",
+          "uz": "ogʻrimoq"
+        },
+        "example_en": "我的腿很疼。",
+        "example_pinyin": "wǒ de tuǐ hěn téng.",
+        "example_tokens": [
+          "我",
+          "的",
+          "腿",
+          "很",
+          "疼",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У меня очень болит нога.",
+          "uz": "Oyogʻim juda ogʻriyapti."
+        }
+      },
+      {
+        "word_id": "fashao",
+        "en": "发烧",
+        "pinyin": "fāshāo",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "температурить, жар",
+          "uz": "isitmalamoq, isitma"
+        },
+        "example_en": "我发烧了，不想吃东西。",
+        "example_pinyin": "wǒ fāshāo le, bù xiǎng chī dōngxi.",
+        "example_tokens": [
+          "我",
+          "发烧",
+          "了",
+          "，",
+          "不",
+          "想",
+          "吃",
+          "东西",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У меня температура, есть не хочется.",
+          "uz": "Isitmam chiqdi, ovqat yegim kelmayapti."
+        }
+      },
+      {
+        "word_id": "ganmao",
+        "en": "感冒",
+        "pinyin": "gǎnmào",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "простудиться; простуда",
+          "uz": "shamollamoq; shamollash"
+        },
+        "example_en": "她感冒了，今天没去学校。",
+        "example_pinyin": "tā gǎnmào le, jīntiān méi qù xuéxiào.",
+        "example_tokens": [
+          "她",
+          "感冒",
+          "了",
+          "，",
+          "今天",
+          "没",
+          "去",
+          "学校",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Она простудилась и сегодня не пошла в школу.",
+          "uz": "U shamollab, bugun maktabga bormadi."
+        }
+      },
+      {
+        "word_id": "shufu",
+        "en": "舒服",
+        "pinyin": "shūfu",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "удобный; хорошо себя чувствовать",
+          "uz": "qulay; oʻzini yaxshi his qilmoq"
+        },
+        "example_en": "你哪儿不舒服？",
+        "example_pinyin": "nǐ nǎr bù shūfu?",
+        "example_tokens": [
+          "你",
+          "哪儿",
+          "不",
+          "舒服",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Что вас беспокоит?",
+          "uz": "Sizni nima bezovta qilyapti?"
+        }
+      },
+      {
+        "word_id": "jiankang",
+        "en": "健康",
+        "pinyin": "jiànkāng",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "здоровый; здоровье",
+          "uz": "sogʻlom; sogʻliq"
+        },
+        "example_en": "锻炼对身体健康很好。",
+        "example_pinyin": "duànliàn duì shēntǐ jiànkāng hěn hǎo.",
+        "example_tokens": [
+          "锻炼",
+          "对",
+          "身体",
+          "健康",
+          "很",
+          "好",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Тренировки полезны для здоровья.",
+          "uz": "Mashq qilish sogʻliq uchun foydali."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-food",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Еда и вкус",
+      "uz": "Taom va taʼm"
+    },
+    "description": {
+      "ru": "Торт, хлеб, фрукты, сок и вкус: сладкий, свежий, голодный, сытый",
+      "uz": "Tort, non, mevalar, sharbat va taʼm: shirin, yangi, och, toʻq"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "food",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "food",
+    "order": 5,
+    "words": [
+      {
+        "word_id": "dangao",
+        "en": "蛋糕",
+        "pinyin": "dàngāo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "торт",
+          "uz": "tort"
+        },
+        "example_en": "生日的时候，我们吃蛋糕。",
+        "example_pinyin": "shēngrì de shíhou, wǒmen chī dàngāo.",
+        "example_tokens": [
+          "生日",
+          "的",
+          "时候",
+          "，",
+          "我们",
+          "吃",
+          "蛋糕",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "На день рождения мы едим торт.",
+          "uz": "Tugʻilgan kunda tort yeymiz."
+        }
+      },
+      {
+        "word_id": "mianbao",
+        "en": "面包",
+        "pinyin": "miànbāo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "хлеб",
+          "uz": "non"
+        },
+        "example_en": "我早上吃面包，喝牛奶。",
+        "example_pinyin": "wǒ zǎoshang chī miànbāo, hē niúnǎi.",
+        "example_tokens": [
+          "我",
+          "早上",
+          "吃",
+          "面包",
+          "，",
+          "喝",
+          "牛奶",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Утром я ем хлеб и пью молоко.",
+          "uz": "Ertalab non yeb, sut ichaman."
+        }
+      },
+      {
+        "word_id": "pijiu",
+        "en": "啤酒",
+        "pinyin": "píjiǔ",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "пиво",
+          "uz": "pivo"
+        },
+        "example_en": "爸爸不喝啤酒。",
+        "example_pinyin": "bàba bù hē píjiǔ.",
+        "example_tokens": [
+          "爸爸",
+          "不",
+          "喝",
+          "啤酒",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Папа не пьёт пиво.",
+          "uz": "Dadam pivo ichmaydi."
+        }
+      },
+      {
+        "word_id": "guozhi",
+        "en": "果汁",
+        "pinyin": "guǒzhī",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сок",
+          "uz": "sharbat"
+        },
+        "example_en": "你喝茶还是果汁？",
+        "example_pinyin": "nǐ hē chá háishi guǒzhī?",
+        "example_tokens": [
+          "你",
+          "喝",
+          "茶",
+          "还是",
+          "果汁",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Ты будешь чай или сок?",
+          "uz": "Choy ichasanmi yoki sharbat?"
+        }
+      },
+      {
+        "word_id": "putao",
+        "en": "葡萄",
+        "pinyin": "pútao",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "виноград",
+          "uz": "uzum"
+        },
+        "example_en": "这些葡萄很甜。",
+        "example_pinyin": "zhè xiē pútao hěn tián.",
+        "example_tokens": [
+          "这",
+          "些",
+          "葡萄",
+          "很",
+          "甜",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Этот виноград очень сладкий.",
+          "uz": "Bu uzum juda shirin."
+        }
+      },
+      {
+        "word_id": "xiangjiao",
+        "en": "香蕉",
+        "pinyin": "xiāngjiāo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "банан",
+          "uz": "banan"
+        },
+        "example_en": "我买了一些香蕉。",
+        "example_pinyin": "wǒ mǎi le yì xiē xiāngjiāo.",
+        "example_tokens": [
+          "我",
+          "买",
+          "了",
+          "一",
+          "些",
+          "香蕉",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я купил бананов.",
+          "uz": "Bir oz banan sotib oldim."
+        }
+      },
+      {
+        "word_id": "tang",
+        "en": "糖",
+        "pinyin": "táng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сахар; конфета",
+          "uz": "shakar; konfet"
+        },
+        "example_en": "我喝咖啡不要糖。",
+        "example_pinyin": "wǒ hē kāfēi bú yào táng.",
+        "example_tokens": [
+          "我",
+          "喝",
+          "咖啡",
+          "不",
+          "要",
+          "糖",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я пью кофе без сахара.",
+          "uz": "Qahvani shakarsiz ichaman."
+        }
+      },
+      {
+        "word_id": "caidan",
+        "en": "菜单",
+        "pinyin": "càidān",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "меню",
+          "uz": "menyu"
+        },
+        "example_en": "服务员，请给我菜单。",
+        "example_pinyin": "fúwùyuán, qǐng gěi wǒ càidān.",
+        "example_tokens": [
+          "服务员",
+          "，",
+          "请",
+          "给",
+          "我",
+          "菜单",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Официант, дайте, пожалуйста, меню.",
+          "uz": "Ofitsiant, iltimos, menyuni bering."
+        }
+      },
+      {
+        "word_id": "tian",
+        "en": "甜",
+        "pinyin": "tián",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "сладкий",
+          "uz": "shirin"
+        },
+        "example_en": "这个蛋糕太甜了。",
+        "example_pinyin": "zhè gè dàngāo tài tián le.",
+        "example_tokens": [
+          "这",
+          "个",
+          "蛋糕",
+          "太",
+          "甜",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Этот торт слишком сладкий.",
+          "uz": "Bu tort juda shirin."
+        }
+      },
+      {
+        "word_id": "xinxian",
+        "en": "新鲜",
+        "pinyin": "xīnxiān",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "свежий",
+          "uz": "yangi (uzilgan)"
+        },
+        "example_en": "这些水果很新鲜。",
+        "example_pinyin": "zhè xiē shuǐguǒ hěn xīnxiān.",
+        "example_tokens": [
+          "这",
+          "些",
+          "水果",
+          "很",
+          "新鲜",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эти фрукты очень свежие.",
+          "uz": "Bu mevalar juda yangi."
+        }
+      },
+      {
+        "word_id": "e-adje",
+        "en": "饿",
+        "pinyin": "è",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "голодный",
+          "uz": "och"
+        },
+        "example_en": "我饿了，我们去吃东西吧。",
+        "example_pinyin": "wǒ è le, wǒmen qù chī dōngxi ba.",
+        "example_tokens": [
+          "我",
+          "饿",
+          "了",
+          "，",
+          "我们",
+          "去",
+          "吃",
+          "东西",
+          "吧",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я проголодался, пойдём поедим.",
+          "uz": "Qornim ochdi, biror narsa yegani boraylik."
+        }
+      },
+      {
+        "word_id": "bao-adje",
+        "en": "饱",
+        "pinyin": "bǎo",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "сытый",
+          "uz": "toʻq"
+        },
+        "example_en": "谢谢，我吃饱了。",
+        "example_pinyin": "xièxie, wǒ chī bǎo le.",
+        "example_tokens": [
+          "谢谢",
+          "，",
+          "我",
+          "吃",
+          "饱",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Спасибо, я наелся.",
+          "uz": "Rahmat, toʻydim."
+        }
+      },
+      {
+        "word_id": "ke",
+        "en": "渴",
+        "pinyin": "kě",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "хотеть пить",
+          "uz": "chanqagan"
+        },
+        "example_en": "我渴了，想喝水。",
+        "example_pinyin": "wǒ kě le, xiǎng hē shuǐ.",
+        "example_tokens": [
+          "我",
+          "渴",
+          "了",
+          "，",
+          "想",
+          "喝",
+          "水",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я хочу пить.",
+          "uz": "Chanqadim, suv ichgim keldi."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-city",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Город и направления",
+      "uz": "Shahar va yoʻnalishlar"
+    },
+    "description": {
+      "ru": "Метро, банк, парк, библиотека и стороны света: восток, запад, юг",
+      "uz": "Metro, bank, park, kutubxona va dunyo tomonlari: sharq, gʻarb, janub"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "city",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "city",
+    "order": 6,
+    "words": [
+      {
+        "word_id": "chaoshi",
+        "en": "超市",
+        "pinyin": "chāoshì",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "супермаркет",
+          "uz": "supermarket"
+        },
+        "example_en": "我去超市买水果。",
+        "example_pinyin": "wǒ qù chāoshì mǎi shuǐguǒ.",
+        "example_tokens": [
+          "我",
+          "去",
+          "超市",
+          "买",
+          "水果",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я иду в супермаркет за фруктами.",
+          "uz": "Supermarketga meva olgani boraman."
+        }
+      },
+      {
+        "word_id": "ditie",
+        "en": "地铁",
+        "pinyin": "dìtiě",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "метро",
+          "uz": "metro"
+        },
+        "example_en": "我们坐地铁去吧。",
+        "example_pinyin": "wǒmen zuò dìtiě qù ba.",
+        "example_tokens": [
+          "我们",
+          "坐",
+          "地铁",
+          "去",
+          "吧",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Поедем на метро.",
+          "uz": "Metroda boraylik."
+        }
+      },
+      {
+        "word_id": "ditu",
+        "en": "地图",
+        "pinyin": "dìtú",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "карта",
+          "uz": "xarita"
+        },
+        "example_en": "我在手机上看地图。",
+        "example_pinyin": "wǒ zài shǒujī shàng kàn dìtú.",
+        "example_tokens": [
+          "我",
+          "在",
+          "手机",
+          "上",
+          "看",
+          "地图",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я смотрю карту в телефоне.",
+          "uz": "Telefonimda xarita koʻryapman."
+        }
+      },
+      {
+        "word_id": "jiedao",
+        "en": "街道",
+        "pinyin": "jiēdào",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "улица",
+          "uz": "koʻcha"
+        },
+        "example_en": "这条街道很长。",
+        "example_pinyin": "zhè tiáo jiēdào hěn cháng.",
+        "example_tokens": [
+          "这",
+          "条",
+          "街道",
+          "很",
+          "长",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эта улица очень длинная.",
+          "uz": "Bu koʻcha juda uzun."
+        }
+      },
+      {
+        "word_id": "yinhang",
+        "en": "银行",
+        "pinyin": "yínháng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "банк",
+          "uz": "bank"
+        },
+        "example_en": "附近有银行吗？",
+        "example_pinyin": "fùjìn yǒu yínháng ma?",
+        "example_tokens": [
+          "附近",
+          "有",
+          "银行",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Здесь рядом есть банк?",
+          "uz": "Yaqinda bank bormi?"
+        }
+      },
+      {
+        "word_id": "gongyuan",
+        "en": "公园",
+        "pinyin": "gōngyuán",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "парк",
+          "uz": "park, bogʻ"
+        },
+        "example_en": "周末我们去公园吧。",
+        "example_pinyin": "zhōumò wǒmen qù gōngyuán ba.",
+        "example_tokens": [
+          "周末",
+          "我们",
+          "去",
+          "公园",
+          "吧",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Давай в выходные сходим в парк.",
+          "uz": "Dam olish kuni parkka boraylik."
+        }
+      },
+      {
+        "word_id": "tushuguan",
+        "en": "图书馆",
+        "pinyin": "túshūguǎn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "библиотека",
+          "uz": "kutubxona"
+        },
+        "example_en": "下午我在图书馆学习。",
+        "example_pinyin": "xiàwǔ wǒ zài túshūguǎn xuéxí.",
+        "example_tokens": [
+          "下午",
+          "我",
+          "在",
+          "图书馆",
+          "学习",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Днём я занимаюсь в библиотеке.",
+          "uz": "Tushdan keyin kutubxonada oʻqiyman."
+        }
+      },
+      {
+        "word_id": "chengshi",
+        "en": "城市",
+        "pinyin": "chéngshì",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "город",
+          "uz": "shahar"
+        },
+        "example_en": "上海是一个大城市。",
+        "example_pinyin": "Shànghǎi shì yí gè dà chéngshì.",
+        "example_tokens": [
+          "上海",
+          "是",
+          "一",
+          "个",
+          "大",
+          "城市",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Шанхай — большой город.",
+          "uz": "Shanxay — katta shahar."
+        }
+      },
+      {
+        "word_id": "dong",
+        "en": "东",
+        "pinyin": "dōng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "восток",
+          "uz": "sharq"
+        },
+        "example_en": "往东走五百米。",
+        "example_pinyin": "wǎng dōng zǒu wǔ bǎi mǐ.",
+        "example_tokens": [
+          "往",
+          "东",
+          "走",
+          "五",
+          "百",
+          "米",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Пройдите на восток пятьсот метров.",
+          "uz": "Sharqqa besh yuz metr yuring."
+        }
+      },
+      {
+        "word_id": "xi",
+        "en": "西",
+        "pinyin": "xī",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "запад",
+          "uz": "gʻarb"
+        },
+        "example_en": "往西走，就是公园。",
+        "example_pinyin": "wǎng xī zǒu, jiù shì gōngyuán.",
+        "example_tokens": [
+          "往",
+          "西",
+          "走",
+          "，",
+          "就",
+          "是",
+          "公园",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Идите на запад — там парк.",
+          "uz": "Gʻarbga yursangiz, park bor."
+        }
+      },
+      {
+        "word_id": "nan-noun",
+        "en": "南",
+        "pinyin": "nán",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "юг",
+          "uz": "janub"
+        },
+        "example_en": "往南走一会儿就到了。",
+        "example_pinyin": "wǎng nán zǒu yíhuìr jiù dào le.",
+        "example_tokens": [
+          "往",
+          "南",
+          "走",
+          "一会儿",
+          "就",
+          "到",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Пройдите немного на юг — и вы на месте.",
+          "uz": "Janubga biroz yursangiz, yetib kelasiz."
+        }
+      },
+      {
+        "word_id": "beifang",
+        "en": "北方",
+        "pinyin": "běifāng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "север страны",
+          "uz": "mamlakat shimoli"
+        },
+        "example_en": "中国北方的冬天很冷。",
+        "example_pinyin": "Zhōngguó běifāng de dōngtiān hěn lěng.",
+        "example_tokens": [
+          "中国",
+          "北方",
+          "的",
+          "冬天",
+          "很",
+          "冷",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Зимой на севере Китая холодно.",
+          "uz": "Xitoy shimolida qish sovuq."
+        }
+      },
+      {
+        "word_id": "siji",
+        "en": "司机",
+        "pinyin": "sījī",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "водитель",
+          "uz": "haydovchi"
+        },
+        "example_en": "司机，去火车站。",
+        "example_pinyin": "sījī, qù huǒchēzhàn.",
+        "example_tokens": [
+          "司机",
+          "，",
+          "去",
+          "火车站",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Водитель, на вокзал.",
+          "uz": "Haydovchi, vokzalga."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-travel",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Поездки и мир",
+      "uz": "Safarlar va dunyo"
+    },
+    "description": {
+      "ru": "Паспорт, чемодан, фотоаппарат, страна, культура",
+      "uz": "Pasport, chamadon, fotoapparat, mamlakat, madaniyat"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "travel",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "travel",
+    "order": 7,
+    "words": [
+      {
+        "word_id": "huzhao",
+        "en": "护照",
+        "pinyin": "hùzhào",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "паспорт",
+          "uz": "pasport"
+        },
+        "example_en": "请给我看一下您的护照。",
+        "example_pinyin": "qǐng gěi wǒ kàn yí xià nín de hùzhào.",
+        "example_tokens": [
+          "请",
+          "给",
+          "我",
+          "看",
+          "一",
+          "下",
+          "您",
+          "的",
+          "护照",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Покажите, пожалуйста, ваш паспорт.",
+          "uz": "Iltimos, pasportingizni koʻrsating."
+        }
+      },
+      {
+        "word_id": "xinglixiang",
+        "en": "行李箱",
+        "pinyin": "xínglixiāng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "чемодан",
+          "uz": "chamadon"
+        },
+        "example_en": "你的行李箱太大了。",
+        "example_pinyin": "nǐ de xínglixiāng tài dà le.",
+        "example_tokens": [
+          "你",
+          "的",
+          "行李箱",
+          "太",
+          "大",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Твой чемодан слишком большой.",
+          "uz": "Chamadoning juda katta."
+        }
+      },
+      {
+        "word_id": "zhaoxiangji",
+        "en": "照相机",
+        "pinyin": "zhàoxiàngjī",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "фотоаппарат",
+          "uz": "fotoapparat"
+        },
+        "example_en": "我的照相机是新的。",
+        "example_pinyin": "wǒ de zhàoxiàngjī shì xīn de.",
+        "example_tokens": [
+          "我",
+          "的",
+          "照相机",
+          "是",
+          "新",
+          "的",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мой фотоаппарат новый.",
+          "uz": "Fotoapparatim yangi."
+        }
+      },
+      {
+        "word_id": "zhaopian",
+        "en": "照片",
+        "pinyin": "zhàopiàn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "фотография",
+          "uz": "surat"
+        },
+        "example_en": "这是我在北京的照片。",
+        "example_pinyin": "zhè shì wǒ zài Běijīng de zhàopiàn.",
+        "example_tokens": [
+          "这",
+          "是",
+          "我",
+          "在",
+          "北京",
+          "的",
+          "照片",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это моё фото в Пекине.",
+          "uz": "Bu mening Pekindagi suratim."
+        }
+      },
+      {
+        "word_id": "guojia",
+        "en": "国家",
+        "pinyin": "guójiā",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "страна, государство",
+          "uz": "mamlakat, davlat"
+        },
+        "example_en": "你去过几个国家？",
+        "example_pinyin": "nǐ qù guo jǐ gè guójiā?",
+        "example_tokens": [
+          "你",
+          "去",
+          "过",
+          "几",
+          "个",
+          "国家",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "В скольких странах ты был?",
+          "uz": "Nechta mamlakatda boʻlgansan?"
+        }
+      },
+      {
+        "word_id": "shijie",
+        "en": "世界",
+        "pinyin": "shìjiè",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "мир",
+          "uz": "dunyo"
+        },
+        "example_en": "长城是世界上很有名的地方。",
+        "example_pinyin": "Chángchéng shì shìjiè shàng hěn yǒumíng de dìfang.",
+        "example_tokens": [
+          "长城",
+          "是",
+          "世界",
+          "上",
+          "很",
+          "有名",
+          "的",
+          "地方",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Великая стена — одно из самых известных мест в мире.",
+          "uz": "Buyuk Xitoy devori — dunyodagi eng mashhur joylardan biri."
+        }
+      },
+      {
+        "word_id": "wenhua",
+        "en": "文化",
+        "pinyin": "wénhuà",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "культура",
+          "uz": "madaniyat"
+        },
+        "example_en": "我对中国文化很感兴趣。",
+        "example_pinyin": "wǒ duì Zhōngguó wénhuà hěn gǎn xìngqù.",
+        "example_tokens": [
+          "我",
+          "对",
+          "中国",
+          "文化",
+          "很",
+          "感兴趣",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мне очень интересна китайская культура.",
+          "uz": "Xitoy madaniyatiga juda qiziqaman."
+        }
+      },
+      {
+        "word_id": "putonghua",
+        "en": "普通话",
+        "pinyin": "pǔtōnghuà",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "путунхуа (стандартный китайский)",
+          "uz": "putunxua (standart xitoy tili)"
+        },
+        "example_en": "他的普通话很好。",
+        "example_pinyin": "tā de pǔtōnghuà hěn hǎo.",
+        "example_tokens": [
+          "他",
+          "的",
+          "普通话",
+          "很",
+          "好",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Он хорошо говорит на путунхуа.",
+          "uz": "Uning putunxuasi juda yaxshi."
+        }
+      },
+      {
+        "word_id": "difang",
+        "en": "地方",
+        "pinyin": "dìfang",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "место",
+          "uz": "joy"
+        },
+        "example_en": "这个地方很漂亮。",
+        "example_pinyin": "zhè gè dìfang hěn piàoliang.",
+        "example_tokens": [
+          "这",
+          "个",
+          "地方",
+          "很",
+          "漂亮",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это место очень красивое.",
+          "uz": "Bu joy juda chiroyli."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-nature",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Природа и времена года",
+      "uz": "Tabiat va fasllar"
+    },
+    "description": {
+      "ru": "Весна, лето, осень, зима, солнце, луна, деревья, птицы и животные",
+      "uz": "Bahor, yoz, kuz, qish, quyosh, oy, daraxtlar, qushlar va hayvonlar"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "weather",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "weather",
+    "order": 8,
+    "words": [
+      {
+        "word_id": "chun",
+        "en": "春",
+        "pinyin": "chūn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "весна",
+          "uz": "bahor"
+        },
+        "example_en": "春天来了，天气不冷了。",
+        "example_pinyin": "chūntiān lái le, tiānqì bù lěng le.",
+        "example_tokens": [
+          "春天",
+          "来",
+          "了",
+          "，",
+          "天气",
+          "不",
+          "冷",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Пришла весна, уже не холодно.",
+          "uz": "Bahor keldi, havo sovuq emas."
+        }
+      },
+      {
+        "word_id": "xia",
+        "en": "夏",
+        "pinyin": "xià",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "лето",
+          "uz": "yoz"
+        },
+        "example_en": "塔什干的夏天很热。",
+        "example_pinyin": "Tǎshígān de xiàtiān hěn rè.",
+        "example_tokens": [
+          "塔什干",
+          "的",
+          "夏天",
+          "很",
+          "热",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Лето в Ташкенте жаркое.",
+          "uz": "Toshkentda yoz issiq."
+        }
+      },
+      {
+        "word_id": "qiu",
+        "en": "秋",
+        "pinyin": "qiū",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "осень",
+          "uz": "kuz"
+        },
+        "example_en": "北京的秋天最漂亮。",
+        "example_pinyin": "Běijīng de qiūtiān zuì piàoliang.",
+        "example_tokens": [
+          "北京",
+          "的",
+          "秋天",
+          "最",
+          "漂亮",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Осень в Пекине — самая красивая пора.",
+          "uz": "Pekinning kuzi eng chiroyli."
+        }
+      },
+      {
+        "word_id": "dong-noun",
+        "en": "冬",
+        "pinyin": "dōng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "зима",
+          "uz": "qish"
+        },
+        "example_en": "冬天经常下雪。",
+        "example_pinyin": "dōngtiān jīngcháng xià xuě.",
+        "example_tokens": [
+          "冬天",
+          "经常",
+          "下",
+          "雪",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Зимой часто идёт снег.",
+          "uz": "Qishda tez-tez qor yogʻadi."
+        }
+      },
+      {
+        "word_id": "jijie",
+        "en": "季节",
+        "pinyin": "jìjié",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "время года",
+          "uz": "fasl"
+        },
+        "example_en": "你最喜欢哪个季节？",
+        "example_pinyin": "nǐ zuì xǐhuan nǎ gè jìjié?",
+        "example_tokens": [
+          "你",
+          "最",
+          "喜欢",
+          "哪",
+          "个",
+          "季节",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Какое время года ты любишь больше всего?",
+          "uz": "Qaysi faslni eng yaxshi koʻrasan?"
+        }
+      },
+      {
+        "word_id": "taiyang",
+        "en": "太阳",
+        "pinyin": "tàiyáng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "солнце",
+          "uz": "quyosh"
+        },
+        "example_en": "今天有太阳，不冷。",
+        "example_pinyin": "jīntiān yǒu tàiyáng, bù lěng.",
+        "example_tokens": [
+          "今天",
+          "有",
+          "太阳",
+          "，",
+          "不",
+          "冷",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Сегодня солнечно и не холодно.",
+          "uz": "Bugun quyoshli, sovuq emas."
+        }
+      },
+      {
+        "word_id": "yueliang",
+        "en": "月亮",
+        "pinyin": "yuèliang",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "луна",
+          "uz": "oy (osmondagi)"
+        },
+        "example_en": "今天晚上的月亮很大。",
+        "example_pinyin": "jīntiān wǎnshang de yuèliang hěn dà.",
+        "example_tokens": [
+          "今天",
+          "晚上",
+          "的",
+          "月亮",
+          "很",
+          "大",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Сегодня вечером луна очень большая.",
+          "uz": "Bugun kechqurun oy juda katta."
+        }
+      },
+      {
+        "word_id": "yun",
+        "en": "云",
+        "pinyin": "yún",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "облако",
+          "uz": "bulut"
+        },
+        "example_en": "今天云很多，可能会下雨。",
+        "example_pinyin": "jīntiān yún hěn duō, kěnéng huì xià yǔ.",
+        "example_tokens": [
+          "今天",
+          "云",
+          "很",
+          "多",
+          "，",
+          "可能",
+          "会",
+          "下雨",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Сегодня много облаков, может пойти дождь.",
+          "uz": "Bugun bulut koʻp, yomgʻir yogʻishi mumkin."
+        }
+      },
+      {
+        "word_id": "guafeng",
+        "en": "刮风",
+        "pinyin": "guā fēng",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "дует ветер",
+          "uz": "shamol esmoq"
+        },
+        "example_en": "今天刮风了，很冷。",
+        "example_pinyin": "jīntiān guā fēng le, hěn lěng.",
+        "example_tokens": [
+          "今天",
+          "刮风",
+          "了",
+          "，",
+          "很",
+          "冷",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Сегодня ветрено и холодно.",
+          "uz": "Bugun shamol esyapti, sovuq."
+        }
+      },
+      {
+        "word_id": "cao",
+        "en": "草",
+        "pinyin": "cǎo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "трава",
+          "uz": "oʻt, maysa"
+        },
+        "example_en": "小狗在草上玩。",
+        "example_pinyin": "xiǎo gǒu zài cǎo shàng wán.",
+        "example_tokens": [
+          "小",
+          "狗",
+          "在",
+          "草",
+          "上",
+          "玩",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Щенок играет на траве.",
+          "uz": "Kuchukcha maysada oʻynayapti."
+        }
+      },
+      {
+        "word_id": "shu",
+        "en": "树",
+        "pinyin": "shù",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "дерево",
+          "uz": "daraxt"
+        },
+        "example_en": "楼前面有很多树。",
+        "example_pinyin": "lóu qiánmiàn yǒu hěn duō shù.",
+        "example_tokens": [
+          "楼",
+          "前面",
+          "有",
+          "很",
+          "多",
+          "树",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Перед домом много деревьев.",
+          "uz": "Bino oldida daraxtlar koʻp."
+        }
+      },
+      {
+        "word_id": "hua-noun",
+        "en": "花",
+        "pinyin": "huā",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "цветок, цветы",
+          "uz": "gul"
+        },
+        "example_en": "这些花很漂亮。",
+        "example_pinyin": "zhè xiē huā hěn piàoliang.",
+        "example_tokens": [
+          "这",
+          "些",
+          "花",
+          "很",
+          "漂亮",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эти цветы очень красивые.",
+          "uz": "Bu gullar juda chiroyli."
+        }
+      },
+      {
+        "word_id": "huayuan",
+        "en": "花园",
+        "pinyin": "huāyuán",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сад, цветник",
+          "uz": "gulzor, bogʻ"
+        },
+        "example_en": "奶奶的花园里有很多花。",
+        "example_pinyin": "nǎinai de huāyuán lǐ yǒu hěn duō huā.",
+        "example_tokens": [
+          "奶奶",
+          "的",
+          "花园",
+          "里",
+          "有",
+          "很",
+          "多",
+          "花",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "В бабушкином саду много цветов.",
+          "uz": "Buvimning bogʻida gullar koʻp."
+        }
+      },
+      {
+        "word_id": "he",
+        "en": "河",
+        "pinyin": "hé",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "река",
+          "uz": "daryo"
+        },
+        "example_en": "黄河是中国有名的河。",
+        "example_pinyin": "Huáng Hé shì Zhōngguó yǒumíng de hé.",
+        "example_tokens": [
+          "黄河",
+          "是",
+          "中国",
+          "有名",
+          "的",
+          "河",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Хуанхэ — известная река Китая.",
+          "uz": "Xuanxe — Xitoyning mashhur daryosi."
+        }
+      },
+      {
+        "word_id": "niao",
+        "en": "鸟",
+        "pinyin": "niǎo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "птица",
+          "uz": "qush"
+        },
+        "example_en": "树上有一只鸟。",
+        "example_pinyin": "shù shàng yǒu yì zhī niǎo.",
+        "example_tokens": [
+          "树",
+          "上",
+          "有",
+          "一",
+          "只",
+          "鸟",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "На дереве сидит птица.",
+          "uz": "Daraxtda bitta qush bor."
+        }
+      },
+      {
+        "word_id": "xiongmao",
+        "en": "熊猫",
+        "pinyin": "xióngmāo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "панда",
+          "uz": "panda"
+        },
+        "example_en": "熊猫喜欢吃什么？",
+        "example_pinyin": "xióngmāo xǐhuan chī shénme?",
+        "example_tokens": [
+          "熊猫",
+          "喜欢",
+          "吃",
+          "什么",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Что любят есть панды?",
+          "uz": "Pandalar nimani yeyishni yaxshi koʻradi?"
+        }
+      },
+      {
+        "word_id": "ma",
+        "en": "马",
+        "pinyin": "mǎ",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "лошадь",
+          "uz": "ot"
+        },
+        "example_en": "我会骑马。",
+        "example_pinyin": "wǒ huì qí mǎ.",
+        "example_tokens": [
+          "我",
+          "会",
+          "骑",
+          "马",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я умею ездить верхом.",
+          "uz": "Men ot minishni bilaman."
+        }
+      },
+      {
+        "word_id": "dongwu",
+        "en": "动物",
+        "pinyin": "dòngwù",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "животное",
+          "uz": "hayvon"
+        },
+        "example_en": "你最喜欢什么动物？",
+        "example_pinyin": "nǐ zuì xǐhuan shénme dòngwù?",
+        "example_tokens": [
+          "你",
+          "最",
+          "喜欢",
+          "什么",
+          "动物",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Какое животное ты любишь больше всего?",
+          "uz": "Qaysi hayvonni eng yaxshi koʻrasan?"
+        }
+      },
+      {
+        "word_id": "bianhua",
+        "en": "变化",
+        "pinyin": "biànhuà",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "изменение",
+          "uz": "oʻzgarish"
+        },
+        "example_en": "这儿的天气变化很大。",
+        "example_pinyin": "zhèr de tiānqì biànhuà hěn dà.",
+        "example_tokens": [
+          "这儿",
+          "的",
+          "天气",
+          "变化",
+          "很",
+          "大",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Погода здесь сильно меняется.",
+          "uz": "Bu yerda ob-havo keskin oʻzgaradi."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-school",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Школа и учёба",
+      "uz": "Maktab va oʻqish"
+    },
+    "description": {
+      "ru": "Класс, оценки, задание, математика, история, словарь",
+      "uz": "Sinf, baholar, vazifa, matematika, tarix, lugʻat"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "school",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "school",
+    "order": 9,
+    "words": [
+      {
+        "word_id": "ban-noun",
+        "en": "班",
+        "pinyin": "bān",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "класс, группа",
+          "uz": "sinf, guruh"
+        },
+        "example_en": "我们班有二十个学生。",
+        "example_pinyin": "wǒmen bān yǒu èrshí gè xuésheng.",
+        "example_tokens": [
+          "我们",
+          "班",
+          "有",
+          "二十",
+          "个",
+          "学生",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "В нашем классе двадцать учеников.",
+          "uz": "Sinfimizda yigirma oʻquvchi bor."
+        }
+      },
+      {
+        "word_id": "nianji",
+        "en": "年级",
+        "pinyin": "niánjí",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "класс, курс (год учёбы)",
+          "uz": "sinf, kurs"
+        },
+        "example_en": "我弟弟上三年级。",
+        "example_pinyin": "wǒ dìdi shàng sān niánjí.",
+        "example_tokens": [
+          "我",
+          "弟弟",
+          "上",
+          "三",
+          "年级",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мой брат в третьем классе.",
+          "uz": "Ukam uchinchi sinfda oʻqiydi."
+        }
+      },
+      {
+        "word_id": "chengji",
+        "en": "成绩",
+        "pinyin": "chéngjì",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "оценки, результаты",
+          "uz": "baho, natija"
+        },
+        "example_en": "他的成绩很好。",
+        "example_pinyin": "tā de chéngjì hěn hǎo.",
+        "example_tokens": [
+          "他",
+          "的",
+          "成绩",
+          "很",
+          "好",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У него хорошие оценки.",
+          "uz": "Uning baholari yaxshi."
+        }
+      },
+      {
+        "word_id": "zuoye",
+        "en": "作业",
+        "pinyin": "zuòyè",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "домашнее задание",
+          "uz": "uy vazifasi"
+        },
+        "example_en": "你写完作业了吗？",
+        "example_pinyin": "nǐ xiě wán zuòyè le ma?",
+        "example_tokens": [
+          "你",
+          "写",
+          "完",
+          "作业",
+          "了",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Ты доделал домашнее задание?",
+          "uz": "Uy vazifasini yozib boʻldingmi?"
+        }
+      },
+      {
+        "word_id": "shuxue",
+        "en": "数学",
+        "pinyin": "shùxué",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "математика",
+          "uz": "matematika"
+        },
+        "example_en": "我最喜欢数学。",
+        "example_pinyin": "wǒ zuì xǐhuan shùxué.",
+        "example_tokens": [
+          "我",
+          "最",
+          "喜欢",
+          "数学",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Больше всего я люблю математику.",
+          "uz": "Matematikani eng yaxshi koʻraman."
+        }
+      },
+      {
+        "word_id": "lishi",
+        "en": "历史",
+        "pinyin": "lìshǐ",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "история",
+          "uz": "tarix"
+        },
+        "example_en": "中国的历史很长。",
+        "example_pinyin": "Zhōngguó de lìshǐ hěn cháng.",
+        "example_tokens": [
+          "中国",
+          "的",
+          "历史",
+          "很",
+          "长",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У Китая долгая история.",
+          "uz": "Xitoyning tarixi uzoq."
+        }
+      },
+      {
+        "word_id": "tiyu",
+        "en": "体育",
+        "pinyin": "tǐyù",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "физкультура, спорт",
+          "uz": "jismoniy tarbiya, sport"
+        },
+        "example_en": "我最喜欢体育课。",
+        "example_pinyin": "wǒ zuì xǐhuan tǐyù kè.",
+        "example_tokens": [
+          "我",
+          "最",
+          "喜欢",
+          "体育",
+          "课",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я больше всего люблю физкультуру.",
+          "uz": "Jismoniy tarbiya darsini eng yaxshi koʻraman."
+        }
+      },
+      {
+        "word_id": "ciyu",
+        "en": "词语",
+        "pinyin": "cíyǔ",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "слова и выражения",
+          "uz": "soʻz va iboralar"
+        },
+        "example_en": "这些词语我都懂了。",
+        "example_pinyin": "zhè xiē cíyǔ wǒ dōu dǒng le.",
+        "example_tokens": [
+          "这",
+          "些",
+          "词语",
+          "我",
+          "都",
+          "懂",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я понял все эти слова.",
+          "uz": "Bu soʻzlarning hammasini tushundim."
+        }
+      },
+      {
+        "word_id": "juzi",
+        "en": "句子",
+        "pinyin": "jùzi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "предложение (фраза)",
+          "uz": "gap (jumla)"
+        },
+        "example_en": "这个句子很难。",
+        "example_pinyin": "zhè gè jùzi hěn nán.",
+        "example_tokens": [
+          "这",
+          "个",
+          "句子",
+          "很",
+          "难",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это предложение трудное.",
+          "uz": "Bu gap qiyin."
+        }
+      },
+      {
+        "word_id": "zidian",
+        "en": "字典",
+        "pinyin": "zìdiǎn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "словарь",
+          "uz": "lugʻat"
+        },
+        "example_en": "我可以借你的字典吗？",
+        "example_pinyin": "wǒ kěyǐ jiè nǐ de zìdiǎn ma?",
+        "example_tokens": [
+          "我",
+          "可以",
+          "借",
+          "你",
+          "的",
+          "字典",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Можно взять твой словарь?",
+          "uz": "Lugʻatingni olib tursam boʻladimi?"
+        }
+      },
+      {
+        "word_id": "heiban",
+        "en": "黑板",
+        "pinyin": "hēibǎn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "доска (школьная)",
+          "uz": "doska"
+        },
+        "example_en": "老师在黑板上写字。",
+        "example_pinyin": "lǎoshī zài hēibǎn shàng xiě zì.",
+        "example_tokens": [
+          "老师",
+          "在",
+          "黑板",
+          "上",
+          "写",
+          "字",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Учитель пишет на доске.",
+          "uz": "Oʻqituvchi doskaga yozyapti."
+        }
+      },
+      {
+        "word_id": "xiaozhang",
+        "en": "校长",
+        "pinyin": "xiàozhǎng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "директор школы",
+          "uz": "maktab direktori"
+        },
+        "example_en": "今天校长来我们班了。",
+        "example_pinyin": "jīntiān xiàozhǎng lái wǒmen bān le.",
+        "example_tokens": [
+          "今天",
+          "校长",
+          "来",
+          "我们",
+          "班",
+          "了",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Сегодня к нам в класс пришёл директор.",
+          "uz": "Bugun sinfimizga direktor keldi."
+        }
+      },
+      {
+        "word_id": "shuiping",
+        "en": "水平",
+        "pinyin": "shuǐpíng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "уровень",
+          "uz": "daraja"
+        },
+        "example_en": "我的汉语水平不高。",
+        "example_pinyin": "wǒ de Hànyǔ shuǐpíng bù gāo.",
+        "example_tokens": [
+          "我",
+          "的",
+          "汉语",
+          "水平",
+          "不",
+          "高",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мой уровень китайского невысокий.",
+          "uz": "Xitoy tili darajam yuqori emas."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-work",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Работа и дела",
+      "uz": "Ish va yumushlar"
+    },
+    "description": {
+      "ru": "Офис, совещание, менеджер, коллеги, письма и новости",
+      "uz": "Ofis, yigʻilish, menejer, hamkasblar, xatlar va yangiliklar"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "work",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "work",
+    "order": 10,
+    "words": [
+      {
+        "word_id": "bangongshi",
+        "en": "办公室",
+        "pinyin": "bàngōngshì",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "офис, кабинет",
+          "uz": "ofis, idora xonasi"
+        },
+        "example_en": "经理在办公室里。",
+        "example_pinyin": "jīnglǐ zài bàngōngshì lǐ.",
+        "example_tokens": [
+          "经理",
+          "在",
+          "办公室",
+          "里",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Менеджер в кабинете.",
+          "uz": "Menejer xonasida."
+        }
+      },
+      {
+        "word_id": "huiyi",
+        "en": "会议",
+        "pinyin": "huìyì",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "совещание",
+          "uz": "yigʻilish"
+        },
+        "example_en": "下午两点有一个会议。",
+        "example_pinyin": "xiàwǔ liǎng diǎn yǒu yí gè huìyì.",
+        "example_tokens": [
+          "下午",
+          "两",
+          "点",
+          "有",
+          "一",
+          "个",
+          "会议",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "В два часа совещание.",
+          "uz": "Soat ikkida yigʻilish bor."
+        }
+      },
+      {
+        "word_id": "jingli",
+        "en": "经理",
+        "pinyin": "jīnglǐ",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "менеджер, руководитель",
+          "uz": "menejer, rahbar"
+        },
+        "example_en": "张经理很忙。",
+        "example_pinyin": "Zhāng jīnglǐ hěn máng.",
+        "example_tokens": [
+          "张",
+          "经理",
+          "很",
+          "忙",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Менеджер Чжан очень занят.",
+          "uz": "Chjan menejer juda band."
+        }
+      },
+      {
+        "word_id": "tongshi",
+        "en": "同事",
+        "pinyin": "tóngshì",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "коллега",
+          "uz": "hamkasb"
+        },
+        "example_en": "我的同事都很热情。",
+        "example_pinyin": "wǒ de tóngshì dōu hěn rèqíng.",
+        "example_tokens": [
+          "我",
+          "的",
+          "同事",
+          "都",
+          "很",
+          "热情",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мои коллеги очень приветливые.",
+          "uz": "Hamkasblarim juda samimiy."
+        }
+      },
+      {
+        "word_id": "dianziyoujian",
+        "en": "电子邮件",
+        "pinyin": "diànzǐ yóujiàn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "электронное письмо, e-mail",
+          "uz": "elektron xat, e-mail"
+        },
+        "example_en": "请看一下我的电子邮件。",
+        "example_pinyin": "qǐng kàn yí xià wǒ de diànzǐ yóujiàn.",
+        "example_tokens": [
+          "请",
+          "看",
+          "一",
+          "下",
+          "我",
+          "的",
+          "电子邮件",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Посмотрите, пожалуйста, моё письмо.",
+          "uz": "Iltimos, elektron xatimni koʻrib chiqing."
+        }
+      },
+      {
+        "word_id": "jihui",
+        "en": "机会",
+        "pinyin": "jīhuì",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "возможность, шанс",
+          "uz": "imkoniyat"
+        },
+        "example_en": "这是一个好机会。",
+        "example_pinyin": "zhè shì yí gè hǎo jīhuì.",
+        "example_tokens": [
+          "这",
+          "是",
+          "一",
+          "个",
+          "好",
+          "机会",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это хороший шанс.",
+          "uz": "Bu yaxshi imkoniyat."
+        }
+      },
+      {
+        "word_id": "banfa",
+        "en": "办法",
+        "pinyin": "bànfǎ",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "способ, выход",
+          "uz": "yoʻl, chora"
+        },
+        "example_en": "你有什么办法？",
+        "example_pinyin": "nǐ yǒu shénme bànfǎ?",
+        "example_tokens": [
+          "你",
+          "有",
+          "什么",
+          "办法",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Что ты предлагаешь сделать?",
+          "uz": "Qanday yoʻl taklif qilasan?"
+        }
+      },
+      {
+        "word_id": "xinwen",
+        "en": "新闻",
+        "pinyin": "xīnwén",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "новости",
+          "uz": "yangiliklar"
+        },
+        "example_en": "爸爸每个晚上看新闻。",
+        "example_pinyin": "bàba měi gè wǎnshang kàn xīnwén.",
+        "example_tokens": [
+          "爸爸",
+          "每",
+          "个",
+          "晚上",
+          "看",
+          "新闻",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Папа каждый вечер смотрит новости.",
+          "uz": "Dadam har kechqurun yangiliklarni koʻradi."
+        }
+      },
+      {
+        "word_id": "xin",
+        "en": "信",
+        "pinyin": "xìn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "письмо",
+          "uz": "xat"
+        },
+        "example_en": "这是奶奶给我的信。",
+        "example_pinyin": "zhè shì nǎinai gěi wǒ de xìn.",
+        "example_tokens": [
+          "这",
+          "是",
+          "奶奶",
+          "给",
+          "我",
+          "的",
+          "信",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это письмо мне от бабушки.",
+          "uz": "Bu buvimning menga yozgan xati."
+        }
+      },
+      {
+        "word_id": "zuoyong",
+        "en": "作用",
+        "pinyin": "zuòyòng",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "действие, польза",
+          "uz": "taʼsir, foyda"
+        },
+        "example_en": "这种药没有作用。",
+        "example_pinyin": "zhè zhǒng yào méiyǒu zuòyòng.",
+        "example_tokens": [
+          "这",
+          "种",
+          "药",
+          "没有",
+          "作用",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это лекарство не помогает.",
+          "uz": "Bu dori taʼsir qilmayapti."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-people",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Люди и отношения",
+      "uz": "Odamlar va munosabatlar"
+    },
+    "description": {
+      "ru": "Тётя и дядя, бабушка и дедушка, гости, другие люди и «сам»",
+      "uz": "Xola va amaki, buvi va bobo, mehmonlar, boshqalar va «oʻzi»"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "family",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "family",
+    "order": 11,
+    "words": [
+      {
+        "word_id": "ayi",
+        "en": "阿姨",
+        "pinyin": "āyí",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "тётя (обращение к старшей женщине)",
+          "uz": "xola (katta ayolga murojaat)"
+        },
+        "example_en": "王阿姨，您好！",
+        "example_pinyin": "Wáng āyí, nín hǎo!",
+        "example_tokens": [
+          "王",
+          "阿姨",
+          "，",
+          "您好",
+          "！"
+        ],
+        "example_gloss": {
+          "ru": "Здравствуйте, тётя Ван!",
+          "uz": "Van xola, assalomu alaykum!"
+        }
+      },
+      {
+        "word_id": "shushu",
+        "en": "叔叔",
+        "pinyin": "shūshu",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "дядя (обращение к старшему мужчине)",
+          "uz": "amaki (katta erkakka murojaat)"
+        },
+        "example_en": "刘叔叔住在我们楼下。",
+        "example_pinyin": "Liú shūshu zhù zài wǒmen lóu xià.",
+        "example_tokens": [
+          "刘",
+          "叔叔",
+          "住",
+          "在",
+          "我们",
+          "楼",
+          "下",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Дядя Лю живёт под нами.",
+          "uz": "Liu amaki bizdan pastda yashaydi."
+        }
+      },
+      {
+        "word_id": "yeye",
+        "en": "爷爷",
+        "pinyin": "yéye",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "дедушка",
+          "uz": "bobo"
+        },
+        "example_en": "春节我们去爷爷家。",
+        "example_pinyin": "Chūnjié wǒmen qù yéye jiā.",
+        "example_tokens": [
+          "春节",
+          "我们",
+          "去",
+          "爷爷",
+          "家",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "На Праздник весны мы едем к дедушке.",
+          "uz": "Bahor bayramida bobomnikiga boramiz."
+        }
+      },
+      {
+        "word_id": "nainai",
+        "en": "奶奶",
+        "pinyin": "nǎinai",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "бабушка",
+          "uz": "buvi"
+        },
+        "example_en": "奶奶做的菜很好吃。",
+        "example_pinyin": "nǎinai zuò de cài hěn hǎochī.",
+        "example_tokens": [
+          "奶奶",
+          "做",
+          "的",
+          "菜",
+          "很",
+          "好吃",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Бабушка вкусно готовит.",
+          "uz": "Buvim pishirgan taomlar juda mazali."
+        }
+      },
+      {
+        "word_id": "keren",
+        "en": "客人",
+        "pinyin": "kèrén",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "гость",
+          "uz": "mehmon"
+        },
+        "example_en": "今天晚上我家有客人。",
+        "example_pinyin": "jīntiān wǎnshang wǒ jiā yǒu kèrén.",
+        "example_tokens": [
+          "今天",
+          "晚上",
+          "我",
+          "家",
+          "有",
+          "客人",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Сегодня вечером у нас гости.",
+          "uz": "Bugun kechqurun uyimizda mehmon bor."
+        }
+      },
+      {
+        "word_id": "bieren",
+        "en": "别人",
+        "pinyin": "biéren",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "другие (люди), чужой",
+          "uz": "boshqalar, birovning"
+        },
+        "example_en": "这是别人的书。",
+        "example_pinyin": "zhè shì biéren de shū.",
+        "example_tokens": [
+          "这",
+          "是",
+          "别人",
+          "的",
+          "书",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это чужая книга.",
+          "uz": "Bu birovning kitobi."
+        }
+      },
+      {
+        "word_id": "ziji",
+        "en": "自己",
+        "pinyin": "zìjǐ",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "сам, себя",
+          "uz": "oʻzi"
+        },
+        "example_en": "你自己拿吧。",
+        "example_pinyin": "nǐ zìjǐ ná ba.",
+        "example_tokens": [
+          "你",
+          "自己",
+          "拿",
+          "吧",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Бери сам.",
+          "uz": "Oʻzing ol."
+        }
+      },
+      {
+        "word_id": "qita",
+        "en": "其他",
+        "pinyin": "qítā",
+        "part_of_speech": "pronoun",
+        "forms": [],
+        "gloss": {
+          "ru": "другой, прочий",
+          "uz": "boshqa"
+        },
+        "example_en": "有其他的药吗？",
+        "example_pinyin": "yǒu qítā de yào ma?",
+        "example_tokens": [
+          "有",
+          "其他",
+          "的",
+          "药",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Есть другие лекарства?",
+          "uz": "Boshqa dori bormi?"
+        }
+      },
+      {
+        "word_id": "guanxi",
+        "en": "关系",
+        "pinyin": "guānxi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "отношения",
+          "uz": "munosabat"
+        },
+        "example_en": "我们的关系很好。",
+        "example_pinyin": "wǒmen de guānxi hěn hǎo.",
+        "example_tokens": [
+          "我们",
+          "的",
+          "关系",
+          "很",
+          "好",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У нас хорошие отношения.",
+          "uz": "Munosabatimiz yaxshi."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-feelings",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Чувства",
+      "uz": "His-tuygʻular"
+    },
+    "description": {
+      "ru": "Беспокоиться, бояться, сердиться, грустить, быть довольным",
+      "uz": "Xavotirlanmoq, qoʻrqmoq, jahli chiqmoq, xafa boʻlmoq, mamnun boʻlmoq"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "feelings",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "feelings",
+    "order": 12,
+    "words": [
+      {
+        "word_id": "danxin",
+        "en": "担心",
+        "pinyin": "dānxīn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "беспокоиться",
+          "uz": "xavotirlanmoq"
+        },
+        "example_en": "妈妈很担心我。",
+        "example_pinyin": "māma hěn dānxīn wǒ.",
+        "example_tokens": [
+          "妈妈",
+          "很",
+          "担心",
+          "我",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мама очень за меня беспокоится.",
+          "uz": "Oyim men uchun juda xavotirlanadi."
+        }
+      },
+      {
+        "word_id": "haipa",
+        "en": "害怕",
+        "pinyin": "hàipà",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "бояться",
+          "uz": "qoʻrqmoq"
+        },
+        "example_en": "别害怕，我在这儿。",
+        "example_pinyin": "bié hàipà, wǒ zài zhèr.",
+        "example_tokens": [
+          "别",
+          "害怕",
+          "，",
+          "我",
+          "在",
+          "这儿",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Не бойся, я здесь.",
+          "uz": "Qoʻrqma, men shu yerdaman."
+        }
+      },
+      {
+        "word_id": "shengqi",
+        "en": "生气",
+        "pinyin": "shēngqì",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "сердиться",
+          "uz": "jahli chiqmoq"
+        },
+        "example_en": "妈妈很生气。",
+        "example_pinyin": "māma hěn shēngqì.",
+        "example_tokens": [
+          "妈妈",
+          "很",
+          "生气",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мама очень сердится.",
+          "uz": "Oyimning jahli chiqdi."
+        }
+      },
+      {
+        "word_id": "nanguo",
+        "en": "难过",
+        "pinyin": "nánguò",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "грустный, огорчённый",
+          "uz": "xafa, gʻamgin"
+        },
+        "example_en": "她考试成绩不好，很难过。",
+        "example_pinyin": "tā kǎoshì chéngjì bù hǎo, hěn nánguò.",
+        "example_tokens": [
+          "她",
+          "考试",
+          "成绩",
+          "不",
+          "好",
+          "，",
+          "很",
+          "难过",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У неё плохая оценка за экзамен, ей грустно.",
+          "uz": "Imtihon bahosi yomon, u juda xafa."
+        }
+      },
+      {
+        "word_id": "zhaoji",
+        "en": "着急",
+        "pinyin": "zháojí",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "волноваться, торопиться",
+          "uz": "shoshilmoq, xavotirlanmoq"
+        },
+        "example_en": "别着急，我们有时间。",
+        "example_pinyin": "bié zháojí, wǒmen yǒu shíjiān.",
+        "example_tokens": [
+          "别",
+          "着急",
+          "，",
+          "我们",
+          "有",
+          "时间",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Не волнуйся, у нас есть время.",
+          "uz": "Shoshilma, vaqtimiz bor."
+        }
+      },
+      {
+        "word_id": "manyi",
+        "en": "满意",
+        "pinyin": "mǎnyì",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "довольный",
+          "uz": "mamnun, rozi"
+        },
+        "example_en": "我对这件衣服很满意。",
+        "example_pinyin": "wǒ duì zhè jiàn yīfu hěn mǎnyì.",
+        "example_tokens": [
+          "我",
+          "对",
+          "这",
+          "件",
+          "衣服",
+          "很",
+          "满意",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Я очень доволен этой одеждой.",
+          "uz": "Bu kiyimdan juda mamnunman."
+        }
+      },
+      {
+        "word_id": "fangxin",
+        "en": "放心",
+        "pinyin": "fàngxīn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "успокоиться, не волноваться",
+          "uz": "xotirjam boʻlmoq"
+        },
+        "example_en": "你放心吧，没问题。",
+        "example_pinyin": "nǐ fàngxīn ba, méi wèntí.",
+        "example_tokens": [
+          "你",
+          "放心",
+          "吧",
+          "，",
+          "没",
+          "问题",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Не волнуйся, всё в порядке.",
+          "uz": "Xotirjam boʻl, muammo yoʻq."
+        }
+      },
+      {
+        "word_id": "guanxin",
+        "en": "关心",
+        "pinyin": "guānxīn",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "заботиться, интересоваться",
+          "uz": "gʻamxoʻrlik qilmoq"
+        },
+        "example_en": "阿姨很关心我。",
+        "example_pinyin": "āyí hěn guānxīn wǒ.",
+        "example_tokens": [
+          "阿姨",
+          "很",
+          "关心",
+          "我",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Тётя очень заботится обо мне.",
+          "uz": "Xolam menga juda gʻamxoʻrlik qiladi."
+        }
+      },
+      {
+        "word_id": "ku",
+        "en": "哭",
+        "pinyin": "kū",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "плакать",
+          "uz": "yigʻlamoq"
+        },
+        "example_en": "孩子为什么哭？",
+        "example_pinyin": "háizi wèishénme kū?",
+        "example_tokens": [
+          "孩子",
+          "为什么",
+          "哭",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Почему ребёнок плачет?",
+          "uz": "Bola nega yigʻlayapti?"
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-time",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Время",
+      "uz": "Vaqt"
+    },
+    "description": {
+      "ru": "Только что, в последнее время, раньше, потом, выходные, четверть и половина часа",
+      "uz": "Hozirgina, soʻnggi paytda, ilgari, keyin, dam olish kunlari, chorak va yarim soat"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "time",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "time",
+    "order": 13,
+    "words": [
+      {
+        "word_id": "gangcai",
+        "en": "刚才",
+        "pinyin": "gāngcái",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "только что",
+          "uz": "hozirgina"
+        },
+        "example_en": "刚才你给我打电话了吗？",
+        "example_pinyin": "gāngcái nǐ gěi wǒ dǎ diànhuà le ma?",
+        "example_tokens": [
+          "刚才",
+          "你",
+          "给",
+          "我",
+          "打电话",
+          "了",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Ты мне только что звонил?",
+          "uz": "Hozirgina menga qoʻngʻiroq qildingmi?"
+        }
+      },
+      {
+        "word_id": "zuijin",
+        "en": "最近",
+        "pinyin": "zuìjìn",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "в последнее время",
+          "uz": "soʻnggi paytda"
+        },
+        "example_en": "你最近怎么样？",
+        "example_pinyin": "nǐ zuìjìn zěnmeyàng?",
+        "example_tokens": [
+          "你",
+          "最近",
+          "怎么样",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Как ты в последнее время?",
+          "uz": "Soʻnggi paytda qalaysan?"
+        }
+      },
+      {
+        "word_id": "yiqian",
+        "en": "以前",
+        "pinyin": "yǐqián",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "раньше, до",
+          "uz": "ilgari, oldin"
+        },
+        "example_en": "以前我不会说汉语。",
+        "example_pinyin": "yǐqián wǒ bú huì shuō Hànyǔ.",
+        "example_tokens": [
+          "以前",
+          "我",
+          "不",
+          "会",
+          "说",
+          "汉语",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Раньше я не говорил по-китайски.",
+          "uz": "Ilgari xitoycha gapira olmasdim."
+        }
+      },
+      {
+        "word_id": "yihou",
+        "en": "以后",
+        "pinyin": "yǐhòu",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "после; в будущем",
+          "uz": "keyin; kelajakda"
+        },
+        "example_en": "以后我想去中国工作。",
+        "example_pinyin": "yǐhòu wǒ xiǎng qù Zhōngguó gōngzuò.",
+        "example_tokens": [
+          "以后",
+          "我",
+          "想",
+          "去",
+          "中国",
+          "工作",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "В будущем я хочу работать в Китае.",
+          "uz": "Kelajakda Xitoyda ishlamoqchiman."
+        }
+      },
+      {
+        "word_id": "zhoumo",
+        "en": "周末",
+        "pinyin": "zhōumò",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "выходные",
+          "uz": "dam olish kunlari"
+        },
+        "example_en": "这个周末我很忙。",
+        "example_pinyin": "zhè gè zhōumò wǒ hěn máng.",
+        "example_tokens": [
+          "这",
+          "个",
+          "周末",
+          "我",
+          "很",
+          "忙",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "В эти выходные я очень занят.",
+          "uz": "Bu dam olish kunlari juda bandman."
+        }
+      },
+      {
+        "word_id": "ke-othe",
+        "en": "刻",
+        "pinyin": "kè",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "четверть часа",
+          "uz": "chorak soat"
+        },
+        "example_en": "现在八点一刻。",
+        "example_pinyin": "xiànzài bā diǎn yí kè.",
+        "example_tokens": [
+          "现在",
+          "八",
+          "点",
+          "一",
+          "刻",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Сейчас четверть девятого.",
+          "uz": "Hozir sakkizdan chorak oʻtdi."
+        }
+      },
+      {
+        "word_id": "ban-othe",
+        "en": "半",
+        "pinyin": "bàn",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "половина",
+          "uz": "yarim"
+        },
+        "example_en": "我们七点半见面。",
+        "example_pinyin": "wǒmen qī diǎn bàn jiànmiàn.",
+        "example_tokens": [
+          "我们",
+          "七",
+          "点",
+          "半",
+          "见面",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Встречаемся в половине восьмого.",
+          "uz": "Yetti yarimda uchrashamiz."
+        }
+      },
+      {
+        "word_id": "fen",
+        "en": "分",
+        "pinyin": "fēn",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "минута; балл",
+          "uz": "daqiqa; ball"
+        },
+        "example_en": "现在九点十分。",
+        "example_pinyin": "xiànzài jiǔ diǎn shí fēn.",
+        "example_tokens": [
+          "现在",
+          "九",
+          "点",
+          "十",
+          "分",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Сейчас девять часов десять минут.",
+          "uz": "Hozir soat toʻqqiz-u oʻn daqiqa."
+        }
+      },
+      {
+        "word_id": "yihuir",
+        "en": "一会儿",
+        "pinyin": "yíhuìr",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "немного, минутка",
+          "uz": "bir oz, bir zum"
+        },
+        "example_en": "请等一会儿。",
+        "example_pinyin": "qǐng děng yíhuìr.",
+        "example_tokens": [
+          "请",
+          "等",
+          "一会儿",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Подождите минутку.",
+          "uz": "Bir zum kuting."
+        }
+      },
+      {
+        "word_id": "guoqu",
+        "en": "过去",
+        "pinyin": "guòqù",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "прошлое; в прошлом",
+          "uz": "oʻtmish; oʻtmishda"
+        },
+        "example_en": "过去这儿没有地铁。",
+        "example_pinyin": "guòqù zhèr méiyǒu dìtiě.",
+        "example_tokens": [
+          "过去",
+          "这儿",
+          "没有",
+          "地铁",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Раньше здесь не было метро.",
+          "uz": "Oʻtmishda bu yerda metro yoʻq edi."
+        }
+      },
+      {
+        "word_id": "jieri",
+        "en": "节日",
+        "pinyin": "jiérì",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "праздник",
+          "uz": "bayram"
+        },
+        "example_en": "春节是中国最重要的节日。",
+        "example_pinyin": "Chūnjié shì Zhōngguó zuì zhòngyào de jiérì.",
+        "example_tokens": [
+          "春节",
+          "是",
+          "中国",
+          "最",
+          "重要",
+          "的",
+          "节日",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Праздник весны — самый важный праздник Китая.",
+          "uz": "Bahor bayrami — Xitoyning eng muhim bayrami."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-numbers",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Числа и счётные слова",
+      "uz": "Sonlar va hisob soʻzlari"
+    },
+    "description": {
+      "ru": "Десять тысяч, цзяо, метр и счётные слова: 辆, 种, 段, 位, 口, 只",
+      "uz": "Oʻn ming, szyao, metr va hisob soʻzlari: 辆, 种, 段, 位, 口, 只"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "numbers",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "numbers",
+    "order": 14,
+    "words": [
+      {
+        "word_id": "wan-othe",
+        "en": "万",
+        "pinyin": "wàn",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "десять тысяч",
+          "uz": "oʻn ming"
+        },
+        "example_en": "这个电脑一万元。",
+        "example_pinyin": "zhè gè diànnǎo yí wàn yuán.",
+        "example_tokens": [
+          "这",
+          "个",
+          "电脑",
+          "一",
+          "万",
+          "元",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Этот компьютер стоит десять тысяч юаней.",
+          "uz": "Bu kompyuter oʻn ming yuan turadi."
+        }
+      },
+      {
+        "word_id": "jiao-othe",
+        "en": "角",
+        "pinyin": "jiǎo",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "цзяо (0,1 юаня)",
+          "uz": "szyao (0,1 yuan)"
+        },
+        "example_en": "一个苹果五角钱。",
+        "example_pinyin": "yí gè píngguǒ wǔ jiǎo qián.",
+        "example_tokens": [
+          "一",
+          "个",
+          "苹果",
+          "五",
+          "角",
+          "钱",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Одно яблоко — пять цзяо.",
+          "uz": "Bitta olma besh szyao turadi."
+        }
+      },
+      {
+        "word_id": "mi",
+        "en": "米",
+        "pinyin": "mǐ",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "метр",
+          "uz": "metr"
+        },
+        "example_en": "超市离这儿五百米。",
+        "example_pinyin": "chāoshì lí zhèr wǔ bǎi mǐ.",
+        "example_tokens": [
+          "超市",
+          "离",
+          "这儿",
+          "五",
+          "百",
+          "米",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "До супермаркета отсюда пятьсот метров.",
+          "uz": "Supermarket bu yerdan besh yuz metr uzoqlikda."
+        }
+      },
+      {
+        "word_id": "liang",
+        "en": "辆",
+        "pinyin": "liàng",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "счётное слово для машин",
+          "uz": "mashinalar uchun hisob soʻzi"
+        },
+        "example_en": "那辆出租车是我的。",
+        "example_pinyin": "nà liàng chūzūchē shì wǒ de.",
+        "example_tokens": [
+          "那",
+          "辆",
+          "出租车",
+          "是",
+          "我",
+          "的",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Вон то такси — моё.",
+          "uz": "Ana u taksi meniki."
+        }
+      },
+      {
+        "word_id": "zhong",
+        "en": "种",
+        "pinyin": "zhǒng",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "вид, сорт",
+          "uz": "tur, xil"
+        },
+        "example_en": "这种药多少钱？",
+        "example_pinyin": "zhè zhǒng yào duōshao qián?",
+        "example_tokens": [
+          "这",
+          "种",
+          "药",
+          "多少",
+          "钱",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Сколько стоит это лекарство?",
+          "uz": "Bu dori qancha turadi?"
+        }
+      },
+      {
+        "word_id": "duan-othe",
+        "en": "段",
+        "pinyin": "duàn",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "отрезок, период",
+          "uz": "boʻlak, davr"
+        },
+        "example_en": "这段时间我很忙。",
+        "example_pinyin": "zhè duàn shíjiān wǒ hěn máng.",
+        "example_tokens": [
+          "这",
+          "段",
+          "时间",
+          "我",
+          "很",
+          "忙",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Сейчас у меня очень много дел.",
+          "uz": "Shu kunlarda juda bandman."
+        }
+      },
+      {
+        "word_id": "wei",
+        "en": "位",
+        "pinyin": "wèi",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "счётное слово для людей (вежливое)",
+          "uz": "odamlar uchun hurmatli hisob soʻzi"
+        },
+        "example_en": "您好，您几位？",
+        "example_pinyin": "nín hǎo, nín jǐ wèi?",
+        "example_tokens": [
+          "您好",
+          "，",
+          "您",
+          "几",
+          "位",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Здравствуйте, сколько вас?",
+          "uz": "Assalomu alaykum, necha kishisiz?"
+        }
+      },
+      {
+        "word_id": "kou",
+        "en": "口",
+        "pinyin": "kǒu",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "рот; счётное слово для членов семьи",
+          "uz": "ogʻiz; oila aʼzolari uchun hisob soʻzi"
+        },
+        "example_en": "我家有四口人。",
+        "example_pinyin": "wǒ jiā yǒu sì kǒu rén.",
+        "example_tokens": [
+          "我",
+          "家",
+          "有",
+          "四",
+          "口",
+          "人",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У нас в семье четыре человека.",
+          "uz": "Oilamiz toʻrt kishidan iborat."
+        }
+      },
+      {
+        "word_id": "zhi-meas",
+        "en": "只",
+        "pinyin": "zhī",
+        "part_of_speech": "other",
+        "forms": [],
+        "gloss": {
+          "ru": "счётное слово для животных (одна кошка — 一只猫)",
+          "uz": "hayvonlar uchun hisob soʻzi (bitta mushuk — 一只猫)"
+        },
+        "example_en": "我家有一只猫。",
+        "example_pinyin": "wǒ jiā yǒu yì zhī māo.",
+        "example_tokens": [
+          "我",
+          "家",
+          "有",
+          "一",
+          "只",
+          "猫",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "У нас дома есть кошка.",
+          "uz": "Uyimizda bitta mushuk bor."
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "zh-ws-hsk3-hobbies",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Досуг и увлечения",
+      "uz": "Boʻsh vaqt va qiziqishlar"
+    },
+    "description": {
+      "ru": "Музыка, игры, передачи, матчи, истории и подарки",
+      "uz": "Musiqa, oʻyinlar, koʻrsatuvlar, musobaqalar, hikoyalar va sovgʻalar"
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "hobbies",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "sport",
+    "order": 15,
+    "words": [
+      {
+        "word_id": "aihao",
+        "en": "爱好",
+        "pinyin": "àihào",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "увлечение, хобби",
+          "uz": "qiziqish, xobbi"
+        },
+        "example_en": "你有什么爱好？",
+        "example_pinyin": "nǐ yǒu shénme àihào?",
+        "example_tokens": [
+          "你",
+          "有",
+          "什么",
+          "爱好",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Какие у тебя увлечения?",
+          "uz": "Qanday qiziqishlaring bor?"
+        }
+      },
+      {
+        "word_id": "yinyue",
+        "en": "音乐",
+        "pinyin": "yīnyuè",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "музыка",
+          "uz": "musiqa"
+        },
+        "example_en": "睡觉以前我听音乐。",
+        "example_pinyin": "shuìjiào yǐqián wǒ tīng yīnyuè.",
+        "example_tokens": [
+          "睡觉",
+          "以前",
+          "我",
+          "听",
+          "音乐",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Перед сном я слушаю музыку.",
+          "uz": "Uxlashdan oldin musiqa tinglayman."
+        }
+      },
+      {
+        "word_id": "youxi",
+        "en": "游戏",
+        "pinyin": "yóuxì",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "игра",
+          "uz": "oʻyin"
+        },
+        "example_en": "弟弟在玩游戏。",
+        "example_pinyin": "dìdi zài wán yóuxì.",
+        "example_tokens": [
+          "弟弟",
+          "在",
+          "玩",
+          "游戏",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Брат играет в игру.",
+          "uz": "Ukam oʻyin oʻynayapti."
+        }
+      },
+      {
+        "word_id": "jiemu",
+        "en": "节目",
+        "pinyin": "jiémù",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "передача, программа",
+          "uz": "koʻrsatuv, dastur"
+        },
+        "example_en": "这个电视节目很有意思。",
+        "example_pinyin": "zhè gè diànshì jiémù hěn yǒu yìsi.",
+        "example_tokens": [
+          "这",
+          "个",
+          "电视",
+          "节目",
+          "很",
+          "有",
+          "意思",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эта телепередача очень интересная.",
+          "uz": "Bu telekoʻrsatuv juda qiziq."
+        }
+      },
+      {
+        "word_id": "bisai",
+        "en": "比赛",
+        "pinyin": "bǐsài",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "соревнование, матч",
+          "uz": "musobaqa"
+        },
+        "example_en": "明天下午有比赛，你去吗？",
+        "example_pinyin": "míngtiān xiàwǔ yǒu bǐsài, nǐ qù ma?",
+        "example_tokens": [
+          "明天",
+          "下午",
+          "有",
+          "比赛",
+          "，",
+          "你",
+          "去",
+          "吗",
+          "？"
+        ],
+        "example_gloss": {
+          "ru": "Завтра днём матч, пойдёшь?",
+          "uz": "Ertaga tushdan keyin musobaqa bor, borasanmi?"
+        }
+      },
+      {
+        "word_id": "gushi",
+        "en": "故事",
+        "pinyin": "gùshi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "история, рассказ",
+          "uz": "hikoya, ertak"
+        },
+        "example_en": "这个故事很有意思。",
+        "example_pinyin": "zhè gè gùshi hěn yǒu yìsi.",
+        "example_tokens": [
+          "这",
+          "个",
+          "故事",
+          "很",
+          "有",
+          "意思",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Эта история очень интересная.",
+          "uz": "Bu hikoya juda qiziq."
+        }
+      },
+      {
+        "word_id": "liwu",
+        "en": "礼物",
+        "pinyin": "lǐwù",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "подарок",
+          "uz": "sovgʻa"
+        },
+        "example_en": "这是我送你的礼物。",
+        "example_pinyin": "zhè shì wǒ sòng nǐ de lǐwù.",
+        "example_tokens": [
+          "这",
+          "是",
+          "我",
+          "送",
+          "你",
+          "的",
+          "礼物",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Это мой подарок тебе.",
+          "uz": "Bu mening senga sovgʻam."
+        }
+      },
+      {
+        "word_id": "xingqu",
+        "en": "兴趣",
+        "pinyin": "xìngqù",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "интерес",
+          "uz": "qiziqish"
+        },
+        "example_en": "我对音乐很感兴趣。",
+        "example_pinyin": "wǒ duì yīnyuè hěn gǎn xìngqù.",
+        "example_tokens": [
+          "我",
+          "对",
+          "音乐",
+          "很",
+          "感兴趣",
+          "。"
+        ],
+        "example_gloss": {
+          "ru": "Мне очень интересна музыка.",
+          "uz": "Musiqaga juda qiziqaman."
+        }
+      }
+    ]
+  }
+]

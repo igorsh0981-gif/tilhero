@@ -125,7 +125,7 @@ function Shell({ initial, bff, children, spy }: { initial: SessionResponse; bff:
     patchSession: (patch) => setSession((prev) => ({ ...prev, ...patch })),
     plan,
     setPlan,
-    reloadPlan: async () => plan,
+    reloadPlan: async () => plan, langs: null, reloadLangs: async () => null,
     config: FALLBACK_CONFIG,
     nav,
     unread: 0,

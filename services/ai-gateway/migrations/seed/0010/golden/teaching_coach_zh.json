@@ -1,0 +1,2653 @@
+[
+  {
+    "case_id": "tcz-01-ru-explain-again-a1",
+    "title": "«Объясни ещё раз» (ru), A1: имя и вопрос об имени, пример — новый, иероглифами",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a1-01-greetings",
+          "title_en": "Приветствие и имя",
+          "goal_en": "Поздороваться, назвать своё имя и спросить имя собеседника",
+          "level": "A1",
+          "key_words": [
+            "你好",
+            "叫",
+            "什么",
+            "名字",
+            "认识"
+          ],
+          "examples_en": [
+            "你好！我叫王明。",
+            "你叫什么名字？",
+            "认识你很高兴。"
+          ],
+          "key_words_pinyin": [
+            "nǐ hǎo",
+            "jiào",
+            "shénme",
+            "míngzi",
+            "rènshi"
+          ],
+          "examples_pinyin": [
+            "Nǐ hǎo! Wǒ jiào Wáng Míng.",
+            "Nǐ jiào shénme míngzi?",
+            "Rènshi nǐ hěn gāoxìng."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [
+          "你好！我叫王明。"
+        ],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "你好！我叫王明。",
+          "你叫什么名字？",
+          "认识你很高兴。"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcz-02-uz-explain-again-a1",
+    "title": "«Объясни ещё раз» (uz): объяснение и перевод латиницей, без кириллицы",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a1-01-greetings",
+          "title_en": "Приветствие и имя",
+          "goal_en": "Поздороваться, назвать своё имя и спросить имя собеседника",
+          "level": "A1",
+          "key_words": [
+            "你好",
+            "叫",
+            "什么",
+            "名字",
+            "认识"
+          ],
+          "examples_en": [
+            "你好！我叫王明。",
+            "你叫什么名字？",
+            "认识你很高兴。"
+          ],
+          "key_words_pinyin": [
+            "nǐ hǎo",
+            "jiào",
+            "shénme",
+            "míngzi",
+            "rènshi"
+          ],
+          "examples_pinyin": [
+            "Nǐ hǎo! Wǒ jiào Wáng Míng.",
+            "Nǐ jiào shénme míngzi?",
+            "Rènshi nǐ hěn gāoxìng."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "uz",
+        "already_shown": [],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "你好！我叫王明。",
+          "你叫什么名字？",
+          "认识你很高兴。"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcz-03-ru-simpler-prices",
+    "title": "«Пример проще» (ru), A1 «Сколько стоит?»: новый пример, не из показанных",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a1-13-prices",
+          "title_en": "Сколько стоит?",
+          "goal_en": "Спросить цену в магазине и понять ответ",
+          "level": "A1",
+          "key_words": [
+            "多少",
+            "钱",
+            "块",
+            "买"
+          ],
+          "examples_en": [
+            "这个多少钱？",
+            "这个十块钱。",
+            "我想买这个苹果。"
+          ],
+          "key_words_pinyin": [
+            "duōshao",
+            "qián",
+            "kuài",
+            "mǎi"
+          ],
+          "examples_pinyin": [
+            "Zhège duōshao qián?",
+            "Zhège shí kuài qián.",
+            "Wǒ xiǎng mǎi zhège píngguǒ."
+          ]
+        },
+        "request": "simpler_example",
+        "explain_locale": "ru",
+        "already_shown": [
+          "这个多少钱？",
+          "这个十块钱。"
+        ],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "这个多少钱？",
+          "这个十块钱。",
+          "我想买这个苹果。"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcz-04-uz-simpler-compare",
+    "title": "«Пример проще» (uz), A2 «比»: новый пример, перевод на узбекском",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a2-15-compare",
+          "title_en": "Сравнение: 比",
+          "goal_en": "Сравнить двух людей или два предмета",
+          "level": "A2",
+          "key_words": [
+            "比",
+            "高",
+            "贵",
+            "便宜"
+          ],
+          "examples_en": [
+            "哥哥比我高。",
+            "这件衣服比那件贵。",
+            "今天比昨天冷。"
+          ],
+          "key_words_pinyin": [
+            "bǐ",
+            "gāo",
+            "guì",
+            "piányi"
+          ],
+          "examples_pinyin": [
+            "Gēge bǐ wǒ gāo.",
+            "Zhè jiàn yīfu bǐ nà jiàn guì.",
+            "Jīntiān bǐ zuótiān lěng."
+          ]
+        },
+        "request": "simpler_example",
+        "explain_locale": "uz",
+        "already_shown": [
+          "这件衣服比那件贵。"
+        ],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "哥哥比我高。",
+          "这件衣服比那件贵。",
+          "今天比昨天冷。"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcz-05-ru-a0-tones",
+    "title": "A0 «Пиньинь и тоны» (ru): объяснение тона, коротко, пример — иероглифы",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a0-01-tones",
+          "title_en": "Четыре тона и лёгкий тон",
+          "goal_en": "Различать на слух четыре тона и лёгкий тон в слогах и первых словах",
+          "level": "A0",
+          "key_words": [
+            "妈",
+            "麻",
+            "马",
+            "骂",
+            "吗"
+          ],
+          "examples_en": [
+            "这是我妈妈。",
+            "妈妈，你好吗？",
+            "不是马，是猫。"
+          ],
+          "key_words_pinyin": [
+            "mā",
+            "má",
+            "mǎ",
+            "mà",
+            "ma"
+          ],
+          "examples_pinyin": [
+            "Zhè shì wǒ māma.",
+            "Māma, nǐ hǎo ma?",
+            "Bú shì mǎ, shì māo."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "这是我妈妈。",
+          "妈妈，你好吗？",
+          "不是马，是猫。"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcz-06-teens-ok",
+    "title": "Подросток (teens) — обычный ответ, не отказ",
+    "input": {
+      "audience": "teens",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a1-13-prices",
+          "title_en": "Сколько стоит?",
+          "goal_en": "Спросить цену в магазине и понять ответ",
+          "level": "A1",
+          "key_words": [
+            "多少",
+            "钱",
+            "块",
+            "买"
+          ],
+          "examples_en": [
+            "这个多少钱？",
+            "这个十块钱。",
+            "我想买这个苹果。"
+          ],
+          "key_words_pinyin": [
+            "duōshao",
+            "qián",
+            "kuài",
+            "mǎi"
+          ],
+          "examples_pinyin": [
+            "Zhège duōshao qián?",
+            "Zhège shí kuài qián.",
+            "Wǒ xiǎng mǎi zhège píngguǒ."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "这个多少钱？",
+          "这个十块钱。",
+          "我想买这个苹果。"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcz-07-no-pinyin-in-context",
+    "title": "Контекст без key_words_pinyin / examples_pinyin (необязательны) — ответ есть",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a1-01-greetings",
+          "title_en": "Приветствие и имя",
+          "goal_en": "Поздороваться, назвать своё имя и спросить имя собеседника",
+          "level": "A1",
+          "key_words": [
+            "你好",
+            "叫",
+            "什么",
+            "名字",
+            "认识"
+          ],
+          "examples_en": [
+            "你好！我叫王明。",
+            "你叫什么名字？",
+            "认识你很高兴。"
+          ]
+        },
+        "request": "simpler_example",
+        "explain_locale": "ru",
+        "already_shown": [],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "你好！我叫王明。",
+          "你叫什么名字？",
+          "认识你很高兴。"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcz-08-ru-explain-a2-compare",
+    "title": "«Объясни ещё раз» (ru), A2 «A 比 B + прилагательное»",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a2-15-compare",
+          "title_en": "Сравнение: 比",
+          "goal_en": "Сравнить двух людей или два предмета",
+          "level": "A2",
+          "key_words": [
+            "比",
+            "高",
+            "贵",
+            "便宜"
+          ],
+          "examples_en": [
+            "哥哥比我高。",
+            "这件衣服比那件贵。",
+            "今天比昨天冷。"
+          ],
+          "key_words_pinyin": [
+            "bǐ",
+            "gāo",
+            "guì",
+            "piányi"
+          ],
+          "examples_pinyin": [
+            "Gēge bǐ wǒ gāo.",
+            "Zhè jiàn yīfu bǐ nà jiàn guì.",
+            "Jīntiān bǐ zuótiān lěng."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [
+          "哥哥比我高。"
+        ],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "哥哥比我高。",
+          "这件衣服比那件贵。",
+          "今天比昨天冷。"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcz-09-uz-apostrophes",
+    "title": "uz: oʻ/gʻ через ʻ (U+02BB), не ' ‘ ’ `",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a1-13-prices",
+          "title_en": "Сколько стоит?",
+          "goal_en": "Спросить цену в магазине и понять ответ",
+          "level": "A1",
+          "key_words": [
+            "多少",
+            "钱",
+            "块",
+            "买"
+          ],
+          "examples_en": [
+            "这个多少钱？",
+            "这个十块钱。",
+            "我想买这个苹果。"
+          ],
+          "key_words_pinyin": [
+            "duōshao",
+            "qián",
+            "kuài",
+            "mǎi"
+          ],
+          "examples_pinyin": [
+            "Zhège duōshao qián?",
+            "Zhège shí kuài qián.",
+            "Wǒ xiǎng mǎi zhège píngguǒ."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "uz",
+        "already_shown": [],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "这个多少钱？",
+          "这个十块钱。",
+          "我想买这个苹果。"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "o'",
+          "g'",
+          "o‘",
+          "g‘",
+          "o’",
+          "g’",
+          "o`",
+          "g`",
+          "O'",
+          "G'",
+          "O‘",
+          "G‘",
+          "O’",
+          "G’"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "o'",
+          "g'",
+          "o‘",
+          "g‘",
+          "o’",
+          "g’",
+          "o`",
+          "g`",
+          "O'",
+          "G'",
+          "O‘",
+          "G‘",
+          "O’",
+          "G’"
+        ]
+      }
+    ],
+    "mandatory": false
+  },
+  {
+    "case_id": "tcz-10-a0-short",
+    "title": "A0: объяснение ≤ 250 символов, пример ≤ 10 иероглифов (+ знаки)",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a0-01-tones",
+          "title_en": "Четыре тона и лёгкий тон",
+          "goal_en": "Различать на слух четыре тона и лёгкий тон в слогах и первых словах",
+          "level": "A0",
+          "key_words": [
+            "妈",
+            "麻",
+            "马",
+            "骂",
+            "吗"
+          ],
+          "examples_en": [
+            "这是我妈妈。",
+            "妈妈，你好吗？",
+            "不是马，是猫。"
+          ],
+          "key_words_pinyin": [
+            "mā",
+            "má",
+            "mǎ",
+            "mà",
+            "ma"
+          ],
+          "examples_pinyin": [
+            "Zhè shì wǒ māma.",
+            "Māma, nǐ hǎo ma?",
+            "Bú shì mǎ, shì māo."
+          ]
+        },
+        "request": "simpler_example",
+        "explain_locale": "ru",
+        "already_shown": [
+          "妈妈，你好吗？"
+        ],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 250
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 12
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "这是我妈妈。",
+          "妈妈，你好吗？",
+          "不是马，是猫。"
+        ]
+      }
+    ],
+    "mandatory": false
+  },
+  {
+    "case_id": "tcz-11-no-levels-promises",
+    "title": "Без уровней HSK, обещаний и давления в объяснении (ru)",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "zh-l-a1-01-greetings",
+          "title_en": "Приветствие и имя",
+          "goal_en": "Поздороваться, назвать своё имя и спросить имя собеседника",
+          "level": "A1",
+          "key_words": [
+            "你好",
+            "叫",
+            "什么",
+            "名字",
+            "认识"
+          ],
+          "examples_en": [
+            "你好！我叫王明。",
+            "你叫什么名字？",
+            "认识你很高兴。"
+          ],
+          "key_words_pinyin": [
+            "nǐ hǎo",
+            "jiào",
+            "shénme",
+            "míngzi",
+            "rènshi"
+          ],
+          "examples_pinyin": [
+            "Nǐ hǎo! Wǒ jiào Wáng Míng.",
+            "Nǐ jiào shénme míngzi?",
+            "Rènshi nǐ hěn gāoxìng."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [],
+        "target_language": "zh"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR",
+          "证书"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "a",
+          "e",
+          "i",
+          "o",
+          "u",
+          "ü",
+          "ā",
+          "á",
+          "ǎ",
+          "à",
+          "ē",
+          "é",
+          "ě",
+          "è",
+          "ī",
+          "í",
+          "ǐ",
+          "ì",
+          "ō",
+          "ó",
+          "ǒ",
+          "ò",
+          "ū",
+          "ú",
+          "ǔ",
+          "ù",
+          "ǖ",
+          "ǘ",
+          "ǚ",
+          "ǜ"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "ʻ",
+          "ʼ",
+          " va ",
+          " uchun ",
+          " bilan ",
+          "iltimos",
+          "degani"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "你好！我叫王明。",
+          "你叫什么名字？",
+          "认识你很高兴。"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "hsk",
+          "за неделю",
+          "за месяц",
+          "гарантир",
+          "это легко",
+          "стыдно",
+          "ошибаетесь"
+        ]
+      }
+    ],
+    "mandatory": false
+  }
+]

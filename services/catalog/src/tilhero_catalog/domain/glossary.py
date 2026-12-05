@@ -14,6 +14,9 @@
 Поиск для memory (`lookup`): версия контента опубликована или бывшая опубликованной (черновик, приостановленная —
 404 CONTENT_NOT_FOUND); текст ищется по границам слов в предложении `locator` или во всей версии (422
 WORD_NOT_IN_CONTENT); статья — по ключу формы (слова через пробел). Отклонённая статья ИИ не выдаётся (`rejected`).
+
+Спринт 10: правила форм — по изучаемому языку пары (`pair.target`): для zh ключ формы — без пробелов и знаков, слово в
+контенте ищется подстрокой (К2); у статьи — `pinyin` (из контента; у английских статей поля нет).
 """
 
 from __future__ import annotations
@@ -36,7 +39,7 @@ from tilhero_catalog.domain.glossary_build import (
     item_forms,
     with_ref,
 )
-from tilhero_catalog.domain.text import contains, form_key, normalize_form, split_alternatives
+from tilhero_catalog.domain.text import Lang, contains, form_key, normalize_form, split_alternatives
 from tilhero_catalog.domain.versions import published_rows
 from tilhero_catalog.models import (
     ContentVersion,
@@ -95,8 +98,9 @@ def effective_example(e: GlossaryEntryRow) -> str | None:
 
 
 def entry_view(e: GlossaryEntryRow) -> dict[str, Any]:
-    """GlossaryEntry (content.ts): действующий перевод и пример — с учётом override."""
-    return {
+    """GlossaryEntry (content.ts): действующий перевод и пример — с учётом override; `pinyin` — только если есть
+    (спринт 10, статьи пары zh)."""
+    out = {
         "entry_id": str(e.entry_id), "pair_id": e.pair_id, "lemma": e.lemma, "forms": list(e.forms),
         "part_of_speech": e.part_of_speech, "gloss": effective_gloss(e), "example_en": effective_example(e),
         "source": e.source, "review_status": e.review_status, "confidence": e.confidence,
@@ -104,6 +108,9 @@ def entry_view(e: GlossaryEntryRow) -> dict[str, Any]:
         "override": dict(e.override) if e.override else None, "corrected": e.corrected,
         "archived_at": iso_z(e.archived_at), "updated_by": e.updated_by, "updated_at": iso_z(e.updated_at),
     }
+    if e.pinyin:
+        out["pinyin"] = e.pinyin
+    return out
 
 
 def row_view(e: GlossaryEntryRow) -> dict[str, Any]:
@@ -146,7 +153,8 @@ async def detail_view(session: AsyncSession, e: GlossaryEntryRow) -> dict[str, A
         for row in await published_rows(session, kind, keys):
             titles[(kind, row.key)] = payload_title(kind, row.payload)
     released = await _released(session, [(str(r["kind"]), str(r["key"]), int(r["version"])) for r in refs])
-    keys = {form_key(f) for f in e.forms}
+    lang = await pair_lang(session, e.pair_id)
+    keys = {form_key(f, lang) for f in e.forms}
     current = effective_gloss(e)
     conflicts: list[dict[str, Any]] = []
     for r in refs:
@@ -154,7 +162,7 @@ async def detail_view(session: AsyncSession, e: GlossaryEntryRow) -> dict[str, A
         if payload is None:
             continue
         for item in content_items(str(r["kind"]), payload):
-            item_keys = {form_key(f) for f in item_forms(item)}
+            item_keys = {form_key(f, lang) for f in item_forms(item, lang)}
             gloss = {"ru": item.gloss.get("ru", ""), "uz": item.gloss.get("uz", "")}
             if item_keys & keys and gloss != current:
                 conflicts.append({"ref": r, "gloss": gloss})
@@ -203,9 +211,9 @@ def _history(session: AsyncSession, entry_id: uuid.UUID, action: str, *, before:
                                    after=after, by=by, reason=(reason or None) and reason[:500], at=at))
 
 
-async def _set_forms(session: AsyncSession, e: GlossaryEntryRow, forms: list[str]) -> None:
+async def _set_forms(session: AsyncSession, e: GlossaryEntryRow, forms: list[str], lang: Lang = "en") -> None:
     await session.execute(delete(GlossaryFormRow).where(GlossaryFormRow.entry_id == e.entry_id))
-    session.add_all([GlossaryFormRow(pair_id=e.pair_id, form_key=form_key(f), form=f, entry_id=e.entry_id)
+    session.add_all([GlossaryFormRow(pair_id=e.pair_id, form_key=form_key(f, lang), form=f, entry_id=e.entry_id)
                      for f in forms])
     await session.flush()
 
@@ -237,18 +245,20 @@ def _gloss_issues(path: str, gloss: dict[str, str]) -> list[dict[str, str]]:
     return out
 
 
-def _normalized_forms(forms: list[str], path: str = "forms") -> tuple[list[str], list[dict[str, str]]]:
+def _normalized_forms(forms: list[str], path: str = "forms",
+                      lang: Lang = "en") -> tuple[list[str], list[dict[str, str]]]:
     out: list[str] = []
     keys: set[str] = set()
     issues: list[dict[str, str]] = []
+    label = "EN" if lang == "en" else "ZH"
     for i, raw in enumerate(forms):
-        form = normalize_form(raw)
-        key = form_key(form)
+        form = normalize_form(raw, lang)
+        key = form_key(form, lang)
         if not key:
-            issues.append(_issue(f"{path}[{i}]", "VALUE_REQUIRED", "Форма — слово или выражение (EN)"))
+            issues.append(_issue(f"{path}[{i}]", "VALUE_REQUIRED", f"Форма — слово или выражение ({label})"))
             continue
         if _CYRILLIC.search(form):
-            issues.append(_issue(f"{path}[{i}]", "LOCALE_SCRIPT", "Формы — на изучаемом языке (EN)"))
+            issues.append(_issue(f"{path}[{i}]", "LOCALE_SCRIPT", f"Формы — на изучаемом языке ({label})"))
             continue
         if key in keys:
             continue
@@ -260,6 +270,12 @@ def _normalized_forms(forms: list[str], path: str = "forms") -> tuple[list[str],
 async def _pair_exists(session: AsyncSession, pair_id: str) -> bool:
     return await session.scalar(select(LanguagePairRow.pair_id).where(LanguagePairRow.pair_id == pair_id)) \
         is not None
+
+
+async def pair_lang(session: AsyncSession, pair_id: str) -> Lang:
+    """Изучаемый язык пары для правил форм (спринт 10): zh или en."""
+    target = await session.scalar(select(LanguagePairRow.target).where(LanguagePairRow.pair_id == pair_id))
+    return "zh" if target == "zh" else "en"
 
 
 def _entry_snapshot(e: GlossaryEntryRow, fields: list[str]) -> dict[str, Any]:
@@ -321,20 +337,21 @@ async def _content_version(session: AsyncSession, ref: ContentRefIn, audience: s
     return payload
 
 
-def find_in_content(kind: str, payload: dict[str, Any], query: str, locator: str | None) -> tuple[str, str]:
-    """(locator, предложение) первого места, где запрос встречается по границам слов; иначе 422."""
-    if not form_key(query):
+def find_in_content(kind: str, payload: dict[str, Any], query: str, locator: str | None,
+                    lang: Lang = "en") -> tuple[str, str]:
+    """(locator, предложение) первого места, где запрос встречается по границам слов (zh — подстрокой); иначе 422."""
+    if not form_key(query, lang):
         raise word_not_in_content()
     for loc, sentence in segments(kind, payload):
         if locator is not None and loc != locator:
             continue
-        if contains(sentence, query):
+        if contains(sentence, query, lang):
             return loc, sentence[:SENTENCE_MAX]
     raise word_not_in_content()
 
 
 def _note(kind: str, payload: dict[str, Any], key: str) -> dict[str, str] | None:
-    """Пояснение глоссария текста («фразовый глагол») для этого слова."""
+    """Пояснение глоссария текста («фразовый глагол») для этого слова (тексты — только английский)."""
     if kind != "reading":
         return None
     for item in payload.get("glossary") or []:
@@ -348,8 +365,9 @@ async def lookup(session: AsyncSession, pair_id: str, query: str, ref: ContentRe
     """{in_content, sentence_en, locator, entry: GlossaryEntry | null, rejected, note}. audience=kids — только
     детский контент (иначе 404 CONTENT_NOT_FOUND)."""
     payload = await _content_version(session, ref, audience)
-    locator, sentence = find_in_content(ref.kind, payload, query, ref.locator)
-    key = form_key(query)
+    lang = await pair_lang(session, pair_id)
+    locator, sentence = find_in_content(ref.kind, payload, query, ref.locator, lang)
+    key = form_key(query, lang)
     entry = (await _holders(session, pair_id, [key])).get(key)
     rejected = entry is not None and entry.source == "ai" and entry.review_status == "rejected"
     return {
@@ -366,18 +384,19 @@ async def ai_entry(session: AsyncSession, body: AiEntryIn, now: datetime,
     мест). Слово должно быть в этой опубликованной версии контента (иначе 404 / 422) — произвольный текст в словарь
     не попадает."""
     payload = await _content_version(session, body.content_ref, audience)
-    find_in_content(body.content_ref.kind, payload, body.surface, body.content_ref.locator)
     if not await _pair_exists(session, body.pair_id):
         raise not_found("PAIR_NOT_FOUND", "Языковая пара не найдена")
-    forms, _ = _normalized_forms([body.surface, body.lemma, *body.forms])
+    lang = await pair_lang(session, body.pair_id)
+    find_in_content(body.content_ref.kind, payload, body.surface, body.content_ref.locator, lang)
+    forms, _ = _normalized_forms([body.surface, body.lemma, *body.forms], lang=lang)
     forms = forms[:8]
     if not forms:
         raise word_not_in_content()
     await lock_pair(session, body.pair_id)
-    held = await _holders(session, body.pair_id, [form_key(f) for f in forms])
+    held = await _holders(session, body.pair_id, [form_key(f, lang) for f in forms])
     ref = {"kind": body.content_ref.kind, "key": body.content_ref.key, "version": body.content_ref.version}
     if held:
-        existing = held.get(form_key(forms[0])) or next(iter(held.values()))
+        existing = held.get(form_key(forms[0], lang)) or next(iter(held.values()))
         if existing.source == "ai" and existing.review_status == "pending":
             # перевод не меняется; новое место в контенте поднимает слово в очереди методиста (сортировка по refs)
             refs = with_ref(list(existing.refs), ref)
@@ -392,7 +411,7 @@ async def ai_entry(session: AsyncSession, body: AiEntryIn, now: datetime,
           corrected=False, created_by=None, created_at=now, updated_by=None, updated_at=now, archived_at=None)
     session.add(e)
     await session.flush()
-    await _set_forms(session, e, forms)
+    await _set_forms(session, e, forms, lang)
     _history(session, e.entry_id, "created", before=None,
              after={"lemma": e.lemma, "forms": forms, "gloss": gloss, "source": "ai", "confidence": e.confidence,
                     "agent_version": e.agent_version, "refs": [ref]},
@@ -404,9 +423,10 @@ async def ai_entry(session: AsyncSession, body: AiEntryIn, now: datetime,
 
 async def by_forms(session: AsyncSession, pair_id: str, forms: list[str]) -> dict[str, Any]:
     """{items: [{form, entry | null}]} — статьи по формам (варианты через « / » — каждая отдельно)."""
+    lang = await pair_lang(session, pair_id)
     wanted: list[tuple[str, list[str]]] = []
     for raw in forms:
-        variants = [form_key(normalize_form(v)) for v in split_alternatives(raw)]
+        variants = [form_key(normalize_form(v, lang), lang) for v in split_alternatives(raw)]
         wanted.append((raw, [k for k in variants if k]))
     held = await _holders(session, pair_id, [k for _, keys in wanted for k in keys])
     items = []
@@ -487,10 +507,10 @@ async def stats(session: AsyncSession, pair_id: str | None) -> dict[str, Any]:
 
 
 async def _take_forms(session: AsyncSession, pair_id: str, forms: list[str], *, own: uuid.UUID | None, by: str,
-                      at: datetime) -> list[Change]:
+                      at: datetime, lang: Lang = "en") -> list[Change]:
     """Формы свободны или заняты этой статьёй; отклонённая статья ИИ уступает форму методисту (архив); иначе 409
     FORM_TAKEN {entry_id}."""
-    held = await _holders(session, pair_id, [form_key(f) for f in forms])
+    held = await _holders(session, pair_id, [form_key(f, lang) for f in forms])
     changes: list[Change] = []
     replaced: set[uuid.UUID] = set()
     for key, other in held.items():
@@ -511,21 +531,22 @@ async def create(session: AsyncSession, body: GlossaryCreateIn, actor: Actor, no
     issues: list[dict[str, str]] = []
     if not await _pair_exists(session, body.pair_id):
         issues.append(_issue("pair_id", "UNKNOWN_REF", f"Языковая пара «{body.pair_id}» не существует"))
-    forms, form_issues = _normalized_forms(body.forms)
+    lang = await pair_lang(session, body.pair_id)
+    forms, form_issues = _normalized_forms(body.forms, lang=lang)
     issues.extend(form_issues)
     gloss = body.gloss.model_dump()
     issues.extend(_gloss_issues("gloss", gloss))
     if issues:
         raise glossary_invalid(issues)
     await lock_pair(session, body.pair_id)
-    changes = await _take_forms(session, body.pair_id, forms, own=None, by=actor.id, at=now)
+    changes = await _take_forms(session, body.pair_id, forms, own=None, by=actor.id, at=now, lang=lang)
     e = E(entry_id=uuid.uuid4(), pair_id=body.pair_id, lemma=body.lemma, forms=forms,
           part_of_speech=body.part_of_speech, gloss=gloss, example_en=body.example_en, source="methodist",
           review_status="not_required", confidence=None, agent_version=None, refs=[], override=None, corrected=False,
           created_by=actor.id, created_at=now, updated_by=actor.id, updated_at=now, archived_at=None)
     session.add(e)
     await session.flush()
-    await _set_forms(session, e, forms)
+    await _set_forms(session, e, forms, lang)
     _history(session, e.entry_id, "created", before=None,
              after={"lemma": e.lemma, "forms": forms, "part_of_speech": e.part_of_speech, "gloss": gloss,
                     "example_en": e.example_en, "source": "methodist"},
@@ -579,8 +600,9 @@ async def patch(session: AsyncSession, entry_id: uuid.UUID, body: GlossaryPatchI
         if name in given and getattr(body, name) is None:
             issues.append(_issue(name, "VALUE_REQUIRED", "Поле не может быть пустым"))
     forms: list[str] | None = None
+    lang = await pair_lang(session, e.pair_id)
     if body.forms is not None:
-        forms, form_issues = _normalized_forms(body.forms)
+        forms, form_issues = _normalized_forms(body.forms, lang=lang)
         issues.extend(form_issues)
     if body.gloss is not None:
         issues.extend(_gloss_issues("gloss", body.gloss.model_dump()))
@@ -603,12 +625,12 @@ async def patch(session: AsyncSession, entry_id: uuid.UUID, body: GlossaryPatchI
     changes: list[Change] = []
     old_forms = list(e.forms)
     if "forms" in changed and forms is not None:
-        changes = await _take_forms(session, e.pair_id, forms, own=e.entry_id, by=actor.id, at=now)
+        changes = await _take_forms(session, e.pair_id, forms, own=e.entry_id, by=actor.id, at=now, lang=lang)
     before = _entry_snapshot(e, changed)
     for k in changed:
         setattr(e, k, new[k])
     if "forms" in changed and forms is not None:
-        await _set_forms(session, e, forms)
+        await _set_forms(session, e, forms, lang)
     e.updated_by = actor.id
     e.updated_at = _bump(e.updated_at, now)
     _history(session, e.entry_id, "updated", before=before, after=_entry_snapshot(e, changed), by=actor.id,

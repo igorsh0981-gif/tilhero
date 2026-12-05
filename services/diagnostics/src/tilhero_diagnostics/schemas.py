@@ -66,6 +66,11 @@ class DiagnosticItemOut(BaseModel):
     audio_text_en: str | None
     options: list[str]
     position: int
+    # спринт 10 (тест китайского): пиньинь — только у заданий, где он задан; у английских полей нет (маршруты отдают
+    # задание с response_model_exclude_unset — незаданные поля не выводятся)
+    prompt_pinyin: str | None = None
+    passage_pinyin: str | None = None
+    options_pinyin: list[str] | None = None
 
 
 class DoneOut(BaseModel):

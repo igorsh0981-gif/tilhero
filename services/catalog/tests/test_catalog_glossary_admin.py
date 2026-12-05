@@ -17,7 +17,8 @@ from tilhero_common.testing import assert_event_conforms
 
 URL = "/admin/v1/glossary"
 ROW_FIELDS = set(ts.fields("admin.ts", "GlossaryRow")) | {"updated_by"}
-DETAIL_FIELDS = set(ts.fields("admin.ts", "GlossaryDetail"))
+# спринт 10: pinyin? (GlossaryEntry) — только у статей пары с изучаемым zh
+DETAIL_FIELDS = set(ts.fields("admin.ts", "GlossaryDetail")) - {"pinyin"}
 
 
 def new_entry(lemma: str = "barista", **kw: Any) -> dict[str, Any]:

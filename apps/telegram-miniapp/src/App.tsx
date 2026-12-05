@@ -1,4 +1,4 @@
-import type { DeletionResponse, ExperienceConfig, LearningPlan, Profile, SessionResponse, WhatsNew } from "@tilhero/contracts/bff";
+import type { DeletionResponse, ExperienceConfig, LearningPlan, MyLanguages as MyLanguagesData, Profile, SessionResponse, WhatsNew } from "@tilhero/contracts/bff";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createBff } from "./api/bff";
 import { ApiClient, type ClientOptions } from "./api/client";
@@ -120,6 +120,9 @@ export function App({ boot, client: injected }: { boot: BootMode; client?: Parti
   const [phase, setPhase] = useState<Phase>(boot.kind === "outside" ? { kind: "outside" } : { kind: "boot" });
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [plan, setPlan] = useState<LearningPlan | null>(null);
+  // sprint 10: «Мои языки» — the studied language of the active pair, level labels, features (loaded after the plan,
+  // in the background: until then the language comes from plan.course_pair)
+  const [langs, setLangs] = useState<MyLanguagesData | null>(null);
   const [config, setConfig] = useState<ExperienceConfig>(FALLBACK_CONFIG);
   const [online, setOnline] = useState(true);
   const [unread, setUnread] = useState(0);
@@ -324,6 +327,22 @@ export function App({ boot, client: injected }: { boot: BootMode; client?: Parti
       setSession((prev) => (prev ? { ...prev, ...(typeof patch === "function" ? patch(prev) : patch) } : prev)),
     [],
   );
+  const reloadLangs = useCallback(async () => {
+    try {
+      const m = await bff.languages(true);
+      setLangs(m);
+      return m;
+    } catch {
+      return null;
+    }
+  }, [bff]);
+  const learnerForLangs = session?.learner.learner_id ?? null;
+  useEffect(() => {
+    if (phase.kind !== "ready" || !learnerForLangs) return;
+    setLangs(null);
+    void reloadLangs();
+  }, [phase.kind, learnerForLangs, reloadLangs]);
+
   const reloadPlan = useCallback(async () => {
     try {
       const p = await bff.plan(deviceTz);
@@ -363,6 +382,8 @@ export function App({ boot, client: injected }: { boot: BootMode; client?: Parti
             plan,
             setPlan,
             reloadPlan,
+            langs,
+            reloadLangs,
             config,
             nav,
             unread,
@@ -378,7 +399,7 @@ export function App({ boot, client: injected }: { boot: BootMode; client?: Parti
             online,
           }
         : null,
-    [session, bff, applySession, syncProfile, patchSession, plan, reloadPlan, config, nav, unread, refreshUnread, openLink, client, deviceTz, online],
+    [session, bff, applySession, syncProfile, patchSession, plan, reloadPlan, langs, reloadLangs, config, nav, unread, refreshUnread, openLink, client, deviceTz, online],
   );
 
   /* ---------- render ---------- */

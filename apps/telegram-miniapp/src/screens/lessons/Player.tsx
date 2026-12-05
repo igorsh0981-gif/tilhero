@@ -10,6 +10,8 @@ import { Btn, cx, ErrorLine, HERO, Hero, Skeleton } from "../../ui/kit";
 import { Sheet, showToast } from "../../ui/overlays";
 import { canSayTooHard, isLevelResult, partHeader } from "../../domain/micro";
 import { ChatList, RoleplayView, type Cast } from "./Roleplay";
+import { targetOf } from "../../domain/zh";
+import { useStudy } from "../../state/study";
 import { DoneView, ExplanationView, ItemView, ListenView, NoticeView, OpenAnswerView, RoleplayEndView, StepFrame } from "./steps";
 import { PartDoneView, partName, TipView, WordIntroView } from "./microSteps";
 import { TooHardSheet } from "./TooHard";
@@ -29,6 +31,7 @@ import { AiPlanPlaque } from "../billing/parts";
 export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?: string }) {
   const { bff, nav, session: app } = useApp();
   const { t, l, fmt, lang } = useI18n();
+  const study = useStudy();
   const kid = app.learner.kind === "child";
   const api = usePlayer(bff, sessionId, lang);
   const { st } = api;
@@ -220,7 +223,7 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
         break;
       case "roleplay_end": {
         const last = st.chat.length || st.reply ? [...st.chat, ...(st.reply ? [{ id: "reply-end", who: "character" as const, text: st.reply.text_en, gloss: st.reply.gloss, characterId: st.reply.character_id, clarification: false }] : [])] : [];
-        body = <RoleplayEndView key={step.step_id} {...p} step={step} chat={last.length ? <ChatList bubbles={last} cast={cast.current} /> : null} />;
+        body = <RoleplayEndView key={step.step_id} {...p} step={step} chat={last.length ? <ChatList bubbles={last} cast={cast.current} target={targetOf(st.session?.lang)} /> : null} />;
         break;
       }
       case "listen":
@@ -265,7 +268,7 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
             </>
           ) : (
             <>
-              <p className="h3" data-testid="pl-stage">{strip ? (levelCheck && st.session?.level_band ? t("lv.checkBand", { band: st.session.level_band }) : stageName(strip.current)) : t("pl.loading")}</p>
+              <p className="h3" data-testid="pl-stage">{strip ? (levelCheck && st.session?.level_band ? t("lv.checkBand", { band: study.level(st.session.level_band) }) : stageName(strip.current)) : t("pl.loading")}</p>
               {strip ? (
                 <p className="sub" data-testid="pl-stage-of">
                   {levelCheck ? "" : t("pl.stageOf", { n: strip.index, m: strip.total })}

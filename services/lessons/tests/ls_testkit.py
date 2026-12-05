@@ -65,6 +65,35 @@ def load_a0() -> dict[str, dict[str, dict[str, Any]]]:
 A0_DATA = load_a0()
 
 
+# спринт 10: китайский. Фикстура-образец (INTERNAL_API спринта 10 §1.2) — 4 урока zh-core и сценарий ru-zh; сид
+# китайского потоков A1–A3 (`seed/zh/**`) — когда появится (тест сборки частей на всех уроках сида).
+ZH_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "zh_sample"
+ZH_SEED = SEED / "zh"
+ZH_FILES = {"course": "course.json", "module": "modules.json", "skill": "skills.json", "lesson": "lessons.json",
+            "scenario": "scenarios.json"}
+
+
+def load_zh(root: Path = ZH_FIXTURE) -> dict[str, dict[str, dict[str, Any]]]:
+    """Контент китайского из каталога (course.json в корне; остальные файлы — в корне и/или подкаталогах потоков
+    a0_a1, a2, b1); нет каталога — пусто."""
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    if not root.exists():
+        return out
+    for kind, name in ZH_FILES.items():
+        for path in sorted(root.rglob(name)):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            for x in data if isinstance(data, list) else [data]:
+                out.setdefault(kind, {})[str(x[KEY_FIELD[kind]])] = x
+    return out
+
+
+ZH_DATA = load_zh()
+ZH_PAIR = {"pair_id": "ru-zh", "source": "ru", "target": "zh", "explanation_locales": ["ru"],
+           "ui_locales": ["ru", "uz"],
+           "title": {"ru": "Китайский (объяснения на русском)", "uz": "Xitoy tili (izohlar rus tilida)"},
+           "status": "published", "release_at": None, "course_id": "zh-core", "audiences": ["teens", "adults"]}
+
+
 def all_lessons() -> dict[str, dict[str, Any]]:
     """Все уроки сида: 24 en-core + 8 A0."""
     return {**SEED_DATA["lesson"], **A0_DATA.get("lesson", {})}
@@ -159,13 +188,16 @@ def slow(response: httpx.Response, seconds: float) -> Any:
 
 
 class FakeCatalog:
-    def __init__(self, *, with_a0: bool = False) -> None:
+    def __init__(self, *, with_a0: bool = False, with_zh: bool = False) -> None:
         self.data = copy.deepcopy(SEED_DATA)
         if with_a0 and A0_DATA:  # спринт 9: модуль A0 первым в курсе (как миграция catalog 0006)
             for kind, items in A0_DATA.items():
                 self.data[kind].update(copy.deepcopy(items))
             course = self.data["course"]["en-core"]
             course["module_ids"] = [A0_MODULE, *[m for m in course["module_ids"] if m != A0_MODULE]]
+        if with_zh:  # спринт 10: курс zh-core (фикстура) и пара ru-zh
+            for kind, items in ZH_DATA.items():
+                self.data.setdefault(kind, {}).update(copy.deepcopy(items))
         # (kind, key) → {version: payload}; опубликована версия 1
         self.versions: dict[tuple[str, str], dict[int, dict[str, Any]]] = {
             (kind, key): {1: payload} for kind, items in self.data.items() for key, payload in items.items()}
@@ -186,6 +218,8 @@ class FakeCatalog:
              "ui_locales": ["ru", "uz"], "title": {"ru": "Узбекский", "uz": "Oʻzbek tili"},
              "status": "planned", "release_at": None, "course_id": None},
         ]
+        if with_zh:
+            self.pairs.append(copy.deepcopy(ZH_PAIR))
 
     # ---------- управление
     def publish(self, kind: str, key: str, payload: dict[str, Any]) -> int:
@@ -207,8 +241,8 @@ class FakeCatalog:
         return self.versions[(kind, key)][v]
 
     # ---------- снимок курса (как catalog.domain.learner.course_snapshot)
-    def snapshot(self) -> dict[str, Any]:
-        course = self.payload("course", "en-core")
+    def snapshot(self, course_id: str = "en-core") -> dict[str, Any]:
+        course = self.payload("course", course_id)
         lessons_out, modules_out = [], []
         for mid in course["module_ids"]:
             if self.published.get(("module", mid)) is None:
@@ -230,9 +264,10 @@ class FakeCatalog:
                 if self.snapshot_versions:
                     card["version"] = self.published[("lesson", lid)]
                 lessons_out.append(card)
-        skills = sorted((self.payload("skill", k) for (kind, k) in self.versions if kind == "skill"),
+        skills = sorted((self.payload("skill", k) for (kind, k) in self.versions if kind == "skill"
+                         and self.payload("skill", k).get("course_id", course_id) == course_id),
                         key=lambda s: (BAND_ORDER.index(s["level"]), s["skill_id"]))
-        return {"course_id": "en-core", "pair_id": "ru-en", "snapshot_version": "fake",
+        return {"course_id": course_id, "pair_id": course.get("pair_id", "ru-en"), "snapshot_version": "fake",
                 "title": course["title"], "level_start": "A0", "level_end": "B1", "modules": modules_out,
                 "skills": [{"skill_id": s["skill_id"], "area": s["area"], "title": s["title"], "level": s["level"],
                             "prerequisites": s["prerequisites"], "diagnostic_tags": s["diagnostic_tags"]}
@@ -247,8 +282,9 @@ class FakeCatalog:
             return error(503, "UNAVAILABLE")
         if path == "/internal/v1/pairs":
             return httpx.Response(200, json={"items": self.pairs})
-        if path == "/internal/v1/courses/en-core/snapshot":
-            return httpx.Response(200, json=self.snapshot(), headers={"etag": '"fake"'})
+        m = re.fullmatch(r"/internal/v1/courses/([a-z0-9._-]+)/snapshot", path)
+        if m and ("course", m.group(1)) in self.published:
+            return httpx.Response(200, json=self.snapshot(m.group(1)), headers={"etag": f'"fake-{m.group(1)}"'})
         m = re.fullmatch(r"/internal/v1/versions/([a-z_]+)/([^/]+)(?:/(\d+))?", path)
         if m:
             kind, key, version = m.group(1), m.group(2), m.group(3)
@@ -302,7 +338,8 @@ def _seg(request: httpx.Request) -> str | None:
 
 
 def _words(text: str) -> set[str]:
-    return set(re.findall(r"[a-z']+", text.lower()))
+    """Слова реплики для подбора намерения (спринт 10: китайский — по иероглифам)."""
+    return set(re.findall(r"[a-z']+|[\u4e00-\u9fff]", text.lower()))
 
 
 class FakeAI:

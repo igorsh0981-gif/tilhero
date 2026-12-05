@@ -38,7 +38,7 @@ import { AppError } from "@tilhero/ts-common";
 import { expectShape, matches } from "../check.js";
 import type { BffContext } from "../context.js";
 import { BEARER, authOf, errorResponses, idempotencyKey, type App } from "../http.js";
-import { MEMORY, memoryCall } from "../memoryApi.js";
+import { MEMORY, memoryCall, pairForContent } from "../memoryApi.js";
 import {
   ActiveReviewSessionDomainSchema,
   ActiveReviewSessionSchema,
@@ -95,13 +95,20 @@ const REVEALING: Partial<Record<C.ReviewTaskType, ReadonlyArray<keyof C.ReviewTa
   assemble: ["text_en", "example_en", "speech_text"],
   error_fix: ["text_en", "example_en", "speech_text"],
   check_item: ["text_en", "example_en", "speech_text", "gloss"],
+  // спринт 10 (китайский, К8): выбор иероглифов по переводу — иероглифы карточки и есть ответ; выбор пиньиня по
+  // иероглифам — пиньинь карточки (и примера) и озвучка выдали бы ответ. Задание на слух — без пиньиня (по пиньиню
+  // вариантов он указал бы верный).
+  hanzi_choice: ["text_en", "example_en", "speech_text"],
+  pinyin_choice: ["pinyin", "example_pinyin", "speech_text"],
 };
+REVEALING.listen_choice = [...REVEALING.listen_choice!, "pinyin", "example_pinyin"];
 
 /** Задание из ответа memory: строгая схема + «ответ не раскрыт»; иначе 503 (в лог — путь и правило, без значений). */
 export function checkTask(ctx: BffContext, raw: unknown, what = "review_task"): C.ReviewTask {
   const t = expectShape(ctx.log, MEMORY, what, ReviewTaskSchema, raw) as C.ReviewTask;
   for (const field of REVEALING[t.type] ?? []) {
-    if (t.prompt[field] !== null) {
+    // поля спринта 10 у английского задания отсутствуют — это то же, что null
+    if ((t.prompt[field] ?? null) !== null) {
       ctx.log.warn({ upstream: MEMORY, check: what, path: `/prompt/${field}`, rule: "answer_revealed", upstream_code: "UPSTREAM_BAD_RESPONSE" }, "domain response does not match the contract");
       throw upstreamUnavailable(MEMORY);
     }
@@ -109,8 +116,10 @@ export function checkTask(ctx: BffContext, raw: unknown, what = "review_task"): 
   return t;
 }
 
-/** Сессия повторения от memory: у memory до спринта 9 (окно выкладки) нет mode и word_set_id. */
+/** Сессия повторения от memory: у memory до спринта 9 (окно выкладки) нет mode и word_set_id; до спринта 10 — pair_id. */
 export type DomainReviewSession = Omit<C.ReviewSession, "mode" | "word_set_id"> & Partial<Pick<C.ReviewSession, "mode" | "word_set_id">>;
+/** Поле, которого нет — не добавляется (английский ответ — прежний, байт в байт). */
+const opt = <K extends string, V>(k: K, v: V | undefined): { [P in K]?: V } => (v === undefined ? {} : ({ [k]: v } as { [P in K]?: V }));
 
 /** Сессия повторения для Mini App — только поля контракта; memory до спринта 9 — «Повторение дня» (review, без набора). */
 export function reviewSessionView(s: DomainReviewSession): C.ReviewSession {
@@ -127,6 +136,8 @@ export function reviewSessionView(s: DomainReviewSession): C.ReviewSession {
     minutes: s.minutes,
     mode: s.mode ?? "review",
     word_set_id: s.word_set_id ?? null,
+    // спринт 10: пара сессии (memory до спринта 10 — без поля)
+    ...opt("pair_id", s.pair_id),
   };
 }
 
@@ -151,8 +162,13 @@ export function taskView(t: C.ReviewTask): C.ReviewTask {
       evidence: p.evidence,
       instruction: p.instruction ? loc(p.instruction) : null,
       prompt_en: p.prompt_en,
+      // спринт 10 (китайский): пиньинь — только если memory его прислал (у английского полей нет)
+      ...opt("pinyin", p.pinyin),
+      ...opt("example_pinyin", p.example_pinyin),
     },
     options: [...t.options],
+    ...opt("options_pinyin", t.options_pinyin ? [...t.options_pinyin] : undefined),
+    ...opt("lang", t.lang),
     tiles: [...t.tiles],
     answer_kind: t.answer_kind,
     hints: check ? [] : [...t.hints],
@@ -268,8 +284,9 @@ export function memoryRoutes(app: App, ctx: BffContext): void {
       const repeat = await ctx.redis.exists(seenKey).then((v) => v > 0, () => false);
       if (!repeat) await ctx.limiter.enforce("tg.memory.translate", auth.learnerId);
       const markSeen = () => ctx.redis.set(seenKey, "1", "EX", 86_400).then(() => undefined, () => undefined);
-      const { ro } = await memoryCall(ctx, auth, req);
       const b = req.body;
+      // спринт 10: слово из текста для чтения или медиа — английский словарь (ru-en), иначе — активная пара
+      const { ro } = await memoryCall(ctx, auth, req, pairForContent(b.source.kind));
       const source: C.ContentRef = { kind: b.source.kind, key: b.source.key, version: b.source.version, ...(b.source.locator ? { locator: b.source.locator } : {}) };
       let res: { status: number; body: unknown };
       try {
@@ -675,7 +692,7 @@ export function memoryRoutes(app: App, ctx: BffContext): void {
       const auth = authOf(req);
       const b = req.body;
       await ctx.limiter.enforce("tg.memory.translate", auth.learnerId);
-      const { ro } = await memoryCall(ctx, auth, req);
+      const { ro } = await memoryCall(ctx, auth, req, pairForContent(b.content.kind));
       const contentRef: C.ContentRef = { kind: b.content.kind, key: b.content.key, version: b.content.version, ...(b.content.locator ? { locator: b.content.locator } : {}) };
       const res = await memory.json("POST", "/internal/v1/translate", {
         ...ro,

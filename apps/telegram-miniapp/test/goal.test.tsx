@@ -130,6 +130,8 @@ function Shell({ server, kid, children }: { server: ReturnType<typeof fakeServer
       setPlan(p);
       return p;
     },
+    langs: null,
+    reloadLangs: async () => null,
     config: FALLBACK_CONFIG,
     nav,
     unread: 0,

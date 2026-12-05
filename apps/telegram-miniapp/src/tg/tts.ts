@@ -20,7 +20,7 @@
  * file when the screen shows, playUrl() plays it in the tap (or unlocks the element in the tap if it is still loading).
  */
 import type { SpeechRequest } from "@tilhero/contracts/bff";
-import { loadVoices, pickEnglishVoice, speak, stopSpeaking, type EnVariant } from "./speech";
+import { loadVoices, pickVoice, speak, stopSpeaking, type SpeechVariant } from "./speech";
 
 export type SpeechSpeed = "normal" | "slow";
 export type SpeechBody = Required<SpeechRequest>;
@@ -68,9 +68,9 @@ export interface AudioLike {
 
 export interface DeviceSpeech {
   /** an English device voice for the variant; null — no synthesis or no voice */
-  voice(variant: EnVariant): Promise<SpeechSynthesisVoice | null>;
+  voice(variant: SpeechVariant): Promise<SpeechSynthesisVoice | null>;
   /** true — the phrase sounded */
-  speak(text: string, o: { voice: SpeechSynthesisVoice; variant: EnVariant; rate: number; onStart: () => void }): Promise<boolean>;
+  speak(text: string, o: { voice: SpeechSynthesisVoice; variant: SpeechVariant; rate: number; onStart: () => void }): Promise<boolean>;
   stop(): void;
 }
 
@@ -143,10 +143,10 @@ export function createSpeechPlayer(deps: SpeechDeps) {
     cache.clear();
   };
 
-  const body = (text: string, variant: EnVariant, speed: SpeechSpeed): SpeechBody => ({ text: speechText(text), variant, speed });
+  const body = (text: string, variant: SpeechVariant, speed: SpeechSpeed): SpeechBody => ({ text: speechText(text), variant, speed });
 
   /** MP3 of the phrase as an object URL (cached; one request per phrase at a time). */
-  function fetchSpeech(text: string, variant: EnVariant, speed: SpeechSpeed = "normal", o: { quiet?: boolean } = {}): Promise<string> {
+  function fetchSpeech(text: string, variant: SpeechVariant, speed: SpeechSpeed = "normal", o: { quiet?: boolean } = {}): Promise<string> {
     const req = body(text, variant, speed);
     const key = speechKey(req);
     const hit = cache.get(key);
@@ -172,7 +172,7 @@ export function createSpeechPlayer(deps: SpeechDeps) {
   }
 
   /** Warm the cache (the item is on screen, the next line of a dialogue); failures are silent. */
-  function prefetchSpeech(text: string, variant: EnVariant, speed: SpeechSpeed = "normal"): Promise<void> {
+  function prefetchSpeech(text: string, variant: SpeechVariant, speed: SpeechSpeed = "normal"): Promise<void> {
     return fetchSpeech(text, variant, speed, { quiet: true }).then(
       () => undefined,
       () => undefined,
@@ -331,7 +331,7 @@ export function createSpeechPlayer(deps: SpeechDeps) {
    * Play one phrase. Call it synchronously in the tap handler (iOS). Resolves when the phrase ends or is stopped;
    * rejects with SpeechUnavailableError (neither the server nor the device can speak) or the ApiError of the BFF.
    */
-  function playSpeech(text: string, variant: EnVariant, o: PlayOptions = {}): Promise<void> {
+  function playSpeech(text: string, variant: SpeechVariant, o: PlayOptions = {}): Promise<void> {
     const speed = o.speed ?? "normal";
     const req = body(text, variant, speed);
     const key = speechKey(req);
@@ -457,7 +457,7 @@ const browser: SpeechDeps = {
     }
   },
   device: {
-    voice: async (variant) => pickEnglishVoice(await loadVoices(1500), variant),
+    voice: async (variant) => pickVoice(await loadVoices(1500), variant),
     speak: (text, o) => speak(text, o),
     stop: () => stopSpeaking(),
   },

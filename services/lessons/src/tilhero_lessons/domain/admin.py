@@ -218,7 +218,8 @@ async def transcript(db: AsyncSession, session_id: uuid.UUID, actor: Actor, reas
             a = st.answer if isinstance(st.answer, dict) else {}
             value = None if a.get("dont_know") else a.get("answer")
             answers.append({"step_id": st.step_id, "item_id": st.payload["item"]["item_id"],
-                            "answer": answer_text(st.payload["item"]["options"], value)})
+                            "answer": answer_text(st.payload["item"]["options"], value,
+                                                  str(st.payload["item"].get("lang") or "en"))})
         elif st.type == "open_answer" and isinstance(st.answer, dict) and isinstance(st.answer.get("text"), str):
             open_answer = st.answer["text"]
     out = {

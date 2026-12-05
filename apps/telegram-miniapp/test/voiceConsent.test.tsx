@@ -49,7 +49,7 @@ function Harness({ bff }: { bff: Bff }) {
   const ctx: AppCtx = {
     bff, session, applySession: async () => undefined, syncProfile: () => undefined,
     patchSession: (p) => setSession((prev) => ({ ...prev, ...(typeof p === "function" ? p(prev) : p) })),
-    plan: PLAN, setPlan: () => undefined, reloadPlan: async () => PLAN, config: FALLBACK_CONFIG, nav, unread: 0, setUnread: () => undefined,
+    plan: PLAN, setPlan: () => undefined, reloadPlan: async () => PLAN, langs: null, reloadLangs: async () => null, config: FALLBACK_CONFIG, nav, unread: 0, setUnread: () => undefined,
     refreshUnread: () => undefined, openLink: () => undefined, endSession: () => undefined, deviceTz: "Asia/Tashkent", online: true,
   };
   return (

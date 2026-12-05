@@ -7,6 +7,11 @@
   (цитата ошибки `evidence` — только в карточке ошибки, стирается через 90 дней).
 - Детям карточек ошибок не бывает (у них нет свободного текста).
 - Не больше CARDS_LIMIT (2000) карточек на ученика → 422 CARDS_LIMIT.
+
+Спринт 10 (К7, INTERNAL_API спринта 10 §4): словарь и журнал ошибок — по паре (`pair_id`, по умолчанию — пара
+проекции плана); у карточки китайского — пиньинь слова и примера (из ключевого слова урока, слова набора, статьи
+словаря курса), вид word/phrase — по иероглифам (`domain/zh.py`). Карточек ошибок у китайского нет: объяснения кодов
+ошибок — английская грамматика, а заданий с вводом у китайского нет (К8).
 """
 
 from __future__ import annotations
@@ -26,7 +31,7 @@ from tilhero_common.errors import ApiError, TransientError, conflict
 from tilhero_common.messaging import Envelope
 from tilhero_memory import clients
 from tilhero_memory.clients import CatalogGateway, ContentGone
-from tilhero_memory.domain import explanations, fsrs, learners
+from tilhero_memory.domain import explanations, fsrs, learners, pairs, zh
 from tilhero_memory.domain.common import (
     KIDS_BANDS,
     Localized,
@@ -84,6 +89,9 @@ class CardSpec:
     distractors: list[dict[str, Any]] = field(default_factory=list)
     origin_lesson_id: str | None = None
     error: dict[str, Any] | None = None
+    # спринт 10: пиньинь слова и примера (китайский)
+    pinyin: str | None = None
+    example_pinyin: str | None = None
 
     @property
     def key(self) -> str:
@@ -95,6 +103,17 @@ def _loc(value: Any) -> Localized | None:
     if isinstance(value, dict) and isinstance(value.get("ru"), str) and isinstance(value.get("uz"), str):
         return {"ru": value["ru"], "uz": value["uz"]}
     return None
+
+
+def _cut(value: Any, n: int) -> str | None:
+    return value.strip()[:n] if isinstance(value, str) and value.strip() else None
+
+
+def card_kind(text: str, lang: str) -> str:
+    """word | phrase: английский — по словам, китайский — по иероглифам и знакам (спринт 10)."""
+    if lang == zh.ZH:
+        return zh.kind_of(text)
+    return "word" if word_count(text) == 1 else "phrase"
 
 
 def _merge_unique(base: list[Any], extra: list[Any], key: Any, limit: int) -> list[Any]:
@@ -148,7 +167,8 @@ async def upsert_card(session: AsyncSession, user_id: uuid.UUID, pair_id: str, s
                     error_code=spec.error["error_code"] if spec.error else None,
                     origin_lesson_id=spec.origin_lesson_id, sources=[spec.source], status="new", fsrs_state="new",
                     stability=None, difficulty=None, reps=0, lapses=0, last_review_at=None, due_at=now,
-                    archived_by=None, created_at=now, updated_at=now)
+                    archived_by=None, created_at=now, updated_at=now, pinyin=_cut(spec.pinyin, 200),
+                    example_pinyin=_cut(spec.example_pinyin, 300) if spec.example_en else None)
         session.add(card)
         await session.flush()
         return card, True
@@ -157,6 +177,9 @@ async def upsert_card(session: AsyncSession, user_id: uuid.UUID, pair_id: str, s
         card.sources = [*card.sources, spec.source]
     if spec.example_en and not card.example_en:
         card.example_en = spec.example_en[:200]
+        card.example_pinyin = _cut(spec.example_pinyin, 300)
+    if spec.pinyin and not card.pinyin:
+        card.pinyin = _cut(spec.pinyin, 200)
     card.answers_en = _merge_unique(list(card.answers_en), answers, lambda a: normalize(a), MAX_ANSWERS)
     card.distractors = _merge_unique(list(card.distractors), spec.distractors,
                                      lambda d: normalize(str(d.get("en", ""))), MAX_DISTRACTORS)
@@ -207,25 +230,41 @@ def parse_refs(raw: Any) -> dict[str, tuple[str, int]]:
     return out
 
 
-def _siblings(items: list[tuple[str, Localized]], own: str) -> list[dict[str, Any]]:
-    return [{"en": en, "gloss": gloss} for en, gloss in items if en != own][:MAX_DISTRACTORS]
+def _siblings(items: list[tuple[str, Localized]], own: str,
+              pinyin: dict[str, str] | None = None) -> list[dict[str, Any]]:
+    """Варианты для заданий с выбором — другие слова того же урока (у китайского — с пиньинем)."""
+    out = []
+    for en, gloss in items:
+        if en == own:
+            continue
+        d: dict[str, Any] = {"en": en, "gloss": gloss}
+        if pinyin and pinyin.get(en):
+            d["pinyin"] = pinyin[en]
+        out.append(d)
+    return out[:MAX_DISTRACTORS]
 
 
-def specs_from_lesson(payload: dict[str, Any], key: str, version: int, at: str) -> list[CardSpec]:
-    words = [(str(kw["en"]), g) for kw in payload.get("key_words") or []
-             if isinstance(kw, dict) and isinstance(kw.get("en"), str) and (g := _loc(kw.get("gloss")))]
-    examples = {str(kw.get("en")): kw.get("example_en") for kw in payload.get("key_words") or []
-                if isinstance(kw, dict)}
+def specs_from_lesson(payload: dict[str, Any], key: str, version: int, at: str,
+                      lang: str = "en") -> list[CardSpec]:
+    """Ключевые слова урока → карточки. Спринт 10: у китайского — пиньинь слова и примера (KeyWord.pinyin,
+    example_pinyin, §1.2)."""
+    kws = [kw for kw in payload.get("key_words") or [] if isinstance(kw, dict)]
+    words = [(str(kw["en"]), g) for kw in kws if isinstance(kw.get("en"), str) and (g := _loc(kw.get("gloss")))]
+    examples = {str(kw.get("en")): kw.get("example_en") for kw in kws}
+    zh_lang = lang == zh.ZH
+    pinyin = {str(kw.get("en")): str(kw["pinyin"]) for kw in kws if zh_lang and _cut(kw.get("pinyin"), 200)}
+    example_pinyin = {str(kw.get("en")): kw.get("example_pinyin") for kw in kws if zh_lang}
     out = []
     for en, gloss in words:
         if not normalize(en):
             continue
         example = examples.get(en)
         out.append(CardSpec(
-            kind="word" if word_count(en) == 1 else "phrase", text_en=en[:120], gloss=gloss, gloss_source="course",
+            kind=card_kind(en, lang), text_en=en[:120], gloss=gloss, gloss_source="course",
             example_en=str(example)[:200] if isinstance(example, str) and example.strip() else None,
-            answers=split_alternatives(en), distractors=_siblings(words, en),
-            source={"kind": "lesson", "key": key, "version": version, "at": at}, origin_lesson_id=key))
+            answers=split_alternatives(en), distractors=_siblings(words, en, pinyin),
+            source={"kind": "lesson", "key": key, "version": version, "at": at}, origin_lesson_id=key,
+            pinyin=pinyin.get(en), example_pinyin=_cut(example_pinyin.get(en), 300)))
     return out
 
 
@@ -321,6 +360,7 @@ async def on_assessment_event(rt: Runtime, catalog: CatalogGateway, session: Asy
         return
     kind = str(feed.get("kind") or event_kind)
     pair_id = str(feed.get("pair_id") or p.get("pair_id") or settings.default_pair_id)[:16]
+    lang = (await pairs.resolve(rt, pair_id)).lang  # спринт 10: изучаемый язык пары (справочник catalog)
     feed_eval = str(feed.get("evaluation_id") or evaluation_id)
     feed_session = str(feed["session_id"]) if feed.get("session_id") else None
     at = iso(now) or ""
@@ -332,8 +372,8 @@ async def on_assessment_event(rt: Runtime, catalog: CatalogGateway, session: Asy
         if kind == "lesson" and "lesson" in refs:
             key, ver = refs["lesson"]
             origin_lesson, content = key, {"kind": "lesson", "key": key, "version": ver}
-            specs = specs_from_lesson(await catalog.version("lesson", key, ver), key, ver, at)
-        elif kind == "media" and "media_asset" in refs:
+            specs = specs_from_lesson(await catalog.version("lesson", key, ver), key, ver, at, lang)
+        elif kind == "media" and "media_asset" in refs and lang != zh.ZH:  # медиа — только английский (§1.2)
             key, ver = refs["media_asset"]
             content = {"kind": "media", "key": key, "version": ver}
             specs = specs_from_media(await catalog.version("media_asset", key, ver), key, ver, at)
@@ -345,11 +385,12 @@ async def on_assessment_event(rt: Runtime, catalog: CatalogGateway, session: Asy
         specs = []
     except ApiError:
         raise TransientError("catalog unavailable") from None
+    # спринт 10: у китайского карточек ошибок нет (объяснения кодов — английская грамматика; ввода текста нет, К8)
     errors = error_specs(feed.get("errors"), feed_eval, feed_session, content, origin_lesson, at) \
-        if kind in FEED_KINDS else []
+        if kind in FEED_KINDS and lang != zh.ZH else []
     if errors and await _is_kid(rt, session, user_id):
         errors = []
-    if specs:
+    if specs and lang != zh.ZH:  # формы слова — у английского (у китайского нет словоизменения, forms пусты)
         entries = await catalog.forms(pair_id, [normalize(a) for s in specs for a in s.answers])
         for s in specs:
             own = {normalize(a) for a in s.answers}
@@ -412,10 +453,12 @@ def _content_ref(source: dict[str, Any]) -> dict[str, Any]:
     return ref
 
 
-async def add_manual(ctx: Ctx, text_en: str, source: dict[str, Any], idem_key: str) -> tuple[int, dict[str, Any]]:
+async def add_manual(ctx: Ctx, text_en: str, source: dict[str, Any], idem_key: str,
+                     pair_hint: str | None = None) -> tuple[int, dict[str, Any]]:
     """POST /internal/v1/cards: слово или фраза опубликованного контента (catalog lookup) с переводом словаря курса
     (или ИИ). 201 — новая, 200 — уже была (источник добавлен). Повтор Idempotency-Key — тот же ответ."""
-    prof = await _profile(ctx)
+    prof = await _profile(ctx, pair_hint)
+    lang = (await pairs.resolve(ctx.rt, prof.pair_id)).lang
     ref = _content_ref(source)
     fp = request_hash({"text_en": text_en, "source": ref})
     async with ctx.rt.transaction() as db:
@@ -436,7 +479,8 @@ async def add_manual(ctx: Ctx, text_en: str, source: dict[str, Any], idem_key: s
     example = entry.get("example_en") if isinstance(entry.get("example_en"), str) else None
     # текст карточки — фрагмент предложения контента (не сырой ввод ученика)
     surface = (resolved.surface or text_en).strip()[:120]
-    spec = CardSpec(kind="word" if word_count(surface) == 1 else "phrase", text_en=surface, gloss=gloss,
+    spec = CardSpec(kind=card_kind(surface, lang), text_en=surface, gloss=gloss,
+                    pinyin=_cut(entry.get("pinyin"), 200) if lang == zh.ZH else None,
                     gloss_source=str(entry.get("source")) if entry.get("source") in ("course", "methodist", "ai")
                     else "course",
                     example_en=(resolved.sentence_en or example or None),
@@ -464,9 +508,9 @@ async def add_manual(ctx: Ctx, text_en: str, source: dict[str, Any], idem_key: s
     return status, body
 
 
-async def _profile(ctx: Ctx) -> learners.Profile:
+async def _profile(ctx: Ctx, pair_hint: str | None = None) -> learners.Profile:
     async with ctx.rt.transaction() as db:
-        return await learners.profile(db, ctx.learner, ctx.settings)
+        return await learners.profile(db, ctx.learner, ctx.settings, pair_hint)
 
 
 # ---------------------------------------------------------------- «Знаю это», удаление
@@ -527,11 +571,14 @@ async def archive(ctx: Ctx, card_id: uuid.UUID) -> None:
 
 
 async def dictionary(ctx: Ctx, *, kind: str | None, status: str | None, q: str | None, cursor: str | None,
-                     limit: int) -> dict[str, Any]:
+                     limit: int, pair_hint: str | None = None) -> dict[str, Any]:
+    """Словарь пары (спринт 10: `pair_id`, по умолчанию — пара проекции плана); q — и по пиньиню."""
     after = cursor_time_id(cursor)
     async with ctx.rt.transaction() as db:
         await learners.ensure_not_deleted(db, ctx.user_id)
-        stmt = select(Card).where(Card.user_id == ctx.user_id, Card.status != "archived")
+        prof = await learners.profile(db, ctx.learner, ctx.settings, pair_hint, remember=False)
+        stmt = select(Card).where(Card.user_id == ctx.user_id, Card.pair_id == prof.pair_id,
+                                  Card.status != "archived")
         if kind:
             stmt = stmt.where(Card.kind == kind)
         if status:
@@ -540,7 +587,8 @@ async def dictionary(ctx: Ctx, *, kind: str | None, status: str | None, q: str |
             like = "%" + q.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             stmt = stmt.where(or_(func.lower(Card.text_en).like(like, escape="\\"),
                                   func.lower(Card.gloss["ru"].astext).like(like, escape="\\"),
-                                  func.lower(Card.gloss["uz"].astext).like(like, escape="\\")))
+                                  func.lower(Card.gloss["uz"].astext).like(like, escape="\\"),
+                                  func.lower(Card.pinyin).like(like, escape="\\")))
         if after is not None:
             stmt = stmt.where(or_(Card.created_at < after[0], and_(Card.created_at == after[0],
                                                                    Card.card_id < after[1])))
@@ -595,6 +643,8 @@ async def detail(ctx: Ctx, card_id: uuid.UUID) -> dict[str, Any]:
         ).order_by(PronunciationAttempt.created_at.desc()).limit(1))).scalar_one_or_none()
     body = dictionary_card(card, ctx.now)
     err = card.error
+    if "pinyin" in body:  # спринт 10: карточка китайского — пиньинь примера
+        body["example_pinyin"] = card.example_pinyin
     body.update({
         "example_en": card.example_en,
         "error": {"correction": err.get("correction"), "evidence": err.get("evidence"),
@@ -609,14 +659,17 @@ async def detail(ctx: Ctx, card_id: uuid.UUID) -> dict[str, Any]:
     return body
 
 
-async def errors_journal(ctx: Ctx, *, cursor: str | None, limit: int, kids: bool) -> dict[str, Any]:
-    """Журнал ошибок (APP-MEM-01): карточки error и их сила, без цитаты; у детей журнала нет."""
+async def errors_journal(ctx: Ctx, *, cursor: str | None, limit: int, kids: bool,
+                         pair_id: str | None = None) -> dict[str, Any]:
+    """Журнал ошибок (APP-MEM-01): карточки error и их сила, без цитаты; у детей журнала нет. Спринт 10 — по паре."""
     if kids:
         return {"items": [], "next_cursor": None}
     after = cursor_time_id(cursor)
     async with ctx.rt.transaction() as db:
         await learners.ensure_not_deleted(db, ctx.user_id)
         stmt = select(Card).where(Card.user_id == ctx.user_id, Card.kind == "error", Card.status != "archived")
+        if pair_id is not None:
+            stmt = stmt.where(Card.pair_id == pair_id)
         if after is not None:
             stmt = stmt.where(or_(Card.created_at < after[0], and_(Card.created_at == after[0],
                                                                    Card.card_id < after[1])))

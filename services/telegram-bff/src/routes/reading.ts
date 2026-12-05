@@ -22,6 +22,7 @@ import { expectShape, matches } from "../check.js";
 import type { BffContext } from "../context.js";
 import { BEARER, authOf, errorResponses, idempotencyKey, type App } from "../http.js";
 import { withInDictionary } from "../memoryApi.js";
+import { activePair, fullFeatures, pairInfo } from "../pairs.js";
 import {
   ContentIdParamsSchema,
   DEFAULT_PAIR,
@@ -94,6 +95,8 @@ export function readingRoutes(app: App, ctx: BffContext): void {
     },
     async (req): Promise<C.Page<C.ReadingCard>> => {
       const auth = authOf(req);
+      // спринт 10: тексты для чтения — только английский; у пары с другим изучаемым языком список пуст
+      if (!fullFeatures((await pairInfo(ctx, await activePair(ctx, auth, req))).target)) return { items: [], next_cursor: null };
       const { audience, ro } = await asCatalog(auth);
       const q = req.query;
       const res = await catalogRaw.json("GET", "/internal/v1/readings", {
@@ -161,7 +164,8 @@ export function readingRoutes(app: App, ctx: BffContext): void {
     async (req, reply) => {
       const auth = authOf(req);
       const key = idempotencyKey(req, true)!;
-      const { kids, ro } = await lessonsCall(ctx, auth, req);
+      // спринт 10: текст для чтения — английский (пара ru-en), какой бы ни была активная пара
+      const { kids, ro } = await lessonsCall(ctx, auth, req, DEFAULT_PAIR);
       const res = await lessons.json("POST", `/internal/v1/readings/${enc(req.params.id)}/sessions`, { ...ro, idempotencyKey: key });
       return reply.code(201).send(sessionView(expectShape(log, LESSONS, "reading_session", LessonSessionDomainSchema, res), kids));
     },

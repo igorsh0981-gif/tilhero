@@ -23,10 +23,10 @@ from typing import Any, Final
 from sqlalchemy import select
 
 from tilhero_common.app import Runtime
-from tilhero_common.errors import ApiError, forbidden, unavailable
+from tilhero_common.errors import ApiError, forbidden, unavailable, unprocessable
 from tilhero_memory import clients
 from tilhero_memory.clients import ContentGone
-from tilhero_memory.domain import learners
+from tilhero_memory.domain import learners, zh
 from tilhero_memory.domain.common import KIDS_BANDS, card_not_found, content_not_found, loc
 from tilhero_memory.domain.context import Ctx
 from tilhero_memory.models import Card, PronunciationAttempt
@@ -180,6 +180,10 @@ async def reference_text(ctx: Ctx, t: Target, audience: str) -> str:
     ref = speakable(text)
     if not 1 <= len(ref) <= 200:
         raise reference_invalid()
+    if zh.has_hanzi(ref):
+        # спринт 10: проверки произношения китайского нет (PLAN «Не входит», tts §5 — тот же код)
+        raise unprocessable("LANGUAGE_NOT_SUPPORTED", "Проверка произношения для этого языка пока недоступна",
+                            {"language": zh.ZH})
     return ref
 
 

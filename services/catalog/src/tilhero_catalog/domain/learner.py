@@ -3,6 +3,9 @@
 - Снимок курса (CourseSnapshot) — курс, модули по порядку, уроки модулей (без ключей ответов: только типы
   контрольных заданий), навыки курса; `snapshot_version` — хеш опубликованных версий (ETag).
 - Сценарии — карточки и превью (задача, персонажи, первая реплика и варианты ответа, исходы) без полного графа.
+  Спринт 10: по паре — список только сценариев пары (`pair_id`; не передан — ru-en; сценарий без `pair_id` — ru-en),
+  превью с `pair_id` — 404 для сценария другой пары. Снимок курса с подписями уровней — `level_labels` (только если
+  они есть у курса: снимок английского курса не меняется).
 - Медиа — только опубликованные, с правами, действующими сегодня (Asia/Tashkent), с территорией UZ, источник
   разрешён флагом media.external_sources; транскрипт — только при allowed_uses ∋ show_transcript (перевод реплик —
   при ∋ translation), фразы — при ∋ dictionary, аудио — при ∋ listen.
@@ -28,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_catalog.content import band_rank
 from tilhero_catalog.domain.common import decode_cursor, encode_cursor
+from tilhero_catalog.domain.validation import DEFAULT_PAIR
 from tilhero_catalog.domain.versions import published_rows
 from tilhero_catalog.models import ContentVersion, MediaBlob
 from tilhero_common.errors import ApiError, not_found
@@ -101,11 +105,14 @@ async def course_snapshot(session: AsyncSession, course_id: str) -> dict[str, An
                            "prerequisites": p["prerequisites"], "diagnostic_tags": p["diagnostic_tags"]})
     digest = hashlib.sha256("|".join(f"{k}:{key}:{v}" for k, key, v in sorted(included)).encode()).hexdigest()
     p = course.payload
-    return {
+    out = {
         "course_id": course.key, "pair_id": p["pair_id"], "snapshot_version": digest[:32],
         "title": p["title"], "level_start": p["level_start"], "level_end": p["level_end"],
         "modules": out_modules, "skills": out_skills, "lessons": out_lessons,
     }
+    if p.get("level_labels"):
+        out["level_labels"] = p["level_labels"]  # спринт 10: подписи уровней (zh-core — HSK)
+    return out
 
 
 # ---------------------------------------------------------------- сценарии
@@ -131,12 +138,19 @@ def _paginate(items: list[tuple[list[Any], dict[str, Any]]], cursor: str | None,
     return {"items": [card for _, card in page], "next_cursor": next_cursor}
 
 
+def scenario_pair(p: dict[str, Any]) -> str:
+    """Пара сценария: без pair_id — ru-en (спринт 10)."""
+    return str(p.get("pair_id") or DEFAULT_PAIR)
+
+
 async def scenario_cards(session: AsyncSession, *, audience: str, goal: str | None, level: str | None,
-                         topic: str | None, cursor: str | None, limit: int) -> dict[str, Any]:
+                         topic: str | None, cursor: str | None, limit: int,
+                         pair_id: str | None = None) -> dict[str, Any]:
+    wanted = pair_id or DEFAULT_PAIR
     out: list[tuple[list[Any], dict[str, Any]]] = []
     for row in await published_rows(session, "scenario"):
         p = row.payload
-        if audience not in p["audience"]:
+        if audience not in p["audience"] or scenario_pair(p) != wanted:
             continue
         if (goal and goal not in p["goals"]) or (topic and topic not in p["topics"]) or (level and p["level"] != level):
             continue
@@ -144,9 +158,12 @@ async def scenario_cards(session: AsyncSession, *, audience: str, goal: str | No
     return _paginate(out, cursor, limit, 3)
 
 
-async def scenario_detail(session: AsyncSession, scenario_id: str, audience: str) -> dict[str, Any]:
+async def scenario_detail(session: AsyncSession, scenario_id: str, audience: str,
+                          pair_id: str | None = None) -> dict[str, Any]:
+    """Превью по ключу; с `pair_id` — только сценарий этой пары (иначе 404, как будто его нет)."""
     rows = await published_rows(session, "scenario", [scenario_id])
-    if not rows or audience not in rows[0].payload["audience"]:
+    if not rows or audience not in rows[0].payload["audience"] or (
+            pair_id is not None and scenario_pair(rows[0].payload) != pair_id):
         raise scenario_not_found()
     p = rows[0].payload
     names = {c["id"]: c["name"] for c in p["characters"]}
@@ -160,17 +177,29 @@ async def scenario_detail(session: AsyncSession, scenario_id: str, audience: str
                 outcomes.append(item)
     order = {"success": 0, "alt_success": 1, "fail": 2}
     outcomes.sort(key=lambda o: order.get(str(o["outcome"]), 3))
+    opening: dict[str, Any] = {
+        "speaker": names.get(start["speaker"], start["speaker"]), "line_en": start["line_en"],
+        "gloss": start["gloss"],
+        "replies": [_opening_reply(t) for t in start["transitions"]],
+    }
+    if start.get("line_pinyin"):  # спринт 10: пиньинь реплики (китайский); у английского поля нет — ответ прежний
+        opening["line_pinyin"] = start["line_pinyin"]
     return {
         **_scenario_card(p),
         "completion": p["completion"]["criteria"],
-        "opening": {
-            "speaker": names.get(start["speaker"], start["speaker"]), "line_en": start["line_en"],
-            "gloss": start["gloss"],
-            "replies": [{"description": t["description"], "example_en": (t["examples_en"] or [""])[0]}
-                        for t in start["transitions"]],
-        },
+        "opening": opening,
         "outcomes": outcomes,
     }
+
+
+def _opening_reply(t: dict[str, Any]) -> dict[str, Any]:
+    """Вариант ответа ученика в превью: первый пример перехода; спринт 10 — и его пиньинь (`examples_pinyin`, только
+    у сценариев китайского)."""
+    out: dict[str, Any] = {"description": t["description"], "example_en": (t["examples_en"] or [""])[0]}
+    pins = t.get("examples_pinyin") or []
+    if pins:
+        out["example_pinyin"] = str(pins[0]) if pins[0] else None
+    return out
 
 
 # ---------------------------------------------------------------- медиа

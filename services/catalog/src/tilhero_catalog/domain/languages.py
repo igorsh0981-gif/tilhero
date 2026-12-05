@@ -5,6 +5,9 @@
 Перевод в published — только с опубликованным курсом этой пары, уроками, рубриками и проверенными локализациями
 (422 PAIR_NOT_READY {missing}); готовность теста диагностики проверяет admin-bff (тест живёт в diagnostics) —
 `readiness.diagnostic_test` и `learners` в PairCard заполняет он же.
+
+Спринт 10 (INTERNAL_API §1.1): письменность `Hans`; у пары — аудитории `audiences` (null — всем; ru-zh — teens,
+adults): их отдают и `GET /internal/v1/pairs`, и карточка пары; правка — PUT пары (пустой список — 422 PAIR_INVALID).
 """
 
 from __future__ import annotations
@@ -31,7 +34,8 @@ def language_view(r: LanguageRow) -> dict[str, Any]:
 def pair_view(r: LanguagePairRow) -> dict[str, Any]:
     return {"pair_id": r.pair_id, "source": r.source, "target": r.target,
             "explanation_locales": r.explanation_locales, "ui_locales": r.ui_locales, "title": r.title,
-            "status": r.status, "release_at": r.release_at, "course_id": r.course_id}
+            "status": r.status, "release_at": r.release_at, "course_id": r.course_id,
+            "audiences": list(r.audiences) if r.audiences is not None else None}
 
 
 async def list_languages(session: AsyncSession) -> list[dict[str, Any]]:
@@ -144,6 +148,9 @@ async def put_pair(session: AsyncSession, pair_id: str, body: LanguagePair, reas
         raise unprocessable("PAIR_ID_MISMATCH", "Идентификатор пары в теле не совпадает с адресом")
     if body.source == body.target:
         raise unprocessable("PAIR_INVALID", "Язык объяснений и изучаемый язык совпадают")
+    audiences = list(dict.fromkeys(body.audiences)) if body.audiences is not None else None
+    if audiences == []:
+        raise unprocessable("PAIR_INVALID", "Аудитории пары — хотя бы одна (или null — всем)", {"field": "audiences"})
     known = set((await session.execute(select(LanguageRow.code).where(
         LanguageRow.code.in_([body.source, body.target])))).scalars().all())
     for field_name, code in (("source", body.source), ("target", body.target)):
@@ -158,8 +165,8 @@ async def put_pair(session: AsyncSession, pair_id: str, body: LanguagePair, reas
             raise unprocessable("PAIR_INVALID", "Курс относится к другой языковой паре", {"field": "course_id"})
     row = (await session.execute(select(LanguagePairRow).where(LanguagePairRow.pair_id == pair_id)
                                  .with_for_update())).scalar_one_or_none()
-    data = body.model_dump(mode="json")
-    before = None if row is None else {"status": row.status, "course_id": row.course_id}
+    data = {**body.model_dump(mode="json"), "audiences": audiences}
+    before = None if row is None else {"status": row.status, "course_id": row.course_id, "audiences": row.audiences}
     now = utcnow()
     if row is None:
         row = LanguagePairRow(**data, updated_by=actor.id, created_at=now, updated_at=now)
@@ -179,7 +186,8 @@ async def put_pair(session: AsyncSession, pair_id: str, body: LanguagePair, reas
     await session.flush()
     action = "lang.pair_created" if before is None else "lang.pair_updated"
     await emit_audit(session, audit_payload(actor, action, "language_pair", pair_id, before=before,
-                                            after={"status": row.status, "course_id": row.course_id}, reason=reason))
+                                            after={"status": row.status, "course_id": row.course_id,
+                                                   "audiences": row.audiences}, reason=reason))
     return pair_card(row, index)
 
 

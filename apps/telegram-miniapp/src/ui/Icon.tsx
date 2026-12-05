@@ -56,6 +56,9 @@ const P: Record<string, string> = {
   bag: "M5 8h14l-1.2 12H6.2zM9 8V6.5a3 3 0 0 1 6 0V8",
   list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
   sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5",
+  // sprint 10: «Как пишется» (a brush), the language switch (a character and a letter)
+  brush: "M14.5 4.5l5 5L10 19l-4.5 1 1-4.5 8-11zM12.5 6.5l5 5",
+  lang: "M4 6h8M8 4v2M6 10c1.5 2.5 3.5 4 6 5M10.5 6c-.6 3.6-2.6 6.6-6 8.5M13 20l4-9 4 9M14.3 17h5.4",
 };
 
 export type IconName = keyof typeof P | ReleaseNoteIcon;

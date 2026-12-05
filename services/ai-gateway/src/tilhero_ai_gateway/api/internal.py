@@ -20,6 +20,11 @@ unavailable/refused. 404 — агент не найден или не `llm`+`act
 `audience` — для совместимости: при расхождении с токеном — 400 AUDIENCE_MISMATCH; токен без сегмента (вызывающий
 старой версии) — по телу (ревью R1-07: раньше детский режим держался только на теле и проверках lessons/assessment).
 
+Спринт 10 (INTERNAL_API §6, ai.ts «Спринт 10»): выбор агента по языку — `context.target_language: "zh"` у
+`conversation_partner`, `teaching_coach`, `independent_evaluator` → вызывается `<agent_id>_zh` (политика вызывающих,
+контекст, учёт и результат — его); прямой вызов `*_zh` — только с "zh", английского агента — только с "en" (422
+CONTEXT_INVALID). Отпечаток идемпотентности — по пути и телу запроса, как раньше.
+
 Дедлайн вызывающего (`deadline_ms`, ревью R1-03) отсчитывается от приёма запроса. Повтор request_id ≤ 24 ч —
 сохранённый результат (Redis); дубль, пришедший во время первого вызова, ждёт его результат (опрос 200 мс, не дольше
 дедлайна вызывающего и 25 с) и получает его как повтор (`idempotent-replay: true`); не дождался — 409
@@ -54,6 +59,7 @@ from tilhero_ai_gateway.contracts import (
     AiSessionKind,
     AudienceSegment,
     request_kind,
+    route_agent,
     validate_context,
 )
 from tilhero_ai_gateway.domain import costs, degradation
@@ -133,18 +139,22 @@ async def invoke_agent(agent_id: str, body: InvokeIn, request: Request,
     audience = audience_of(principal, body.audience)
     deps = deps_of(request)
     rt = deps.rt
+    # спринт 10: агент вызова — по языку контекста (target_language zh → <agent_id>_zh)
+    target = route_agent(agent_id[:64], body.context)
     async with rt.transaction() as s:
         agent = await s.get(AgentRow, agent_id[:64])
+        if agent is not None and target != agent.agent_id:
+            agent = await s.get(AgentRow, target)
     if agent is None:
         raise not_found("AGENT_NOT_FOUND", "Агент не найден")
     if agent.implementation != "llm" or agent.availability != "active":
         raise not_found("AGENT_NOT_ACTIVE", "Агент не вызывается через ai-gateway")
-    _check_caller(principal.issuer, agent_id, body.context)
-    context, errors = validate_context(agent_id, body.context)
+    _check_caller(principal.issuer, target, body.context)
+    context, errors = validate_context(target, body.context)
     if context is None:
         raise unprocessable("CONTEXT_INVALID", "Контекст агента не соответствует контракту", {"errors": errors})
-    _check_session(agent_id, body, context)
-    req = InvokeRequest(agent_id=agent_id, request_id=body.request_id, session_id=body.session_id,
+    _check_session(target, body, context)
+    req = InvokeRequest(agent_id=target, request_id=body.request_id, session_id=body.session_id,
                         session_kind=body.session_kind, user_id=body.user_id, audience=audience, locale=body.locale,
                         context=context, deadline=deadline)
     cache: InvokeCache | None = None

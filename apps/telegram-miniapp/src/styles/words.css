@@ -79,6 +79,7 @@
 
   /* ---------- «Все уроки» ---------- */
   .al-level .hrow { align-items: center; gap: 8px; }
+  .al-level .hrow > .lnk { flex-shrink: 0; }
   .al-lvl-head { align-items: center; gap: 8px; flex-wrap: wrap; }
   .al-row .pills .pill { display: inline-flex; align-items: center; gap: 4px; }
   .lv-prog { width: 100%; max-width: 280px; height: 10px; border-radius: 5px; }

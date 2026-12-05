@@ -4,6 +4,8 @@
  * the client checks are shown at that field, and «→ к полю» of the issue list focuses it. Learner texts are Localized
  * {ru, uz}: the editor shows the active language tab, highlights an empty translation once the other language has text
  * (or after a save attempt) and shows the other language as a reference under the field.
+ * Sprint 10: the state carries the target language of the payload (`target`: en | zh — the editors show pinyin and the
+ * split for zh) and the warnings of the last dry run (`warnings`, PINYIN_SUSPECT: shown under the field, not blocking).
  */
 import { createContext, useContext, useId, useState, type ReactNode } from "react";
 import type { Localized } from "@tilhero/contracts/content";
@@ -13,6 +15,7 @@ import { Icon } from "../../ui/Icon";
 import { Btn, cx } from "../../ui/kit";
 import type { Issue, IssueMap } from "./model";
 import { CONTROL_RE } from "./model";
+import type { TargetLang } from "./text";
 
 export interface EdState {
   lang: UiLang;
@@ -21,9 +24,17 @@ export interface EdState {
   issues: IssueMap;
   /** a save / validate attempt was made: every empty translation is highlighted */
   tried: boolean;
+  /** sprint 10: the target language of the payload (no value — English) */
+  target?: TargetLang;
+  /** sprint 10: warnings of the last dry run by exact path (PINYIN_SUSPECT) — shown, never blocking */
+  warnings?: IssueMap;
 }
 export const EdCtx = createContext<EdState>({ lang: "ru", editable: false, issues: {}, tried: false });
 export const useEd = () => useContext(EdCtx);
+/** The target language of the edited payload (sprint 10). */
+export const useTarget = (): TargetLang => useContext(EdCtx).target ?? "en";
+/** `lang` of a text in the target language: zh — simplified hanzi (system CJK fonts, К18), else English. */
+export const targetTag = (target: TargetLang): string => (target === "zh" ? "zh-Hans" : "en");
 
 export const fieldId = (path: string) => `f-${path.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
 
@@ -37,18 +48,30 @@ export function useIssueText() {
   };
 }
 
-/** Issues at exactly `path` (role=alert, referenced by aria-describedby of the field). */
+/** Issues at exactly `path` (role=alert, referenced by aria-describedby of the field); sprint 10 — and the warnings of
+ *  the dry run at it (role=status: they do not block). */
 export function PathIssues({ path, id }: { path: string; id?: string }) {
-  const { issues } = useEd();
+  const { issues, warnings } = useEd();
   const text = useIssueText();
   const xs = issues[path] ?? [];
-  if (!xs.length) return null;
-  const uniq = [...new Map(xs.map((x) => [`${x.code}|${x.message ?? ""}`, x])).values()];
+  const ws = warnings?.[path] ?? [];
+  if (!xs.length && !ws.length) return null;
+  const uniq = (list: Issue[]) => [...new Map(list.map((x) => [`${x.code}|${x.message ?? ""}`, x])).values()];
   return (
-    <span className="err" role="alert" id={id ?? `${fieldId(path)}-err`} data-testid={`err-${path}`}>
-      <Icon name="alertCircle" />
-      <span>{uniq.map(text).join("; ")}</span>
-    </span>
+    <>
+      {xs.length > 0 && (
+        <span className="err" role="alert" id={id ?? `${fieldId(path)}-err`} data-testid={`err-${path}`}>
+          <Icon name="alertCircle" />
+          <span>{uniq(xs).map(text).join("; ")}</span>
+        </span>
+      )}
+      {ws.length > 0 && (
+        <span className="warn-line" role="status" data-testid={`warn-${path}`}>
+          <Icon name="alert" />
+          <span>{uniq(ws).map(text).join("; ")}</span>
+        </span>
+      )}
+    </>
   );
 }
 

@@ -54,6 +54,9 @@ class ServiceSettings(BaseSettings):
     # вызывающих сервисов {"telegram-bff": "<base64url 32 байта>", ...}. Обязательны в stage/prod.
     internal_jwt_private_key: SecretStr | None = None
     internal_jwt_public_keys: dict[str, str] = Field(default_factory=dict)
+    # Дополнительные открытые ключи {issuer: pub}, объединяются с INTERNAL_JWT_PUBLIC_KEYS (спринт 10: ключ tts у
+    # catalog без перезаписи действующего набора). Тот же издатель с другим ключом — ошибка запуска.
+    internal_jwt_public_keys_extra: dict[str, str] = Field(default_factory=dict)
 
     outbox_poll_interval_ms: int = 200
     outbox_batch_size: int = 100
@@ -66,7 +69,7 @@ class ServiceSettings(BaseSettings):
     rate_limits_enabled: bool = True
     rate_limit_override_refresh_seconds: float = Field(default=30.0, ge=1, le=600)
 
-    @field_validator("internal_jwt_public_keys", mode="before")
+    @field_validator("internal_jwt_public_keys", "internal_jwt_public_keys_extra", mode="before")
     @classmethod
     def _parse_keys(cls, v: object) -> object:
         if isinstance(v, str):

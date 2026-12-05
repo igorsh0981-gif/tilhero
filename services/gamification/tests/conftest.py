@@ -343,10 +343,10 @@ class Env:
             "user_id": str(user), "activity_id": str(uuid.uuid4()), "local_date": self.today.isoformat(),
             "kind": "lesson", "minutes": 10, "recorded_at": self.ts(), "streak_days": streak}, "learning-plan")
 
-    async def plan(self, user: uuid.UUID, tz: str = "Asia/Tashkent") -> None:
+    async def plan(self, user: uuid.UUID, tz: str = "Asia/Tashkent", pair: str = "ru-en") -> None:
         await self.publish("learning.plan.updated.v1", {
             "user_id": str(user), "changed_fields": ["timezone"], "goal": None, "ui_lang": "ru",
-            "course_pair": "ru-en", "timezone": tz, "days": [1, 2, 3, 4, 5, 6, 7], "preferred_time": "19:00",
+            "course_pair": pair, "timezone": tz, "days": [1, 2, 3, 4, 5, 6, 7], "preferred_time": "19:00",
             "duration_min": 20, "reminders_enabled": True, "onboarding_completed": True, "level_self": None,
             "preset": "daily"}, "learning-plan")
 

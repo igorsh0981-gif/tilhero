@@ -310,7 +310,7 @@ function Shell({ server, kid, tab, stack, section }: { server: Server; kid?: boo
   navRef = nav;
   const ctx: AppCtx = {
     bff: server.bff, session: appSession(!!kid), applySession: async () => undefined, syncProfile: () => undefined, patchSession: () => undefined,
-    plan, setPlan, reloadPlan: async () => plan, config: FALLBACK_CONFIG, nav, unread: 0, setUnread: () => undefined, refreshUnread: () => undefined,
+    plan, setPlan, reloadPlan: async () => plan, langs: null, reloadLangs: async () => null, config: FALLBACK_CONFIG, nav, unread: 0, setUnread: () => undefined, refreshUnread: () => undefined,
     openLink: () => undefined, endSession: () => undefined, deviceTz: "Asia/Tashkent", online: true,
   };
   const p = nav.top;
@@ -830,7 +830,7 @@ function AllLessonsRoute({ server }: { server: Server }) {
   navRef = nav;
   const ctx: AppCtx = {
     bff: server.bff, session: appSession(false), applySession: async () => undefined, syncProfile: () => undefined, patchSession: () => undefined,
-    plan, setPlan, reloadPlan: async () => plan, config: FALLBACK_CONFIG, nav, unread: 0, setUnread: () => undefined, refreshUnread: () => undefined,
+    plan, setPlan, reloadPlan: async () => plan, langs: null, reloadLangs: async () => null, config: FALLBACK_CONFIG, nav, unread: 0, setUnread: () => undefined, refreshUnread: () => undefined,
     openLink: () => undefined, endSession: () => undefined, deviceTz: "Asia/Tashkent", online: true,
   };
   return (
@@ -932,7 +932,7 @@ describe("«Наборы слов»", () => {
       const nav = useNav(routeTarget("word_sets", { tab: "home", stack: [] }));
       const ctx: AppCtx = {
         bff: server.bff, session: appSession(false), applySession: async () => undefined, syncProfile: () => undefined, patchSession: () => undefined,
-        plan, setPlan, reloadPlan: async () => plan, config: FALLBACK_CONFIG, nav, unread: 0, setUnread: () => undefined, refreshUnread: () => undefined,
+        plan, setPlan, reloadPlan: async () => plan, langs: null, reloadLangs: async () => null, config: FALLBACK_CONFIG, nav, unread: 0, setUnread: () => undefined, refreshUnread: () => undefined,
         openLink: () => undefined, endSession: () => undefined, deviceTz: "Asia/Tashkent", online: true,
       };
       return (
@@ -962,7 +962,7 @@ describe("the AllLessons screen alone", () => {
         <AppProvider
           value={{
             bff: server.bff, session: appSession(false), applySession: async () => undefined, syncProfile: () => undefined, patchSession: () => undefined,
-            plan: PLAN, setPlan: () => undefined, reloadPlan: async () => PLAN, config: FALLBACK_CONFIG, nav: { tab: "lessons", stack: [], top: null, push: () => undefined, replace: () => undefined, back: () => undefined, goTab: () => undefined, route: () => undefined, reset: () => undefined },
+            plan: PLAN, setPlan: () => undefined, reloadPlan: async () => PLAN, langs: null, reloadLangs: async () => null, config: FALLBACK_CONFIG, nav: { tab: "lessons", stack: [], top: null, push: () => undefined, replace: () => undefined, back: () => undefined, goTab: () => undefined, route: () => undefined, reset: () => undefined },
             unread: 0, setUnread: () => undefined, refreshUnread: () => undefined, openLink: () => undefined, endSession: () => undefined, deviceTz: "Asia/Tashkent", online: true,
           }}
         >

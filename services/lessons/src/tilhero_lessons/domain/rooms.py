@@ -50,6 +50,8 @@ from tilhero_lessons.domain.common import (
     kids_not_allowed,
     lesson_not_available,
     pair_not_available,
+    scenario_pair,
+    scenario_pair_mismatch,
     user_deleted,
 )
 from tilhero_lessons.domain.content import ref
@@ -438,6 +440,8 @@ async def invite(rc: RoomCtx, *, partner_member_id: str, pair_id: str, scenario_
     if found is None or not audiences <= set(found[1].get("audience") or []):
         raise lesson_not_available()
     version, scn = found
+    if scenario_pair(scn) != pair_id:  # спринт 10: сценарий другой пары — не в этой комнате (как «Разыграть»)
+        raise scenario_pair_mismatch(scenario_pair(scn), pair_id)
     rubric = await rc.catalog.published("rubric", str(scn.get("rubric_id"))) if scn.get("rubric_id") else None
     cv: dict[str, Any] = {"scenario": ref(scenario_id, version)}
     if rubric is not None:

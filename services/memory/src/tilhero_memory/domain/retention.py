@@ -94,13 +94,14 @@ async def recent_lessons(db: AsyncSession, check: RetentionCheck) -> set[str]:
     return {str(i.get("lesson_id")) for items in rows for i in items or [] if isinstance(i, dict)}
 
 
-def choose_items(data: dict[str, Any], seen_lessons: set[str], n: int, skill_id: str | None = None
-                 ) -> list[dict[str, Any]]:
+def choose_items(data: dict[str, Any], seen_lessons: set[str], n: int, skill_id: str | None = None,
+                 *, lang: str = "en") -> list[dict[str, Any]]:
     """До n заданий: сначала уроки, не встречавшиеся в двух последних проверках; в уроке — сначала задания самого
-    навыка (у урока навыку принадлежат не все задания); по урокам — по кругу."""
+    навыка (у урока навыку принадлежат не все задания); по урокам — по кругу. Спринт 10: у китайского — без заданий
+    с вводом текста (К8)."""
     valid = [x for x in data.get("items") or []
              if isinstance(x, dict) and isinstance(x.get("lesson_id"), str) and isinstance(x.get("version"), int)
-             and valid_check_item(x.get("item"))]
+             and valid_check_item(x.get("item"), lang)]
     groups: dict[str, list[dict[str, Any]]] = {}
     for x in valid:
         groups.setdefault(x["lesson_id"], []).append(x)

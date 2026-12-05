@@ -37,5 +37,11 @@ uv run ruff check . && uv run mypy services/<сервис>/src
 (cd apps/telegram-miniapp && npx vitest run && npx playwright test)
 ```
 
+## Сторонние данные и лицензии
+- «Как пишется» (спринт 10, китайский): [Hanzi Writer](https://github.com/chanind/hanzi-writer) — MIT; данные порядка черт —
+  [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data) (на основе Make Me a Hanzi, Arphic Public License):
+  файлы иероглифов контента — `apps/telegram-miniapp/public/hanzi/`, текст лицензии рядом — `public/hanzi/ARPHICPL.TXT`.
+  Обновить после правки сида китайского: `(cd apps/telegram-miniapp && npm run hanzi-data)`.
+
 ## Процесс
 План и внутренние контракты спринта → исполнители по сервисам → независимое ревью → QA-отчёт (`docs/qa/`) → PR → деплой на Railway. Ветки — `sprint/<n>-<тема>`, в `main` — только через PR с зелёным CI.

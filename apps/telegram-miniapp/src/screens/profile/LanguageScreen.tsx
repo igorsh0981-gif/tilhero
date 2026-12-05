@@ -39,7 +39,7 @@ export function LanguageScreen() {
             <p className="sub">{t("lang.note")}</p>
             <div className="kv mt8" data-testid="course-pair">
               <span>{t("lang.course")}</span>
-              <span>{plan?.course_pair === "ru-en" ? t("profile.pair") : plan?.course_pair}</span>
+              <span>{plan?.course_pair === "ru-en" ? t("profile.pair") : plan?.course_pair === "ru-zh" ? t("profile.pair.zh") : plan?.course_pair}</span>
             </div>
           </div>
         </div>

@@ -165,6 +165,9 @@ describe("i18n dictionaries", () => {
         "NO_SUCCESS_END", "TRAP", "UNKNOWN_SPEAKER", "NO_RECOVERY_POINT", "RECOVERY_CANNOT_FINISH", "TOO_MANY_NODES", "END_HAS_TRANSITIONS",
         "RIGHTS_REQUIRED", "EXTERNAL_SOURCE_DISABLED", "TRANSCRIPT_INVALID", "MEDIA_TOO_LONG", "MEDIA_TOO_SHORT", "EMBED_INVALID", "AUDIENCE_EMPTY",
         "KIDS_CONTENT", "COUNT_OUT_OF_RANGE", "DUPLICATE_ID", "VALUE_REQUIRED", "ANSWER_INVALID", "LEVEL_RANGE", "SCHEMA_INVALID", "KEY_CHANGED",
+        // sprint 10: Chinese (catalog INTERNAL_API §1.3) and the warning of the dry run
+        "HANZI_SCRIPT", "PINYIN_MISSING", "PINYIN_FORMAT", "PINYIN_MISMATCH", "PINYIN_SUSPECT", "TOKENS_MISSING", "TOKENS_MISMATCH", "ITEM_TYPE_NOT_ALLOWED",
+        "VOICE_MISMATCH",
       ].map((c) => `ci.${c}`),
       // sprint 4: agents, dialogue QA, costs, overview blocks
       ...["lessons", "ai"].flatMap((b) => [`dash.b.${b}`, `dash.empty.${b}`, `dash.svc.${b}`]),

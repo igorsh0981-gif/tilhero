@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -55,6 +56,10 @@ class Settings(ServiceSettings):
     league_timezone: str = "Asia/Tashkent"
     # пара ученика без диагностики (лига, дуэль по умолчанию)
     default_pair_id: str = Field(default="ru-en", pattern=r"^[a-z]{2,3}-[a-z]{2,3}$")
+    # спринт 10 (PLAN «Не входит»): пары без дуэльных наборов заданий — вызов по ним 409 DUELS_NOT_AVAILABLE
+    # (JSON-список в окружении: NO_DUEL_PAIRS='["ru-zh"]')
+    no_duel_pairs: list[Annotated[str, Field(pattern=r"^[a-z]{2,3}-[a-z]{2,3}$")]] = Field(
+        default_factory=lambda: ["ru-zh"], max_length=50)
     # дуэль после play_deadline завершается tick'ом не раньше чем через N минут: lessons успевает закрыть
     # незаконченные сессии со счётом по отвеченному (§3.1)
     duel_finish_grace_minutes: int = Field(default=30, ge=0, le=24 * 60)

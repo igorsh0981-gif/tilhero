@@ -68,6 +68,11 @@ def levels_incompatible() -> ApiError:
     return conflict("LEVELS_INCOMPATIBLE", "Уровни слишком разные для честной дуэли")
 
 
+def duels_not_available(pair_id: str) -> ApiError:
+    """Спринт 10: у пары нет дуэльных наборов (китайский — дуэлей нет, PLAN «Не входит»)."""
+    return conflict("DUELS_NOT_AVAILABLE", "Дуэли на этом языке пока недоступны", {"pair_id": pair_id})
+
+
 def duels_limit() -> ApiError:
     return conflict("DUELS_LIMIT", "Слишком много активных вызовов", {"limit": MAX_ACTIVE_CHALLENGES})
 
@@ -137,8 +142,14 @@ async def challenge(session: AsyncSession, settings: Settings, turn: Turn, oppon
             raise partner_not_allowed()
     if rel.b_restricted:
         raise partner_not_allowed()
-    # пара — активная пара вызывающего (последняя диагностика), не из запроса: полосы уровня нельзя обойти чужой парой
-    pair = await members.active_pair(session, settings, me)
+    # пара — активная пара плана вызывающего (проекция learning.plan.updated.v1), не из запроса: полосы уровня нельзя
+    # обойти чужой парой. Спринт 10 (ревью бэкенда 🟡2): не пара последней диагностики — диагностика китайского не
+    # закрывает английские дуэли; лиги — по-прежнему по паре последней диагностики (members.active_pair)
+    pair = await members.plan_pair(session, settings, me)
+    # спринт 10: пара без дуэльных наборов (запрошенная или своя) — понятный 409, а не 422 / 503 при принятии
+    for p in (pair_id, pair):
+        if p is not None and p in settings.no_duel_pairs:
+            raise duels_not_available(p)
     if pair_id is not None and pair_id != pair:
         raise unprocessable("VALIDATION_ERROR", "Дуэль — только по активной паре", {"pair_id": pair})
     mine, theirs = await members.band_of(session, me, pair), await members.band_of(session, opponent, pair)

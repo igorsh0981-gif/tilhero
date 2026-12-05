@@ -47,7 +47,8 @@ _COMMON: dict[int | str, dict[str, Any]] = {
 _START: dict[int | str, dict[str, Any]] = {
     200: {"description": "повтор с тем же Idempotency-Key (Idempotent-Replayed: true)"},
     404: {"description": "LESSON_NOT_AVAILABLE | NO_EXERCISES"},
-    409: {"description": "SESSION_ACTIVE {session_id, kind, title} | PAIR_NOT_AVAILABLE {pair_id}"},
+    409: {"description": "SESSION_ACTIVE {session_id, kind, title} | PAIR_NOT_AVAILABLE {pair_id} | "
+                         "SCENARIO_PAIR_MISMATCH {scenario_pair_id, pair_id} (спринт 10: сценарий другой пары)"},
     410: {"description": "USER_DELETED"},
     422: {"description": "IDEMPOTENCY_KEY_REUSED | IDEMPOTENCY_KEY_INVALID | VALIDATION_ERROR"},
     503: {"description": "CATALOG_UNAVAILABLE"},

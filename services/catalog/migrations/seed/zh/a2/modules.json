@@ -1,0 +1,65 @@
+[
+  {
+    "module_id": "zh-m4-routine",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Распорядок дня",
+      "uz": "Kun tartibi"
+    },
+    "goal": {
+      "ru": "Рассказать о своём дне и дороге: время, транспорт, расстояние, опыт и умения",
+      "uz": "Oʻz kuningiz va yoʻlingiz haqida gapirish: vaqt, transport, masofa, tajriba va koʻnikmalar"
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "zh-l-a2-01-day",
+      "zh-l-a2-02-transport",
+      "zh-l-a2-03-distance",
+      "zh-l-a2-04-duration",
+      "zh-l-a2-05-experience",
+      "zh-l-a2-06-can"
+    ]
+  },
+  {
+    "module_id": "zh-m5-people",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Люди и здоровье",
+      "uz": "Odamlar va sogʻliq"
+    },
+    "goal": {
+      "ru": "Описать человека, рассказать о самочувствии, спорте и увлечениях, пригласить и сравнить",
+      "uz": "Odamni tasvirlash, sogʻliq, sport va qiziqishlar haqida gapirish, taklif qilish va solishtirish"
+    },
+    "theme": "health",
+    "lesson_ids": [
+      "zh-l-a2-07-family",
+      "zh-l-a2-08-health",
+      "zh-l-a2-09-sport",
+      "zh-l-a2-10-hobbies",
+      "zh-l-a2-11-invite",
+      "zh-l-a2-12-compare"
+    ]
+  },
+  {
+    "module_id": "zh-m6-city",
+    "course_id": "zh-core",
+    "title": {
+      "ru": "Город и поездки",
+      "uz": "Shahar va safarlar"
+    },
+    "goal": {
+      "ru": "Справиться в гостинице, магазине и ресторане, поговорить о погоде, учёбе и работе, объяснить причину",
+      "uz": "Mehmonxona, doʻkon va restoranda muomala qilish, ob-havo, oʻqish va ish haqida gapirish, sababini tushuntirish"
+    },
+    "theme": "travel",
+    "lesson_ids": [
+      "zh-l-a2-13-hotel",
+      "zh-l-a2-14-clothes",
+      "zh-l-a2-15-restaurant",
+      "zh-l-a2-16-weather",
+      "zh-l-a2-17-study",
+      "zh-l-a2-18-because"
+    ]
+  }
+]

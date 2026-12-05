@@ -17,12 +17,19 @@
   говорит онлайн-роль с меньшим числом реплик (молчащему возвращается слово); доказательство — последняя реплика
   участника (её роль и turn_id); варианты — только в режиме choices; эскалация — по safety_flags (abuse → abuse,
   personal_data → safety). Тексты — английские шаблоны и переводы ru/uz, данные контекста в них не попадают.
+- спринт 10, агенты китайского `*_zh`: conversation_partner_zh — намерение по пересечению иероглифов реплики с
+  examples_en (без служебных: 的 了 吗 …) или, если ученик ответил пиньинем, слов без тонов с examples_pinyin (доля
+  ≥ 0,5), реплика — китайский шаблон («好的，谢谢！» / «对不起，我没听懂。请再说一遍。»); teaching_coach_zh — как
+  английский (пример — следующий не показанный, объяснение на ru/uz с ключевыми словами и их пиньинем);
+  independent_evaluator_zh — правила английского, ошибки — по словарю типичных ошибок HSK 1–2 (是很, 有…岁, 二个,
+  不…过, 一个书) с цитатой из реплики и исправлением «иероглифы (пиньинь)».
 """
 
 from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections.abc import Callable
 from typing import Any, Final
 
@@ -217,11 +224,116 @@ def cooperative_lesson_coach(ctx: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+# ---------------------------------------------------------------- спринт 10: агенты китайского (*_zh)
+
+HAN_CHAR_RE: Final = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
+ZH_STOP_CHARS: Final = frozenset("的了吗呢吧啊呀我你他她它们是很也都就和")
+PINYIN_WORD_RE: Final = re.compile(r"[a-zv]+")
+PINYIN_STOPWORDS: Final = frozenset({"wo", "ni", "ta", "shi", "de", "le", "ma", "ne", "ba", "a", "ya", "hen", "ye",
+                                     "dou", "men", "women", "nimen", "jiu"})
+REPLY_RECOGNIZED_ZH: Final = "好的，谢谢！"
+REPLY_UNCLEAR_ZH: Final = "对不起，我没听懂。请再说一遍。"
+
+
+def _hanzi(text: str) -> set[str]:
+    return {ch for ch in HAN_CHAR_RE.findall(text) if ch not in ZH_STOP_CHARS}
+
+
+_PINYIN_V: Final = str.maketrans({ch: "v" for ch in "üǖǘǚǜ"})
+
+
+def _pinyin_words(text: str) -> set[str]:
+    """Слова пиньиня без тонов (ü → v): «Wǒ yào yì bēi kāfēi» → {yao, yi, bei, kafei}."""
+    plain = "".join(ch for ch in unicodedata.normalize("NFD", text.lower().translate(_PINYIN_V))
+                    if unicodedata.category(ch) != "Mn")
+    return {w for w in PINYIN_WORD_RE.findall(plain) if w not in PINYIN_STOPWORDS}
+
+
+def classify_intent_zh(learner_turn: str, transitions: list[dict[str, Any]]) -> str:
+    """Иероглифы ученика ↔ examples_en; ответ пиньинем ↔ examples_pinyin (без тонов)."""
+    by_hanzi = bool(HAN_CHAR_RE.search(learner_turn))
+    said = _hanzi(learner_turn) if by_hanzi else _pinyin_words(learner_turn)
+    best, best_score = "unclear", 0.0
+    for t in transitions:
+        examples = t.get("examples_en", []) if by_hanzi else (t.get("examples_pinyin") or [])
+        for example in examples:
+            expected = _hanzi(str(example)) if by_hanzi else _pinyin_words(str(example))
+            if not expected:
+                continue
+            score = len(said & expected) / len(expected)
+            if score > best_score:
+                best, best_score = str(t.get("intent")), score
+    return best if best_score >= MATCH_THRESHOLD else "unclear"
+
+
+def conversation_partner_zh(ctx: dict[str, Any]) -> dict[str, Any]:
+    transitions = (ctx.get("node") or {}).get("transitions", [])
+    intent = classify_intent_zh(str(ctx.get("learner_turn", "")), transitions)
+    unclear = intent == "unclear"
+    return {"intent": intent, "reply_en": REPLY_UNCLEAR_ZH if unclear else REPLY_RECOGNIZED_ZH,
+            "hint_offered": unclear and int(ctx.get("attempts_on_node", 0)) >= 1}
+
+
+def teaching_coach_zh(ctx: dict[str, Any]) -> dict[str, Any]:
+    lesson = ctx.get("lesson") or {}
+    examples = [str(e) for e in lesson.get("examples_en", [])]
+    shown = set(ctx.get("already_shown", []))
+    example = next((e for e in examples if e not in shown), examples[0] if examples else "你好！")
+    words = [str(w) for w in lesson.get("key_words", [])[:3]]
+    pinyin = [str(p) for p in (lesson.get("key_words_pinyin") or [])[:3]]
+    listed = ", ".join(f"{w} ({p})" for w, p in zip(words, pinyin, strict=False)) if pinyin else ", ".join(words)
+    if ctx.get("explain_locale") == "uz":
+        explanation = "Misolga qarang va uni ovoz chiqarib takrorlang: ohangga eʼtibor bering."
+        if listed:
+            explanation += f" Kalit soʻzlar: {listed}."
+        gloss = "Darsdan misol"
+    else:
+        explanation = "Посмотрите на пример и повторите его вслух, следя за тонами, — так проще запомнить."
+        if listed:
+            explanation += f" Ключевые слова: {listed}."
+        gloss = "Пример из урока"
+    return {"explanation": explanation[:400], "example_en": example[:160], "example_gloss": gloss}
+
+
+# (шаблон, исправление по совпадению, error_code, severity) — типичные ошибки HSK 1–2 (только иероглифы)
+ERRORS_ZH: Final[tuple[tuple[re.Pattern[str], Callable[[re.Match[str]], str], str, str], ...]] = (
+    (re.compile(r"是很"), lambda m: "很 (hěn)", "shi_with_adjective", "medium"),
+    (re.compile(r"有([0-9一二三四五六七八九十]+)岁"), lambda m: f"{m.group(1)}岁 (… suì)", "you_with_age", "medium"),
+    (re.compile(r"二个"), lambda m: "两个 (liǎng gè)", "er_liang", "low"),
+    (re.compile(r"不([\u4e00-\u9fff])过"), lambda m: f"没{m.group(1)}过 (méi … guo)", "bu_guo", "medium"),
+    (re.compile(r"一个书"), lambda m: "一本书 (yì běn shū)", "measure_word", "low"),
+)
+
+
+def independent_evaluator_zh(ctx: dict[str, Any]) -> dict[str, Any]:
+    # баллы и статус — правилами английского (ошибки английского в иероглифах не найдутся)
+    out = independent_evaluator(ctx)
+    if out["status"] != "ok":
+        return out
+    found: list[dict[str, Any]] = []
+    for turn in ctx.get("turns", []):
+        if turn.get("speaker") != "learner":
+            continue
+        for pattern, fix, code, severity in ERRORS_ZH:
+            for m in pattern.finditer(str(turn.get("text", ""))):
+                if len(found) < 5:
+                    found.append({"turn_id": str(turn.get("turn_id")), "evidence": m.group(0)[:120],
+                                  "correction": fix(m)[:200], "error_code": code, "severity": severity})
+    scores = dict(out["scores"])
+    if "grammar" in scores:
+        scores["grammar"] = max(1, 3 - len(found))
+    return {**out, "scores": scores, "confirmed_errors": found}
+
+
 AGENTS: Final[dict[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {
     "conversation_partner": conversation_partner,
     "teaching_coach": teaching_coach,
     "independent_evaluator": independent_evaluator,
     "cooperative_lesson_coach": cooperative_lesson_coach,
+    # спринт 10
+    "conversation_partner_zh": conversation_partner_zh,
+    "teaching_coach_zh": teaching_coach_zh,
+    "independent_evaluator_zh": independent_evaluator_zh,
 }
 
 

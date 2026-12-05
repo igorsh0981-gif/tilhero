@@ -88,7 +88,8 @@
   .sm-head { display: flex; flex-direction: column; gap: 6px; }
   .score-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
   .score-row:last-child { border-bottom: 0; }
-  .score-row .t { flex: 1; min-width: 0; font-weight: 600; }
+  .score-row .t { flex: 1; min-width: min-content; font-weight: 600; }
+  .score-row > .sub { text-align: right; }
   .dots3 { display: inline-flex; gap: 4px; }
   .dots3 i { width: 10px; height: 10px; border-radius: 5px; border: 1.5px solid var(--ink2); }
   .dots3 i.on { background: var(--ink); border-color: var(--ink); }

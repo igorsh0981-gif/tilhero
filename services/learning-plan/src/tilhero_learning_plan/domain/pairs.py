@@ -6,6 +6,9 @@ content.ts: `status`, `course_id`). Кеш — как у снимка курса
 её устаревшей. catalog недоступен или ответил не по контракту — по кешу (любого возраста); кеша нет — PAIR_COURSES
 (запасной вариант: свежий стенд при лежащем catalog). Пара доступна, только если она опубликована (`published`) и у неё
 есть курс; иначе — 409 PAIR_NOT_AVAILABLE, что бы ни было в PAIR_COURSES (справочник catalog главнее).
+
+Спринт 10 (К5): у пары — аудитории `audiences` (null — всем; `ru-zh` — подростки и взрослые). Сделать пару активной
+(PATCH плана) и читать её траекторию можно, только если аудитория ученика в них входит; иначе — тот же 409.
 """
 
 from __future__ import annotations
@@ -32,23 +35,42 @@ ROW_ID = 1
 MAX_PAIRS = 500
 
 
+AUDIENCES = frozenset({"kids", "teens", "adults"})
+
+
 @dataclass(frozen=True)
 class PairInfo:
     pair_id: str
     status: str
     course_id: str | None
+    # спринт 10 (К5, INTERNAL_API §1.1): аудитории пары; None — всем (поле необязательное у catalog)
+    audiences: frozenset[str] | None = None
 
     @property
     def available(self) -> bool:
         return self.status == "published" and bool(self.course_id)
+
+    def open_to(self, audience: str) -> bool:
+        return self.audiences is None or audience in self.audiences
 
 
 class PairsInvalid(ValueError):
     pass
 
 
+def _audiences(raw: Any) -> frozenset[str] | None:
+    """`audiences: AudienceSegment[] | null` (спринт 10; нет поля — null, всем). Неизвестные сегменты не дают доступа
+    никому из известных; не список строк — не по контракту."""
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or len(raw) > 10 or not all(isinstance(a, str) and len(a) <= 16 for a in raw):
+        raise PairsInvalid("pairs: audiences")
+    return frozenset(a for a in raw if a in AUDIENCES)
+
+
 def parse_pairs(data: Any) -> dict[str, PairInfo]:
-    """`{items: LanguagePair[]}` → пара → (статус, курс). Не по контракту — PairsInvalid (как недоступный catalog)."""
+    """`{items: LanguagePair[]}` → пара → (статус, курс, аудитории). Не по контракту — PairsInvalid (как недоступный
+    catalog)."""
     items = data.get("items") if isinstance(data, dict) else None
     if not isinstance(items, list) or len(items) > MAX_PAIRS:
         raise PairsInvalid("pairs: items is not a list")
@@ -61,7 +83,7 @@ def parse_pairs(data: Any) -> dict[str, PairInfo]:
             raise PairsInvalid("pairs: pair_id or status")
         if course_id is not None and not (isinstance(course_id, str) and 0 < len(course_id) <= 64):
             raise PairsInvalid("pairs: course_id")
-        out[pair_id] = PairInfo(pair_id, status, course_id)
+        out[pair_id] = PairInfo(pair_id, status, course_id, _audiences(p.get("audiences")))
     return out
 
 
@@ -122,10 +144,25 @@ async def catalog_pairs(rt: Runtime) -> dict[str, PairInfo] | None:
     return pairs
 
 
-async def course_for(rt: Runtime, pair_id: str) -> str | None:
-    """Курс опубликованной пары или None (пара недоступна → 409 PAIR_NOT_AVAILABLE у вызывающего)."""
+async def available_pair(rt: Runtime, pair_id: str) -> PairInfo | None:
+    """Опубликованная пара с курсом или None (→ 409 PAIR_NOT_AVAILABLE у вызывающего). Справочника нет (catalog
+    недоступен, кеша нет) — пары PAIR_COURSES (аудитории неизвестны — всем)."""
     pairs = await catalog_pairs(rt)
     if pairs is None:
-        return cast(Settings, rt.settings).pair_courses.get(pair_id)
+        course = cast(Settings, rt.settings).pair_courses.get(pair_id)
+        return PairInfo(pair_id, "published", course) if course else None
     info = pairs.get(pair_id)
-    return info.course_id if info is not None and info.available else None
+    return info if info is not None and info.available else None
+
+
+async def course_for(rt: Runtime, pair_id: str) -> str | None:
+    """Курс опубликованной пары или None (пара недоступна → 409 PAIR_NOT_AVAILABLE у вызывающего)."""
+    info = await available_pair(rt, pair_id)
+    return info.course_id if info is not None else None
+
+
+async def open_for(rt: Runtime, pair_id: str, audience: str) -> bool:
+    """Спринт 10 (К5): пару можно сделать активной — опубликована, есть курс, аудитория ученика в её `audiences`
+    (null — всем)."""
+    info = await available_pair(rt, pair_id)
+    return info is not None and info.open_to(audience)

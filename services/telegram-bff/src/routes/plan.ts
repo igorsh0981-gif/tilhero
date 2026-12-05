@@ -4,8 +4,10 @@
  */
 import type { DirectoryItem, LearningPlan, TodayPlan } from "@tilhero/contracts/bff";
 import { asLearner, loadPlan } from "../account.js";
+import { guardPairSwitch } from "./content.js";
 import type { BffContext } from "../context.js";
 import { BEARER, authOf, clientTimezone, errorResponses, idempotencyKey, schemaErrors, type App } from "../http.js";
+import { rememberPair } from "../pairs.js";
 import {
   ActivityRequestSchema,
   DirectoryItemSchema,
@@ -59,7 +61,10 @@ export function planRoutes(app: App, ctx: BffContext): void {
     },
     async (req) => {
       const auth = authOf(req);
-      return planView(await loadPlan(ctx, asLearner(auth), req.query.tz ?? clientTimezone(req)), auth.learnerId);
+      const plan = await loadPlan(ctx, asLearner(auth), req.query.tz ?? clientTimezone(req));
+      // спринт 10: активная пара плана — в кеш пары (pairs.ts; более новую версию плана не перезаписывает)
+      await rememberPair(ctx, auth.learnerId, plan);
+      return planView(plan, auth.learnerId);
     },
   );
 
@@ -74,7 +79,10 @@ export function planRoutes(app: App, ctx: BffContext): void {
         description:
           "If-Match: <version> необязателен; при расхождении 409 PLAN_VERSION_CONFLICT {current_version}. 422 PLAN_INVALID " +
           "{field, reason}: days пусто/вне 1..7/повторы, время не HH:MM, длительность не 10/15/20/30, >5 тем (BFF); " +
-          "неизвестная зона, тема не из справочника (learning-plan).",
+          "неизвестная зона, тема не из справочника (learning-plan). Спринт 10: course_pair — смена активной пары (онбординг: «Какой " +
+          "язык учим?»); 409 PAIR_NOT_AVAILABLE {pair_id}; с теми же проверками, что PUT /v1/languages/active: 409 SESSION_ACTIVE " +
+          "{session_id, source, kind, title, pair_id} — незавершённое занятие другой пары, 429 RATE_LIMITED (tg.languages.active). " +
+          "Смена языка из «Мои языки» — PUT /v1/languages/active.",
         security: BEARER,
         headers: PlanHeadersSchema,
         body: PlanPatchSchema,
@@ -84,11 +92,17 @@ export function planRoutes(app: App, ctx: BffContext): void {
     async (req) => {
       const auth = authOf(req);
       const version = ifMatchVersion(req.headers["if-match"]);
+      // спринт 10: смена пары — learning-plan проверяет аудитории пары по сегменту ученика (?audience=); ревью бэкенда
+      // 🟢6: те же проверки, что PUT /v1/languages/active (лимит, незавершённое занятие другой пары — 409 SESSION_ACTIVE)
+      const pairChange = req.body.course_pair !== undefined;
+      if (req.body.course_pair !== undefined) await guardPairSwitch(ctx, auth, req, req.body.course_pair);
       const plan = await lp.patch<LearningPlan>("/internal/v1/me/plan", {
         subject: asLearner(auth),
         body: req.body,
+        ...(pairChange ? { query: { audience: await ctx.audience.of(ctx, auth) } } : {}),
         ...(version !== undefined ? { headers: { "if-match": version } } : {}),
       });
+      if (pairChange) await rememberPair(ctx, auth.learnerId, plan);
       return planView(plan, auth.learnerId);
     },
   );

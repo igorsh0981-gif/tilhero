@@ -12,7 +12,7 @@ import {
   type OpenAnswerStep,
   type RoleplayEndStep,
 } from "../../domain/lessons";
-import { useI18n, type MessageKey } from "../../i18n";
+import { byTarget, useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useDelayedFlag } from "../../state/hooks";
 import {
@@ -33,6 +33,8 @@ import { Btn, Chip, cx, HERO, Hero, Opt, Pill } from "../../ui/kit";
 import { OrderWords } from "../diagnostics/ItemView";
 import { SpeakButton, TileBoard } from "../memory/parts";
 import { ListenPrompt, PairsBoard } from "./microSteps";
+import { PINYIN_OPTION_ITEMS, pinyinShown, targetOf, textLangOf, voiceOf, type Target } from "../../domain/zh";
+import { Py, Tl, useShowPinyin, zhInline } from "../../ui/zh";
 import type { PlayerApi } from "./usePlayer";
 
 export interface StepProps<S extends LessonStep> {
@@ -74,7 +76,7 @@ export function NoticeView({ api, step, top, error }: StepProps<Extract<LessonSt
     <StepFrame top={top} error={error} testId="pl-notice" foot={<Btn busy={busy(api)} onClick={() => void api.answer({})} data-testid="pl-next">{t("pl.next")}</Btn>}>
       <div className="card pen notice">
         <Icon name="info" size={20} />
-        <p className="sub ink">{l(step.text)}</p>
+        <p className="sub ink">{zhInline(l(step.text))}</p>
       </div>
     </StepFrame>
   );
@@ -83,6 +85,8 @@ export function NoticeView({ api, step, top, error }: StepProps<Extract<LessonSt
 /* ---------------------------------------------------------------- explanation */
 export function ExplanationView({ api, step, top, error }: StepProps<ExplanationStep>) {
   const { t, l } = useI18n();
+  // the explanation step has no `lang` (classic lessons are English; Chinese is always a short lesson, К20)
+  const zt = targetOf(api.st.session?.lang);
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   const [word, setWord] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
@@ -121,7 +125,7 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
         </div>
       }
     >
-      <p className="lp-rule" data-testid="pl-rule">{l(step.instructions)}</p>
+      <p className="lp-rule" data-testid="pl-rule">{zhInline(l(step.instructions))}</p>
       {step.examples.length ? (
         <section className="stack tight" aria-labelledby="pl-ex-h">
           <h2 className="sec" id="pl-ex-h">{t("pl.ex.examples")}</h2>
@@ -129,8 +133,8 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
           <div className="card" data-testid="pl-examples">
             {step.examples.map((e, i) => (
               <button type="button" key={i} className="ex-row" onClick={() => toggle(i)} aria-expanded={open.has(i)} data-testid={`pl-ex-${i}`}>
-                <span className="en" lang="en">{e.en}</span>
-                {open.has(i) ? <span className="gloss" data-testid={`pl-ex-gloss-${i}`}>{l(e.gloss)}</span> : null}
+                <span className="en" lang={textLangOf(zt)}>{e.en}</span>
+                {open.has(i) ? <span className="gloss" data-testid={`pl-ex-gloss-${i}`}>{zhInline(l(e.gloss))}</span> : null}
               </button>
             ))}
           </div>
@@ -139,16 +143,16 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
       {step.key_words.length ? (
         <section className="stack tight" aria-labelledby="pl-kw-h">
           <h2 className="sec" id="pl-kw-h">{t("pl.ex.words")}</h2>
-          <div className="chips" lang="en">
+          <div className="chips" lang={textLangOf(zt)}>
             {step.key_words.map((k, i) => (
               <Chip key={i} on={word === i} label={k.en} onClick={() => setWord(word === i ? null : i)} />
             ))}
           </div>
           {kw ? (
             <div className="card kw-gloss" data-testid="pl-kw">
-              <b lang="en">{kw.en}</b>
-              <span className="sub ink">{l(kw.gloss)}</span>
-              <span className="sub" lang="en">{kw.example_en}</span>
+              <b lang={textLangOf(zt)}>{kw.en}</b>
+              <span className="sub ink">{zhInline(l(kw.gloss))}</span>
+              <span className="sub" lang={textLangOf(zt)}>{kw.example_en}</span>
             </div>
           ) : null}
         </section>
@@ -158,9 +162,9 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
           <span className="cap">
             {t("pl.ex.simplerTitle")} · {t(`pl.ex.source.${s.source}` as MessageKey)}
           </span>
-          {s.explanation ? <p className="sub ink">{l(s.explanation)}</p> : null}
-          <b lang="en">{s.example_en}</b>
-          <span className="sub">{l(s.example_gloss)}</span>
+          {s.explanation ? <p className="sub ink">{zhInline(l(s.explanation))}</p> : null}
+          <b><Tl text={s.example_en} target={zt} pinyin={s.example_pinyin} /></b>
+          <span className="sub">{zhInline(l(s.example_gloss))}</span>
         </div>
       ))}
     </StepFrame>
@@ -175,6 +179,10 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
   const [tiles, setTiles] = useState<Tiles>(tilesStart);
   const [asking, setAsking] = useState(false);
   const it = step.item;
+  // sprint 10: the language of the item (zh — characters, pinyin by the switch; the easy mode shows pinyin always)
+  const zt = targetOf(it.lang);
+  const [pyPref] = useShowPinyin();
+  const easy = it.easy && !step.graded_later;
   // sprint 9: the practice items of a short lesson (choice of the meaning / the English word, «послушай», pairs, assembly)
   const practice = practiceKind(it);
   const kind = itemKind(it.item_type, it.options);
@@ -220,7 +228,11 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
           {!checked.feedback.correct && checked.feedback.correct_answer && practice !== "pairs" ? (
             <>
               {" · "}
-              <span data-testid="pl-right-answer">{t("pl.item.rightIs", { a: checked.feedback.correct_answer })}</span>
+              <span data-testid="pl-right-answer">
+                <WithText template={t("pl.item.rightIs", { a: SLOT })}>
+                  <span lang={answerLang(it.item_type, zt)}>{checked.feedback.correct_answer}</span>
+                </WithText>
+              </span>
             </>
           ) : null}
         </p>
@@ -252,52 +264,75 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
           <Icon name="spark" size={20} />
           <div className="stack tight">
             <b className="lp-easy-t">{t("mc.easy")}</b>
-            {it.auto_hint && !checked ? <p className="sub ink" data-testid="pl-auto-hint">{l(it.auto_hint)}</p> : null}
+            {it.auto_hint && !checked ? <p className="sub ink" data-testid="pl-auto-hint">{zhInline(l(it.auto_hint))}</p> : null}
           </div>
         </div>
       ) : null}
-      <p className="lp-instr">{l(it.instruction)}</p>
-      {practice === "listen" && it.speech_text ? <ListenPrompt text={it.speech_text} kid={kid} /> : null}
+      <p className="lp-instr">{zhInline(l(it.instruction))}</p>
+      {practice === "listen" && it.speech_text ? <ListenPrompt text={it.speech_text} kid={kid} voice={voiceOf(zt)} /> : null}
       {it.prompt_en ? (
         <div className="hrow lp-qrow">
-          <h2 className="lp-q" id={qId} lang="en" data-testid="pl-prompt">
-            {gap ? (
-              <>
-                {gap[0]}
-                <span className="gap" role="img" aria-label={t("dx.gap")}>…</span>
-                {gap[1]}
-              </>
-            ) : (
-              it.prompt_en
-            )}
+          <h2 className="lp-q" id={qId} data-testid="pl-prompt">
+            <Tl text={it.prompt_en} target={zt} pinyin={it.prompt_pinyin} easy={easy} testId="pl-prompt-text">
+              {gap ? (
+                <>
+                  {gap[0]}
+                  <span className="gap" role="img" aria-label={t("dx.gap")}>…</span>
+                  {gap[1]}
+                </>
+              ) : (
+                it.prompt_en
+              )}
+            </Tl>
           </h2>
-          {it.item_type === "meaning_choice" && !gap ? <SpeakButton text={it.prompt_en} kid={kid} label={t("mc.listen")} testId="pl-speak-prompt" /> : null}
+          {it.item_type === "meaning_choice" && !gap ? <SpeakButton text={it.prompt_en} voice={voiceOf(zt)} kid={kid} label={t("mc.listen")} testId="pl-speak-prompt" /> : null}
         </div>
+      ) : zt === "zh" && pinyinShown(it.prompt_pinyin, pyPref, easy) ? (
+        // sprint 10: «Выберите иероглифы» — the translation is in the instruction, the pinyin of the answer by the switch
+        <h2 className="lp-q" id={qId} data-testid="pl-prompt">
+          <Py text={it.prompt_pinyin} />
+        </h2>
       ) : (
-        <span className="sr" id={qId}>{l(it.instruction)}</span>
+        <span className="sr" id={qId}>{zhInline(l(it.instruction))}</span>
       )}
       {it.auto_hint && !checked && !(it.easy && !step.graded_later) ? (
         <div className="card pen notice" role="note" data-testid="pl-auto-hint">
           <Icon name="spark" size={20} />
-          <p className="sub ink">{l(it.auto_hint)}</p>
+          <p className="sub ink">{zhInline(l(it.auto_hint))}</p>
         </div>
       ) : null}
       {practice === "pairs" && it.pairs ? (
         <div ref={answerRef}>
-          <PairsBoard pairs={it.pairs} state={pairs} onChange={setPairs} locked={locked} checked={checked ? checked.feedback : null} />
+          <PairsBoard pairs={it.pairs} state={pairs} onChange={setPairs} locked={locked} checked={checked ? checked.feedback : null} target={zt} easy={easy} />
         </div>
       ) : practice === "assemble" ? (
-        <TileBoard tiles={it.options} state={tiles} onChange={setTiles} locked={locked} label={t("mc.assemble.line")} idPrefix="pl" />
+        <TileBoard
+          tiles={it.options}
+          state={tiles}
+          onChange={setTiles}
+          locked={locked}
+          label={t("mc.assemble.line")}
+          idPrefix="pl"
+          target={zt}
+          pinyin={it.options_pinyin && pinyinShown("x", pyPref, easy) ? it.options_pinyin : null}
+        />
       ) : kind === "choice" || kind === "gapChoice" ? (
-        <div ref={answerRef} className="opts" role="group" aria-labelledby={qId} lang={it.item_type === "en_choice" || it.item_type === "listen_choice" || it.item_type === "gap_fill" ? "en" : undefined}>
+        <div
+          ref={answerRef}
+          className={cx("opts", optionsLang(it.item_type, zt) === "zh-Hans" && "zh", optionsLang(it.item_type, zt) === "zh-Latn-pinyin" && "py")}
+          role="group"
+          aria-labelledby={qId}
+          lang={optionsLang(it.item_type, zt)}
+        >
           {it.options.map((o, i) => {
             const value = kind === "choice" ? i : o;
             const v = verdicts[i];
+            const py = it.options_pinyin?.[i] ?? null;
             return (
               <Opt
                 key={i}
                 on={draft === value}
-                title={o}
+                title={zt === "zh" && optionsLang(it.item_type, zt) === "zh-Hans" ? <Tl text={o} target="zh" pinyin={py} easy={easy} /> : o}
                 onClick={() => setDraft(value)}
                 disabled={locked}
                 verdict={v ? { kind: v, label: t(v === "right" ? "mc.opt.right" : kid ? "mc.opt.wrongKid" : "mc.opt.wrong"), lang } : null}
@@ -312,7 +347,7 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
           <input
             id={`${qId}-in`}
             className="inp"
-            lang="en"
+            lang={textLangOf(zt)}
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
@@ -325,12 +360,12 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
           />
         </div>
       ) : (
-        <OrderWords options={it.options} lines={kind === "lines"} hint={kind === "lines" ? t("pl.item.linesHint") : undefined} onChange={(a) => setDraft(a)} />
+        <OrderWords options={it.options} lines={kind === "lines"} hint={kind === "lines" ? t("pl.item.linesHint") : undefined} onChange={(a) => setDraft(a)} target={zt} />
       )}
       {!step.graded_later && step.hint_available && !checked ? (
         api.st.hint ? (
           <div className="card warn stack tight" data-testid="pl-hint">
-            <p className="sub ink">{l(api.st.hint)}</p>
+            <p className="sub ink">{zhInline(l(api.st.hint))}</p>
             <p className="sub small">{t("pl.item.hintNote")}</p>
           </div>
         ) : (
@@ -341,6 +376,39 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
         )
       ) : null}
     </StepFrame>
+  );
+}
+
+/** Sprint 10: the language of the options of an item — characters (zh-Hans), pinyin (tone / reading) or English;
+ *  translations (meaning_choice) — the interface language (no attribute). */
+export function optionsLang(type: ItemStep["item"]["item_type"], zt: Target): string | undefined {
+  if (zt === "zh") {
+    if (PINYIN_OPTION_ITEMS.has(type)) return "zh-Latn-pinyin";
+    if (type === "meaning_choice" || type === "comprehension" || type === "phrase_meaning" || type === "meaning_check") return undefined;
+    return "zh-Hans";
+  }
+  return type === "en_choice" || type === "listen_choice" || type === "gap_fill" ? "en" : undefined;
+}
+
+/** The language of the right answer in the verdict: pinyin, characters or English; translations — no attribute. */
+function answerLang(type: ItemStep["item"]["item_type"], zt: Target): string | undefined {
+  if (zt !== "zh") return "en";
+  if (PINYIN_OPTION_ITEMS.has(type)) return "zh-Latn-pinyin";
+  return type === "meaning_choice" ? undefined : "zh-Hans";
+}
+
+/** A marker of the place of a node inside a translated template («Правильно: {a}»). */
+export const SLOT = "\u0001";
+/** A translated template with a node in place of SLOT (a text in another language keeps its `lang`). */
+export function WithText({ template, children }: { template: string; children: ReactNode }) {
+  const i = template.indexOf(SLOT);
+  if (i < 0) return <>{template}</>;
+  return (
+    <>
+      {template.slice(0, i)}
+      {children}
+      {template.slice(i + SLOT.length)}
+    </>
   );
 }
 
@@ -366,7 +434,7 @@ export function ListenView({ api, step, top, error }: StepProps<ListenStep>) {
     });
   return (
     <StepFrame top={top} error={error} testId="pl-listen" foot={<Btn busy={busy(api)} onClick={() => void api.answer({})} data-testid="pl-next">{t("pl.next")}</Btn>}>
-      <h2 className="h2">{l(step.title)}</h2>
+      <h2 className="h2">{zhInline(l(step.title))}</h2>
       {step.can_listen ? <ListenPlayer step={step} /> : <p className="sub" data-testid="pl-no-listen">{t("pl.ls.cannot")}</p>}
       <section className="stack tight" aria-labelledby="pl-tr">
         <h3 className="sec" id="pl-tr">{t("pl.ls.transcript")}</h3>
@@ -378,7 +446,7 @@ export function ListenView({ api, step, top, error }: StepProps<ListenStep>) {
                 <button type="button" className="tr" key={i} onClick={() => line.gloss && toggle(i)} aria-expanded={line.gloss ? open.has(i) : undefined} data-testid={`pl-line-${i}`}>
                   <span className="sp" lang="en">{line.speaker}</span>
                   <span className="line-en" lang="en">{line.text_en}</span>
-                  {open.has(i) && line.gloss ? <span className="gloss">{l(line.gloss)}</span> : null}
+                  {open.has(i) && line.gloss ? <span className="gloss">{zhInline(l(line.gloss))}</span> : null}
                 </button>
               ))}
             </div>
@@ -507,6 +575,7 @@ function ListenPlayer({ step }: { step: ListenStep }) {
 /* ---------------------------------------------------------------- open answer */
 export function OpenAnswerView({ api, step, kid, top, error }: StepProps<OpenAnswerStep>) {
   const { t, l } = useI18n();
+  const zt = targetOf(api.st.session?.lang);
   const [text, setText] = useState("");
   const value = text.trim();
   if (kid) {
@@ -531,13 +600,13 @@ export function OpenAnswerView({ api, step, kid, top, error }: StepProps<OpenAns
         </Btn>
       }
     >
-      <h2 className="lp-q">{l(step.prompt)}</h2>
+      <h2 className="lp-q">{zhInline(l(step.prompt))}</h2>
       <div>
-        <label className="lb" htmlFor="pl-open-in">{t("pl.oa.label")}</label>
+        <label className="lb" htmlFor="pl-open-in">{t(byTarget("pl.oa.label", zt))}</label>
         <textarea
           id="pl-open-in"
           className="inp"
-          lang="en"
+          lang={textLangOf(zt)}
           rows={4}
           maxLength={step.max_length}
           placeholder={t("pl.oa.placeholder")}
@@ -593,7 +662,7 @@ export function RoleplayEndView({ api, step, top, error, chat }: StepProps<Rolep
         <span className={cx("mk", ok ? "ok" : "no")} aria-hidden="true">{step.outcome === "success" ? "✓" : step.outcome === "alt_success" ? "☆" : "↺"}</span>
         <div className="stack tight">
           <b className="h3">{t(`pl.end.${step.outcome}` as MessageKey)}</b>
-          <p className="sub ink">{l(step.summary)}</p>
+          <p className="sub ink">{zhInline(l(step.summary))}</p>
           {step.can_retry ? <p className="sub small">{t("pl.end.retryNote")}</p> : null}
         </div>
       </div>

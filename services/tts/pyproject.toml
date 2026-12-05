@@ -1,13 +1,20 @@
 [project]
 name = "tilhero-tts"
 version = "0.1.0"
-description = "TilHero tts: серверная озвучка английских фраз контента (Piper, MP3) — аудирование теста, «Прослушать» в разговоре, медиа без файла"
+description = "TilHero tts: серверная озвучка фраз контента (английский — Piper, китайский — Kokoro v1.1-zh; MP3) и распознавание речи (faster-whisper)"
 requires-python = ">=3.12"
 dependencies = [
     "tilhero-common",
     "piper-tts>=1.3",
     "lameenc>=1.7",
     "faster-whisper>=1.1",
+    # спринт 10 (К12): китайский — Kokoro-82M v1.1-zh (ONNX Runtime CPU) и G2P misaki zh (код — tilhero_tts/zh_g2p:
+    # misaki объявляет Python < 3.13, поэтому его китайский фронтенд перенесён, зависимости — его же)
+    "kokoro-onnx>=0.6.1",
+    "jieba>=0.42.1",
+    "pypinyin>=0.55",
+    "pypinyin-dict>=0.9",
+    "cn2an>=0.5.23",
 ]
 
 [tool.uv.sources]

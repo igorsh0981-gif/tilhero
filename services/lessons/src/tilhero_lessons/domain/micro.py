@@ -17,6 +17,11 @@ skip_group, rq_kind}: 2 ошибки подряд в частях 1–2 → easy
 3 верных подряд — easy выключается (кроме «Слишком сложно» — forced до конца сессии); 5 верных подряд без подсказок →
 оставшиеся учебные задания текущей группы слов пропускаются (result skipped, причина mastered; знакомство и пары — нет).
 Слово с ошибкой (и «не знаю») повторяется в конце своей части один раз.
+
+Спринт 10 (INTERNAL_API §2.1–2.2): у пары с целевым языком zh (plan.lang = "zh") части собираются с шагами китайского
+(domain/micro_zh.py): tone_choice / pinyin_choice / hanzi_choice, сборка из `tokens`, пропуск подстрокой, подсказки
+пиньинем; у задания — поля lang, prompt_pinyin, options_pinyin. Английский путь (lang "en") не меняется: у его шагов
+полей спринта 10 нет.
 """
 
 from __future__ import annotations
@@ -24,6 +29,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from tilhero_lessons.domain import micro_zh as zh
+from tilhero_lessons.domain import pinyin as py
 from tilhero_lessons.domain.common import Localized, answer_invalid, loc, seeded_order
 from tilhero_lessons.domain.content import distance_to_end, item_view, normalize_gap
 
@@ -47,7 +54,9 @@ TIP_SENTENCES = 2
 # оценка минут карточки (§2.1): секунды на шаг
 SECONDS_PRACTICE, SECONDS_INTRO, SECONDS_ASSEMBLE, SECONDS_REPLY, SECONDS_CONTROL = 20, 30, 40, 40, 30
 ABBR = {"meaning_choice": "mc", "en_choice": "ec", "listen_choice": "lc", "match_pairs": "mp", "assemble": "as",
-        "gap_fill": "gf"}
+        "gap_fill": "gf", **zh.ABBR}
+# спринт 10: учебные задания на слово (английские и китайские) — для подстройки (пропуск «освоено», повтор)
+ALL_WORD_KINDS = frozenset({*WORD_KINDS, *zh.WORD_KINDS})
 
 ITEM_DEFAULTS: dict[str, Any] = {"speech_text": None, "pairs": None, "easy": False, "auto_hint": None,
                                  "practice": False}
@@ -199,16 +208,17 @@ def groups(n: int) -> list[list[int]]:
 # ---------------------------------------------------------------- сборка плана (§2.1)
 
 
-def words_units(lesson: dict[str, Any]) -> list[dict[str, Any]]:
+def words_units(lesson: dict[str, Any], lang: str = "en") -> list[dict[str, Any]]:
     words = lesson.get("key_words") or []
     gs = groups(len(words))
+    kinds = zh.word_kinds(lesson, gs) if lang == zh.LANG else None
     units: list[dict[str, Any]] = []
     n = 0
     for g, members in enumerate(gs):
         units.append({"t": "word_intro", "group": g, "groups": len(gs), "words": members})
-        for i in members:
-            units.append({"t": "practice", "kind": WORD_KINDS[n % len(WORD_KINDS)], "word": i, "group": g,
-                          "part": "words"})
+        for k, i in enumerate(members):
+            kind = kinds[g][k] if kinds is not None else WORD_KINDS[n % len(WORD_KINDS)]
+            units.append({"t": "practice", "kind": kind, "word": i, "group": g, "part": "words"})
             n += 1
     if len(words) >= PAIRS_MIN:  # < 4 слов — пары по всем, что есть (≥ 3); меньше — без пар
         units.append({"t": "practice", "kind": "match_pairs", "words": list(range(len(words))), "part": "words"})
@@ -240,19 +250,25 @@ def _assemble_ok(example: dict[str, Any]) -> bool:
     return assemble_source(example) is not None
 
 
-def phrases_units(lesson: dict[str, Any], seed: str) -> list[dict[str, Any]]:
+def phrases_units(lesson: dict[str, Any], seed: str, lang: str = "en") -> list[dict[str, Any]]:
     """tip → по примерам (до 4) попеременно assemble и gap_fill (нет ключевого слова в примере — сборка, длинная фраза
-    — пропуск слова) → meaning_choice по фразе; нет примеров — tip и meaning_choice по ключевым словам."""
+    — пропуск слова) → meaning_choice по фразе; нет примеров — tip и meaning_choice по ключевым словам.
+    Китайский (спринт 10): сборка — из `tokens`, ключевое слово — подстрокой по границам токенов."""
     words = lesson.get("key_words") or []
     examples = lesson.get("examples") or []
     units: list[dict[str, Any]] = [{"t": "tip"}]
     for j, ex in enumerate(examples[:EXAMPLES_MAX]):
         en = str(ex.get("en") or "")
-        found = find_keyword(en, words) if len(words) >= 2 else None
+        if lang == zh.LANG:
+            found = zh.find_keyword(ex, words) if len(words) >= 2 else None
+            can_assemble = zh.assemble_source(ex) is not None
+        else:
+            found = find_keyword(en, words) if len(words) >= 2 else None
+            can_assemble = _assemble_ok(ex)
         want = "assemble" if j % 2 == 0 else "gap_fill"
         if want == "gap_fill" and found is None:
             want = "assemble"
-        if want == "assemble" and not _assemble_ok(ex):
+        if want == "assemble" and not can_assemble:
             want = "gap_fill" if found is not None else ""
         if want == "assemble":
             units.append({"t": "practice", "kind": "assemble", "example": j, "part": "phrases"})
@@ -269,13 +285,13 @@ def phrases_units(lesson: dict[str, Any], seed: str) -> list[dict[str, Any]]:
 
 
 def build_plan(lesson: dict[str, Any], *, seed: str, retrieval: list[dict[str, Any]], has_scenario: bool,
-               assessment: list[dict[str, Any]]) -> list[dict[str, Any]]:
+               assessment: list[dict[str, Any]], lang: str = "en") -> list[dict[str, Any]]:
     """Этапы короткого урока (поле part — часть урока). retrieval — 0–2 задания повторения (правила спринта 4)."""
     return [
         {"type": "retrieval", "part": "words",
          "units": [u for u in retrieval if u.get("t") != "notice"][:RETRIEVAL_MAX]},
-        {"type": "words", "part": "words", "units": words_units(lesson)},
-        {"type": "phrases", "part": "phrases", "units": phrases_units(lesson, seed)},
+        {"type": "words", "part": "words", "units": words_units(lesson, lang)},
+        {"type": "phrases", "part": "phrases", "units": phrases_units(lesson, seed, lang)},
         {"type": "roleplay", "part": "dialogue", "units": [{"t": "roleplay"}] if has_scenario else []},
         {"type": "assessment", "part": "dialogue", "units": assessment},
         {"type": "summary", "part": "dialogue", "units": [{"t": "done"}]},
@@ -286,17 +302,18 @@ def _minutes(seconds: int) -> int:
     return max(1, int(seconds / 60 + 0.5))
 
 
-def parts_minutes(lesson: dict[str, Any], scenario: dict[str, Any] | None) -> list[dict[str, Any]]:
+def parts_minutes(lesson: dict[str, Any], scenario: dict[str, Any] | None,
+                  lang: str = "en") -> list[dict[str, Any]]:
     """LessonCard.parts: оценка по числу шагов (20 с — учебное задание, 30 с — знакомство и подсказка, 40 с — сборка и
     реплика, 30 с — контрольное задание), округление до минуты."""
     words = 0
-    for u in words_units(lesson):
+    for u in words_units(lesson, lang):
         if u["t"] == "word_intro":
             words += SECONDS_INTRO
         elif u["t"] == "practice":
             words += SECONDS_PRACTICE
     phrases = 0
-    for u in phrases_units(lesson, ""):
+    for u in phrases_units(lesson, "", lang):
         if u["t"] == "tip":
             phrases += SECONDS_INTRO
         elif u["t"] == "practice":
@@ -310,15 +327,28 @@ def parts_minutes(lesson: dict[str, Any], scenario: dict[str, Any] | None) -> li
 # ---------------------------------------------------------------- шаги частей
 
 
-def intro_payload(lesson: dict[str, Any], unit: dict[str, Any]) -> dict[str, Any]:
+def intro_payload(lesson: dict[str, Any], unit: dict[str, Any], lang: str = "en") -> dict[str, Any]:
+    """WordIntroStep; китайский (спринт 10) — у шага lang, у слова пиньинь слова и примера, иероглифы «Как пишется»."""
     words = lesson.get("key_words") or []
+    if lang == zh.LANG:
+        return {"group": int(unit["group"]) + 1, "groups": int(unit["groups"]), "lang": zh.LANG,
+                "words": [{"word_id": word_id(i), "en": str(words[i]["en"]), "gloss": dict(words[i]["gloss"]),
+                           "example_en": str(words[i].get("example_en") or ""), "example_gloss": None,
+                           "speech_text": zh.speech_text(str(words[i]["en"])), **zh.intro_word(words[i])}
+                          for i in unit["words"]]}
     return {"group": int(unit["group"]) + 1, "groups": int(unit["groups"]),
             "words": [{"word_id": word_id(i), "en": str(words[i]["en"]), "gloss": dict(words[i]["gloss"]),
                        "example_en": str(words[i].get("example_en") or ""), "example_gloss": None,
                        "speech_text": speech_text(str(words[i]["en"]))} for i in unit["words"]]}
 
 
-def tip_payload(lesson: dict[str, Any], can_simplify: bool) -> dict[str, Any]:
+def tip_payload(lesson: dict[str, Any], can_simplify: bool, lang: str = "en") -> dict[str, Any]:
+    """TipStep; китайский (спринт 10) — у шага lang, у примера пиньинь."""
+    if lang == zh.LANG:
+        return {"text": tip_text(explanation_instructions(lesson)), "lang": zh.LANG,
+                "examples": [{"en": str(e["en"]), "gloss": dict(e["gloss"]), "pinyin": e.get("pinyin") or None}
+                             for e in (lesson.get("examples") or [])[:2]],
+                "can_simplify": can_simplify}
     return {"text": tip_text(explanation_instructions(lesson)),
             "examples": [{"en": str(e["en"]), "gloss": dict(e["gloss"])} for e in (lesson.get("examples") or [])[:2]],
             "can_simplify": can_simplify}
@@ -369,9 +399,11 @@ def _match_case(form: str, like: str) -> str:
 
 
 def make_item(lesson: dict[str, Any], unit: dict[str, Any], *, seed: str, salt: str, locale: str, easy: bool,
-              repeat: bool = False) -> tuple[dict[str, Any], dict[str, Any]]:
+              repeat: bool = False, lang: str = "en") -> tuple[dict[str, Any], dict[str, Any]]:
     """Учебное задание → (StepItem для ученика без ключа, ref с ключом). salt — номер шага (повтор слова получает
-    другие варианты)."""
+    другие варианты). Китайский (спринт 10) — _make_item_zh."""
+    if lang == zh.LANG:
+        return _make_item_zh(lesson, unit, seed=seed, salt=salt, locale=locale, easy=easy, repeat=repeat)
     words = lesson.get("key_words") or []
     examples = lesson.get("examples") or []
     kind = str(unit["kind"])
@@ -466,6 +498,149 @@ def make_item(lesson: dict[str, Any], unit: dict[str, Any], *, seed: str, salt: 
     raise ValueError(f"unknown practice unit {kind}")
 
 
+def _make_item_zh(lesson: dict[str, Any], unit: dict[str, Any], *, seed: str, salt: str, locale: str, easy: bool,
+                  repeat: bool) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Учебное задание китайского (спринт 10, INTERNAL_API §2.2): поля lang, prompt_pinyin, options_pinyin; ключ —
+    только в ref (верный вариант, слова по порядку, пары)."""
+    words = lesson.get("key_words") or []
+    examples = lesson.get("examples") or []
+    kind = str(unit["kind"])
+    count = EASY_OPTIONS if easy else OPTIONS
+    base_ref: dict[str, Any] = {"src": "practice", "kind": kind, "part": unit.get("part") or "words",
+                                "group": unit.get("group"), "repeat": repeat, "easy": easy}
+    extra: dict[str, Any] = {**ITEM_DEFAULTS, "easy": easy, "practice": True}
+    salt = f"{kind}:{salt}"
+    if kind in zh.WORD_KINDS and unit.get("word") is not None:
+        i = int(unit["word"])
+        w = words[i]
+        hz, pin = zh.head(w), zh.word_pinyin(w)
+        g_ru, g_uz = gloss(w, "ru"), gloss(w, "uz")
+        wid = word_id(i)
+        others = [x for k, x in enumerate(words) if k != i and zh.head(x) != hz]
+        fields = zh.item_fields()
+        hint_: Localized | None
+        if kind == "meaning_choice":
+            options, correct = _choice(seed, salt, gloss(w, locale), [gloss(x, locale) for x in words], count)
+            view = item_view(f"mc-{wid}", "meaning_choice", MEANING_INSTRUCTION, str(w["en"]), options)
+            fields = zh.item_fields(pin)
+            hint_ = loc(f"Перевод начинается на «{_first(g_ru)}».", f"Tarjima «{_first(g_uz)}» harfi bilan boshlanadi.")
+        elif kind == "hanzi_choice":
+            # слова с тем же переводом — не варианты (иначе два верных ответа)
+            pool = [zh.head(x) for x in others if zh._distinct_meaning(w, x)]
+            options, correct = _choice(seed, salt, hz, pool, count)
+            view = item_view(f"hc-{wid}", "hanzi_choice",
+                             loc(f"Как сказать по-китайски: «{g_ru}»?", f"Xitoychada qanday aytiladi: «{g_uz}»?"),
+                             "", options)
+            fields = zh.item_fields(pin)
+            hint_ = zh.pinyin_hint(pin)
+        elif kind == "listen_choice":
+            # слова с тем же звучанием (他 / 她 tā) — не варианты: на слух не различить
+            pool = [zh.head(x) for x in others if zh._sound(x) != zh._sound(w)]
+            options, correct = _choice(seed, salt, hz, pool, count)
+            view = item_view(f"lc-{wid}", "listen_choice", LISTEN_INSTRUCTION, "", options)
+            extra["speech_text"] = zh.speech_text(str(w["en"]))
+            fields = zh.item_fields(None, zh.options_pinyin(options, words))
+            hint_ = loc(f"Перевод: «{g_ru}».", f"Tarjimasi: «{g_uz}».")
+        elif kind == "tone_choice":
+            assert pin is not None
+            variants = zh.tone_variants(w, seed=seed, salt=salt, count=count - 1)
+            options = seeded_order(seed, f"{salt}:options", [pin, *variants], key=str)
+            correct = options.index(pin)
+            view = item_view(f"tc-{wid}", "tone_choice", zh.TONE_INSTRUCTION, str(w["en"]), options)
+            extra["speech_text"] = zh.speech_text(str(w["en"]))
+            hint_ = zh.TONE_HINT
+        else:  # pinyin_choice: верный, 1–2 тоновых варианта, пиньинь других слов урока
+            assert pin is not None
+            tonal = zh.tone_variants(w, seed=seed, salt=salt, count=1 if easy else 2)
+            taken = {py.key(pin), *(py.key(v) for v in tonal)}
+            rest: list[str] = []
+            for x in seeded_order(seed, f"{salt}:pool", others, key=lambda x: str(x.get("en"))):
+                xp = zh.word_pinyin(x)
+                if xp and py.key(xp) not in taken:
+                    taken.add(py.key(xp))
+                    rest.append(xp)
+            options = seeded_order(seed, f"{salt}:options", [pin, *[*tonal, *rest][:count - 1]], key=str)
+            correct = options.index(pin)
+            view = item_view(f"pc-{wid}", "pinyin_choice", zh.PINYIN_INSTRUCTION, str(w["en"]), options)
+            first = zh.first_syllable(pin, toneless=True) or "?"
+            hint_ = loc(f"Первый слог без тона: «{first}».", f"Birinchi boʻgʻin (tonsiz): «{first}».")
+        ref = {**base_ref, "word": i, "word_id": wid, "correct": correct}
+        extra["auto_hint"] = hint_ if easy else None
+        return {**view, **extra, **fields}, ref
+    if kind == "meaning_choice" and unit.get("example") is not None:  # значение фразы
+        j = int(unit["example"])
+        ex = examples[j]
+        pool = [gloss(x, locale) for x in examples] + [gloss(x, locale) for x in words]
+        options, correct = _choice(seed, salt, gloss(ex, locale), pool, count)
+        view = item_view(f"pm-ex-{j + 1}", "meaning_choice", MEANING_INSTRUCTION, str(ex["en"]), options)
+        first_ru, first_uz = (gloss(ex, "ru").split() or ["?"])[0], (gloss(ex, "uz").split() or ["?"])[0]
+        extra["auto_hint"] = loc(f"Перевод начинается со слова «{first_ru}».",
+                                 f"Tarjima «{first_uz}» soʻzi bilan boshlanadi.") if easy else None
+        found = zh.find_keyword(ex, words)
+        return {**view, **extra, **zh.item_fields(ex.get("pinyin") or None)}, {
+            **base_ref, "example": j, "correct": correct, "word": found[0] if found else None,
+            "word_id": word_id(found[0]) if found else None}
+    if kind == "match_pairs":
+        chosen = seeded_order(seed, "pairs:words", list(unit.get("words") or []), key=str)
+        chosen = chosen[:PAIRS_EASY_MAX if easy else PAIRS_MAX]
+        left = seeded_order(seed, f"{salt}:left", chosen, key=str)
+        right = seeded_order(seed, f"{salt}:right", chosen, key=str)
+        if len(right) > 1 and right == left:
+            right = right[1:] + right[:1]
+        view = item_view("mp-1", "match_pairs", PAIRS_INSTRUCTION, "", [])
+        left_pinyin = [zh.word_pinyin(words[i]) for i in left]
+        extra["pairs"] = {"left": [str(words[i]["en"]) for i in left],
+                          "right": [gloss(words[i], locale) for i in right],
+                          "left_pinyin": [str(p) for p in left_pinyin] if all(left_pinyin) else None}
+        w0 = words[left[0]]
+        first = zh.with_pinyin(str(w0["en"]), zh.word_pinyin(w0))
+        extra["auto_hint"] = loc(f"Первая пара: {first} — {gloss(w0, 'ru')}.",
+                                 f"Birinchi juftlik: {first} — {gloss(w0, 'uz')}.") if easy else None
+        return {**view, **extra, **zh.item_fields()}, {**base_ref, "left_words": left, "right_words": right}
+    if kind == "assemble":
+        j = int(unit["example"])
+        source = zh.assemble_source(examples[j])
+        assert source is not None
+        key = list(source["tokens"])
+        shown = seeded_order(seed, f"{salt}:order", list(enumerate(key)), key=lambda p: str(p[0]))
+        if len(shown) > 1 and [t for _, t in shown] == key:
+            shown = shown[1:] + shown[:1]
+        token_pinyin = source["token_pinyin"]
+        g = source["gloss"]
+        view = item_view(f"as-ex-{j + 1}", "assemble",
+                         loc(f"Соберите фразу: «{g.get('ru', '')}»", f"Iborani tuzing: «{g.get('uz', '')}»"), "",
+                         [t for _, t in shown])
+        first = token_pinyin[0] if token_pinyin else key[0]
+        extra["auto_hint"] = loc(f"Фраза начинается так: «{first} …».",
+                                 f"Ibora shunday boshlanadi: «{first} …».") if easy else None
+        found = zh.find_keyword(examples[j], words)
+        fields = zh.item_fields(None, [token_pinyin[k] for k, _ in shown] if token_pinyin else None)
+        return {**view, **extra, **fields}, {**base_ref, "example": j, "tokens": key, "text": source["text"],
+                                             "word": found[0] if found else None,
+                                             "word_id": word_id(found[0]) if found else None}
+    if kind == "gap_fill":
+        j = int(unit["example"])
+        ex = examples[j]
+        text = str(ex["en"])
+        found = zh.find_keyword(ex, words)
+        assert found is not None
+        i, start, end = found
+        answer = text[start:end]
+        pool = [zh.head(x) for k, x in enumerate(words) if k != i and zh.head(x) != answer]
+        options, correct = _choice(seed, salt, answer, pool, count)
+        prompt_pinyin, answer_pinyin = zh.gap_pinyin(ex, start, end)
+        # перевод фразы — в инструкции: пропуск однозначен (в китайском на место слова часто встаёт и другое)
+        view = item_view(f"gf-ex-{j + 1}", "gap_fill",
+                         loc(f"Выберите слово, которого не хватает: «{gloss(ex, 'ru')}»",
+                             f"Tushib qolgan soʻzni tanlang: «{gloss(ex, 'uz')}»"),
+                         f"{text[:start]}___{text[end:]}", options)
+        extra["auto_hint"] = zh.syllable_hint(answer_pinyin or zh.word_pinyin(words[i])) if easy else None
+        fields = zh.item_fields(prompt_pinyin, zh.options_pinyin(options, words))
+        return {**view, **extra, **fields}, {**base_ref, "example": j, "word": i, "word_id": word_id(i),
+                                             "correct": correct, "answer": answer}
+    raise ValueError(f"unknown practice unit {kind}")
+
+
 # ---------------------------------------------------------------- ответы, проверка, подсказки
 
 
@@ -523,7 +698,7 @@ def grade(view: dict[str, Any], ref: dict[str, Any], lesson: dict[str, Any], loc
         return not wrong, (None if not wrong else _right_text(view, ref, words, locale, wrong)), wrong
     if kind == "assemble":
         ok = list(value) == list(ref["tokens"])
-        return ok, None if ok else " ".join(ref["tokens"]), [] if ok else own
+        return ok, None if ok else _assembled(ref), [] if ok else own
     if kind == "gap_fill":
         text = options[value] if isinstance(value, int) else str(value)
         ok = normalize_gap(text) == normalize_gap(str(ref["answer"]))
@@ -538,15 +713,23 @@ def _right_text(view: dict[str, Any], ref: dict[str, Any], words: list[dict[str,
     if kind == "match_pairs":
         return "; ".join(f"{words[i]['en']} — {gloss(words[i], locale)}" for i in wrong) or None
     if kind == "assemble":
-        return " ".join(ref["tokens"])
+        return _assembled(ref)
     if kind == "gap_fill":
         return str(ref["answer"])
     options = list(view.get("options") or [])
     return options[int(ref["correct"])] if 0 <= int(ref["correct"]) < len(options) else None
 
 
-def hint(lesson: dict[str, Any], ref: dict[str, Any], n: int) -> Localized:
+def _assembled(ref: dict[str, Any]) -> str:
+    """Верная фраза сборки: английская — слова через пробел; китайская (спринт 10) — предложение контента (без
+    пробелов, со знаками препинания)."""
+    return str(ref["text"]) if ref.get("text") else " ".join(ref["tokens"])
+
+
+def hint(lesson: dict[str, Any], ref: dict[str, Any], n: int, lang: str = "en") -> Localized:
     """Подсказка ученика к учебному заданию (отмечается; лёгкий режим показывает свою auto_hint сразу)."""
+    if lang == zh.LANG:
+        return _hint_zh(lesson, ref, n)
     words = lesson.get("key_words") or []
     examples = lesson.get("examples") or []
     kind = ref["kind"]
@@ -572,12 +755,60 @@ def hint(lesson: dict[str, Any], ref: dict[str, Any], n: int) -> Localized:
     return loc(f"Пример: {w.get('example_en') or w['en']}", f"Misol: {w.get('example_en') or w['en']}")
 
 
+def _hint_zh(lesson: dict[str, Any], ref: dict[str, Any], n: int) -> Localized:
+    """Подсказка китайского (спринт 10): пиньинь или первый слог; ответ-пиньинь (тон, чтение) не раскрывается."""
+    words = lesson.get("key_words") or []
+    examples = lesson.get("examples") or []
+    kind = ref["kind"]
+    if kind == "match_pairs":
+        left = list(ref["left_words"])
+        w = words[left[min(n, len(left)) - 1]]
+        pair = zh.with_pinyin(str(w["en"]), zh.word_pinyin(w))
+        return loc(f"Пара: {pair} — {gloss(w, 'ru')}.", f"Juftlik: {pair} — {gloss(w, 'uz')}.")
+    if kind == "assemble":
+        src = zh.assemble_source(examples[int(ref["example"])]) if ref.get("example") is not None else None
+        k = max(1, min(n, 2))
+        start = "".join(list(ref["tokens"])[:k])
+        pins = (src or {}).get("token_pinyin")
+        shown = zh.with_pinyin(start, " ".join(pins[:k]) if pins else None)
+        return loc(f"Фраза начинается так: «{shown}».", f"Ibora shunday boshlanadi: «{shown}».")
+    if kind == "gap_fill":
+        ex = examples[int(ref["example"])]
+        found = zh.find_keyword(ex, words)
+        pin = zh.gap_pinyin(ex, found[1], found[2])[1] if found else None
+        return zh.syllable_hint(pin or zh.word_pinyin(words[int(ref["word"])])) or loc(
+            "Перечитайте перевод фразы.", "Ibora tarjimasini qayta oʻqing.")
+    if ref.get("example") is not None and isinstance(ref.get("word"), int):
+        w = words[int(ref["word"])]
+        kw = zh.with_pinyin(str(w["en"]), zh.word_pinyin(w))
+        return loc(f"Ключевое слово: {kw} — «{gloss(w, 'ru')}».", f"Kalit soʻz: {kw} — «{gloss(w, 'uz')}».")
+    if ref.get("example") is not None:
+        ex = examples[int(ref["example"])]
+        return loc(f"Перевод начинается со слова «{(gloss(ex, 'ru').split() or ['?'])[0]}».",
+                   f"Tarjima «{(gloss(ex, 'uz').split() or ['?'])[0]}» soʻzi bilan boshlanadi.")
+    w = words[int(ref["word"])]
+    pin = zh.word_pinyin(w)
+    if kind == "tone_choice":
+        return zh.TONE_HINT
+    if kind == "pinyin_choice":
+        first = zh.first_syllable(pin, toneless=True) or "?"
+        return loc(f"Первый слог без тона: «{first}».", f"Birinchi boʻgʻin (tonsiz): «{first}».")
+    if kind == "hanzi_choice":
+        return zh.pinyin_hint(pin) or loc(f"Перевод: «{gloss(w, 'ru')}».", f"Tarjimasi: «{gloss(w, 'uz')}».")
+    if kind == "listen_choice":
+        return loc(f"Перевод: «{gloss(w, 'ru')}».", f"Tarjimasi: «{gloss(w, 'uz')}».")
+    example = zh.with_pinyin(str(w.get("example_en") or w["en"]),
+                             w.get("example_pinyin") if w.get("example_en") else pin)
+    return loc(f"Пример: {example}", f"Misol: {example}")
+
+
 # ---------------------------------------------------------------- подстройка (§2.2)
 
 
 def on_result(adapt: dict[str, Any], *, step_id: str, ref: dict[str, Any], correct: bool, hinted: bool,
-              wrong_words: list[int], stage: str) -> dict[str, Any]:
-    """Счётчики после ответа на задание частей 1–2 (учебное или повторение): лёгкий режим, повтор слов, пропуск."""
+              wrong_words: list[int], stage: str, lang: str = "en") -> dict[str, Any]:
+    """Счётчики после ответа на задание частей 1–2 (учебное или повторение): лёгкий режим, повтор слов, пропуск.
+    Повтор слова — другим типом: meaning_choice ↔ en_choice (китайский — hanzi_choice), остальные — meaning_choice."""
     a = {**adapt}
     if correct:
         a["err"] = 0
@@ -586,7 +817,7 @@ def on_result(adapt: dict[str, Any], *, step_id: str, ref: dict[str, Any], corre
         if a["easy"] and not a["forced"] and a["ok"] >= EASY_OFF_CORRECT:
             a["easy"] = False
         if stage == "words" and a["clean"] >= MASTERED_STREAK and ref.get("src") == "practice" \
-                and ref.get("group") is not None and ref.get("kind") in WORD_KINDS:
+                and ref.get("group") is not None and ref.get("kind") in ALL_WORD_KINDS:
             a["skip_group"] = ref["group"]
     else:
         a["err"] = int(a["err"]) + 1
@@ -602,8 +833,9 @@ def on_result(adapt: dict[str, Any], *, step_id: str, ref: dict[str, Any], corre
                 wid = word_id(i)
                 if wid not in requeue and wid not in a["repeated"]:
                     requeue.append(wid)
+                    again = "hanzi_choice" if lang == zh.LANG else "en_choice"
                     rq_kind[wid] = {"part": ref.get("part") or "words",
-                                    "kind": "en_choice" if ref.get("kind") == "meaning_choice" else "meaning_choice"}
+                                    "kind": again if ref.get("kind") == "meaning_choice" else "meaning_choice"}
             a["requeue"], a["rq_kind"] = requeue, rq_kind
     return a
 
@@ -613,5 +845,5 @@ def pending_requeue(adapt: dict[str, Any], part: str) -> list[str]:
 
 
 def should_skip(adapt: dict[str, Any], unit: dict[str, Any]) -> bool:
-    return (unit.get("t") == "practice" and unit.get("kind") in WORD_KINDS and unit.get("group") is not None
+    return (unit.get("t") == "practice" and unit.get("kind") in ALL_WORD_KINDS and unit.get("group") is not None
             and adapt.get("skip_group") is not None and int(unit["group"]) == int(adapt["skip_group"]))

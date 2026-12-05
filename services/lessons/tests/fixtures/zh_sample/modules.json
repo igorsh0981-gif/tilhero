@@ -1,0 +1,51 @@
+[
+ {
+  "module_id": "zh-m0-pinyin",
+  "course_id": "zh-core",
+  "title": {
+   "ru": "Пиньинь и тоны",
+   "uz": "Pinyin va tonlar"
+  },
+  "goal": {
+   "ru": "Тоны и первые фразы",
+   "uz": "Tonlar va birinchi iboralar"
+  },
+  "theme": "small_talk",
+  "lesson_ids": [
+   "zh-l-a0-01-greetings"
+  ]
+ },
+ {
+  "module_id": "zh-m1-meet",
+  "course_id": "zh-core",
+  "title": {
+   "ru": "Знакомство",
+   "uz": "Tanishuv"
+  },
+  "goal": {
+   "ru": "Рассказать о себе",
+   "uz": "Oʻzingiz haqingizda aytish"
+  },
+  "theme": "small_talk",
+  "lesson_ids": [
+   "zh-l-a1-01-meet",
+   "zh-l-a1-02-numbers"
+  ]
+ },
+ {
+  "module_id": "zh-m4-routine",
+  "course_id": "zh-core",
+  "title": {
+   "ru": "Распорядок дня",
+   "uz": "Kun tartibi"
+  },
+  "goal": {
+   "ru": "Дорога и транспорт",
+   "uz": "Yoʻl va transport"
+  },
+  "theme": "travel",
+  "lesson_ids": [
+   "zh-l-a2-01-transport"
+  ]
+ }
+]

@@ -35,12 +35,16 @@ staff_auth = InternalAuth({"admin-bff"})
 learner_auth = InternalAuth({"telegram-bff"})
 content_readers = InternalAuth({"telegram-bff", "lessons"})
 course_readers = InternalAuth({"telegram-bff", "learning-plan", "diagnostics", "lessons"})
+# спринт 10: справочник пар читает и memory (пара → курс и изучаемый язык, INTERNAL_API §4)
+pairs_readers = InternalAuth({"telegram-bff", "learning-plan", "diagnostics", "lessons", "memory"})
 request_readers = InternalAuth({"telegram-bff", "notifications"})
 version_readers = InternalAuth({"lessons", "assessment", "memory"})
 MEMORY_VERSION_KINDS = frozenset({"lesson", "media_asset", "reading", "scenario", "word_set"})
 memory_auth = InternalAuth({"memory"})
 word_set_readers = InternalAuth({"memory", "telegram-bff"})
 exercise_readers = InternalAuth({"lessons"})
+# спринт 10 (ревью фронтенда M10-2): авторский пиньинь китайского контента для озвучки — только tts
+tts_auth = InternalAuth({"tts"})
 no_service = InternalAuth(set())
 
 IdempotencyKey = Header(default=None, alias="Idempotency-Key", min_length=8, max_length=128,

@@ -17,6 +17,22 @@
    примера ≤ 200), LOCALE_SCRIPT (EN-текст кириллицей), KIDS_CONTENT (детский набор с темой стоп-списка),
    а также общие LOCALE_MISSING, AUDIENCE_EMPTY, DUPLICATE_ID (аудитория), VALUE_REQUIRED, UNKNOWN_REF (курс).
 
+Спринт 10 — китайский (INTERNAL_API спринта 10 §1.3). Целевой язык: курс — по `pair_id`, урок, набор слов, навык и
+модуль — по паре своего курса, сценарий — по `pair_id` (нет — ru-en); язык пары — `pair.target` (справочник catalog).
+Для `en` проверки прежние. Для `zh` текст на изучаемом языке (`en`, `*_en`) проверяется так:
+- HANZI_SCRIPT — без иероглифов или с латиницей/кириллицей (цифры можно);
+- PINYIN_MISSING / PINYIN_FORMAT / PINYIN_MISMATCH — пиньинь у каждого такого текста (у вариантов и образцов реплик —
+  по одному на элемент), по формату §0, слогов столько же, сколько иероглифов (domain/pinyin.py);
+- TOKENS_MISSING / TOKENS_MISMATCH — разбиение примеров (Example, KeyWord.example_*, WordSetWord.example_*), склейка
+  без пробелов = текст;
+- EXAMPLE_NO_WORD — подстрокой (у ключевых слов урока — тоже); FORMS_INVALID — у слова zh форм нет; набор с иконкой
+  irregular — CATEGORY_MISMATCH; LOCALE_SCRIPT для изучаемого языка не применяется (его заменяет HANZI_SCRIPT);
+- сверх контракта: ITEM_TYPE_NOT_ALLOWED — контрольные задания только single_choice, translate_choice, order_words
+  (К8: без ввода текста); VOICE_MISMATCH — голос персонажа не языка пары сценария (en-* / zh-*); REF_MISMATCH — урок
+  ссылается на сценарий другой пары; LEVEL_RANGE — подпись уровня вне полос курса.
+PINYIN_SUSPECT — **предупреждение** (`check(...)` → warnings), публикацию не блокирует: слог или тон расходится со
+словарём pypinyin.
+
 Ссылки:
 - «вниз» (зависимости: курс → модули → уроки → навыки/сценарий/рубрика, навык → предпосылки, упражнение → медиа) —
   при отправке ключ должен существовать (любая версия), при публикации — быть опубликованным;
@@ -41,8 +57,18 @@ from tilhero_catalog.content import (
     STAGE_ORDER,
     Localized,
 )
+from tilhero_catalog.domain import pinyin as pinyin_rules
 from tilhero_catalog.domain.scenario_test import run_test
-from tilhero_catalog.domain.text import contains, form_key, split_alternatives, word_count
+from tilhero_catalog.domain.text import (
+    Lang,
+    contains,
+    form_key,
+    has_hanzi,
+    join_tokens,
+    split_alternatives,
+    without_spaces,
+    word_count,
+)
 
 Mode = Literal["submit", "publish"]
 Ref = tuple[str, str]
@@ -76,6 +102,11 @@ WORD_GLOSS_MAX, WORD_EXAMPLE_GLOSS_MAX = 80, 200
 IRREGULAR_ICON: Final = "irregular"  # набор неправильных глаголов: у каждого слова forms = [V2, V3]
 # темы не для детей (стоп-список, как KIDS_CONTENT сценариев и медиа): детский набор с такой темой не публикуется
 KIDS_STOP_TOPICS: Final = frozenset({"work", "interview"})
+# спринт 10: пара по умолчанию (сценарий без pair_id) и китайский
+DEFAULT_PAIR: Final = "ru-en"
+ZH_ITEM_TYPES: Final = ("single_choice", "translate_choice", "order_words")  # К8: без ввода текста
+_LATIN_OR_CYRILLIC: Final = re.compile("[A-Za-zЀ-ӿ]")
+VOICE_PREFIX: Final[dict[str, str]] = {"en": "en-", "zh": "zh-"}
 
 
 @dataclass(frozen=True)
@@ -98,6 +129,8 @@ class RefContext:
     existing: dict[Ref, dict[str, Any]] = field(default_factory=dict)
     published: dict[Ref, dict[str, Any]] = field(default_factory=dict)
     pairs: set[str] = field(default_factory=set)
+    # спринт 10: пара → изучаемый язык (нет в справочнике — по коду пары: ru-zh → zh)
+    pair_targets: dict[str, str] = field(default_factory=dict)
     blobs: set[str] = field(default_factory=set)
     # только mode=publish: мета проверяемой версии
     locale_checks: dict[str, str] | None = None
@@ -111,6 +144,26 @@ class RefContext:
     def up(self, kind: str, key: str) -> dict[str, Any] | None:
         """Контейнер: достаточно существования (последняя версия), иначе — опубликованная."""
         return self.existing.get((kind, key)) or self.published.get((kind, key))
+
+    def target_of(self, pair_id: str | None) -> Lang:
+        """Изучаемый язык пары: zh или en (остальные языки — по правилам en)."""
+        if not pair_id:
+            return "en"
+        target = self.pair_targets.get(pair_id) or pair_id.rsplit("-", 1)[-1]
+        return "zh" if target == "zh" else "en"
+
+
+def target_language(kind: str, p: dict[str, Any], ctx: RefContext) -> Lang:
+    """Целевой язык тела (INTERNAL_API спринта 10 §1.3): курс — его пара; урок, набор слов, навык, модуль — пара курса;
+    сценарий — pair_id (нет — ru-en); чтение и медиа — английский."""
+    if kind == "course":
+        return ctx.target_of(str(p.get("pair_id") or DEFAULT_PAIR))
+    if kind in ("lesson", "word_set", "skill", "module"):
+        course = ctx.up("course", str(p.get("course_id") or ""))
+        return ctx.target_of(str(course.get("pair_id") or "") if course else None)
+    if kind == "scenario":
+        return ctx.target_of(str(p.get("pair_id") or DEFAULT_PAIR))
+    return "en"
 
 
 # ---------------------------------------------------------------- ссылки тела (для загрузки контекста)
@@ -258,9 +311,83 @@ class _Checker:
         self.p = p
         self.ctx = ctx
         self.issues: list[Issue] = []
+        self.warnings: list[Issue] = []
+        self.lang: Lang = target_language(kind, p, ctx)
+        self.label = "EN" if self.lang == "en" else "ZH"  # подпись изучаемого языка в сообщениях
 
     def add(self, path: str, code: str, message: str) -> None:
         self.issues.append(Issue(path, code, message))
+
+    def warn(self, path: str, code: str, message: str) -> None:
+        self.warnings.append(Issue(path, code, message))
+
+    # -------------------------------------------------------------- спринт 10: текст на китайском (§1.3)
+
+    def hanzi(self, path: str, text: str) -> None:
+        """HANZI_SCRIPT: текст изучаемого языка zh — иероглифами, без латиницы и кириллицы (цифры можно)."""
+        if not text.strip():
+            return
+        if not has_hanzi(text):
+            self.add(path, "HANZI_SCRIPT", "Текст на китайском — иероглифами (упрощёнными)")
+        elif _LATIN_OR_CYRILLIC.search(text):
+            self.add(path, "HANZI_SCRIPT", "В китайском тексте не бывает латиницы и кириллицы — пиньинь в своём поле")
+
+    def pinyin(self, path: str, text: str, value: str | None) -> None:
+        """PINYIN_MISSING / PINYIN_FORMAT / PINYIN_MISMATCH и предупреждение PINYIN_SUSPECT."""
+        if not text.strip():
+            return
+        if value is None or not value.strip():
+            self.add(path, "PINYIN_MISSING", "Нужен пиньинь (тоновыми знаками)")
+            return
+        problem = pinyin_rules.problem(value)
+        if problem is not None:
+            self.add(path, "PINYIN_FORMAT", problem)
+            return
+        texts, values = split_alternatives(text), split_alternatives(value)
+        pairs = list(zip(texts, values, strict=True)) if len(texts) == len(values) > 1 else [(text, value)]
+        for t, v in pairs:
+            mismatch = pinyin_rules.count_problem(t, v)
+            if mismatch is not None:
+                self.add(path, "PINYIN_MISMATCH", f"«{t}»: {mismatch}")
+                return
+        suspects = [s for t, v in pairs for s in pinyin_rules.suspects(t, v)]
+        if suspects:
+            self.warn(path, "PINYIN_SUSPECT", "Проверьте тоны и слоги: " + "; ".join(suspects[:5]))
+
+    def pinyin_list(self, path: str, texts: list[str], values: list[str] | None, what: str) -> None:
+        """Пиньинь списка (варианты, образцы реплик): по одному на элемент."""
+        if not any(t.strip() for t in texts):
+            return
+        if values is None or len(values) != len(texts):
+            self.add(path, "PINYIN_MISSING", f"Нужен пиньинь для каждого элемента: {what} — {len(texts)}, "
+                                             f"пиньиня — {len(values or [])}")
+            return
+        for j, (t, v) in enumerate(zip(texts, values, strict=True)):
+            self.pinyin(f"{path}[{j}]", t, v)
+
+    def zh_text(self, path: str, pinyin_path: str, text: str, value: str | None) -> None:
+        self.hanzi(path, text)
+        self.pinyin(pinyin_path, text, value)
+
+    def tokens(self, path: str, text: str, value: list[str] | None) -> None:
+        """TOKENS_MISSING / TOKENS_MISMATCH: разбиение примера, склейка без пробелов = текст (К2)."""
+        if not text.strip():
+            return
+        if not value:
+            self.add(path, "TOKENS_MISSING", "Нужно разбиение примера на слова (tokens)")
+            return
+        if any(not t.strip() or without_spaces(t) != t for t in value):
+            self.add(path, "TOKENS_MISMATCH", "Слово разбиения — непустое и без пробелов")
+            return
+        if join_tokens(value) != without_spaces(text):
+            self.add(path, "TOKENS_MISMATCH", f"Склейка слов «{join_tokens(value)}» не совпадает с текстом")
+
+    def example_has_word(self, path: str, word: str, example: str) -> None:
+        """EXAMPLE_NO_WORD для zh — подстрокой (вариант через « / » — любой)."""
+        if not example.strip() or not form_key(word, "zh"):
+            return
+        if not any(contains(example, alt, "zh") for alt in split_alternatives(word)):
+            self.add(path, "EXAMPLE_NO_WORD", f"В примере нет слова «{word}»")
 
     def count(self, path: str, items: list[Any], lo: int, hi: int | None, what: str) -> None:
         n = len(items)
@@ -318,6 +445,12 @@ class _Checker:
             self.add("payload.level_end", "LEVEL_RANGE", "Конечный уровень ниже начального")
         if p["pair_id"] not in self.ctx.pairs:
             self.add("payload.pair_id", "UNKNOWN_REF", f"Языковая пара «{p['pair_id']}» не существует")
+        labels = p.get("level_labels") or {}
+        lo, hi = BANDS.index(p["level_start"]), BANDS.index(p["level_end"])
+        for band in labels:
+            if not lo <= BANDS.index(band) <= hi:
+                self.add(f"payload.level_labels.{band}", "LEVEL_RANGE",
+                         f"Подпись уровня {band} — вне уровней курса {p['level_start']}–{p['level_end']}")
         for i, module_id in enumerate(p["module_ids"]):
             module = self.ref_down(f"payload.module_ids[{i}]", "module", module_id)
             if module is not None and module.get("course_id") != p["course_id"]:
@@ -396,19 +529,34 @@ class _Checker:
         self._stages()
         self.count("payload.key_words", p["key_words"], 4, 12, "Опорных слов")
         for i, kw in enumerate(p["key_words"]):
-            self.required(f"payload.key_words[{i}].en", kw["en"], "слово (EN)")
-            self.required(f"payload.key_words[{i}].example_en", kw["example_en"], "пример (EN)")
+            self.required(f"payload.key_words[{i}].en", kw["en"], f"слово ({self.label})")
+            self.required(f"payload.key_words[{i}].example_en", kw["example_en"], f"пример ({self.label})")
+            if self.lang == "zh":
+                self._zh_key_word(f"payload.key_words[{i}]", kw)
         self.count("payload.examples", p["examples"], 2, 8, "Примеров")
         for i, ex in enumerate(p["examples"]):
-            self.required(f"payload.examples[{i}].en", ex["en"], "пример (EN)")
+            self.required(f"payload.examples[{i}].en", ex["en"], f"пример ({self.label})")
+            if self.lang == "zh":
+                path = f"payload.examples[{i}]"
+                self.zh_text(f"{path}.en", f"{path}.pinyin", ex["en"], ex.get("pinyin"))
+                self.tokens(f"{path}.tokens", ex["en"], ex.get("tokens"))
         self.count("payload.hints", p["hints"], 0, 5, "Подсказок")
         if p["scenario_id"] is not None:
             scenario = self.ref_down("payload.scenario_id", "scenario", p["scenario_id"])
             if scenario is not None and "kids" in p["audience"] and "kids" not in (scenario.get("audience") or []):
                 self.add("payload.scenario_id", "KIDS_CONTENT",
                          f"Урок для детей ссылается на недетский сценарий «{p['scenario_id']}»")
+            if scenario is not None and self.ctx.target_of(scenario.get("pair_id") or DEFAULT_PAIR) != self.lang:
+                self.add("payload.scenario_id", "REF_MISMATCH",
+                         f"Сценарий «{p['scenario_id']}» другой языковой пары, чем курс урока")
         self.rubric_for("payload.rubric_id", p["rubric_id"], "lesson")
         self._control_items()
+
+    def _zh_key_word(self, path: str, kw: dict[str, Any]) -> None:
+        self.zh_text(f"{path}.en", f"{path}.pinyin", kw["en"], kw.get("pinyin"))
+        self.zh_text(f"{path}.example_en", f"{path}.example_pinyin", kw["example_en"], kw.get("example_pinyin"))
+        self.tokens(f"{path}.example_tokens", kw["example_en"], kw.get("example_tokens"))
+        self.example_has_word(f"{path}.example_en", kw["en"], kw["example_en"])
 
     def _stages(self) -> None:
         p = self.p
@@ -435,8 +583,10 @@ class _Checker:
         for i, it in enumerate(items):
             path = f"payload.control_items[{i}]"
             self.skill_in_course(f"{path}.skill_id", it["skill_id"], p["course_id"])
-            self.required(f"{path}.prompt_en", it["prompt_en"], "текст задания (EN)")
+            self.required(f"{path}.prompt_en", it["prompt_en"], f"текст задания ({self.label})")
             options, answer, kind = it["options"], it["answer"], it["type"]
+            if self.lang == "zh":
+                self._zh_control_item(path, it)
             if kind in ("single_choice", "translate_choice"):
                 if len(options) < 2:
                     self.add(f"{path}.options", "ANSWER_INVALID", "Нужно не меньше двух вариантов")
@@ -457,6 +607,15 @@ class _Checker:
                 elif list(options) == list(answer):
                     self.add(f"{path}.options", "ANSWER_INVALID",
                              "Слова в вариантах стоят в порядке ответа — перемешайте их")
+
+    def _zh_control_item(self, path: str, it: dict[str, Any]) -> None:
+        if it["type"] not in ZH_ITEM_TYPES:
+            self.add(f"{path}.type", "ITEM_TYPE_NOT_ALLOWED",
+                     "Для китайского — только задания с выбором и порядком слов: " + ", ".join(ZH_ITEM_TYPES))
+        self.zh_text(f"{path}.prompt_en", f"{path}.prompt_pinyin", it["prompt_en"], it.get("prompt_pinyin"))
+        for j, option in enumerate(it["options"]):
+            self.hanzi(f"{path}.options[{j}]", option)
+        self.pinyin_list(f"{path}.options_pinyin", it["options"], it.get("options_pinyin"), "вариантов")
 
     def rubric(self) -> None:
         p = self.p
@@ -482,15 +641,23 @@ class _Checker:
         self.count("payload.characters", p["characters"], 1, None, "Персонажей")
         self.unique("payload.characters", [c["id"] for c in p["characters"]], "Персонаж")
         self.count("payload.nodes", list(p["nodes"]), 5, 30, "Узлов")
+        self._scenario_pair()
         for node_id, node in p["nodes"].items():
             path = f"payload.nodes.{node_id}"
-            self.required(f"{path}.line_en", node["line_en"], "реплика (EN)")
+            self.required(f"{path}.line_en", node["line_en"], f"реплика ({self.label})")
+            if self.lang == "zh":
+                self.zh_text(f"{path}.line_en", f"{path}.line_pinyin", node["line_en"], node.get("line_pinyin"))
             if node["end"] is not None and node["transitions"]:
                 self.add(f"{path}.transitions", "END_HAS_TRANSITIONS", "У конечного узла не бывает переходов")
             for i, t in enumerate(node["transitions"]):
                 self.count(f"{path}.transitions[{i}].examples_en", t["examples_en"], 1, 4, "Образцов реплик")
                 for j, ex in enumerate(t["examples_en"]):
-                    self.required(f"{path}.transitions[{i}].examples_en[{j}]", ex, "образец реплики (EN)")
+                    self.required(f"{path}.transitions[{i}].examples_en[{j}]", ex, f"образец реплики ({self.label})")
+                    if self.lang == "zh":
+                        self.hanzi(f"{path}.transitions[{i}].examples_en[{j}]", ex)
+                if self.lang == "zh":
+                    self.pinyin_list(f"{path}.transitions[{i}].examples_pinyin", t["examples_en"],
+                                     t.get("examples_pinyin"), "образцов реплик")
         run = run_test(p, "")
         for item in run["issues"]:
             node_id = item["node_id"]
@@ -503,6 +670,18 @@ class _Checker:
         if self.ctx.mode == "publish" and not self.ctx.test_run_ok:
             self.add("test_run", "SCENARIO_TEST_FAILED",
                      "Нужен успешный тестовый прогон этой версии (после последней правки)")
+
+    def _scenario_pair(self) -> None:
+        """Спринт 10: пара сценария существует; голоса персонажей — языка пары (en-* / zh-*)."""
+        p = self.p
+        pair_id = p.get("pair_id")
+        if pair_id is not None and pair_id not in self.ctx.pairs:
+            self.add("payload.pair_id", "UNKNOWN_REF", f"Языковая пара «{pair_id}» не существует")
+        prefix = VOICE_PREFIX[self.lang]
+        for i, c in enumerate(p["characters"]):
+            if not str(c["voice"]).startswith(prefix):
+                self.add(f"payload.characters[{i}].voice", "VOICE_MISMATCH",
+                         f"Голос «{c['voice']}» — не того языка: нужен {prefix}*")
 
     def media_asset(self) -> None:
         p = self.p
@@ -745,6 +924,9 @@ class _Checker:
         if not WORD_SET_WORDS_MIN <= len(words) <= WORD_SET_WORDS_MAX:
             self.add("payload.words", "WORDS_COUNT",
                      f"Слов в наборе: {len(words)}, нужно {WORD_SET_WORDS_MIN}..{WORD_SET_WORDS_MAX}")
+        if self.lang == "zh" and p["icon"] == IRREGULAR_ICON:
+            self.add("payload.icon", "CATEGORY_MISMATCH",
+                     "Неправильных глаголов в китайском нет — выберите другую иконку")
         ids: set[str] = set()
         ens: set[str] = set()
         for i, w in enumerate(words):
@@ -752,7 +934,7 @@ class _Checker:
             if w["word_id"] in ids:
                 self.add(f"{path}.word_id", "WORD_DUPLICATE", f"Идентификатор слова «{w['word_id']}» повторяется")
             ids.add(w["word_id"])
-            en_key = form_key(w["en"]) or w["en"].strip().casefold()
+            en_key = form_key(w["en"], self.lang) or w["en"].strip().casefold()
             if en_key and en_key in ens:
                 self.add(f"{path}.en", "WORD_DUPLICATE", f"Слово «{w['en']}» повторяется в наборе")
             ens.add(en_key)
@@ -774,8 +956,11 @@ class _Checker:
 
     def _word(self, path: str, w: dict[str, Any]) -> None:
         p = self.p
-        self.required(f"{path}.en", w["en"], "слово (EN)")
-        self.required(f"{path}.example_en", w["example_en"], "пример (EN)")
+        self.required(f"{path}.en", w["en"], f"слово ({self.label})")
+        self.required(f"{path}.example_en", w["example_en"], f"пример ({self.label})")
+        if self.lang == "zh":
+            self._zh_word(path, w)
+            return
         self._english(f"{path}.en", w["en"], "Слово")
         self._english(f"{path}.example_en", w["example_en"], "Пример")
         if p["category"] == "pos" and p["part_of_speech"] is not None and w["part_of_speech"] != p["part_of_speech"]:
@@ -795,6 +980,21 @@ class _Checker:
         if w["example_en"].strip() and form_key(w["en"]) and not any(
                 form_key(v) and contains(w["example_en"], v) for v in variants):
             self.add(f"{path}.example_en", "EXAMPLE_NO_WORD", f"В примере нет слова «{w['en']}» или его формы")
+        self._text_limit(f"{path}.gloss", w["gloss"], WORD_GLOSS_MAX, "Перевод слова")
+        self._text_limit(f"{path}.example_gloss", w["example_gloss"], WORD_EXAMPLE_GLOSS_MAX, "Перевод примера")
+
+    def _zh_word(self, path: str, w: dict[str, Any]) -> None:
+        """Слово набора на китайском: иероглифы и пиньинь, пример с разбиением и словом (подстрокой), без форм."""
+        p = self.p
+        self.zh_text(f"{path}.en", f"{path}.pinyin", w["en"], w.get("pinyin"))
+        self.zh_text(f"{path}.example_en", f"{path}.example_pinyin", w["example_en"], w.get("example_pinyin"))
+        self.tokens(f"{path}.example_tokens", w["example_en"], w.get("example_tokens"))
+        if p["category"] == "pos" and p["part_of_speech"] is not None and w["part_of_speech"] != p["part_of_speech"]:
+            self.add(f"{path}.part_of_speech", "POS_MISMATCH",
+                     f"Часть речи слова «{w['part_of_speech']}» ≠ части речи набора «{p['part_of_speech']}»")
+        if w["forms"]:
+            self.add(f"{path}.forms", "FORMS_INVALID", "У китайского слова нет форм — оставьте список пустым")
+        self.example_has_word(f"{path}.example_en", w["en"], w["example_en"])
         self._text_limit(f"{path}.gloss", w["gloss"], WORD_GLOSS_MAX, "Перевод слова")
         self._text_limit(f"{path}.example_gloss", w["example_gloss"], WORD_EXAMPLE_GLOSS_MAX, "Перевод примера")
 
@@ -822,11 +1022,12 @@ def kids_issues(kind: str, p: dict[str, Any]) -> list[Issue]:
     return out
 
 
-def validate(kind: str, payload: dict[str, Any], ctx: RefContext) -> list[Issue]:
-    """Полная проверка тела: схема → локализации → правила вида → (publish) отметки локализаций."""
+def check(kind: str, payload: dict[str, Any], ctx: RefContext) -> tuple[list[Issue], list[Issue]]:
+    """Полная проверка тела: (ошибки, предупреждения). Ошибки: схема → локализации → правила вида → (publish)
+    отметки локализаций. Предупреждения (спринт 10: PINYIN_SUSPECT) публикацию не блокируют."""
     model, issues = parse_schema(kind, payload)
     if model is None:
-        return issues
+        return issues, []
     issues = locale_issues(model)
     body = normalized(model)
     checker = _Checker(kind, body, ctx)
@@ -839,7 +1040,12 @@ def validate(kind: str, payload: dict[str, Any], ctx: RefContext) -> list[Issue]
             if checks.get(lang) != "checked":
                 issues.append(Issue(f"locale_checks.{lang}", "LOCALE_NOT_CHECKED",
                                     f"Локализация {lang.upper()} не проверена"))
-    return issues
+    return issues, checker.warnings
+
+
+def validate(kind: str, payload: dict[str, Any], ctx: RefContext) -> list[Issue]:
+    """Ошибки проверки тела (предупреждения — `check`)."""
+    return check(kind, payload, ctx)[0]
 
 
 def key_of(kind: str, payload: dict[str, Any]) -> str | None:

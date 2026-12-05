@@ -123,6 +123,8 @@ import type {
   SanctionsResponse,
   SanctionView,
   CourseTree,
+  ActivePairRequest,
+  ActivePairResult,
   DifficultyRating,
   LessonPartsInfo,
   LevelCheckResult,
@@ -249,10 +251,14 @@ export function createBff(client: ApiClient) {
     closeTicket: (id: string) => client.request<Ticket>("POST", `/v1/support/tickets/${enc(id)}/close`),
 
     // ---- sprint 3: languages, diagnostics, skills, trajectory, scenarios, media, requests ----
-    languages: () => get<MyLanguages>("/v1/languages"),
+    /** quiet — in the background after the plan (sprint 10): a failure never toggles «Нет связи» */
+    languages: (quiet = false) => get<MyLanguages>("/v1/languages", undefined, quiet),
+    /** sprint 10: «Учить» — the active pair (409 SESSION_ACTIVE {session_id, source, kind, title, pair_id}, 409 PAIR_NOT_AVAILABLE) */
+    setActivePair: (pairId: string) => client.request<ActivePairResult>("PUT", "/v1/languages/active", { body: { pair_id: pairId } satisfies ActivePairRequest }),
     diagnosticsState: (quiet = false) => get<DiagnosticState>("/v1/diagnostics/state", undefined, quiet),
     /** one key per «Начать проверку» tap; a retry after a lost answer reuses it (the same session) */
-    startDiagnostic: (key: string) => client.request<DiagnosticSession>("POST", "/v1/diagnostics/sessions", { body: { pair_id: "ru-en" }, idempotencyKey: key }),
+    /** sprint 10: the test of the active pair (pairId — plan.course_pair, ru-en by default) */
+    startDiagnostic: (key: string, pairId = "ru-en") => client.request<DiagnosticSession>("POST", "/v1/diagnostics/sessions", { body: { pair_id: pairId }, idempotencyKey: key }),
     diagnosticNext: (id: string) => get<DiagnosticItem | { done: true }>(`/v1/diagnostics/sessions/${enc(id)}/next`),
     diagnosticAnswer: (id: string, body: AnswerRequest) => client.request<AnswerResult>("POST", `/v1/diagnostics/sessions/${enc(id)}/answers`, { body }),
     listeningUnavailable: (id: string) => client.request<void>("POST", `/v1/diagnostics/sessions/${enc(id)}/listening-unavailable`),

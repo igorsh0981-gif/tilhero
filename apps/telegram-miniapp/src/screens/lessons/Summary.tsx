@@ -12,6 +12,8 @@ import { StateChip } from "../skills/SkillMap";
 import { useStartSession } from "./startSession";
 import { canRate } from "../../domain/micro";
 import { RateLesson } from "./TooHard";
+import { Tl, zhInline } from "../../ui/zh";
+import { langOfText, targetOfText } from "../../domain/zh";
 
 /** The evaluation as it is now: after an appeal or a QA re-evaluation the newer record replaces the old one. */
 async function actualEvaluation(read: (id: string) => Promise<EvaluationView>, id: string): Promise<{ shown: EvaluationView; original: EvaluationView; corrected: boolean }> {
@@ -73,7 +75,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
         ) : s ? (
           <div className="stack loose">
             <div className="pad sm-head">
-              <div className="cap">{l(s.title)}</div>
+              <div className="cap">{zhInline(l(s.title))}</div>
               <h1 className="h1" data-testid="sm-task">
                 {s.status !== "completed" ? t(`sm.status.${s.status}` as MessageKey) : s.outcome ? t(`sm.task.${s.outcome}` as MessageKey) : t("sm.task.none")}
               </h1>
@@ -117,7 +119,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
                 <div className="list" data-testid="sm-scores">
                   {e.scores.map((x) => (
                     <div className="score-row" key={x.code} data-testid={`sm-score-${x.code}`}>
-                      <span className="t">{l(x.title)}</span>
+                      <span className="t">{zhInline(l(x.title))}</span>
                       {x.score !== null ? (
                         <span className="dots3" aria-hidden="true">
                           {[1, 2, 3].map((n) => <i key={n} className={cx(x.score! >= n && "on")} />)}
@@ -146,10 +148,10 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
                         {x.evidence.trim() ? (
                           <>
                             <span className="sub small">{t("sm.yours")}</span>
-                            <span className="was" lang="en">{x.evidence}</span>
+                            <span className="was" lang={langOfText(x.evidence)}>{x.evidence}</span>
                           </>
                         ) : null}
-                        {x.correction.trim() ? <span className="now" lang="en">{t("sm.better", { text: x.correction })}</span> : null}
+                        {x.correction.trim() ? <span className="now" lang={langOfText(x.correction)}>{t("sm.better", { text: x.correction })}</span> : null}
                       </div>
                     )}
                   </Margin>
@@ -163,14 +165,14 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
                 {wrongItems(e).length ? (
                   wrongItems(e).map((i) => (
                     <div className="card stack tight" key={i.item_id} data-testid={`sm-item-${i.item_id}`}>
-                      <b lang="en">{i.prompt_en}</b>
+                      <b lang={langOfText(i.prompt_en)}>{i.prompt_en}</b>
                       <dl className="ans">
                         <dt>{t("sm.yourAnswer")}</dt>
-                        <dd lang="en">{i.your_answer ?? t("sm.noAnswer")}{i.hinted ? ` · ${t("sm.hinted")}` : ""}</dd>
+                        <dd lang={i.your_answer ? langOfText(i.your_answer) : undefined}>{i.your_answer ?? t("sm.noAnswer")}{i.hinted ? ` · ${t("sm.hinted")}` : ""}</dd>
                         {i.correct_answer ? (
                           <>
                             <dt>{t("sm.rightAnswer")}</dt>
-                            <dd lang="en">{i.correct_answer}</dd>
+                            <dd lang={langOfText(i.correct_answer)}>{i.correct_answer}</dd>
                           </>
                         ) : null}
                       </dl>
@@ -190,7 +192,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
                     {s.skills.map((x) => (
                       <div className="row" key={x.skill_id}>
                         <span className="t">
-                          <b>{l(x.title)}</b>
+                          <b>{zhInline(l(x.title))}</b>
                           {x.from === x.to ? (
                             <span className="skill-ch"><StateChip state={x.to} /></span>
                           ) : (
@@ -215,7 +217,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
                 <ul className="list" data-testid="sm-words">
                   {s.key_words.map((k) => (
                     <li className="row" key={k.en}>
-                      <span className="t"><b lang="en">{k.en}</b><span>{l(k.gloss)}</span></span>
+                      <span className="t"><b><Tl text={k.en} target={targetOfText(k.en)} pinyin={k.pinyin} /></b><span>{zhInline(l(k.gloss))}</span></span>
                     </li>
                   ))}
                 </ul>
@@ -233,7 +235,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
                 <section className="card lift stack tight" aria-labelledby="sm-next" data-testid="sm-next">
                   <div className="cap" id="sm-next">{t("sm.next")} · {t("plan.meta", { level: s.next_lesson.level, n: s.next_lesson.duration_min })}</div>
                   <h2 className="h2"><NoBreakHyphens text={l(s.next_lesson.title)} /></h2>
-                  <p className="sub">{l(s.next_lesson.goal)}</p>
+                  <p className="sub">{zhInline(l(s.next_lesson.goal))}</p>
                   <Btn variant="secondary" onClick={() => nav.replace({ name: "lessonCard", id: s.next_lesson!.lesson_id })} data-testid="sm-next-open">
                     {t("sm.nextOpen")}
                   </Btn>

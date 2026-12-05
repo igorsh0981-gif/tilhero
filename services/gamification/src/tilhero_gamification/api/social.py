@@ -68,8 +68,9 @@ async def leagues_history(request: Request, cursor: str | None = Query(default=N
     **_AUTH, 400: {"description": "IDEMPOTENCY_KEY_REQUIRED"},
     403: {"description": "BLOCKED | SOCIAL_RESTRICTED {until} | PARTNER_NOT_ALLOWED | FRIENDS_NOT_ALLOWED {reason}"},
     404: {"description": "MEMBER_NOT_FOUND"},
-    409: {"description": "DUELS_LIMIT {limit} | DUEL_EXISTS {duel_id} | LEVELS_INCOMPATIBLE"},
-    422: {"description": "VALIDATION_ERROR (себе; pair_id — не активная пара) | IDEMPOTENCY_KEY_REUSED"},
+    409: {"description": "DUELS_LIMIT {limit} | DUEL_EXISTS {duel_id} | LEVELS_INCOMPATIBLE | DUELS_NOT_AVAILABLE "
+                         "{pair_id} (спринт 10: у пары нет дуэльных наборов — китайский)"},
+    422: {"description": "VALIDATION_ERROR (себе; pair_id — не активная пара плана) | IDEMPOTENCY_KEY_REUSED"},
     503: {"description": "UPSTREAM_UNAVAILABLE {service: social}"}})
 async def duel_challenge(body: DuelChallengeIn, request: Request,
                          key: str | None = Header(default=None, alias="Idempotency-Key"),
@@ -78,6 +79,8 @@ async def duel_challenge(body: DuelChallengeIn, request: Request,
     """Вызов → DuelView (201; повтор ключа — 200 та же дуэль)."""
     k = idempotency_key(key)
     settings, t, me = settings_of(request), now(request), ref.user_id
+    if body.pair_id is not None and body.pair_id in settings.no_duel_pairs:
+        raise duels.duels_not_available(body.pair_id)  # спринт 10: до запросов к social
     body_hash = request_hash(body.model_dump())
     async with rt.transaction() as db:
         await learner_read(db, request, ref)

@@ -28,7 +28,8 @@ CHANGED = "catalog.glossary.changed.v1"
 LOOKUP = "/internal/v1/glossary/lookup"
 AI = "/internal/v1/glossary/ai-entries"
 FORMS = "/internal/v1/glossary/forms"
-ENTRY_FIELDS = set(ts.fields("content.ts", "GlossaryEntry"))
+# спринт 10: pinyin? — только у статей пары с изучаемым zh (у английских поля нет)
+ENTRY_FIELDS = set(ts.fields("content.ts", "GlossaryEntry")) - {"pinyin"}
 
 
 def ref(kind: str = "reading", key: str = "r-a1-coffee-shop", version: int = 1,

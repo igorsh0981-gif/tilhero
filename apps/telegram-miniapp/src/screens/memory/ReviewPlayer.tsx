@@ -25,6 +25,9 @@ import { Sheet, showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { reducedMotion, StepFrame } from "../lessons/steps";
 import { SpeakButton, TileBoard } from "./parts";
+import { hanChars, langOfText, targetOf, textLangOf } from "../../domain/zh";
+import { Py, Tl, useShowPinyin, zhInline } from "../../ui/zh";
+import { StrokesButton } from "../lessons/StrokesButton";
 import { useReview, type ReviewApi } from "./useReview";
 
 /**
@@ -271,6 +274,9 @@ function ReviewErrorLine({ api }: { api: ReviewApi }) {
 
 function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask; kid: boolean; error: ReactNode }) {
   const { t, l, lang } = useI18n();
+  // sprint 10: a task of Chinese (only choices, К8): characters, pinyin, the voice zh-CN
+  const zt = targetOf(task.lang);
+  const optLang = reviewOptionsLang(task);
   const [choice, setChoice] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [tiles, setTiles] = useState<Tiles>(tilesStart);
@@ -366,11 +372,13 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
         <Prompt task={task} kid={kid} />
 
         {task.answer_kind === "choice" ? (
-          <div ref={optsRef} className="opts" role="group" aria-label={t("rv.options")} lang={task.type === "meaning_choice" ? undefined : "en"}>
+          <div ref={optsRef} className={cx("opts", optLang === "zh-Hans" && "zh", optLang === "zh-Latn-pinyin" && "py")} role="group" aria-label={t("rv.options")} lang={optLang}>
             {task.options.map((o, i) => {
               const v = verdicts[i];
               const label = v === "right" ? t("mc.opt.right") : t(kid ? "mc.opt.wrongKid" : "mc.opt.wrong");
-              return <Opt key={i} on={choice === i} title={o} onClick={() => setChoice(i)} disabled={locked} verdict={v ? { kind: v, label, lang } : null} testId={`rv-opt-${i}`} />;
+              // sprint 10: characters with their pinyin (by the switch), pinyin options as they are
+              const title = optLang === "zh-Hans" ? <Tl text={o} target="zh" pinyin={task.options_pinyin?.[i] || null} /> : o;
+              return <Opt key={i} on={choice === i} title={title} onClick={() => setChoice(i)} disabled={locked} verdict={v ? { kind: v, label, lang } : null} testId={`rv-opt-${i}`} />;
             })}
           </div>
         ) : null}
@@ -381,7 +389,7 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
             <input
               id="rv-in"
               className="inp rv-in"
-              lang="en"
+              lang={textLangOf(zt)}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
@@ -398,7 +406,7 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
           </div>
         ) : null}
 
-        {task.answer_kind === "order" ? <TileBoard tiles={tileSet} state={tiles} onChange={setTiles} locked={locked} /> : null}
+        {task.answer_kind === "order" ? <TileBoard tiles={tileSet} state={tiles} onChange={setTiles} locked={locked} target={zt} /> : null}
 
         {/* hidden submit: Enter on the phone keyboard sends the typed answer */}
         <button type="submit" className="sr" tabIndex={-1} aria-hidden="true" disabled={!body || locked} />
@@ -409,7 +417,7 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
           {st.firstLetter ? <p className="sub ink">{t("rv.hint.firstIs", { s: st.firstLetter })}</p> : null}
           {st.revealed ? (
             <>
-              <p className="sub ink">{t("rv.hint.answerIs")} <b lang="en" data-testid="rv-revealed">{st.revealed}</b></p>
+              <p className="sub ink">{t("rv.hint.answerIs")} <b lang={zt === "zh" ? langOfAnswer(task.type, st.revealed) : "en"} data-testid="rv-revealed">{st.revealed}</b></p>
               <p className="sub small">{task.answer_kind === "text" ? t("rv.hint.typeIt") : t("rv.hint.pickIt")}</p>
             </>
           ) : null}
@@ -427,10 +435,21 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
   );
 }
 
+/** Sprint 10: the language of the options — translations (none), characters, pinyin or English. */
+export function reviewOptionsLang(task: Pick<ReviewTask, "type" | "lang">): string | undefined {
+  if (task.type === "meaning_choice") return undefined;
+  if (targetOf(task.lang) === "zh") return task.type === "pinyin_choice" ? "zh-Latn-pinyin" : "zh-Hans";
+  return "en";
+}
+const langOfAnswer = (type: ReviewTask["type"], text: string): string | undefined =>
+  type === "pinyin_choice" ? "zh-Latn-pinyin" : type === "meaning_choice" ? undefined : langOfText(text);
+
 /** What the task shows (bff.ts ReviewTask.prompt) — by type. */
 function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
   const { t, l } = useI18n();
   const p = task.prompt;
+  const zt = targetOf(task.lang);
+  const [pyPref] = useShowPinyin();
   const gap = (s: string | null) => {
     const parts = splitBlank(s);
     if (!parts) return s;
@@ -447,18 +466,46 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
       return (
         <div className="stack tight rv-intro">
           <span className="cap">{t("rv.intro.cap")}</span>
-          <h2 className="rv-word" lang="en" data-testid="rv-word">{p.text_en}</h2>
-          {p.text_en ? <SpeakButton text={p.text_en} voice={task.voice} kid={kid} testId="rv-listen" /> : null}
-          {p.gloss ? <p className="rv-gloss" data-testid="rv-gloss">{l(p.gloss)}</p> : null}
-          {p.example_en ? <p className="line-en" lang="en">{p.example_en}</p> : null}
+          <h2 className="rv-word" data-testid="rv-word">
+            <Tl text={p.text_en ?? ""} target={zt} pinyin={p.pinyin} center={zt === "zh"} />
+          </h2>
+          <span className="hrow">
+            {p.text_en ? <SpeakButton text={p.text_en} voice={task.voice} kid={kid} testId="rv-listen" /> : null}
+            {zt === "zh" && p.text_en ? <StrokesButton word={p.text_en} pinyin={p.pinyin ?? null} chars={hanChars(p.text_en)} testId="rv-strokes" /> : null}
+          </span>
+          {p.gloss ? <p className="rv-gloss" data-testid="rv-gloss">{zhInline(l(p.gloss))}</p> : null}
+          {p.example_en ? (
+            <p className="line-en">
+              <Tl text={p.example_en} target={zt} pinyin={p.example_pinyin} />
+            </p>
+          ) : null}
         </div>
       );
     case "meaning_choice":
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("rv.meaning.instr")}</p>
-          <h2 className="rv-word" lang="en" data-testid="rv-word">{p.text_en}</h2>
+          <h2 className="rv-word" data-testid="rv-word">
+            <Tl text={p.text_en ?? ""} target={zt} pinyin={p.pinyin} />
+          </h2>
           {p.text_en ? <SpeakButton text={p.text_en} voice={task.voice} kid={kid} testId="rv-listen" /> : null}
+        </div>
+      );
+    // sprint 10 (Chinese, К8): the characters by the translation (pinyin of the answer — by the switch)
+    case "hanzi_choice":
+      return (
+        <div className="stack tight">
+          <p className="lp-instr">{t("zh.rv.hanzi.instr")}</p>
+          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{zhInline(l(p.gloss))}</h2> : null}
+          {pyPref && p.pinyin ? <p className="sub" data-testid="rv-pinyin"><Py text={p.pinyin} /></p> : null}
+        </div>
+      );
+    // sprint 10: the pinyin of the characters (no pinyin, no sound — they would give the answer away)
+    case "pinyin_choice":
+      return (
+        <div className="stack tight">
+          <p className="lp-instr">{t("zh.rv.pinyin.instr")}</p>
+          <h2 className="rv-word zh-big" lang="zh-Hans" data-testid="rv-word">{p.text_en}</h2>
         </div>
       );
     case "listen_choice":
@@ -475,7 +522,7 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("rv.typed.instr")}</p>
-          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{l(p.gloss)}</h2> : null}
+          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{zhInline(l(p.gloss))}</h2> : null}
           {p.example_gap ? <p className="line-en rv-gapline" lang="en" data-testid="rv-example">{gap(p.example_gap)}</p> : null}
         </div>
       );
@@ -491,14 +538,14 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
       return (
         <div className="stack tight">
           <p className="lp-instr">{isLetterTiles(task.tiles) ? t("rv.assemble.letters") : t("rv.assemble.words")}</p>
-          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{l(p.gloss)}</h2> : null}
+          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{zhInline(l(p.gloss))}</h2> : null}
         </div>
       );
     case "error_fix":
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("rv.fix.instr")}</p>
-          {p.explanation ? <p className="h3" data-testid="rv-explanation">{l(p.explanation)}</p> : null}
+          {p.explanation ? <p className="h3" data-testid="rv-explanation">{zhInline(l(p.explanation))}</p> : null}
           {p.evidence ? (
             <div className="card fix-card">
               <span className="sub small">{t("sm.yours")}</span>
@@ -510,8 +557,10 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
     case "check_item":
       return (
         <div className="stack tight">
-          {p.instruction ? <p className="lp-instr">{l(p.instruction)}</p> : null}
-          <h2 className="lp-q" lang="en" data-testid="rv-check-prompt">{gap(p.prompt_en)}</h2>
+          {p.instruction ? <p className="lp-instr">{zhInline(l(p.instruction))}</p> : null}
+          <h2 className="lp-q" data-testid="rv-check-prompt">
+            <Tl text={p.prompt_en ?? ""} target={zt} pinyin={p.pinyin}>{gap(p.prompt_en)}</Tl>
+          </h2>
         </div>
       );
   }
@@ -534,7 +583,7 @@ function Feedback({ r, kid }: { r: ReviewTaskResult; kid: boolean }) {
             <>
               {" · "}
               <span data-testid="rv-right">
-                {t("rv.fb.right")} <b lang="en">{r.correct_answer}</b>
+                {t("rv.fb.right")} <b lang={langOfText(r.correct_answer)}>{r.correct_answer}</b>
               </span>
             </>
           ) : null}
@@ -574,10 +623,10 @@ function CheckDone({ result, task, kid, onNext }: { result: ReviewTaskResult; ta
           <li key={i} className="row">
             <span className={cx("mk", it.correct ? "ok" : "no")} aria-hidden="true">{it.correct ? "✓" : "–"}</span>
             <span className="t">
-              <b lang="en">{it.prompt_en}</b>
+              <b lang={langOfText(it.prompt_en)}>{it.prompt_en}</b>
               <span>
-                {t("rv.check.yours")}: <span lang="en">{it.your_answer ?? "—"}</span>
-                {it.correct ? ` · ${t("rv.check.right")}` : <> · {t("rv.fb.right")} <b lang="en">{it.correct_answer}</b></>}
+                {t("rv.check.yours")}: <span lang={langOfText(it.your_answer)}>{it.your_answer ?? "—"}</span>
+                {it.correct ? ` · ${t("rv.check.right")}` : <> · {t("rv.fb.right")} <b lang={langOfText(it.correct_answer)}>{it.correct_answer}</b></>}
               </span>
             </span>
           </li>

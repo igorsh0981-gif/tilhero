@@ -7,6 +7,9 @@
 - Попытка уровня — раз в 24 ч от старта (`level_check_attempts`): 409 LEVEL_CHECK_TOO_SOON {band, next_attempt_at}.
 - Итог (`LevelCheckResult`): верно ≥ 80 % → passed; разбор ошибок с верными ответами; событие
   `lesson.level_check.completed.v1`. Минут нет, удержаний billing нет, `lesson.session.*` не публикуется.
+- Спринт 10: курс — по паре (zh-core для ru-zh); у китайского последняя полоса пары (выше нет core-уроков аудитории)
+  не проверяется — засчитывать некуда (у английского это фильтрует learning-plan, как в спринте 9); разбор ошибок —
+  порядок слов без пробелов, пиньинь задания.
 """
 
 from __future__ import annotations
@@ -72,6 +75,19 @@ async def pool(catalog: CatalogGateway, snapshot: dict[str, Any], band: str,
             if item.get("type") in GRADABLE and item.get("item_id"):
                 out.append({"lesson_id": str(entry["lesson_id"]), "version": version, "item_id": str(item["item_id"])})
     return out
+
+
+def top_band(snapshot: dict[str, Any], audience: str) -> str | None:
+    """Верхняя полоса core-уроков курса для аудитории (спринт 10: последняя полоса пары)."""
+    found = [str(e.get("level")) for e in snapshot.get("lessons") or []
+             if e.get("kind") == "core" and audience in (e.get("audience") or []) and e.get("level") in BANDS]
+    return max(found, key=BANDS.index) if found else None
+
+
+def checkable(snapshot: dict[str, Any], band: str, audience: str) -> bool:
+    """Полоса ниже верхней полосы core-уроков аудитории — проверка что-то засчитывает."""
+    top = top_band(snapshot, audience)
+    return top is not None and band in BANDS and BANDS.index(band) < BANDS.index(top)
 
 
 def pick(seed: str, items: list[dict[str, Any]], total: int = ITEMS) -> list[dict[str, Any]]:
@@ -141,10 +157,14 @@ async def result_of(db: AsyncSession, s: Session, b: Bundle) -> dict[str, Any]:
         answer = st.answer if isinstance(st.answer, dict) else {}
         value = None if answer.get("dont_know") else answer.get("answer")
         view = st.payload.get("item") or {}
-        mistakes.append({"item_id": str(view.get("item_id") or st.ref["item_id"]),
-                         "prompt_en": str(view.get("prompt_en") or ""),
-                         "your_answer": answer_text(list(view.get("options") or []), value),
-                         "correct_answer": (correct_text(item) if item is not None else None) or ""})
+        lang = str(view.get("lang") or "en")
+        mistake = {"item_id": str(view.get("item_id") or st.ref["item_id"]),
+                   "prompt_en": str(view.get("prompt_en") or ""),
+                   "your_answer": answer_text(list(view.get("options") or []), value, lang),
+                   "correct_answer": (correct_text(item, lang) if item is not None else None) or ""}
+        if lang == "zh":  # спринт 10: пиньинь задания (у английского поля нет)
+            mistake["prompt_pinyin"] = view.get("prompt_pinyin")
+        mistakes.append(mistake)
     attempt = await db.get(LevelCheckAttempt, s.session_id)
     started = attempt.started_at if attempt is not None else s.created_at
     return {"session_id": str(s.session_id), "band": str(s.level), "correct": correct, "total": total,

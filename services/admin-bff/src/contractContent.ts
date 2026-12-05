@@ -20,6 +20,7 @@ import type {
   ContentRow,
   ContentSummary,
   ContentValidationError,
+  ContentValidationResult,
   ContentVersion,
   ContentVersionMeta,
   DiagnosticStats,
@@ -216,15 +217,24 @@ export const CONTENT_VERSION: Codec<ContentVersion> = C.obj<ContentVersion>({
 const TEXT_DRAFT = (max: number) => C.str(max);
 const LOC_DRAFT = C.obj<WordSetWord["gloss"]>({ ru: TEXT_DRAFT(WORD_SET_LIMITS.text), uz: TEXT_DRAFT(WORD_SET_LIMITS.text) });
 const POS = C.oneOf(PARTS_OF_SPEECH);
-export const WORD_SET_WORD: Codec<WordSetWord> = C.obj<WordSetWord>({
-  word_id: KEY,
-  en: TEXT_DRAFT(WORD_SET_LIMITS.en),
-  part_of_speech: POS,
-  forms: C.arr(TEXT_DRAFT(WORD_SET_LIMITS.en), WORD_SET_LIMITS.forms),
-  gloss: LOC_DRAFT,
-  example_en: TEXT_DRAFT(WORD_SET_LIMITS.example),
-  example_gloss: LOC_DRAFT,
-});
+export const WORD_SET_WORD: Codec<WordSetWord> = C.obj<WordSetWord>(
+  {
+    word_id: KEY,
+    en: TEXT_DRAFT(WORD_SET_LIMITS.en),
+    part_of_speech: POS,
+    forms: C.arr(TEXT_DRAFT(WORD_SET_LIMITS.en), WORD_SET_LIMITS.forms),
+    gloss: LOC_DRAFT,
+    example_en: TEXT_DRAFT(WORD_SET_LIMITS.example),
+    example_gloss: LOC_DRAFT,
+    // спринт 10 (zh): пиньинь и разбиение примера — необязательны (у английских слов их нет)
+    pinyin: C.nullable(TEXT_DRAFT(WORD_SET_LIMITS.pinyin)),
+    example_pinyin: C.nullable(TEXT_DRAFT(WORD_SET_LIMITS.text)),
+    example_tokens: C.nullable(C.arr(TEXT_DRAFT(WORD_SET_LIMITS.en), WORD_SET_LIMITS.tokens)),
+  },
+  "pinyin",
+  "example_pinyin",
+  "example_tokens",
+);
 export const WORD_SET_PAYLOAD: Codec<WordSetPayload> = C.obj<WordSetPayload>({
   set_id: KEY,
   course_id: KEY,
@@ -268,17 +278,24 @@ export function publicRow(r: ContentRowDomain): ContentRow {
   return row;
 }
 
-export const VALIDATION_RESULT: Codec<{ ok: boolean; errors: ContentValidationError[] }> = C.obj<{ ok: boolean; errors: ContentValidationError[] }>({
-  ok: C.bool,
-  errors: C.arr(
-    C.obj<ContentValidationError>({
-      path: C.str(300),
-      code: C.id(/^[A-Z][A-Z0-9_]{1,63}$/, 64),
-      message: C.str(1000),
-    }),
-    500,
-  ),
+const VALIDATION_ISSUE = C.obj<ContentValidationError>({
+  path: C.str(300),
+  code: C.id(/^[A-Z][A-Z0-9_]{1,63}$/, 64),
+  message: C.str(1000),
 });
+/**
+ * Сухая проверка (admin.ts ContentValidationResult). Спринт 10: `warnings` — предупреждения catalog (PINYIN_SUSPECT),
+ * публикацию не блокируют; необязательное — у английского контента и у catalog прошлой версии поля нет (нет поля или
+ * null → ключа нет в ответе, ответ прежний).
+ */
+export const VALIDATION_RESULT: Codec<ContentValidationResult> = C.obj<ContentValidationResult>(
+  {
+    ok: C.bool,
+    errors: C.arr(VALIDATION_ISSUE, 500),
+    warnings: C.arr(VALIDATION_ISSUE, 500),
+  },
+  "warnings",
+);
 
 export const AUDIO_BLOB: Codec<AudioBlob> = C.obj<AudioBlob>({
   blob_id: C.uuid,
@@ -358,7 +375,7 @@ const SHORT = (max: number) => C.str(max, 1);
 export const LANGUAGE: Codec<Language> = C.obj<Language>({
   code: LANG,
   name: C.obj<Language["name"]>({ ru: SHORT(80), uz: SHORT(80), en: SHORT(80) }),
-  script: C.oneOf(["Latn", "Cyrl"] as const),
+  script: C.oneOf(["Latn", "Cyrl", "Hans"] as const), // Hans — спринт 10 (zh)
   variants: C.arr(LANG, 20),
   asr: C.nullable(C.obj<NonNullable<Language["asr"]>>({ provider: SHORT(60), model: SHORT(120) })),
   tts: C.nullable(C.obj<NonNullable<Language["tts"]>>({ provider: SHORT(60), voices: C.arr(SHORT(60), 50) })),
@@ -377,8 +394,10 @@ const PAIR_PROPS = {
   status: C.oneOf(PAIR_STATUSES),
   release_at: C.nullable(C.str(40)),
   course_id: C.nullable(KEY),
+  // спринт 10: аудитории пары (null или нет поля — всем; ru-zh — teens, adults)
+  audiences: C.nullable(C.arr(C.oneOf(AUDIENCES), 3)),
 };
-export const LANGUAGE_PAIR: Codec<LanguagePair> = C.obj<LanguagePair>(PAIR_PROPS);
+export const LANGUAGE_PAIR: Codec<LanguagePair> = C.obj<LanguagePair>(PAIR_PROPS, "audiences");
 export const PAIR_CARD: Codec<PairCard> = C.obj<PairCard>({
   ...PAIR_PROPS,
   readiness: C.obj<PairCard["readiness"]>({
@@ -391,7 +410,7 @@ export const PAIR_CARD: Codec<PairCard> = C.obj<PairCard>({
     locales_checked_pct: C.num(0, 100),
   }),
   learners: COUNT,
-});
+}, "audiences");
 export const PAIR_CARDS = itemsOf(PAIR_CARD, 200);
 
 // ---------------------------------------------------------------- диагностика (diagnostics)

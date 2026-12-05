@@ -1,4 +1,4 @@
-"""Модели memory — зеркало миграций 0001–0002 (UNIQUE, индексы и CHECK объявлены и здесь: тест schema_drift).
+"""Модели memory — зеркало миграций 0001–0003 (UNIQUE, индексы и CHECK объявлены и здесь: тест schema_drift).
 
 user_id везде — ученик (`lrn` внутреннего токена). PII сервис не хранит; текст ученика — только цитата ошибки
 (`cards.error.evidence`, стирается через 90 дней) и ввод в повторении (`review_tasks.answer`, стирается через
@@ -38,7 +38,9 @@ GLOSS_SOURCES = ("course", "methodist", "ai")
 ANSWER_MODES = ("choice", "typed", "assemble", "listen", "manual")
 GRADES = ("again", "hard", "good")
 SESSION_STATUSES = ("active", "completed", "expired", "cancelled")
-TASK_TYPES = ("intro", "meaning_choice", "listen_choice", "typed", "cloze", "assemble", "error_fix", "check_item")
+TASK_TYPES = ("intro", "meaning_choice", "listen_choice", "typed", "cloze", "assemble", "error_fix", "check_item",
+              # спринт 10 (К8): китайский — только задания с выбором
+              "hanzi_choice", "pinyin_choice")
 RESULTS = ("correct", "almost", "incorrect")
 CHECK_STAGES = ("d7", "d30")
 CHECK_STATUSES = ("scheduled", "in_session", "passed", "failed", "cancelled")
@@ -109,6 +111,10 @@ class Card(Base):
     archived_by: Mapped[str | None] = mapped_column(String(8))
     created_at: Mapped[datetime] = mapped_column(TS, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    # спринт 10 (§4): пиньинь слова и примера (китайский; у английского — null). text_en / example_en — текст на
+    # изучаемом языке (К1): у китайского — иероглифы
+    pinyin: Mapped[str | None] = mapped_column(String(200))
+    example_pinyin: Mapped[str | None] = mapped_column(String(300))
 
 
 class ReviewLog(Base):
@@ -427,3 +433,21 @@ class WordSetVersion(Base):
     version: Mapped[int] = mapped_column(Integer(), primary_key=True, autoincrement=False)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB(), nullable=False)
     fetched_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+
+
+# ---------------------------------------------------------------- спринт 10: справочник языковых пар catalog (§4)
+
+
+class CatalogPairsCache(Base):
+    """Кеш справочника пар catalog (GET /internal/v1/pairs): «пара → курс» (наборы слов) и изучаемый язык пары —
+    как в learning-plan: одна строка, не старше WORD_SETS_MAX_AGE_SECONDS без перепроверки, публикация курса помечает
+    устаревшей; catalog недоступен — по кешу любого возраста, кеша нет — PAIR_COURSES."""
+
+    __tablename__ = "catalog_pairs"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_catalog_pairs_single_row"),)
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB(), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    checked_at: Mapped[datetime] = mapped_column(TS, nullable=False)
+    stale_since: Mapped[datetime | None] = mapped_column(TS)

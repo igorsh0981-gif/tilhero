@@ -5,9 +5,11 @@ import { errorText } from "../../api/errors";
 import { isLetterTiles, STRENGTH_BARS, tilesFree, tilesPick, tilesStart, tilesText, tilesUndo, tilesUnpick, type Tiles } from "../../domain/memory";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useDelayedFlag } from "../../state/hooks";
-import { haptic, playSpeech, prefetchSpeech, SpeechUnavailableError, stopSpeech, type EnVariant, type SpeechSpeed } from "../../tg";
+import { haptic, playSpeech, prefetchSpeech, SpeechUnavailableError, stopSpeech, type SpeechSpeed, type SpeechVariant } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, Pill } from "../../ui/kit";
+import { joinWords, textLangOf, type Target } from "../../domain/zh";
+import { Tl } from "../../ui/zh";
 import { showToast } from "../../ui/overlays";
 
 /** Strength of a card: bars AND a word (never colour alone); the full phrase for screen readers. */
@@ -61,7 +63,7 @@ export function GlossSourceNote({ source, unreviewed }: { source: GlossarySource
  */
 /** `ariaLabel` — the name for the screen reader when there are many buttons on a screen («Послушать: go»); it keeps the
  *  visible label in it. */
-export function SpeakButton(props: { text: string; voice?: EnVariant; label?: string; ariaLabel?: string; kid?: boolean; testId?: string; big?: boolean; className?: string }) {
+export function SpeakButton(props: { text: string; voice?: SpeechVariant; label?: string; ariaLabel?: string; kid?: boolean; testId?: string; big?: boolean; className?: string }) {
   const { t, fmt } = useI18n();
   const [phase, setPhase] = useState<"idle" | "waiting" | "playing">("idle");
   const loading = useDelayedFlag(phase === "waiting");
@@ -118,14 +120,27 @@ export function SpeakButton(props: { text: string; voice?: EnVariant; label?: st
 
 /** «Собери»: tap a tile to add it, tap it in the answer to give it back, «Отменить» — the last one, «Сначала» — all.
  *  Shared by «Повторение дня» and (sprint 9) the assembly of a phrase in a short lesson. */
-export function TileBoard({ tiles, state, onChange, locked, label, idPrefix = "rv" }: { tiles: string[]; state: Tiles; onChange: (s: Tiles) => void; locked: boolean; label?: string; idPrefix?: string }) {
+export function TileBoard({ tiles, state, onChange, locked, label, idPrefix = "rv", target = "en", pinyin = null }: {
+  tiles: string[];
+  state: Tiles;
+  onChange: (s: Tiles) => void;
+  locked: boolean;
+  label?: string;
+  idPrefix?: string;
+  /** sprint 10: Chinese — words glued without spaces (К2), characters with their pinyin (when shown) */
+  target?: Target;
+  /** the pinyin of the tiles to show (null — hidden by the switch or none) */
+  pinyin?: readonly string[] | null;
+}) {
   const { t } = useI18n();
   const letters = isLetterTiles(tiles);
   const free = tilesFree(state, tiles.length);
+  const zh = target === "zh";
+  const tile = (i: number) => (zh ? <Tl text={tiles[i] ?? ""} target="zh" pinyin={pinyin?.[i] ?? null} easy center /> : tiles[i]);
   return (
     <div className="stack tight">
       <p className="lb" id={`${idPrefix}-line-l`}>{label ?? t("rv.assemble.line")}</p>
-      <div className={cx("ow-line rv-line", letters && "letters")} role="group" aria-labelledby={`${idPrefix}-line-l`} lang="en" data-testid={`${idPrefix}-line`} aria-live="polite">
+      <div className={cx("ow-line rv-line", letters && "letters", zh && "zh")} role="group" aria-labelledby={`${idPrefix}-line-l`} lang={textLangOf(target)} data-testid={`${idPrefix}-line`} aria-live="polite">
         {state.picked.length === 0 ? <span className="ph" lang="ru">{t("dx.order.empty")}</span> : null}
         {state.picked.map((i, k) => (
           <button
@@ -137,11 +152,17 @@ export function TileBoard({ tiles, state, onChange, locked, label, idPrefix = "r
             aria-label={t("dx.order.remove", { w: tiles[i] ?? "" })}
             data-testid={`${idPrefix}-line-${k}`}
           >
-            {tiles[i]}
+            {tile(i)}
           </button>
         ))}
       </div>
-      <p className="sr" aria-live="polite" data-testid={`${idPrefix}-assembled`}>{tilesText(state, tiles)}</p>
+      {zh && state.picked.length ? (
+        // sprint 10: the phrase as it is written — without spaces
+        <p className="zh-joined" lang="zh-Hans" data-testid={`${idPrefix}-joined`}>{joinWords("zh", state.picked.map((i) => tiles[i] ?? ""))}</p>
+      ) : null}
+      <p className="sr" aria-live="polite" data-testid={`${idPrefix}-assembled`} lang={zh ? "zh-Hans" : undefined}>
+        {zh ? joinWords("zh", state.picked.map((i) => tiles[i] ?? "")) : tilesText(state, tiles)}
+      </p>
       <div className="hrow between">
         <p className="lb" id={`${idPrefix}-bank-l`}>{t("dx.order.bank")}</p>
         <span className="hrow">
@@ -153,7 +174,7 @@ export function TileBoard({ tiles, state, onChange, locked, label, idPrefix = "r
           </Btn>
         </span>
       </div>
-      <div className={cx("ow-bank", letters && "letters")} role="group" aria-labelledby={`${idPrefix}-bank-l`} lang="en" data-testid={`${idPrefix}-bank`}>
+      <div className={cx("ow-bank", letters && "letters", zh && "zh")} role="group" aria-labelledby={`${idPrefix}-bank-l`} lang={textLangOf(target)} data-testid={`${idPrefix}-bank`}>
         {free.map((i) => (
           <button
             key={i}
@@ -164,7 +185,7 @@ export function TileBoard({ tiles, state, onChange, locked, label, idPrefix = "r
             aria-label={t("dx.order.add", { w: tiles[i] ?? "" })}
             data-testid={`${idPrefix}-tile-${i}`}
           >
-            {tiles[i]}
+            {tile(i)}
           </button>
         ))}
       </div>
