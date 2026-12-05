@@ -1,0 +1,65 @@
+[
+  {
+    "module_id": "uz-m4-kundalik",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Kundalik hayot: повседневная жизнь",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Рассказать о своём дне и расписании, ездить на транспорте, говорить о прошлом и о том, что происходит сейчас, что вы можете и что нужно сделать",
+      "uz": ""
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "uz-l-a2-01-kun-tartibi",
+      "uz-l-a2-02-ish-vaqti",
+      "uz-l-a2-03-transport",
+      "uz-l-a2-04-kecha",
+      "uz-l-a2-05-hozir",
+      "uz-l-a2-06-kerak"
+    ]
+  },
+  {
+    "module_id": "uz-m5-odamlar",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Odamlar va salomatlik: люди и здоровье",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Описать внешность и характер, сказать врачу, что болит, поговорить о спорте и увлечениях, пригласить, сравнить и выбрать лучшее",
+      "uz": ""
+    },
+    "theme": "health",
+    "lesson_ids": [
+      "uz-l-a2-07-tashqi",
+      "uz-l-a2-08-salomatlik",
+      "uz-l-a2-09-sport",
+      "uz-l-a2-10-qiziqish",
+      "uz-l-a2-11-solishtirish",
+      "uz-l-a2-12-eng"
+    ]
+  },
+  {
+    "module_id": "uz-m6-shahar",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Shahar va sayohat: город и поездки",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Заселиться в гостиницу, купить одежду, заказать в ресторане, поговорить о погоде, работе и учёбе, рассказать о прогулке по городу",
+      "uz": ""
+    },
+    "theme": "travel",
+    "lesson_ids": [
+      "uz-l-a2-13-mehmonxona",
+      "uz-l-a2-14-kiyim",
+      "uz-l-a2-15-restoran",
+      "uz-l-a2-16-fasllar",
+      "uz-l-a2-17-ish-oqish",
+      "uz-l-a2-18-shahar"
+    ]
+  }
+]

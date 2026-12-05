@@ -1,0 +1,592 @@
+[
+  {
+    "skill_id": "uz.a2.function.daily-routine",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Распорядок дня",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рассказать о своём обычном дне: когда встаёте, уходите и возвращаетесь",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.function.tell-time"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.routine"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.time-dan",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Время с -dan: keyin, oldin, -gacha",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить «после», «перед» и «с … до …»: darsdan keyin, ishdan oldin, toʻqqizdan oltigacha",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.case-ga"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.dan-gacha"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.vocabulary.transport",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Транспорт",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Называть транспорт, садиться и выходить: metroda, avtobusga minmoq, bekatda tushmoq",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.function.directions"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.transport"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.imperative",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Вежливая просьба: -ing",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Просить и указывать формой -ing / -ng: toʻxtang, buriling, olib keling; запрет — -mang",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.function.order-food"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.imperative"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.past-di",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Прошедшее время -di",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рассказывать о прошлом: bordim, koʻrdingizmi?, bormadik",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.present-future"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.past-di"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.past-events",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Рассказ о выходных",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рассказать, что вы делали вчера и в выходные: avval … keyin",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a2.grammar.past-di"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.func.past-events"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.present-yap",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Сейчас: -yap-",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить о действии в момент речи: qilyapman, eshitmayapman, nima qilyapsiz?",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.present-future"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.present-yap"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.phone-call",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Разговор по телефону",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Позвонить, сказать, что вы делаете, договориться о встрече, переспросить",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a2.grammar.present-yap"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.func.phone"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.ability",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Могу: -a olaman",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить, что умеете и можете: gapira olaman, takrorlay olasizmi?, kela olmayman",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.present-future"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.olaman"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.kerak",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Нужно и можно: kerak, shart, mumkin",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Menga … kerak; borishim kerak; kelishingiz shart; kiyib koʻrishim mumkinmi?",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.possessive"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.kerak"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.verbal-noun",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Имя действия -ish",
+      "uz": ""
+    },
+    "description": {
+      "ru": "suzish «плавание», yugurishni yaxshi koʻraman, turishim kerak",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.case-ni"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.ish"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.describe-people",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Внешность",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Описывать внешность: baland boʻyli, qora sochli, koʻzoynakli; на кого похож",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.function.talk-family"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.appearance"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.health",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Здоровье: у меня болит",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Сказать врачу, что болит: boshim ogʻriyapti, tomogʻim ogʻriyapti; понять совет",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a2.grammar.present-yap"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.health"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.vocabulary.sport",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Спорт",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить о спорте и умениях: futbol oʻynayman, suza olasizmi?, haftada uch marta",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.function.likes"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.sport"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.invite",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Приглашение: -aylik",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Пригласить и ответить: boraylikmi?, Bajonidil!, Afsuski, bandman",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.function.likes"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.aylik",
+      "uz.voc.hobbies"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.comparative",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Сравнение: -roq",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Сравнивать: Metro avtobusdan tezroq; Sekinroq gapiring",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a2.function.describe-people"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.roq"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.superlative",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Самый: eng",
+      "uz": ""
+    },
+    "description": {
+      "ru": "eng yaxshi doʻstim, oiladagi eng kichik, hammadan aqlli",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a2.grammar.comparative"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.eng"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.vocabulary.character",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Характер и любимое",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Описывать характер: mehribon, quvnoq, aqlli, odobli; sevimli «любимый»",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a2.function.describe-people"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.character"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.hotel",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "В гостинице",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Заселиться, назвать срок и число людей, попросить полотенце, сказать, что не работает",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.function.ask-price"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.travel"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.uchun",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Послелог uchun",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Для кого и на какой срок: siz uchun, ikki kishi uchun, uch kun uchun",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.case-ga"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.postpositions"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.clothes",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Одежда и цвет",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Выбрать одежду, спросить размер, цвет и скидку, примерить: kiyib koʻrishim mumkinmi?",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.function.ask-price"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.clothes",
+      "uz.voc.shopping"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.restaurant",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "В ресторане",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Попросить столик и меню, спросить совет, заказать блюдо: menyuni olib keling",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.function.order-food"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.food"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.bilan",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Послелог bilan",
+      "uz": ""
+    },
+    "description": {
+      "ru": "С кем и с чем: doʻstlarim bilan, limon bilan choy, karta bilan toʻlayman",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.case-ni"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.postpositions"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.weather",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Погода и времена года",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить о погоде и временах года: yomgʻir yogʻyapti, qishda sovuq",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.case-da"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.weather"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.because",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Причина: chunki, shuning uchun",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Объяснять причину и следствие: …, chunki …; …, shuning uchun …",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.present-future"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.chunki"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.work-study",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Работа и учёба",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рассказать о работе, коллегах и учёбе: hamkasb, rahbar, oʻrganyapman",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.function.talk-job"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.jobs"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.grammar.haqida",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Послелог haqida",
+      "uz": ""
+    },
+    "description": {
+      "ru": "О чём: ish haqida, Bu kitob nima haqida?, gapirib bering",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a1.grammar.possessive"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.postpositions"
+    ]
+  },
+  {
+    "skill_id": "uz.a2.function.city-sights",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Прогулка по городу",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рассказать о прогулке по городу: muzey, maydon, teatr; rasmga oldim",
+      "uz": ""
+    },
+    "level": "A2",
+    "prerequisites": [
+      "uz.a2.grammar.past-di"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.places"
+    ]
+  }
+]

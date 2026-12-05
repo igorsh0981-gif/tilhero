@@ -1,0 +1,5257 @@
+[
+  {
+    "lesson_id": "uz-l-a2-01-kun-tartibi",
+    "course_id": "uz-core",
+    "module_id": "uz-m4-kundalik",
+    "title": {
+      "ru": "Мой день: распорядок",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Рассказать о своём обычном дне: когда вы встаёте, выходите из дома и возвращаетесь; «после» и «перед» с -dan",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "home"
+    ],
+    "primary_skill_id": "uz.a2.function.daily-routine",
+    "secondary_skill_ids": [
+      "uz.a2.grammar.time-dan"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a1.function.tell-time"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните A1: скажите вслух, который сейчас час и во сколько вы встаёте: Hozir soat … Men soat …da turaman.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Распорядок дня — глаголы в настоящем-будущем: uygʻonaman «просыпаюсь», yuvinaman «умываюсь», kiyinaman «одеваюсь», yotaman «ложусь спать». Откуда — с -dan, куда — с -ga: uydan chiqaman «выхожу из дома», uyga qaytaman «возвращаюсь домой». «После» и «перед» — keyin и oldin после слова с -dan: nonushtadan keyin «после завтрака», ishdan oldin «перед работой». Odatda — «обычно», kunduzi — «днём».",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: друг Сардор спрашивает о вашем дне. Расскажите, когда вы встаёте, что делаете после завтрака и когда возвращаетесь домой.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Расскажите о своём дне вслух: Men soat …da uygʻonaman. Nonushtadan keyin … Kechqurun uyga …",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "uygʻonmoq",
+        "gloss": {
+          "ru": "просыпаться",
+          "uz": ""
+        },
+        "example_en": "Men odatda soat yettida uygʻonaman."
+      },
+      {
+        "en": "odatda",
+        "gloss": {
+          "ru": "обычно",
+          "uz": ""
+        },
+        "example_en": "Odatda soat sakkizda nonushta qilaman."
+      },
+      {
+        "en": "kiyinmoq",
+        "gloss": {
+          "ru": "одеваться",
+          "uz": ""
+        },
+        "example_en": "Nonushtadan keyin kiyinaman."
+      },
+      {
+        "en": "chiqmoq",
+        "gloss": {
+          "ru": "выходить",
+          "uz": ""
+        },
+        "example_en": "Men uydan soat sakkizda chiqaman."
+      },
+      {
+        "en": "oldin",
+        "gloss": {
+          "ru": "до, перед (-dan oldin); раньше",
+          "uz": ""
+        },
+        "example_en": "Ishdan oldin qahva ichaman."
+      },
+      {
+        "en": "kunduzi",
+        "gloss": {
+          "ru": "днём",
+          "uz": ""
+        },
+        "example_en": "Kunduzi ishxonada ishlayman."
+      },
+      {
+        "en": "qaytmoq",
+        "gloss": {
+          "ru": "возвращаться",
+          "uz": ""
+        },
+        "example_en": "Kechqurun soat oltida uyga qaytaman."
+      },
+      {
+        "en": "yuvinmoq",
+        "gloss": {
+          "ru": "умываться",
+          "uz": ""
+        },
+        "example_en": "Men har kuni ertalab yuvinaman."
+      },
+      {
+        "en": "yotmoq",
+        "gloss": {
+          "ru": "ложиться (спать); лежать",
+          "uz": ""
+        },
+        "example_en": "Men soat oʻn birda yotaman."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Men odatda soat yettida uygʻonaman.",
+        "gloss": {
+          "ru": "Обычно я просыпаюсь в семь.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Nonushtadan keyin kiyinaman va uydan chiqaman.",
+        "gloss": {
+          "ru": "После завтрака я одеваюсь и выхожу из дома.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Ishdan oldin qahva ichaman.",
+        "gloss": {
+          "ru": "Перед работой я пью кофе.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kunduzi ishxonada ishlayman.",
+        "gloss": {
+          "ru": "Днём я работаю в офисе.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kechqurun soat oltida uyga qaytaman.",
+        "gloss": {
+          "ru": "Вечером в шесть я возвращаюсь домой.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Darsdan keyin uyga qaytaman va dam olaman.",
+        "gloss": {
+          "ru": "После урока я возвращаюсь домой и отдыхаю.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-01-kun-tartibi",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-01-kun-tartibi-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.daily-routine",
+        "instruction": {
+          "ru": "Выберите ответ на вопрос.",
+          "uz": ""
+        },
+        "prompt_en": "Sardor: Siz odatda soat nechada uygʻonasiz?",
+        "options": [
+          "Soat yettida uygʻonaman.",
+          "Soat yetti uygʻonaman.",
+          "Soat yettida uygʻonasiz."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-01-kun-tartibi-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.grammar.time-dan",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «после завтрака»?",
+          "uz": ""
+        },
+        "prompt_en": "Sardor: Qachon kiyinasiz?",
+        "options": [
+          "nonushtadan keyin",
+          "nonushtaga keyin",
+          "nonushtada keyin"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-01-kun-tartibi-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.function.daily-routine",
+        "instruction": {
+          "ru": "Соберите фразу «Вечером я возвращаюсь домой».",
+          "uz": ""
+        },
+        "prompt_en": "Sardor: Kechqurun nima qilasiz?",
+        "options": [
+          "qaytaman.",
+          "kechqurun",
+          "uyga",
+          "Men"
+        ],
+        "answer": [
+          "Men",
+          "kechqurun",
+          "uyga",
+          "qaytaman."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-01-kun-tartibi-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.time-dan",
+        "instruction": {
+          "ru": "Впишите слово «перед»: «Перед работой я пью кофе».",
+          "uz": ""
+        },
+        "prompt_en": "Ishdan ___ qahva ichaman.",
+        "options": [],
+        "answer": [
+          "oldin"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-01-kun-tartibi-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.daily-routine",
+        "instruction": {
+          "ru": "Выберите слово: «Обычно я ложусь спать в одиннадцать».",
+          "uz": ""
+        },
+        "prompt_en": "Men … soat oʻn birda yotaman.",
+        "options": [
+          "odatda",
+          "kunduzi",
+          "ertaga"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "«После» — -dan keyin: darsdan keyin. «Перед» — -dan oldin: ishdan oldin.",
+        "uz": ""
+      },
+      {
+        "ru": "Из дома — uydan chiqaman, домой — uyga qaytaman.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-02-ish-vaqti",
+    "course_id": "uz-core",
+    "module_id": "uz-m4-kundalik",
+    "title": {
+      "ru": "С девяти до шести: -dan … -gacha",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Говорить о расписании и часах работы: с какого и до какого часа, дня, места",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "work",
+      "study"
+    ],
+    "primary_skill_id": "uz.a2.grammar.time-dan",
+    "secondary_skill_ids": [
+      "uz.a2.function.daily-routine"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.function.daily-routine"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: расскажите, когда вы выходите из дома и когда возвращаетесь: uydan …da chiqaman, uyga …da qaytaman.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "«С … до …» — -dan … -gacha: soat toʻqqizdan oltigacha «с девяти до шести», dushanbadan jumagacha «с понедельника по пятницу», uydan ishxonagacha «от дома до офиса». -dan отвечает на вопрос «с какого? откуда?», -gacha — «до какого часа? до какого места?». Глаголы расписания: boshlanadi «начинается», tugaydi «заканчивается», ochiladi «открывается», yopiladi «закрывается». Здесь -l- похоже на русское -ся: boshlamoq «начинать» → boshlanmoq «начинаться». Tanaffus — «перерыв», dam olish kuni — «выходной».",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы пришли в библиотеку. Сотрудница Малика рассказывает, когда библиотека работает. Скажите, зачем пришли и когда придёте снова.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух свой график: Men soat …dan …gacha ishlayman (oʻqiyman). Dam olish kunim — …",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "ochilmoq",
+        "gloss": {
+          "ru": "открываться",
+          "uz": ""
+        },
+        "example_en": "Doʻkon soat sakkizda ochiladi."
+      },
+      {
+        "en": "yopilmoq",
+        "gloss": {
+          "ru": "закрываться",
+          "uz": ""
+        },
+        "example_en": "Dorixona soat oʻnda yopiladi."
+      },
+      {
+        "en": "doʻkon",
+        "gloss": {
+          "ru": "магазин",
+          "uz": ""
+        },
+        "example_en": "Doʻkon soat sakkizda ochiladi."
+      },
+      {
+        "en": "tanaffus",
+        "gloss": {
+          "ru": "перерыв",
+          "uz": ""
+        },
+        "example_en": "Soat birdan ikkigacha tanaffus."
+      },
+      {
+        "en": "dam olish kuni",
+        "gloss": {
+          "ru": "выходной день",
+          "uz": ""
+        },
+        "example_en": "Yakshanba — dam olish kuni."
+      },
+      {
+        "en": "boshlanmoq",
+        "gloss": {
+          "ru": "начинаться",
+          "uz": ""
+        },
+        "example_en": "Dars soat toʻqqizda boshlanadi."
+      },
+      {
+        "en": "tugamoq",
+        "gloss": {
+          "ru": "заканчиваться",
+          "uz": ""
+        },
+        "example_en": "Dars soat toʻrtda tugaydi."
+      },
+      {
+        "en": "jadval",
+        "gloss": {
+          "ru": "расписание",
+          "uz": ""
+        },
+        "example_en": "Darslar jadvali qayerda?"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Men soat toʻqqizdan oltigacha ishlayman.",
+        "gloss": {
+          "ru": "Я работаю с девяти до шести.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Darslar dushanbadan jumagacha.",
+        "gloss": {
+          "ru": "Занятия — с понедельника по пятницу.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Doʻkon soat sakkizda ochiladi va oʻnda yopiladi.",
+        "gloss": {
+          "ru": "Магазин открывается в восемь и закрывается в десять.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Soat birdan ikkigacha tanaffus.",
+        "gloss": {
+          "ru": "С часу до двух перерыв.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Uydan ishxonagacha piyoda boraman.",
+        "gloss": {
+          "ru": "От дома до офиса я хожу пешком.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Shanba va yakshanba — dam olish kuni.",
+        "gloss": {
+          "ru": "Суббота и воскресенье — выходные.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-02-ish-vaqti",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-02-ish-vaqti-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.time-dan",
+        "instruction": {
+          "ru": "Выберите ответ на вопрос.",
+          "uz": ""
+        },
+        "prompt_en": "Malika: Siz soat nechadan nechagacha ishlaysiz?",
+        "options": [
+          "Soat toʻqqizdan beshgacha.",
+          "Soat toʻqqizga beshdan.",
+          "Soat toʻqqizda beshda."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-02-ish-vaqti-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.grammar.time-dan",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «с понедельника по пятницу»?",
+          "uz": ""
+        },
+        "prompt_en": "Malika: Darslar qachon boʻladi?",
+        "options": [
+          "dushanbadan jumagacha",
+          "dushanbaga jumadan",
+          "dushanbada jumagacha"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-02-ish-vaqti-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.function.daily-routine",
+        "instruction": {
+          "ru": "Соберите фразу «Магазин открывается в восемь».",
+          "uz": ""
+        },
+        "prompt_en": "Malika: Ertalab non olmoqchiman.",
+        "options": [
+          "soat",
+          "Doʻkon",
+          "ochiladi.",
+          "sakkizda"
+        ],
+        "answer": [
+          "Doʻkon",
+          "soat",
+          "sakkizda",
+          "ochiladi."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-02-ish-vaqti-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.time-dan",
+        "instruction": {
+          "ru": "Впишите слово «до двух»: «С часу до двух — перерыв».",
+          "uz": ""
+        },
+        "prompt_en": "Soat birdan ___ tanaffus.",
+        "options": [],
+        "answer": [
+          "ikkigacha"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-02-ish-vaqti-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.daily-routine",
+        "instruction": {
+          "ru": "Выберите слово: «Урок заканчивается в четыре».",
+          "uz": ""
+        },
+        "prompt_en": "Dars soat toʻrtda …",
+        "options": [
+          "tugaydi.",
+          "boshlanadi.",
+          "ochiladi."
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "«С … до …» — -dan … -gacha: soat birdan ikkigacha.",
+        "uz": ""
+      },
+      {
+        "ru": "Ochiladi — открывается, yopiladi — закрывается, boshlanadi — начинается, tugaydi — заканчивается.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-03-transport",
+    "course_id": "uz-core",
+    "module_id": "uz-m4-kundalik",
+    "title": {
+      "ru": "На чём вы едете? Транспорт",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Называть транспорт, садиться и выходить, просить водителя повернуть и остановиться вежливой формой -ing",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "primary_skill_id": "uz.a2.vocabulary.transport",
+    "secondary_skill_ids": [
+      "uz.a2.grammar.imperative"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a1.function.directions"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите, с какого и до какого часа вы работаете или учитесь: soat …dan …gacha.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "На чём едем — с -da: metroda, avtobusda, poyezdda, samolyotda. Сесть в транспорт — -ga minmoq: avtobusga minaman; выйти — -dan tushmoq: avtobusdan tushaman, а «на остановке» — bekatda tushaman. Вежливая просьба (повелительное наклонение) — основа глагола + -ing, после гласной -ng: toʻxtamoq → toʻxtang «остановитесь», tushmoq → tushing «выходите», burilmoq → buriling «поверните». «Не …» — -mang: toʻxtamang «не останавливайтесь». Вы уже знаете bering и oling — это та же форма. Tez — «быстро», sekin — «медленно», tirbandlik — «пробка».",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы в такси. Скажите водителю Рустаму, куда ехать, где повернуть и где остановиться.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух, как вы едете на работу или учёбу: Men … -da boraman. … bekatida tushaman. И попросите: Shu yerda toʻxtang, iltimos.",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "poyezd",
+        "gloss": {
+          "ru": "поезд",
+          "uz": ""
+        },
+        "example_en": "Samarqandga poyezdda boramiz."
+      },
+      {
+        "en": "minmoq",
+        "gloss": {
+          "ru": "садиться (в транспорт)",
+          "uz": ""
+        },
+        "example_en": "Avtobusga shu bekatda minamiz."
+      },
+      {
+        "en": "toʻxtamoq",
+        "gloss": {
+          "ru": "останавливаться",
+          "uz": ""
+        },
+        "example_en": "Haydovchi aka, shu yerda toʻxtang, iltimos."
+      },
+      {
+        "en": "burilmoq",
+        "gloss": {
+          "ru": "поворачивать",
+          "uz": ""
+        },
+        "example_en": "Keyin chapga buriling."
+      },
+      {
+        "en": "sekin",
+        "gloss": {
+          "ru": "медленно; медленный",
+          "uz": ""
+        },
+        "example_en": "Ertalab tirbandlik, avtobus sekin yuradi."
+      },
+      {
+        "en": "tirbandlik",
+        "gloss": {
+          "ru": "пробка (на дороге)",
+          "uz": ""
+        },
+        "example_en": "Ertalab koʻchada tirbandlik."
+      },
+      {
+        "en": "tushmoq",
+        "gloss": {
+          "ru": "выходить (из транспорта); спускаться",
+          "uz": ""
+        },
+        "example_en": "Chorsu bekatida tushing."
+      },
+      {
+        "en": "tez",
+        "gloss": {
+          "ru": "быстро; быстрый",
+          "uz": ""
+        },
+        "example_en": "Metroda tez boraman."
+      },
+      {
+        "en": "samolyot",
+        "gloss": {
+          "ru": "самолёт",
+          "uz": ""
+        },
+        "example_en": "Samolyot tez, lekin qimmat."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Men ishga metroda boraman.",
+        "gloss": {
+          "ru": "Я езжу на работу на метро.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Samarqandga poyezdda boramiz.",
+        "gloss": {
+          "ru": "В Самарканд мы едем на поезде.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Avtobusga shu bekatda minamiz.",
+        "gloss": {
+          "ru": "Мы садимся в автобус на этой остановке.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Haydovchi aka, shu yerda toʻxtang, iltimos.",
+        "gloss": {
+          "ru": "Водитель, остановите здесь, пожалуйста.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Keyin chapga buriling.",
+        "gloss": {
+          "ru": "Потом поверните налево.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Ertalab tirbandlik, avtobus sekin yuradi.",
+        "gloss": {
+          "ru": "Утром пробки, автобус едет медленно.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-03-transport",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-03-transport-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.vocabulary.transport",
+        "instruction": {
+          "ru": "Выберите ответ на вопрос.",
+          "uz": ""
+        },
+        "prompt_en": "Rustam: Ishga nimada borasiz?",
+        "options": [
+          "Metroda boraman.",
+          "Metroga boraman.",
+          "Metrodan boraman."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-03-transport-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.grammar.imperative",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Остановитесь здесь, пожалуйста»?",
+          "uz": ""
+        },
+        "prompt_en": "Rustam: Mana, Chorsu bozori.",
+        "options": [
+          "Shu yerda toʻxtang, iltimos.",
+          "Shu yerda toʻxtayman, iltimos.",
+          "Shu yerda toʻxtamang, iltimos."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-03-transport-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.vocabulary.transport",
+        "instruction": {
+          "ru": "Соберите фразу «Выходите на остановке Чорсу».",
+          "uz": ""
+        },
+        "prompt_en": "Kamola: Men Chorsu bozoriga boraman. Qayerda tushaman?",
+        "options": [
+          "bekatida",
+          "tushing.",
+          "Chorsu"
+        ],
+        "answer": [
+          "Chorsu",
+          "bekatida",
+          "tushing."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-03-transport-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.imperative",
+        "instruction": {
+          "ru": "Впишите слово «поверните»: «Потом поверните налево».",
+          "uz": ""
+        },
+        "prompt_en": "Keyin chapga ___.",
+        "options": [],
+        "answer": [
+          "buriling"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-03-transport-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.vocabulary.transport",
+        "instruction": {
+          "ru": "Выберите слово: «Утром пробки, автобус едет медленно».",
+          "uz": ""
+        },
+        "prompt_en": "Ertalab tirbandlik, avtobus … yuradi.",
+        "options": [
+          "sekin",
+          "tez",
+          "erta"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "На чём? — с -da: metroda, poyezdda. Сесть — -ga minmoq, выйти — -dan tushmoq.",
+        "uz": ""
+      },
+      {
+        "ru": "Просьба: основа + -ing / -ng: toʻxtang, tushing, buriling.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-04-kecha",
+    "course_id": "uz-core",
+    "module_id": "uz-m4-kundalik",
+    "title": {
+      "ru": "Что вы делали вчера? Прошедшее время -di",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Рассказать о вчерашнем дне и выходных: куда ходили, с кем встречались, что смотрели",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "hobbies"
+    ],
+    "primary_skill_id": "uz.a2.grammar.past-di",
+    "secondary_skill_ids": [
+      "uz.a2.function.past-events"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.function.daily-routine"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите, на чём вы ездите на работу или учёбу и где выходите: … -da boraman, … bekatida tushaman.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Прошедшее время — основа + -di + короткое окончание: bordim «я пошёл», bording «ты пошёл», bordi «он, она пошли», bordik «мы пошли», bordingiz «вы пошли», bordilar «они пошли». Окончания -m, -ng, -k, -ngiz короче, чем в настоящем (-man, -san, -miz, -siz). Рода нет: bordi — и «он пошёл», и «она пошла». «Не …» — -ma- перед -di: bormadim «я не ходил». Вопрос — -mi в конце: Kino koʻrdingizmi? Порядок событий: avval … keyin «сначала … потом»; oʻtgan hafta «на прошлой неделе».",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: друг Азиз спрашивает, как прошли ваши выходные. Расскажите, что вы делали в субботу и воскресенье, и объясните, почему не ответили на звонок.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Расскажите вслух о вчерашнем дне: Kecha avval …, keyin … Kechqurun …",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "uchrashmoq",
+        "gloss": {
+          "ru": "встречаться",
+          "uz": ""
+        },
+        "example_en": "Kecha biz choyxonada uchrashdik."
+      },
+      {
+        "en": "tomosha qilmoq",
+        "gloss": {
+          "ru": "смотреть (фильм, матч)",
+          "uz": ""
+        },
+        "example_en": "Shanba kuni kino tomosha qildik."
+      },
+      {
+        "en": "kino",
+        "gloss": {
+          "ru": "кино, фильм",
+          "uz": ""
+        },
+        "example_en": "Kechqurun kinoga bordik."
+      },
+      {
+        "en": "avval",
+        "gloss": {
+          "ru": "сначала; раньше",
+          "uz": ""
+        },
+        "example_en": "Avval nonushta qildim, keyin ishga bordim."
+      },
+      {
+        "en": "qoʻngʻiroq qilmoq",
+        "gloss": {
+          "ru": "звонить (по телефону)",
+          "uz": ""
+        },
+        "example_en": "Oʻtgan hafta onamga qoʻngʻiroq qildim."
+      },
+      {
+        "en": "oʻtgan",
+        "gloss": {
+          "ru": "прошлый",
+          "uz": ""
+        },
+        "example_en": "Oʻtgan yili Samarqandga bordik."
+      },
+      {
+        "en": "charchamoq",
+        "gloss": {
+          "ru": "уставать",
+          "uz": ""
+        },
+        "example_en": "Men juda charchadim, uyda dam oldim."
+      },
+      {
+        "en": "sayr qilmoq",
+        "gloss": {
+          "ru": "гулять",
+          "uz": ""
+        },
+        "example_en": "Yakshanba kuni bogʻda sayr qildim."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Siz kecha nima qildingiz?",
+        "gloss": {
+          "ru": "Что вы делали вчера?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kecha biz choyxonada uchrashdik.",
+        "gloss": {
+          "ru": "Вчера мы встретились в чайхане.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Shanba kuni kino tomosha qildik.",
+        "gloss": {
+          "ru": "В субботу мы смотрели фильм.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Avval nonushta qildim, keyin ishga bordim.",
+        "gloss": {
+          "ru": "Сначала я позавтракал, потом пошёл на работу.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Oʻtgan hafta onamga qoʻngʻiroq qildim.",
+        "gloss": {
+          "ru": "На прошлой неделе я звонил маме.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Men juda charchadim, uyda dam oldim.",
+        "gloss": {
+          "ru": "Я очень устал и отдыхал дома.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-04-kecha",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-04-kecha-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.past-di",
+        "instruction": {
+          "ru": "Выберите ответ на вопрос.",
+          "uz": ""
+        },
+        "prompt_en": "Aziz: Kecha nima qildingiz?",
+        "options": [
+          "Kino tomosha qildim.",
+          "Kino tomosha qilaman.",
+          "Kino tomosha qildingiz."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-04-kecha-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.grammar.past-di",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Мы встретились в чайхане»?",
+          "uz": ""
+        },
+        "prompt_en": "Aziz: Kecha Malikani koʻrdingizmi?",
+        "options": [
+          "Choyxonada uchrashdik.",
+          "Choyxonada uchrashamiz.",
+          "Choyxonaga uchrashdik."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-04-kecha-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.function.past-events",
+        "instruction": {
+          "ru": "Соберите фразу «На прошлой неделе я звонил маме».",
+          "uz": ""
+        },
+        "prompt_en": "Aziz: Onangiz yaxshimi?",
+        "options": [
+          "onamga",
+          "hafta",
+          "Oʻtgan",
+          "qoʻngʻiroq",
+          "qildim."
+        ],
+        "answer": [
+          "Oʻtgan",
+          "hafta",
+          "onamga",
+          "qoʻngʻiroq",
+          "qildim."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-04-kecha-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.past-di",
+        "instruction": {
+          "ru": "Впишите глагол в прошедшем времени: «Вчера я очень устал».",
+          "uz": ""
+        },
+        "prompt_en": "Kecha men juda ___.",
+        "options": [],
+        "answer": [
+          "charchadim"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-04-kecha-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.past-di",
+        "instruction": {
+          "ru": "Выберите правильную форму: «Вы ходили в субботу в кино?»",
+          "uz": ""
+        },
+        "prompt_en": "Aziz: Shanba kuni kinoga …?",
+        "options": [
+          "bordingizmi",
+          "borasizmi",
+          "bordimmi"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Прошедшее: -di + -m, -ng, -k, -ngiz: bordim, bordingiz, bordik.",
+        "uz": ""
+      },
+      {
+        "ru": "«Не …» — -madi: bormadim, koʻrmadim.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-05-hozir",
+    "course_id": "uz-core",
+    "module_id": "uz-m4-kundalik",
+    "title": {
+      "ru": "Что вы сейчас делаете? -yap-",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Говорить о том, что происходит прямо сейчас, и разговаривать по телефону",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "home"
+    ],
+    "primary_skill_id": "uz.a2.grammar.present-yap",
+    "secondary_skill_ids": [
+      "uz.a2.function.phone-call"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.grammar.past-di"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: расскажите, что вы делали вчера вечером: Kecha kechqurun … -dim.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Действие прямо сейчас — основа + -yap- + окончание: qilyapman «я делаю (сейчас)», oʻqiyapsiz «вы читаете», ishlayapmiz «мы работаем», а в 3-м лице — -yapti: u ishlayapti. Сравните: Men musiqa eshitaman — «я слушаю музыку (вообще, обычно)», Men musiqa eshityapman — «я слушаю музыку сейчас». «Не …» — -ma-yap-: eshitmayapman «не слышу». Вопрос: Nima qilyapsiz? «Что вы делаете?». По телефону: Allo! Sizni eshityapman — «Алло! Я вас слышу». Уходить, уезжать — ketmoq: uyga ketyapman «еду домой».",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: Малика звонит вам. Скажите, что вы сейчас делаете, ответьте на приглашение и договоритесь, где встретиться. Связь плохая — переспросите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух, что вы делаете прямо сейчас: Hozir men … -yapman. И что делают ваши близкие: Onam … -yapti.",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "allo",
+        "gloss": {
+          "ru": "алло",
+          "uz": ""
+        },
+        "example_en": "Allo, Malika, nima qilyapsiz?"
+      },
+      {
+        "en": "uy vazifasi",
+        "gloss": {
+          "ru": "домашнее задание",
+          "uz": ""
+        },
+        "example_en": "Men uy vazifasini qilyapman."
+      },
+      {
+        "en": "eshitmoq",
+        "gloss": {
+          "ru": "слышать; слушать",
+          "uz": ""
+        },
+        "example_en": "Hozir musiqa eshityapman."
+      },
+      {
+        "en": "musiqa",
+        "gloss": {
+          "ru": "музыка",
+          "uz": ""
+        },
+        "example_en": "Menga oʻzbek musiqasi yoqadi."
+      },
+      {
+        "en": "yordam bermoq",
+        "gloss": {
+          "ru": "помогать",
+          "uz": ""
+        },
+        "example_en": "Onamga yordam beryapman."
+      },
+      {
+        "en": "ketmoq",
+        "gloss": {
+          "ru": "уходить, уезжать",
+          "uz": ""
+        },
+        "example_en": "Men hozir uyga ketyapman."
+      },
+      {
+        "en": "javob bermoq",
+        "gloss": {
+          "ru": "отвечать",
+          "uz": ""
+        },
+        "example_en": "Aziz telefonga javob bermayapti."
+      },
+      {
+        "en": "tayyorlanmoq",
+        "gloss": {
+          "ru": "готовиться",
+          "uz": ""
+        },
+        "example_en": "Men darsga tayyorlanyapman."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Allo, Malika, nima qilyapsiz?",
+        "gloss": {
+          "ru": "Алло, Малика, что вы делаете?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Men uy vazifasini qilyapman.",
+        "gloss": {
+          "ru": "Я делаю домашнее задание.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Hozir musiqa eshityapman.",
+        "gloss": {
+          "ru": "Сейчас я слушаю музыку.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Onamga yordam beryapman, ovqat pishiryapmiz.",
+        "gloss": {
+          "ru": "Я помогаю маме, мы готовим еду.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kechirasiz, sizni yaxshi eshitmayapman.",
+        "gloss": {
+          "ru": "Извините, я вас плохо слышу.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Men hozir uyga ketyapman.",
+        "gloss": {
+          "ru": "Я сейчас еду домой.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-05-hozir",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-05-hozir-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.present-yap",
+        "instruction": {
+          "ru": "Выберите ответ на вопрос.",
+          "uz": ""
+        },
+        "prompt_en": "Malika: Allo! Nima qilyapsiz?",
+        "options": [
+          "Uy vazifasini qilyapman.",
+          "Uy vazifasini qilyapsiz.",
+          "Uy vazifasini qildingiz."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-05-hozir-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.function.phone-call",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Я вас плохо слышу»?",
+          "uz": ""
+        },
+        "prompt_en": "Malika: Allo, allo! Meni eshityapsizmi?",
+        "options": [
+          "Sizni yaxshi eshitmayapman.",
+          "Sizni yaxshi eshityapman.",
+          "Sizni yaxshi eshitmadim."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-05-hozir-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.grammar.present-yap",
+        "instruction": {
+          "ru": "Соберите фразу «Я сейчас еду домой».",
+          "uz": ""
+        },
+        "prompt_en": "Malika: Qayerdasiz?",
+        "options": [
+          "uyga",
+          "ketyapman.",
+          "Men",
+          "hozir"
+        ],
+        "answer": [
+          "Men",
+          "hozir",
+          "uyga",
+          "ketyapman."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-05-hozir-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.present-yap",
+        "instruction": {
+          "ru": "Впишите глагол: «Я помогаю маме» (прямо сейчас).",
+          "uz": ""
+        },
+        "prompt_en": "Men onamga yordam ___.",
+        "options": [],
+        "answer": [
+          "beryapman"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-05-hozir-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.present-yap",
+        "instruction": {
+          "ru": "Азиз сейчас не отвечает на телефон. Выберите правильную форму.",
+          "uz": ""
+        },
+        "prompt_en": "Aziz telefonga javob …",
+        "options": [
+          "bermayapti.",
+          "bermayapman.",
+          "beryapti."
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Сейчас: основа + -yap- + окончание: qilyapman, eshityapsiz; 3-е лицо — -yapti.",
+        "uz": ""
+      },
+      {
+        "ru": "«Не …» — -mayap-: eshitmayapman, javob bermayapti.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-06-kerak",
+    "course_id": "uz-core",
+    "module_id": "uz-m4-kundalik",
+    "title": {
+      "ru": "Могу и нужно: -a olaman, kerak",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Сказать, что вы можете и умеете, попросить повторить и объяснить, сказать, что вам нужно сделать",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "work"
+    ],
+    "primary_skill_id": "uz.a2.grammar.ability",
+    "secondary_skill_ids": [
+      "uz.a2.grammar.kerak",
+      "uz.a2.grammar.verbal-noun"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.grammar.present-yap"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите, что вы и ваши друзья делаете прямо сейчас: Men … -yapman, doʻstim … -yapti.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "«Могу, умею» — основа + -a (после гласной -y) + olaman: gapira olaman «могу говорить», hayday olaman «умею водить», takrorlay olasizmi? «можете повторить?». «Не могу» — -a olmayman: kela olmayman. «Нужно» — kerak; кому — с -ga: Menga yordam kerak «мне нужна помощь». «Мне нужно сделать» — имя действия на -ish + моё окончание + kerak: borishim kerak «мне нужно идти», turishingiz kerak «вам нужно встать». Shart — «обязательно»: Kelishingiz shart. Afsuski — «к сожалению»: так вежливо отказывают.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: друг Жасур приглашает вас на Чорсу и просит помочь с переводом письма. Ответьте, что можете и что вам нужно сделать; если не поняли — попросите повторить.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: Men … -a olaman. Men … -a olmayman. Ertaga … -ishim kerak.",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "takrorlamoq",
+        "gloss": {
+          "ru": "повторять",
+          "uz": ""
+        },
+        "example_en": "Takrorlay olasizmi, iltimos?"
+      },
+      {
+        "en": "haydamoq",
+        "gloss": {
+          "ru": "водить (машину)",
+          "uz": ""
+        },
+        "example_en": "Men mashina hayday olaman."
+      },
+      {
+        "en": "afsuski",
+        "gloss": {
+          "ru": "к сожалению",
+          "uz": ""
+        },
+        "example_en": "Afsuski, bugun kela olmayman."
+      },
+      {
+        "en": "kerak",
+        "gloss": {
+          "ru": "нужно, надо",
+          "uz": ""
+        },
+        "example_en": "Menga yordam kerak."
+      },
+      {
+        "en": "tushuntirmoq",
+        "gloss": {
+          "ru": "объяснять",
+          "uz": ""
+        },
+        "example_en": "Bu soʻzni tushuntira olasizmi?"
+      },
+      {
+        "en": "muhim",
+        "gloss": {
+          "ru": "важный",
+          "uz": ""
+        },
+        "example_en": "Bu juda muhim, kelishingiz shart."
+      },
+      {
+        "en": "shart",
+        "gloss": {
+          "ru": "обязательно (нужно)",
+          "uz": ""
+        },
+        "example_en": "Ertaga kelishingiz shart."
+      },
+      {
+        "en": "tarjima qilmoq",
+        "gloss": {
+          "ru": "переводить",
+          "uz": ""
+        },
+        "example_en": "Bu xatni tarjima qila olasizmi?"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Takrorlay olasizmi, iltimos?",
+        "gloss": {
+          "ru": "Можете повторить, пожалуйста?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Men mashina hayday olaman.",
+        "gloss": {
+          "ru": "Я умею водить машину.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Afsuski, bugun kela olmayman.",
+        "gloss": {
+          "ru": "К сожалению, сегодня я не могу прийти.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Ertaga erta turishim kerak.",
+        "gloss": {
+          "ru": "Завтра мне нужно рано встать.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Menga yordam kerak. Tushuntira olasizmi?",
+        "gloss": {
+          "ru": "Мне нужна помощь. Можете объяснить?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Bu juda muhim, kelishingiz shart.",
+        "gloss": {
+          "ru": "Это очень важно, вы обязательно должны прийти.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-06-kerak",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-06-kerak-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.ability",
+        "instruction": {
+          "ru": "Вы не расслышали. Выберите вежливую просьбу.",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Ertaga soat oltida Chorsu metrosi yonida kutaman.",
+        "options": [
+          "Takrorlay olasizmi, iltimos?",
+          "Takrorlay olaman, rahmat.",
+          "Takrorlay olmayman, iltimos."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-06-kerak-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.grammar.ability",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «К сожалению, я не могу прийти»?",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Shanba kuni Chorsuga kelasizmi?",
+        "options": [
+          "Afsuski, kela olmayman.",
+          "Afsuski, kela olaman.",
+          "Afsuski, kelmadim."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-06-kerak-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.grammar.kerak",
+        "instruction": {
+          "ru": "Соберите фразу «Завтра мне нужно рано встать».",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Bugun kechqurun kinoga boramizmi?",
+        "options": [
+          "erta",
+          "kerak.",
+          "turishim",
+          "Ertaga"
+        ],
+        "answer": [
+          "Ertaga",
+          "erta",
+          "turishim",
+          "kerak."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-06-kerak-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.kerak",
+        "instruction": {
+          "ru": "Впишите слово «нужна»: «Мне нужна помощь».",
+          "uz": ""
+        },
+        "prompt_en": "Menga yordam ___.",
+        "options": [],
+        "answer": [
+          "kerak"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-06-kerak-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.ability",
+        "instruction": {
+          "ru": "Выберите правильную форму: «Я умею водить машину».",
+          "uz": ""
+        },
+        "prompt_en": "Men mashina …",
+        "options": [
+          "hayday olaman.",
+          "haydash olaman.",
+          "hayda olaman."
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Могу: основа + -a / -y + olaman: gapira olaman, takrorlay olasizmi?",
+        "uz": ""
+      },
+      {
+        "ru": "Нужно сделать: -ish + окончание + kerak: borishim kerak, turishingiz kerak.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-07-tashqi",
+    "course_id": "uz-core",
+    "module_id": "uz-m5-odamlar",
+    "title": {
+      "ru": "Как он выглядит? Внешность",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Описать внешность человека: рост, волосы, глаза, очки — и сказать, на кого он похож",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "home"
+    ],
+    "primary_skill_id": "uz.a2.function.describe-people",
+    "secondary_skill_ids": [],
+    "prerequisite_skill_ids": [
+      "uz.a1.function.talk-family"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните A1: расскажите о своей семье: Mening akam (opam, ukam) bor. U … yoshda.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Внешность описывают двумя способами. Первый — с -li «с …, имеющий …»: baland boʻyli «высокий (ростом)», qora sochli «черноволосый», koʻzoynakli «в очках». Второй — «у него …»: Uning sochi uzun «у неё длинные волосы», дословно «её волосы длинные»: uning … -i, как akamning mashinasi. «Похож на …» — -ga oʻxshamoq: Siz otangizga oʻxshaysiz «вы похожи на отца». Следите за основой: koʻzoynak → koʻzoynagi «его очки» (k → g перед гласной).",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: Дилноза встречает вашего брата у метро, но не знает его. Опишите, как он выглядит, и скажите, на кого он похож.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Опишите вслух себя или друга: U baland (past) boʻyli. Uning sochi …, koʻzlari … U …ga oʻxshaydi.",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "baland",
+        "gloss": {
+          "ru": "высокий",
+          "uz": ""
+        },
+        "example_en": "Akam baland boʻyli."
+      },
+      {
+        "en": "boʻy",
+        "gloss": {
+          "ru": "рост",
+          "uz": ""
+        },
+        "example_en": "Akamning boʻyi baland."
+      },
+      {
+        "en": "uzun",
+        "gloss": {
+          "ru": "длинный",
+          "uz": ""
+        },
+        "example_en": "Uning sochi uzun va qora."
+      },
+      {
+        "en": "qora",
+        "gloss": {
+          "ru": "чёрный",
+          "uz": ""
+        },
+        "example_en": "Uning koʻzlari qora."
+      },
+      {
+        "en": "soch",
+        "gloss": {
+          "ru": "волосы",
+          "uz": ""
+        },
+        "example_en": "Singlimning sochi uzun."
+      },
+      {
+        "en": "koʻz",
+        "gloss": {
+          "ru": "глаз",
+          "uz": ""
+        },
+        "example_en": "Uning koʻzlari katta va chiroyli."
+      },
+      {
+        "en": "koʻzoynak",
+        "gloss": {
+          "ru": "очки",
+          "uz": ""
+        },
+        "example_en": "Malikaning koʻzoynagi bor."
+      },
+      {
+        "en": "oʻxshamoq",
+        "gloss": {
+          "ru": "быть похожим",
+          "uz": ""
+        },
+        "example_en": "Siz onangizga juda oʻxshaysiz."
+      },
+      {
+        "en": "past",
+        "gloss": {
+          "ru": "низкий",
+          "uz": ""
+        },
+        "example_en": "Ukam past boʻyli."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Akam baland boʻyli.",
+        "gloss": {
+          "ru": "Мой старший брат высокий.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Uning sochi uzun va qora.",
+        "gloss": {
+          "ru": "У неё длинные чёрные волосы.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Malikaning koʻzoynagi bor.",
+        "gloss": {
+          "ru": "У Малики есть очки.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Siz onangizga juda oʻxshaysiz.",
+        "gloss": {
+          "ru": "Вы очень похожи на маму.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Bu koʻzoynakli odam kim?",
+        "gloss": {
+          "ru": "Кто этот человек в очках?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Uning koʻzlari katta va chiroyli.",
+        "gloss": {
+          "ru": "У неё большие красивые глаза.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-07-tashqi",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-07-tashqi-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.describe-people",
+        "instruction": {
+          "ru": "Выберите описание: «Он высокий, в очках».",
+          "uz": ""
+        },
+        "prompt_en": "Dilnoza: Metro yonida koʻp odam bor. Akangiz qaysi biri?",
+        "options": [
+          "U baland boʻyli, koʻzoynakli.",
+          "U baland boʻy, koʻzoynak.",
+          "U balandli, koʻzoynakda."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-07-tashqi-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.function.describe-people",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Вы очень похожи на маму»?",
+          "uz": ""
+        },
+        "prompt_en": "Dilnoza: Bu mening onam.",
+        "options": [
+          "Siz onangizga juda oʻxshaysiz.",
+          "Siz onangizni juda oʻxshaysiz.",
+          "Siz onangizda juda oʻxshaysiz."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-07-tashqi-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.function.describe-people",
+        "instruction": {
+          "ru": "Соберите фразу «У неё длинные волосы».",
+          "uz": ""
+        },
+        "prompt_en": "Dilnoza: Singlingiz qanday?",
+        "options": [
+          "sochi",
+          "uzun.",
+          "Uning"
+        ],
+        "answer": [
+          "Uning",
+          "sochi",
+          "uzun."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-07-tashqi-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.function.describe-people",
+        "instruction": {
+          "ru": "Впишите слово «очки» с окончанием: «У Малики есть очки».",
+          "uz": ""
+        },
+        "prompt_en": "Malikaning ___ bor.",
+        "options": [],
+        "answer": [
+          "koʻzoynagi"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-07-tashqi-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.describe-people",
+        "instruction": {
+          "ru": "Выберите слово: «У него чёрные глаза».",
+          "uz": ""
+        },
+        "prompt_en": "Uning koʻzlari …",
+        "options": [
+          "qora.",
+          "uzun.",
+          "baland."
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Внешность с -li: baland boʻyli, qora sochli, koʻzoynakli.",
+        "uz": ""
+      },
+      {
+        "ru": "Похож на кого — с -ga: onamga oʻxshayman.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-08-salomatlik",
+    "course_id": "uz-core",
+    "module_id": "uz-m5-odamlar",
+    "title": {
+      "ru": "У меня болит голова: здоровье",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Сказать, что болит, понять совет врача и пожелать выздоровления",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "health"
+    ],
+    "primary_skill_id": "uz.a2.function.health",
+    "secondary_skill_ids": [
+      "uz.a2.grammar.present-yap",
+      "uz.a2.grammar.kerak"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.grammar.present-yap"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: опишите вслух друга: U … boʻyli, uning sochi …",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "«У меня болит …» — часть тела + моё окончание + ogʻriyapti (сейчас, -yap-): boshim ogʻriyapti «у меня болит голова», tishim ogʻriyapti «болит зуб». Вчера болело — прошедшее: qornim ogʻridi. Следите за основой: qorin → qornim (гласная выпадает), tomoq → tomogʻim (q → gʻ перед гласной). Врач советует с kerak и просьбой -ing: Dori ichishingiz kerak «вам нужно принимать лекарство», Uyda dam oling «отдыхайте дома». Лекарство по-узбекски «пьют»: dori ichmoq. Пожелание — Tuzalib keting! «Выздоравливайте!».",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы у врача Гульноры. Скажите, что у вас болит, есть ли температура, и переспросите, как принимать лекарство.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: … -im ogʻriyapti. Haroratim bor (yoʻq). И пожелайте другу: Tuzalib keting!",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "ogʻrimoq",
+        "gloss": {
+          "ru": "болеть",
+          "uz": ""
+        },
+        "example_en": "Boshim ogʻriyapti."
+      },
+      {
+        "en": "bosh",
+        "gloss": {
+          "ru": "голова",
+          "uz": ""
+        },
+        "example_en": "Boshim ogʻriyapti, dori bormi?"
+      },
+      {
+        "en": "tomoq",
+        "gloss": {
+          "ru": "горло",
+          "uz": ""
+        },
+        "example_en": "Tomogʻim ogʻriyapti, haroratim bor."
+      },
+      {
+        "en": "harorat",
+        "gloss": {
+          "ru": "температура",
+          "uz": ""
+        },
+        "example_en": "Haroratingiz bormi?"
+      },
+      {
+        "en": "qorin",
+        "gloss": {
+          "ru": "живот",
+          "uz": ""
+        },
+        "example_en": "Kecha qornim ogʻridi."
+      },
+      {
+        "en": "tish",
+        "gloss": {
+          "ru": "зуб",
+          "uz": ""
+        },
+        "example_en": "Tishingiz ogʻriyaptimi? Shifokorga boring."
+      },
+      {
+        "en": "dori",
+        "gloss": {
+          "ru": "лекарство",
+          "uz": ""
+        },
+        "example_en": "Bu dorini ertalab va kechqurun iching."
+      },
+      {
+        "en": "tuzalmoq",
+        "gloss": {
+          "ru": "выздоравливать",
+          "uz": ""
+        },
+        "example_en": "Ukam tuzaldi, bugun maktabga bordi."
+      },
+      {
+        "en": "kasal",
+        "gloss": {
+          "ru": "больной",
+          "uz": ""
+        },
+        "example_en": "Siz kasalmisiz? Dori iching."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Boshim ogʻriyapti.",
+        "gloss": {
+          "ru": "У меня болит голова.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Tomogʻim ogʻriyapti, haroratim bor.",
+        "gloss": {
+          "ru": "Болит горло, у меня температура.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kecha qornim ogʻridi.",
+        "gloss": {
+          "ru": "Вчера у меня болел живот.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Tishingiz ogʻriyaptimi? Shifokorga boring.",
+        "gloss": {
+          "ru": "Болит зуб? Идите к врачу.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Dori ichishingiz va uyda dam olishingiz kerak.",
+        "gloss": {
+          "ru": "Вам нужно пить лекарство и отдыхать дома.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Ukam tuzaldi, bugun maktabga bordi.",
+        "gloss": {
+          "ru": "Брат выздоровел, сегодня пошёл в школу.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-08-salomatlik",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-08-salomatlik-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.health",
+        "instruction": {
+          "ru": "Выберите ответ: у вас болит голова.",
+          "uz": ""
+        },
+        "prompt_en": "Shifokor: Nima boʻldi? Qayeringiz ogʻriyapti?",
+        "options": [
+          "Boshim ogʻriyapti.",
+          "Boshingiz ogʻriyapti.",
+          "Bosh ogʻriyapman."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-08-salomatlik-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.function.health",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «У меня болит горло»?",
+          "uz": ""
+        },
+        "prompt_en": "Shifokor: Haroratingiz bormi?",
+        "options": [
+          "Tomogʻim ogʻriyapti.",
+          "Tomoqim ogʻriyapti.",
+          "Tomogʻimni ogʻriyapti."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-08-salomatlik-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.grammar.kerak",
+        "instruction": {
+          "ru": "Соберите совет врача «Вам нужно пить лекарство».",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Tomogʻim ogʻriyapti, haroratim bor.",
+        "options": [
+          "kerak.",
+          "Dori",
+          "ichishingiz"
+        ],
+        "answer": [
+          "Dori",
+          "ichishingiz",
+          "kerak."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-08-salomatlik-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.function.health",
+        "instruction": {
+          "ru": "Впишите слово «живот» с окончанием: «Вчера у меня болел живот».",
+          "uz": ""
+        },
+        "prompt_en": "Kecha ___ ogʻridi.",
+        "options": [],
+        "answer": [
+          "qornim"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-08-salomatlik-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.health",
+        "instruction": {
+          "ru": "Друг заболел. Что ему пожелать?",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Men kasalman, bugun darsga bormayman.",
+        "options": [
+          "Tuzalib keting!",
+          "Yoqimli ishtaha!",
+          "Xush kelibsiz!"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Болит — часть тела + -im + ogʻriyapti: boshim, tishim, tomogʻim.",
+        "uz": ""
+      },
+      {
+        "ru": "Совет врача: dori ichishingiz kerak; пожелание: Tuzalib keting!",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-09-sport",
+    "course_id": "uz-core",
+    "module_id": "uz-m5-odamlar",
+    "title": {
+      "ru": "Спорт: -ish и -a olaman",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Рассказать, каким спортом вы занимаетесь, что умеете и что любите делать",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "health",
+      "hobbies"
+    ],
+    "primary_skill_id": "uz.a2.vocabulary.sport",
+    "secondary_skill_ids": [
+      "uz.a2.grammar.verbal-noun",
+      "uz.a2.grammar.ability"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.grammar.ability"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите, как вы себя чувствуете сегодня: … ogʻriyapti или Hammasi yaxshi.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Название занятия — имя действия на -ish: suzmoq → suzish «плавание», yugurmoq → yugurish «бег». С ним говорят о любимом: Menga suzish yoqadi «мне нравится плавание», Men yugurishni yaxshi koʻraman (с -ni). Умение — -a olaman: Suza olasizmi? «Вы умеете плавать?», Futbol oʻynay olaman. Играть — oʻynamoq: futbol oʻynayman (игра без окончания). «Заниматься спортом» — sport bilan shugʻullanmoq: запомните целиком, bilan «с» будет в модуле 6. Сколько раз — marta: haftada uch marta «три раза в неделю».",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: Бекзод собирает футбольную команду на субботу. Расскажите, каким спортом вы занимаетесь, умеете ли играть в футбол, и ответьте на приглашение.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: Men … -ni yaxshi koʻraman. Men … -a olaman. Haftada … marta …",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "yugurmoq",
+        "gloss": {
+          "ru": "бегать",
+          "uz": ""
+        },
+        "example_en": "Men har kuni ertalab yuguraman."
+      },
+      {
+        "en": "suzmoq",
+        "gloss": {
+          "ru": "плавать",
+          "uz": ""
+        },
+        "example_en": "Siz suza olasizmi?"
+      },
+      {
+        "en": "oʻynamoq",
+        "gloss": {
+          "ru": "играть",
+          "uz": ""
+        },
+        "example_en": "Shanba kuni futbol oʻynaymiz."
+      },
+      {
+        "en": "futbol",
+        "gloss": {
+          "ru": "футбол",
+          "uz": ""
+        },
+        "example_en": "Kecha futbol oʻynadik."
+      },
+      {
+        "en": "oʻyin",
+        "gloss": {
+          "ru": "игра, матч",
+          "uz": ""
+        },
+        "example_en": "Kecha oʻyinni tomosha qildingizmi?"
+      },
+      {
+        "en": "mashq qilmoq",
+        "gloss": {
+          "ru": "тренироваться, упражняться",
+          "uz": ""
+        },
+        "example_en": "Akam haftada uch marta mashq qiladi."
+      },
+      {
+        "en": "shugʻullanmoq",
+        "gloss": {
+          "ru": "заниматься (чем-то)",
+          "uz": ""
+        },
+        "example_en": "Siz sport bilan shugʻullanasizmi?"
+      },
+      {
+        "en": "sport",
+        "gloss": {
+          "ru": "спорт",
+          "uz": ""
+        },
+        "example_en": "Men sportni yaxshi koʻraman."
+      },
+      {
+        "en": "jamoa",
+        "gloss": {
+          "ru": "команда",
+          "uz": ""
+        },
+        "example_en": "Qaysi jamoani yaxshi koʻrasiz?"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Men har kuni ertalab yuguraman.",
+        "gloss": {
+          "ru": "Я бегаю каждое утро.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Siz suza olasizmi?",
+        "gloss": {
+          "ru": "Вы умеете плавать?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Menga suzish juda yoqadi.",
+        "gloss": {
+          "ru": "Мне очень нравится плавание.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Shanba kuni futbol oʻynaymiz.",
+        "gloss": {
+          "ru": "В субботу мы играем в футбол.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Akam haftada uch marta mashq qiladi.",
+        "gloss": {
+          "ru": "Брат тренируется три раза в неделю.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kecha oʻyinni tomosha qildingizmi?",
+        "gloss": {
+          "ru": "Вы смотрели вчера матч?",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-09-sport",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-09-sport-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.vocabulary.sport",
+        "instruction": {
+          "ru": "Выберите ответ на вопрос.",
+          "uz": ""
+        },
+        "prompt_en": "Bekzod: Siz sport bilan shugʻullanasizmi?",
+        "options": [
+          "Ha, har kuni yuguraman.",
+          "Ha, har kuni yugurdingiz.",
+          "Ha, har kuni yugurish."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-09-sport-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.grammar.verbal-noun",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Мне нравится плавание»?",
+          "uz": ""
+        },
+        "prompt_en": "Bekzod: Sizga qaysi sport yoqadi?",
+        "options": [
+          "Menga suzish yoqadi.",
+          "Menga suzmoq yoqadi.",
+          "Men suzish yoqadi."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-09-sport-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.grammar.ability",
+        "instruction": {
+          "ru": "Соберите вопрос «Вы умеете играть в футбол?».",
+          "uz": ""
+        },
+        "prompt_en": "Bekzod: Shanba kuni jamoamizga bitta odam kerak.",
+        "options": [
+          "olasizmi?",
+          "Futbol",
+          "oʻynay"
+        ],
+        "answer": [
+          "Futbol",
+          "oʻynay",
+          "olasizmi?"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-09-sport-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.verbal-noun",
+        "instruction": {
+          "ru": "Впишите слово «бег» с окончанием: «Я люблю бег».",
+          "uz": ""
+        },
+        "prompt_en": "Men ___ yaxshi koʻraman.",
+        "options": [],
+        "answer": [
+          "yugurishni"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-09-sport-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.vocabulary.sport",
+        "instruction": {
+          "ru": "Выберите слово: «Наша команда хорошо играет».",
+          "uz": ""
+        },
+        "prompt_en": "… yaxshi oʻynaydi.",
+        "options": [
+          "Jamoamiz",
+          "Oʻyinimiz",
+          "Sportimiz"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Занятие — -ish: suzish, yugurish; люблю — -ni yaxshi koʻraman: suzishni.",
+        "uz": ""
+      },
+      {
+        "ru": "Умею — -a olaman: suza olaman, oʻynay olaman.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-10-qiziqish",
+    "course_id": "uz-core",
+    "module_id": "uz-m5-odamlar",
+    "title": {
+      "ru": "Увлечения и приглашение: -aylik",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Рассказать о свободном времени и увлечениях, пригласить и ответить на приглашение",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "hobbies"
+    ],
+    "primary_skill_id": "uz.a2.function.invite",
+    "secondary_skill_ids": [],
+    "prerequisite_skill_ids": [
+      "uz.a2.vocabulary.sport"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите, каким спортом вы занимаетесь и сколько раз в неделю: haftada … marta.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Приглашение «давайте …» — основа + -aylik (после гласной -ylik): boraylik «пойдём», koʻraylik «посмотрим», oʻynaylik «поиграем». С -mi — мягкий вопрос: Kinoga boraylikmi? «Пойдём в кино?». Часто перед ним Keling, … «Давайте …». Ответы: Bajonidil! «С удовольствием!» или Afsuski, bandman «К сожалению, я занят». Увлечение — -ga qiziqmoq: Men musiqaga qiziqaman «я увлекаюсь музыкой». Петь — qoʻshiq aytmoq, рисовать — rasm chizmoq, свободное время — boʻsh vaqt.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: одноклассница Нилуфар спрашивает о ваших увлечениях и зовёт на концерт. Ответьте, согласитесь и договоритесь о встрече.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Пригласите друга вслух: Shanba kuni … -ga boraylikmi? И ответьте за него: Bajonidil! или Afsuski, …",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "boʻsh vaqt",
+        "gloss": {
+          "ru": "свободное время",
+          "uz": ""
+        },
+        "example_en": "Boʻsh vaqtingizda nima qilasiz?"
+      },
+      {
+        "en": "qiziqmoq",
+        "gloss": {
+          "ru": "интересоваться, увлекаться",
+          "uz": ""
+        },
+        "example_en": "Men musiqaga qiziqaman."
+      },
+      {
+        "en": "chizmoq",
+        "gloss": {
+          "ru": "рисовать",
+          "uz": ""
+        },
+        "example_en": "Singlim chiroyli rasm chizadi."
+      },
+      {
+        "en": "rasm",
+        "gloss": {
+          "ru": "рисунок, картина; фото",
+          "uz": ""
+        },
+        "example_en": "Bu rasm juda chiroyli."
+      },
+      {
+        "en": "konsert",
+        "gloss": {
+          "ru": "концерт",
+          "uz": ""
+        },
+        "example_en": "Shanba kuni konsertga boraylikmi?"
+      },
+      {
+        "en": "birga",
+        "gloss": {
+          "ru": "вместе",
+          "uz": ""
+        },
+        "example_en": "Bajonidil! Birga boraylik."
+      },
+      {
+        "en": "bajonidil",
+        "gloss": {
+          "ru": "с удовольствием",
+          "uz": ""
+        },
+        "example_en": "Bajonidil, ertaga kelaman!"
+      },
+      {
+        "en": "aytmoq",
+        "gloss": {
+          "ru": "сказать; qoʻshiq aytmoq — петь",
+          "uz": ""
+        },
+        "example_en": "Keling, birga qoʻshiq aytaylik!"
+      },
+      {
+        "en": "qoʻshiq",
+        "gloss": {
+          "ru": "песня",
+          "uz": ""
+        },
+        "example_en": "Bu qoʻshiq menga yoqadi."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Boʻsh vaqtingizda nima qilasiz?",
+        "gloss": {
+          "ru": "Что вы делаете в свободное время?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Men musiqaga qiziqaman.",
+        "gloss": {
+          "ru": "Я увлекаюсь музыкой.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Singlim chiroyli rasm chizadi.",
+        "gloss": {
+          "ru": "Сестра красиво рисует.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Shanba kuni konsertga boraylikmi?",
+        "gloss": {
+          "ru": "Пойдём в субботу на концерт?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Bajonidil! Birga boraylik.",
+        "gloss": {
+          "ru": "С удовольствием! Пойдём вместе.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Keling, birga qoʻshiq aytaylik!",
+        "gloss": {
+          "ru": "Давайте споём вместе!",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-10-qiziqish",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-10-qiziqish-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.invite",
+        "instruction": {
+          "ru": "Выберите, как пригласить: «Пойдём в субботу на концерт?»",
+          "uz": ""
+        },
+        "prompt_en": "Nilufar: Shanba kuni boʻsh vaqtim bor.",
+        "options": [
+          "Shanba kuni konsertga boraylikmi?",
+          "Shanba kuni konsertga bordikmi?",
+          "Shanba kuni konsertga boryapmizmi?"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-10-qiziqish-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.function.invite",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «С удовольствием!»?",
+          "uz": ""
+        },
+        "prompt_en": "Nilufar: Ertaga birga rasm chizaylikmi?",
+        "options": [
+          "Bajonidil!",
+          "Afsuski!",
+          "Kechirasiz!"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-10-qiziqish-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.function.invite",
+        "instruction": {
+          "ru": "Соберите фразу «Я увлекаюсь музыкой».",
+          "uz": ""
+        },
+        "prompt_en": "Nilufar: Siz nimaga qiziqasiz?",
+        "options": [
+          "musiqaga",
+          "Men",
+          "qiziqaman."
+        ],
+        "answer": [
+          "Men",
+          "musiqaga",
+          "qiziqaman."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-10-qiziqish-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.function.invite",
+        "instruction": {
+          "ru": "Впишите слово «споём»: «Давайте споём вместе!»",
+          "uz": ""
+        },
+        "prompt_en": "Keling, birga qoʻshiq ___!",
+        "options": [],
+        "answer": [
+          "aytaylik"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-10-qiziqish-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.invite",
+        "instruction": {
+          "ru": "Выберите слово: «Что вы делаете в свободное время?»",
+          "uz": ""
+        },
+        "prompt_en": "… vaqtingizda nima qilasiz?",
+        "options": [
+          "Boʻsh",
+          "Band",
+          "Katta"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Давайте — -aylik / -ylik: boraylik, oʻynaylik; вопрос — boraylikmi?",
+        "uz": ""
+      },
+      {
+        "ru": "Ответ: Bajonidil! или Afsuski, bandman.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-11-solishtirish",
+    "course_id": "uz-core",
+    "module_id": "uz-m5-odamlar",
+    "title": {
+      "ru": "Что лучше? Сравнение: -roq",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Сравнивать города, транспорт и людей и просить говорить медленнее",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "travel"
+    ],
+    "primary_skill_id": "uz.a2.grammar.comparative",
+    "secondary_skill_ids": [
+      "uz.a2.function.describe-people"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.function.describe-people"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: пригласите друга вслух: Shanba kuni … -ga boraylikmi?",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Сравнительная степень — -roq: katta → kattaroq «больше», oson → osonroq «легче». С кем или чем сравниваем — с -dan (как русское «чем»): Metro avtobusdan tezroq «Метро быстрее автобуса», Akam mendan kuchliroq «Брат сильнее меня». Прилагательное не меняется по родам и числам: kattaroq uy, kattaroq shahar. -roq с наречием — удобная просьба: Sekinroq gapiring! «Говорите медленнее!». Новые прилагательные: oson «лёгкий», qiyin «трудный», qulay «удобный», ogʻir «тяжёлый», yengil «лёгкий (по весу)», tinch «спокойный».",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: Камола из Самарканда сравнивает свой город с Ташкентом. Ответьте, сравните транспорт и скажите, трудный ли узбекский.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Сравните вслух: Toshkent …dan kattaroq. Metro …dan tezroq. Oʻzbek tili …dan …roq.",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "oson",
+        "gloss": {
+          "ru": "лёгкий, простой",
+          "uz": ""
+        },
+        "example_en": "Oʻzbek tili ingliz tilidan osonroq."
+      },
+      {
+        "en": "kuchli",
+        "gloss": {
+          "ru": "сильный",
+          "uz": ""
+        },
+        "example_en": "Akam mendan kuchliroq."
+      },
+      {
+        "en": "qulay",
+        "gloss": {
+          "ru": "удобный",
+          "uz": ""
+        },
+        "example_en": "Taksi qulayroq, lekin qimmatroq."
+      },
+      {
+        "en": "tinch",
+        "gloss": {
+          "ru": "спокойный, тихий",
+          "uz": ""
+        },
+        "example_en": "Qishloq shahardan tinchroq."
+      },
+      {
+        "en": "qiyin",
+        "gloss": {
+          "ru": "трудный",
+          "uz": ""
+        },
+        "example_en": "Bugungi dars juda qiyin."
+      },
+      {
+        "en": "ogʻir",
+        "gloss": {
+          "ru": "тяжёлый",
+          "uz": ""
+        },
+        "example_en": "Bu sumka juda ogʻir."
+      },
+      {
+        "en": "yengil",
+        "gloss": {
+          "ru": "лёгкий (по весу)",
+          "uz": ""
+        },
+        "example_en": "Bu sumka ogʻir, u yengilroq."
+      },
+      {
+        "en": "keksa",
+        "gloss": {
+          "ru": "пожилой",
+          "uz": ""
+        },
+        "example_en": "Bobom keksa, lekin kuchli."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Metro avtobusdan tezroq.",
+        "gloss": {
+          "ru": "Метро быстрее автобуса.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Oʻzbek tili ingliz tilidan osonroq.",
+        "gloss": {
+          "ru": "Узбекский легче английского.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Akam mendan kuchliroq.",
+        "gloss": {
+          "ru": "Брат сильнее меня.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Taksi qulayroq, lekin qimmatroq.",
+        "gloss": {
+          "ru": "На такси удобнее, но дороже.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Qishloq shahardan tinchroq.",
+        "gloss": {
+          "ru": "В деревне спокойнее, чем в городе.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Sekinroq gapiring, iltimos!",
+        "gloss": {
+          "ru": "Говорите медленнее, пожалуйста!",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-11-solishtirish",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-11-solishtirish-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.comparative",
+        "instruction": {
+          "ru": "Выберите правильную фразу: «Метро быстрее автобуса».",
+          "uz": ""
+        },
+        "prompt_en": "Kamola: Universitetga nimada borasiz: metroda yoki avtobusda?",
+        "options": [
+          "Metro avtobusdan tezroq.",
+          "Metro avtobusga tezroq.",
+          "Avtobus metrodan tezroq."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-11-solishtirish-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.grammar.comparative",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Говорите медленнее, пожалуйста»?",
+          "uz": ""
+        },
+        "prompt_en": "Kamola: Ertaga soat oltida Chorsu metrosi yonida kutaman, keyin birga kinoga boramiz!",
+        "options": [
+          "Sekinroq gapiring, iltimos!",
+          "Tezroq gapiring, iltimos!",
+          "Sekin gapiraman, iltimos!"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-11-solishtirish-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.grammar.comparative",
+        "instruction": {
+          "ru": "Соберите фразу «Брат сильнее меня».",
+          "uz": ""
+        },
+        "prompt_en": "Kamola: Akangiz sport bilan shugʻullanadimi?",
+        "options": [
+          "mendan",
+          "kuchliroq.",
+          "Akam"
+        ],
+        "answer": [
+          "Akam",
+          "mendan",
+          "kuchliroq."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-11-solishtirish-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.comparative",
+        "instruction": {
+          "ru": "Впишите слово «легче»: «Узбекский легче английского».",
+          "uz": ""
+        },
+        "prompt_en": "Oʻzbek tili ingliz tilidan ___.",
+        "options": [],
+        "answer": [
+          "osonroq"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-11-solishtirish-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.comparative",
+        "instruction": {
+          "ru": "Выберите слово: «На такси удобнее, но дороже».",
+          "uz": ""
+        },
+        "prompt_en": "Taksi …, lekin qimmatroq.",
+        "options": [
+          "qulayroq",
+          "qiyinroq",
+          "ogʻirroq"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Сравнение: X Y-dan …-roq: Metro avtobusdan tezroq.",
+        "uz": ""
+      },
+      {
+        "ru": "Просьба: Sekinroq gapiring, iltimos!",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-12-eng",
+    "course_id": "uz-core",
+    "module_id": "uz-m5-odamlar",
+    "title": {
+      "ru": "Самый лучший: eng и характер",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Рассказать о лучшем друге и семье: самый, любимый, какой человек по характеру",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "home"
+    ],
+    "primary_skill_id": "uz.a2.grammar.superlative",
+    "secondary_skill_ids": [
+      "uz.a2.vocabulary.character"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.grammar.comparative"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: сравните двух людей из своей семьи: Akam mendan …roq.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Превосходная степень — eng перед прилагательным: eng katta «самый большой», eng yaxshi «самый лучший». «Самый … в …» — место с -dagi: oiladagi eng kichik bola «самый младший ребёнок в семье», dunyodagi eng baland togʻ «самая высокая гора в мире». Ещё способ — hammadan «всех»: U hammadan aqlli «Он умнее всех». Любимый — sevimli: sevimli ovqatim «моя любимая еда». Характер: mehribon «добрый, заботливый», quvnoq «весёлый», aqlli «умный», odobli «воспитанный, вежливый», mashhur «известный».",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: Гульнора спрашивает о вашем лучшем друге. Расскажите, кто это, какой он человек и какая у него любимая еда.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Расскажите вслух о лучшем друге: Mening eng yaxshi doʻstim — … U … va … Uning sevimli ovqati — …",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "eng",
+        "gloss": {
+          "ru": "самый",
+          "uz": ""
+        },
+        "example_en": "Bu mening eng yaxshi doʻstim."
+      },
+      {
+        "en": "mehribon",
+        "gloss": {
+          "ru": "добрый, заботливый",
+          "uz": ""
+        },
+        "example_en": "Onam juda mehribon."
+      },
+      {
+        "en": "quvnoq",
+        "gloss": {
+          "ru": "весёлый",
+          "uz": ""
+        },
+        "example_en": "Ukam oiladagi eng quvnoq bola."
+      },
+      {
+        "en": "dunyo",
+        "gloss": {
+          "ru": "мир, свет",
+          "uz": ""
+        },
+        "example_en": "Dunyodagi eng baland togʻ qaysi?"
+      },
+      {
+        "en": "aqlli",
+        "gloss": {
+          "ru": "умный",
+          "uz": ""
+        },
+        "example_en": "Malika eng aqlli talaba."
+      },
+      {
+        "en": "sevimli",
+        "gloss": {
+          "ru": "любимый",
+          "uz": ""
+        },
+        "example_en": "Sevimli ovqatingiz nima?"
+      },
+      {
+        "en": "mashhur",
+        "gloss": {
+          "ru": "известный",
+          "uz": ""
+        },
+        "example_en": "Bu qoʻshiq juda mashhur."
+      },
+      {
+        "en": "odobli",
+        "gloss": {
+          "ru": "воспитанный, вежливый",
+          "uz": ""
+        },
+        "example_en": "Bolalar juda odobli."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Bu mening eng yaxshi doʻstim.",
+        "gloss": {
+          "ru": "Это мой лучший друг.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Onam juda mehribon.",
+        "gloss": {
+          "ru": "Мама очень добрая.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Ukam oiladagi eng quvnoq bola.",
+        "gloss": {
+          "ru": "Мой брат — самый весёлый ребёнок в семье.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Dunyodagi eng baland togʻ qaysi?",
+        "gloss": {
+          "ru": "Какая гора самая высокая в мире?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Malika hammadan aqlli.",
+        "gloss": {
+          "ru": "Малика умнее всех.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Sevimli ovqatingiz nima?",
+        "gloss": {
+          "ru": "Какая ваша любимая еда?",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-12-eng",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-12-eng-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.superlative",
+        "instruction": {
+          "ru": "Выберите правильную фразу: «Это мой лучший друг».",
+          "uz": ""
+        },
+        "prompt_en": "Gulnora: Bu bola kim?",
+        "options": [
+          "Bu mening eng yaxshi doʻstim.",
+          "Bu mening yaxshiroq doʻstim.",
+          "Bu mening eng yaxshi doʻst."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-12-eng-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.vocabulary.character",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Какая ваша любимая еда?»",
+          "uz": ""
+        },
+        "prompt_en": "Gulnora: Men osh pishirishni yaxshi koʻraman.",
+        "options": [
+          "Sevimli ovqatingiz nima?",
+          "Sevimli ovqatim nima?",
+          "Eng ovqatingiz nima?"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-12-eng-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.grammar.superlative",
+        "instruction": {
+          "ru": "Соберите фразу «Мама — самый добрый человек».",
+          "uz": ""
+        },
+        "prompt_en": "Gulnora: Onangiz qanday odam?",
+        "options": [
+          "Onam",
+          "mehribon",
+          "eng",
+          "odam."
+        ],
+        "answer": [
+          "Onam",
+          "eng",
+          "mehribon",
+          "odam."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-12-eng-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.superlative",
+        "instruction": {
+          "ru": "Впишите слово «самая»: «Самая высокая гора в мире».",
+          "uz": ""
+        },
+        "prompt_en": "Dunyodagi ___ baland togʻ.",
+        "options": [],
+        "answer": [
+          "eng"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-12-eng-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.vocabulary.character",
+        "instruction": {
+          "ru": "Выберите слово: «Мой младший брат очень весёлый».",
+          "uz": ""
+        },
+        "prompt_en": "Ukam juda …",
+        "options": [
+          "quvnoq.",
+          "mashhur.",
+          "qiyin."
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Самый — eng: eng yaxshi, eng katta; «в семье» — oiladagi.",
+        "uz": ""
+      },
+      {
+        "ru": "Любимый — sevimli: sevimli ovqatim, sevimli qoʻshigʻim.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-13-mehmonxona",
+    "course_id": "uz-core",
+    "module_id": "uz-m6-shahar",
+    "title": {
+      "ru": "В гостинице: uchun",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Заселиться в гостиницу: номер на сколько человек и дней, паспорт, этаж, просьбы и жалобы",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "primary_skill_id": "uz.a2.function.hotel",
+    "secondary_skill_ids": [
+      "uz.a2.grammar.uchun"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a1.function.ask-price"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите, какая ваша любимая еда и кто в семье самый весёлый: Sevimli ovqatim — … Oiladagi eng quvnoq — …",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "«Для, на (срок)» — послелог uchun: siz uchun «для вас», ikki kishi uchun «на двоих», uch kun uchun «на три дня». Послелог стоит после слова и пишется отдельно; само слово окончания не получает: kishi uchun, kun uchun. С местоимениями: men uchun, siz uchun, но u → uning uchun. Этаж — порядковое число на -(i)nchi: birinchi, ikkinchi, uchinchi qavat. Жалоба — -yap- с отрицанием: Konditsioner ishlamayapti «Кондиционер не работает». Просьба — -a olasizmi?: Yana bitta sochiq bera olasizmi?",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы приехали в гостиницу. Администратор Дилноза спрашивает о брони и паспорте. Назовите срок и попросите то, что нужно.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух у стойки: … kishi uchun xona bormi? Men … kun uchun bron qildim. И попросите: Yana bitta sochiq bera olasizmi?",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "kishi",
+        "gloss": {
+          "ru": "человек (при счёте)",
+          "uz": ""
+        },
+        "example_en": "Ikki kishi uchun xona bormi?"
+      },
+      {
+        "en": "uchun",
+        "gloss": {
+          "ru": "для; на (срок)",
+          "uz": ""
+        },
+        "example_en": "Bu gul siz uchun!"
+      },
+      {
+        "en": "bron qilmoq",
+        "gloss": {
+          "ru": "бронировать",
+          "uz": ""
+        },
+        "example_en": "Men uch kun uchun xona bron qildim."
+      },
+      {
+        "en": "pasport",
+        "gloss": {
+          "ru": "паспорт",
+          "uz": ""
+        },
+        "example_en": "Pasportingizni bering, iltimos."
+      },
+      {
+        "en": "qavat",
+        "gloss": {
+          "ru": "этаж",
+          "uz": ""
+        },
+        "example_en": "Xonangiz uchinchi qavatda."
+      },
+      {
+        "en": "konditsioner",
+        "gloss": {
+          "ru": "кондиционер",
+          "uz": ""
+        },
+        "example_en": "Konditsioner ishlamayapti."
+      },
+      {
+        "en": "mehmonxona",
+        "gloss": {
+          "ru": "гостиница",
+          "uz": ""
+        },
+        "example_en": "Mehmonxonada nonushta bormi?"
+      },
+      {
+        "en": "sochiq",
+        "gloss": {
+          "ru": "полотенце",
+          "uz": ""
+        },
+        "example_en": "Yana bitta sochiq bera olasizmi?"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Ikki kishi uchun xona bormi?",
+        "gloss": {
+          "ru": "Есть номер на двоих?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Men uch kun uchun xona bron qildim.",
+        "gloss": {
+          "ru": "Я забронировал номер на три дня.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Pasportingizni bering, iltimos.",
+        "gloss": {
+          "ru": "Дайте ваш паспорт, пожалуйста.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Xonangiz uchinchi qavatda.",
+        "gloss": {
+          "ru": "Ваш номер на третьем этаже.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Konditsioner ishlamayapti.",
+        "gloss": {
+          "ru": "Кондиционер не работает.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Bu gul siz uchun!",
+        "gloss": {
+          "ru": "Этот цветок для вас!",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-13-mehmonxona",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-13-mehmonxona-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.uchun",
+        "instruction": {
+          "ru": "Выберите вопрос: «Есть номер на двоих?»",
+          "uz": ""
+        },
+        "prompt_en": "Dilnoza: Assalomu alaykum! Mehmonxonamizga xush kelibsiz!",
+        "options": [
+          "Ikki kishi uchun xona bormi?",
+          "Ikki kishida xona bormi?",
+          "Ikki kishiga uchun xona bormi?"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-13-mehmonxona-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.function.hotel",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Кондиционер не работает»?",
+          "uz": ""
+        },
+        "prompt_en": "Dilnoza: Xonangiz yoqdimi?",
+        "options": [
+          "Konditsioner ishlamayapti.",
+          "Konditsioner ishlayapti.",
+          "Konditsionerni ishlamayman."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-13-mehmonxona-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.grammar.uchun",
+        "instruction": {
+          "ru": "Соберите фразу «Я забронировал номер на три дня».",
+          "uz": ""
+        },
+        "prompt_en": "Dilnoza: Necha kunga keldingiz?",
+        "options": [
+          "Men",
+          "qildim.",
+          "xona",
+          "uch",
+          "kun",
+          "bron",
+          "uchun"
+        ],
+        "answer": [
+          "Men",
+          "uch",
+          "kun",
+          "uchun",
+          "xona",
+          "bron",
+          "qildim."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-13-mehmonxona-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.uchun",
+        "instruction": {
+          "ru": "Впишите слово «для»: «Этот цветок для вас!»",
+          "uz": ""
+        },
+        "prompt_en": "Bu gul siz ___!",
+        "options": [],
+        "answer": [
+          "uchun"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-13-mehmonxona-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.hotel",
+        "instruction": {
+          "ru": "Выберите слово: «Ваш номер на третьем этаже».",
+          "uz": ""
+        },
+        "prompt_en": "Xonangiz uchinchi …da.",
+        "options": [
+          "qavat",
+          "kishi",
+          "kalit"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Для кого, на сколько — uchun: siz uchun, ikki kishi uchun, uch kun uchun.",
+        "uz": ""
+      },
+      {
+        "ru": "Этаж — -inchi: birinchi, ikkinchi, uchinchi qavat.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-14-kiyim",
+    "course_id": "uz-core",
+    "module_id": "uz-m6-shahar",
+    "title": {
+      "ru": "Одежда и цены: размер, цвет, скидка",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Купить одежду: спросить размер и цвет, примерить, поторговаться",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "shopping"
+    ],
+    "primary_skill_id": "uz.a2.function.clothes",
+    "secondary_skill_ids": [
+      "uz.a2.grammar.comparative",
+      "uz.a2.grammar.kerak"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.grammar.comparative"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: попросите номер в гостинице вслух: … kishi uchun xona bormi?",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "В магазине одежды пригодится -roq: kattaroq «побольше», kichikroq «поменьше», arzonroq «подешевле». «Можно …?» — имя действия + моё окончание + mumkinmi: Kiyib koʻrishim mumkinmi? «Можно примерить?» (kiyib koʻrmoq — «надеть и посмотреть»), как kerak в модуле 4. Цвет — rang: Qanday rang bor? — Oq «белый», qora «чёрный», qizil «красный». Чередование k → g: koʻylak → koʻylagim, koʻylagingiz. Скидка — chegirma: Chegirma bormi?",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы в магазине одежды. Продавщица Шахзода спрашивает, что вам нужно. Выберите вещь, примерьте, спросите размер и цену.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух в магазине: Menga … kerak. Kiyib koʻrishim mumkinmi? Kattaroq oʻlcham bormi? Chegirma bormi?",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "kiyib koʻrmoq",
+        "gloss": {
+          "ru": "примерять",
+          "uz": ""
+        },
+        "example_en": "Bu koʻylakni kiyib koʻrishim mumkinmi?"
+      },
+      {
+        "en": "koʻylak",
+        "gloss": {
+          "ru": "рубашка; платье",
+          "uz": ""
+        },
+        "example_en": "Bu koʻylakni kiyib koʻrishim mumkinmi?"
+      },
+      {
+        "en": "mumkin",
+        "gloss": {
+          "ru": "можно",
+          "uz": ""
+        },
+        "example_en": "Kiyib koʻrishim mumkinmi?"
+      },
+      {
+        "en": "oʻlcham",
+        "gloss": {
+          "ru": "размер",
+          "uz": ""
+        },
+        "example_en": "Kattaroq oʻlcham bormi?"
+      },
+      {
+        "en": "shim",
+        "gloss": {
+          "ru": "брюки",
+          "uz": ""
+        },
+        "example_en": "Bu shim qancha turadi?"
+      },
+      {
+        "en": "rang",
+        "gloss": {
+          "ru": "цвет",
+          "uz": ""
+        },
+        "example_en": "Qaysi rang sizga yoqadi?"
+      },
+      {
+        "en": "oq",
+        "gloss": {
+          "ru": "белый",
+          "uz": ""
+        },
+        "example_en": "Menga oq rang yoqadi."
+      },
+      {
+        "en": "chegirma",
+        "gloss": {
+          "ru": "скидка",
+          "uz": ""
+        },
+        "example_en": "Chegirma bormi?"
+      },
+      {
+        "en": "kiyim",
+        "gloss": {
+          "ru": "одежда",
+          "uz": ""
+        },
+        "example_en": "Bu doʻkonda kiyimlar arzon."
+      },
+      {
+        "en": "poyabzal",
+        "gloss": {
+          "ru": "обувь",
+          "uz": ""
+        },
+        "example_en": "Yangi poyabzal sotib oldim."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Bu koʻylakni kiyib koʻrishim mumkinmi?",
+        "gloss": {
+          "ru": "Можно примерить эту рубашку?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kattaroq oʻlcham bormi?",
+        "gloss": {
+          "ru": "Есть размер побольше?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Bu shim qancha turadi?",
+        "gloss": {
+          "ru": "Сколько стоят эти брюки?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Menga oq rang yoqadi.",
+        "gloss": {
+          "ru": "Мне нравится белый цвет.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Chegirma bormi? Arzonroq bering, iltimos.",
+        "gloss": {
+          "ru": "Есть скидка? Отдайте подешевле, пожалуйста.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Qizil koʻylagingiz juda chiroyli!",
+        "gloss": {
+          "ru": "Ваша красная рубашка очень красивая!",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-14-kiyim",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-14-kiyim-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.kerak",
+        "instruction": {
+          "ru": "Выберите вопрос: «Можно примерить?»",
+          "uz": ""
+        },
+        "prompt_en": "Sotuvchi: Bu koʻylak sizga yoqdimi?",
+        "options": [
+          "Kiyib koʻrishim mumkinmi?",
+          "Kiyib koʻrdimmi?",
+          "Kiyib koʻrishim kerakmi?"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-14-kiyim-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.function.clothes",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Есть размер побольше?»",
+          "uz": ""
+        },
+        "prompt_en": "Sotuvchi: Shim qanday? Yaxshimi?",
+        "options": [
+          "Kattaroq oʻlcham bormi?",
+          "Eng katta oʻlcham bormi?",
+          "Kichikroq oʻlcham bormi?"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-14-kiyim-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.function.clothes",
+        "instruction": {
+          "ru": "Соберите фразу «Мне нравится белый цвет».",
+          "uz": ""
+        },
+        "prompt_en": "Sotuvchi: Qaysi rang sizga yoqadi?",
+        "options": [
+          "rang",
+          "Menga",
+          "oq",
+          "yoqadi."
+        ],
+        "answer": [
+          "Menga",
+          "oq",
+          "rang",
+          "yoqadi."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-14-kiyim-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.function.clothes",
+        "instruction": {
+          "ru": "Впишите слово «рубашка» с окончанием «ваша»: «Ваша красная рубашка очень красивая!»",
+          "uz": ""
+        },
+        "prompt_en": "Qizil ___ juda chiroyli!",
+        "options": [],
+        "answer": [
+          "koʻylagingiz"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-14-kiyim-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.clothes",
+        "instruction": {
+          "ru": "Выберите слово: «Это очень дорого. Есть скидка?»",
+          "uz": ""
+        },
+        "prompt_en": "Bu juda qimmat. … bormi?",
+        "options": [
+          "Chegirma",
+          "Oʻlcham",
+          "Kiyim"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Можно? — -ishim mumkinmi?: kiyib koʻrishim mumkinmi?",
+        "uz": ""
+      },
+      {
+        "ru": "Побольше, подешевле — -roq: kattaroq, arzonroq.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-15-restoran",
+    "course_id": "uz-core",
+    "module_id": "uz-m6-shahar",
+    "title": {
+      "ru": "В ресторане: bilan",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Попросить столик и меню, спросить совет и заказать блюдо — с послелогом bilan",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "food"
+    ],
+    "primary_skill_id": "uz.a2.function.restaurant",
+    "secondary_skill_ids": [
+      "uz.a2.grammar.bilan",
+      "uz.a2.grammar.imperative"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a1.function.order-food"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: спросите вслух в магазине: Kiyib koʻrishim mumkinmi? Kattaroq oʻlcham bormi?",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "«С» — послелог bilan: limon bilan choy «чай с лимоном», osh bilan salat «плов с салатом», doʻstlarim bilan «с друзьями». Ещё bilan — «чем, с помощью чего»: karta bilan toʻlayman «плачу картой». С местоимениями: men bilan, siz bilan, u bilan. Вежливые просьбы в ресторане — -ing: olib keling «принесите» (olib kelmoq — «взять и принести»), bering «дайте». Совет — tavsiya qilmoq: Qaysi taomni tavsiya qilasiz? «Какое блюдо посоветуете?». Блюдо — taom, десерт — shirinlik.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы в ресторане. Официант Сардор встречает вас. Попросите столик, спросите совет и закажите еду и напиток.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Закажите вслух: Ikki kishi uchun stol bormi? Menyuni olib keling. Menga … bilan … bering, iltimos.",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "stol",
+        "gloss": {
+          "ru": "стол, столик",
+          "uz": ""
+        },
+        "example_en": "Ikki kishi uchun stol bormi?"
+      },
+      {
+        "en": "olib kelmoq",
+        "gloss": {
+          "ru": "приносить",
+          "uz": ""
+        },
+        "example_en": "Menyuni olib keling, iltimos."
+      },
+      {
+        "en": "menyu",
+        "gloss": {
+          "ru": "меню",
+          "uz": ""
+        },
+        "example_en": "Menyuni olib keling, iltimos."
+      },
+      {
+        "en": "tavsiya qilmoq",
+        "gloss": {
+          "ru": "советовать, рекомендовать",
+          "uz": ""
+        },
+        "example_en": "Qaysi taomni tavsiya qilasiz?"
+      },
+      {
+        "en": "taom",
+        "gloss": {
+          "ru": "блюдо",
+          "uz": ""
+        },
+        "example_en": "Qaysi taomni tavsiya qilasiz?"
+      },
+      {
+        "en": "salat",
+        "gloss": {
+          "ru": "салат",
+          "uz": ""
+        },
+        "example_en": "Menga osh bilan salat bering."
+      },
+      {
+        "en": "bilan",
+        "gloss": {
+          "ru": "с (кем, чем); и",
+          "uz": ""
+        },
+        "example_en": "Limon bilan choy bormi?"
+      },
+      {
+        "en": "restoran",
+        "gloss": {
+          "ru": "ресторан",
+          "uz": ""
+        },
+        "example_en": "Men doʻstlarim bilan restoranga bordim."
+      },
+      {
+        "en": "shirinlik",
+        "gloss": {
+          "ru": "десерт, сладкое",
+          "uz": ""
+        },
+        "example_en": "Shirinlikka nima bor?"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Ikki kishi uchun stol bormi?",
+        "gloss": {
+          "ru": "Есть столик на двоих?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Menyuni olib keling, iltimos.",
+        "gloss": {
+          "ru": "Принесите меню, пожалуйста.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Qaysi taomni tavsiya qilasiz?",
+        "gloss": {
+          "ru": "Какое блюдо посоветуете?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Menga osh bilan salat bering.",
+        "gloss": {
+          "ru": "Мне плов с салатом.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Men doʻstlarim bilan restoranga bordim.",
+        "gloss": {
+          "ru": "Я ходил в ресторан с друзьями.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Karta bilan toʻlayman.",
+        "gloss": {
+          "ru": "Я заплачу картой.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-15-restoran",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-15-restoran-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.imperative",
+        "instruction": {
+          "ru": "Выберите, как попросить меню.",
+          "uz": ""
+        },
+        "prompt_en": "Ofitsiant: Xush kelibsiz! Mana stol, oʻtiring.",
+        "options": [
+          "Menyuni olib keling, iltimos.",
+          "Menyuni olib kelaman, iltimos.",
+          "Menyuga olib keling, iltimos."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-15-restoran-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.grammar.bilan",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «чай с лимоном»?",
+          "uz": ""
+        },
+        "prompt_en": "Ofitsiant: Nima ichasiz?",
+        "options": [
+          "limon bilan choy",
+          "choy bilan limon",
+          "limonga choy"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-15-restoran-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.function.restaurant",
+        "instruction": {
+          "ru": "Соберите вопрос «Какое блюдо вы посоветуете?».",
+          "uz": ""
+        },
+        "prompt_en": "Ofitsiant: Mana menyu, marhamat.",
+        "options": [
+          "tavsiya",
+          "qilasiz?",
+          "taomni",
+          "Qaysi"
+        ],
+        "answer": [
+          "Qaysi",
+          "taomni",
+          "tavsiya",
+          "qilasiz?"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-15-restoran-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.bilan",
+        "instruction": {
+          "ru": "Впишите слово «с»: «Я ходил в ресторан с друзьями».",
+          "uz": ""
+        },
+        "prompt_en": "Men doʻstlarim ___ restoranga bordim.",
+        "options": [],
+        "answer": [
+          "bilan"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-15-restoran-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.restaurant",
+        "instruction": {
+          "ru": "После салата вы хотите десерт. Что сказать?",
+          "uz": ""
+        },
+        "prompt_en": "Ofitsiant: Salatdan keyin nima xohlaysiz?",
+        "options": [
+          "Shirinlik bering, iltimos.",
+          "Stol bering, iltimos.",
+          "Menyu yeyman, iltimos."
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "С кем, с чем — bilan: limon bilan choy, doʻstlarim bilan.",
+        "uz": ""
+      },
+      {
+        "ru": "Принесите — olib keling; посоветуйте — tavsiya qiling.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-16-fasllar",
+    "course_id": "uz-core",
+    "module_id": "uz-m6-shahar",
+    "title": {
+      "ru": "Времена года и погода: chunki, shuning uchun",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Говорить о погоде и временах года и объяснять причину: потому что, поэтому",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "travel"
+    ],
+    "primary_skill_id": "uz.a2.function.weather",
+    "secondary_skill_ids": [
+      "uz.a2.grammar.because"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.grammar.present-yap"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: закажите вслух чай: Limon bilan choy olib keling, iltimos.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Времена года: bahor «весна», yoz «лето», kuz «осень», qish «зима»; «весной, летом …» — с -da: bahorda, yozda, kuzda, qishda. Погода: Yomgʻir yogʻyapti «идёт дождь», Qor yogʻyapti «идёт снег» (yogʻmoq — «падать, идти» об осадках), Shamol kuchli «сильный ветер». Причина — chunki «потому что»: Uyda oʻtiraman, chunki yomgʻir yogʻyapti. Следствие — shuning uchun «поэтому» (дословно «для этого»): Yomgʻir yogʻyapti, shuning uchun uyda oʻtiraman. Обе связки стоят в начале своей части, как в русском.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: Камола зовёт вас в горы Чимган на выходные. Спросите о погоде, скажите, есть ли тёплая одежда, и объясните, какое время года вы любите и почему.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: Men …ni yaxshi koʻraman, chunki … Bugun …, shuning uchun …",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "yoz",
+        "gloss": {
+          "ru": "лето",
+          "uz": ""
+        },
+        "example_en": "Oʻzbekistonda yoz juda issiq."
+      },
+      {
+        "en": "bahor",
+        "gloss": {
+          "ru": "весна",
+          "uz": ""
+        },
+        "example_en": "Men bahorni yaxshi koʻraman, chunki gullar chiroyli."
+      },
+      {
+        "en": "chunki",
+        "gloss": {
+          "ru": "потому что",
+          "uz": ""
+        },
+        "example_en": "Bugun kela olmayman, chunki kasalman."
+      },
+      {
+        "en": "yomgʻir",
+        "gloss": {
+          "ru": "дождь",
+          "uz": ""
+        },
+        "example_en": "Bugun yomgʻir yogʻyapti, shuning uchun uyda oʻtiraman."
+      },
+      {
+        "en": "shuning uchun",
+        "gloss": {
+          "ru": "поэтому",
+          "uz": ""
+        },
+        "example_en": "Havo sovuq, shuning uchun uyda oʻtiramiz."
+      },
+      {
+        "en": "qish",
+        "gloss": {
+          "ru": "зима",
+          "uz": ""
+        },
+        "example_en": "Qishda togʻda qor koʻp."
+      },
+      {
+        "en": "qor",
+        "gloss": {
+          "ru": "снег",
+          "uz": ""
+        },
+        "example_en": "Qor yogʻyapti!"
+      },
+      {
+        "en": "kuz",
+        "gloss": {
+          "ru": "осень",
+          "uz": ""
+        },
+        "example_en": "Kuzda shamol kuchli."
+      },
+      {
+        "en": "shamol",
+        "gloss": {
+          "ru": "ветер",
+          "uz": ""
+        },
+        "example_en": "Bugun shamol juda kuchli."
+      },
+      {
+        "en": "fasl",
+        "gloss": {
+          "ru": "время года",
+          "uz": ""
+        },
+        "example_en": "Qaysi faslni yaxshi koʻrasiz?"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Oʻzbekistonda yoz juda issiq.",
+        "gloss": {
+          "ru": "В Узбекистане лето очень жаркое.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Men bahorni yaxshi koʻraman, chunki gullar chiroyli.",
+        "gloss": {
+          "ru": "Я люблю весну, потому что цветы красивые.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Bugun yomgʻir yogʻyapti, shuning uchun uyda oʻtiraman.",
+        "gloss": {
+          "ru": "Сегодня идёт дождь, поэтому я сижу дома.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Qishda togʻda qor koʻp.",
+        "gloss": {
+          "ru": "Зимой в горах много снега.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kuzda shamol kuchli.",
+        "gloss": {
+          "ru": "Осенью сильный ветер.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Qaysi faslni yaxshi koʻrasiz?",
+        "gloss": {
+          "ru": "Какое время года вы любите?",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-16-fasllar",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-16-fasllar-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.weather",
+        "instruction": {
+          "ru": "Выберите ответ на вопрос.",
+          "uz": ""
+        },
+        "prompt_en": "Kamola: Qaysi faslni yaxshi koʻrasiz?",
+        "options": [
+          "Bahorni yaxshi koʻraman.",
+          "Bahorda yaxshi koʻraman.",
+          "Bahorga yaxshi koʻraman."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-16-fasllar-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.grammar.because",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Идёт дождь, поэтому я дома»?",
+          "uz": ""
+        },
+        "prompt_en": "Kamola: Bugun bogʻda sayr qilamizmi?",
+        "options": [
+          "Yomgʻir yogʻyapti, shuning uchun uydaman.",
+          "Yomgʻir yogʻyapti, chunki uydaman.",
+          "Qor yogʻyapti, shuning uchun uydaman."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-16-fasllar-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.function.weather",
+        "instruction": {
+          "ru": "Соберите фразу «Летом в Ташкенте очень жарко».",
+          "uz": ""
+        },
+        "prompt_en": "Kamola: Toshkentda havo qanday?",
+        "options": [
+          "Toshkentda",
+          "issiq.",
+          "Yozda",
+          "juda"
+        ],
+        "answer": [
+          "Yozda",
+          "Toshkentda",
+          "juda",
+          "issiq."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-16-fasllar-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.because",
+        "instruction": {
+          "ru": "Впишите слово «потому что»: «Я люблю весну, потому что цветы красивые».",
+          "uz": ""
+        },
+        "prompt_en": "Men bahorni yaxshi koʻraman, ___ gullar chiroyli.",
+        "options": [],
+        "answer": [
+          "chunki"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-16-fasllar-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.weather",
+        "instruction": {
+          "ru": "Выберите слово: «Зимой в горах много снега».",
+          "uz": ""
+        },
+        "prompt_en": "Qishda togʻda … koʻp.",
+        "options": [
+          "qor",
+          "yomgʻir",
+          "shamol"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Когда? — с -da: bahorda, yozda, kuzda, qishda.",
+        "uz": ""
+      },
+      {
+        "ru": "Почему? — chunki «потому что»; что из этого следует — shuning uchun «поэтому».",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-17-ish-oqish",
+    "course_id": "uz-core",
+    "module_id": "uz-m6-shahar",
+    "title": {
+      "ru": "Работа и учёба: haqida",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Рассказать о работе и учёбе, коллегах и руководителе; спросить «о чём?»",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "study",
+      "work",
+      "career"
+    ],
+    "topics": [
+      "work",
+      "study"
+    ],
+    "primary_skill_id": "uz.a2.function.work-study",
+    "secondary_skill_ids": [
+      "uz.a2.grammar.haqida"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.grammar.past-di"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: скажите, какое время года вы любите и почему: … chunki …",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "«О, про» — послелог haqida: ish haqida «о работе», Toshkent haqida «о Ташкенте». Вопрос: Nima haqida? «О чём?»: Bu kitob nima haqida? Слово перед haqida может иметь притяжательное окончание: ishingiz haqida «о вашей работе». «Расскажите» — gapirib bering: gapirmoq + -ib bering «сделайте для меня». Изучать — oʻrganmoq: oʻzbek tilini oʻrganyapman. Сравните: oʻqimoq — «читать; учиться где-то» (universitetda oʻqiyman), oʻrganmoq — «изучать что-то». На работе: hamkasb «коллега», rahbar «руководитель», maosh «зарплата», tajriba «опыт».",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: в первый день на новой работе коллега Бекзод знакомится с вами. Расскажите о себе и попросите рассказать о компании.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Расскажите вслух: Men …da ishlayman (oʻqiyman). Hamkasblarim … Men … tilini oʻrganyapman. И спросите: … haqida gapirib bering.",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "gapirib bermoq",
+        "gloss": {
+          "ru": "рассказать",
+          "uz": ""
+        },
+        "example_en": "Ishingiz haqida gapirib bering."
+      },
+      {
+        "en": "haqida",
+        "gloss": {
+          "ru": "о, про",
+          "uz": ""
+        },
+        "example_en": "Bu kitob nima haqida?"
+      },
+      {
+        "en": "kompaniya",
+        "gloss": {
+          "ru": "компания",
+          "uz": ""
+        },
+        "example_en": "Men katta kompaniyada ishlayman."
+      },
+      {
+        "en": "hamkasb",
+        "gloss": {
+          "ru": "коллега",
+          "uz": ""
+        },
+        "example_en": "Hamkasblarim juda mehribon."
+      },
+      {
+        "en": "oʻrganmoq",
+        "gloss": {
+          "ru": "изучать, учить",
+          "uz": ""
+        },
+        "example_en": "Men oʻzbek tilini oʻrganyapman."
+      },
+      {
+        "en": "maosh",
+        "gloss": {
+          "ru": "зарплата",
+          "uz": ""
+        },
+        "example_en": "Maosh yaxshi, lekin ish qiyin."
+      },
+      {
+        "en": "rahbar",
+        "gloss": {
+          "ru": "руководитель",
+          "uz": ""
+        },
+        "example_en": "Rahbarim har kuni yangi ish beradi."
+      },
+      {
+        "en": "tajriba",
+        "gloss": {
+          "ru": "опыт",
+          "uz": ""
+        },
+        "example_en": "Mening tajribam hali kam."
+      },
+      {
+        "en": "fan",
+        "gloss": {
+          "ru": "предмет (учебный); наука",
+          "uz": ""
+        },
+        "example_en": "Universitetda qaysi fanni oʻrganyapsiz?"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Ishingiz haqida gapirib bering.",
+        "gloss": {
+          "ru": "Расскажите о своей работе.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Men katta kompaniyada ishlayman.",
+        "gloss": {
+          "ru": "Я работаю в большой компании.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Hamkasblarim juda mehribon.",
+        "gloss": {
+          "ru": "Мои коллеги очень добрые.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Bu kitob nima haqida?",
+        "gloss": {
+          "ru": "О чём эта книга?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Men oʻzbek tilini oʻrganyapman.",
+        "gloss": {
+          "ru": "Я изучаю узбекский язык.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Maosh yaxshi, lekin ish qiyin.",
+        "gloss": {
+          "ru": "Зарплата хорошая, но работа трудная.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-17-ish-oqish",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-17-ish-oqish-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.grammar.haqida",
+        "instruction": {
+          "ru": "Выберите вопрос: «О чём эта книга?»",
+          "uz": ""
+        },
+        "prompt_en": "Bekzod: Men yangi kitob oʻqiyapman.",
+        "options": [
+          "Bu kitob nima haqida?",
+          "Bu kitob nima uchun?",
+          "Bu kitob kim bilan?"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-17-ish-oqish-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.grammar.haqida",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Расскажите о своей работе»?",
+          "uz": ""
+        },
+        "prompt_en": "Bekzod: Men ham sizning kompaniyangizda ishlamoqchiman.",
+        "options": [
+          "Ishingiz haqida gapirib bering.",
+          "Ishingiz uchun gapirib bering.",
+          "Ishingiz haqida gapirdim."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-17-ish-oqish-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.function.work-study",
+        "instruction": {
+          "ru": "Соберите фразу «Я изучаю узбекский язык».",
+          "uz": ""
+        },
+        "prompt_en": "Bekzod: Siz oʻzbekcha yaxshi gapirasiz!",
+        "options": [
+          "oʻzbek",
+          "tilini",
+          "Men",
+          "oʻrganyapman."
+        ],
+        "answer": [
+          "Men",
+          "oʻzbek",
+          "tilini",
+          "oʻrganyapman."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-17-ish-oqish-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.grammar.haqida",
+        "instruction": {
+          "ru": "Впишите слово «о»: «Мы говорили о работе».",
+          "uz": ""
+        },
+        "prompt_en": "Biz ish ___ gaplashdik.",
+        "options": [],
+        "answer": [
+          "haqida"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-17-ish-oqish-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.work-study",
+        "instruction": {
+          "ru": "Выберите слово: «Мои коллеги очень добрые».",
+          "uz": ""
+        },
+        "prompt_en": "… juda mehribon.",
+        "options": [
+          "Hamkasblarim",
+          "Maoshlarim",
+          "Tajribalarim"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "О чём — haqida: ish haqida, nima haqida?",
+        "uz": ""
+      },
+      {
+        "ru": "Расскажите — gapirib bering; изучаю — oʻrganyapman.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "lesson_id": "uz-l-a2-18-shahar",
+    "course_id": "uz-core",
+    "module_id": "uz-m6-shahar",
+    "title": {
+      "ru": "Прогулка по городу: рассказ о выходных",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Рассказать о прогулке по городу: где были, что видели и фотографировали, с кем и почему",
+      "uz": ""
+    },
+    "level": "A2",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "travel",
+      "hobbies"
+    ],
+    "primary_skill_id": "uz.a2.function.city-sights",
+    "secondary_skill_ids": [
+      "uz.a2.function.past-events",
+      "uz.a2.grammar.bilan",
+      "uz.a2.grammar.because"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a2.grammar.bilan"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните прошлый урок: расскажите о своей работе или учёбе: Men … Hamkasblarim (doʻstlarim) …",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Рассказ о прогулке собирает всё из A2: прошедшее время (bordik, koʻrdik), bilan (doʻstlarim bilan), chunki и shuning uchun, haqida, -aylik. Достопримечательности: muzey, teatr, maydon «площадь», bino «здание», favvora «фонтан»; sayyoh — «турист», sayohat — «поездка, путешествие». «Сфотографировать» — rasmga olmoq: rasmga oldim «я сфотографировал», Rasmga olaylik! «Давайте сфотографируем!», Meni rasmga ola olasizmi? «Можете меня сфотографировать?». В названиях — сочетание с -i: Mustaqillik maydoni, teatr binosi (как Chorsu bozori).",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: друг Жасур спрашивает, где вы были в выходные. Расскажите о прогулке по городу и ответьте на приглашение в поездку.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ, соберите фразу из слов и впишите слово сами. Не спешите.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Расскажите вслух о прогулке: Shanba kuni … bilan …ga bordik. … rasmga oldim, chunki …",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "muzey",
+        "gloss": {
+          "ru": "музей",
+          "uz": ""
+        },
+        "example_en": "Doʻstlarim bilan muzeyga bordik."
+      },
+      {
+        "en": "maydon",
+        "gloss": {
+          "ru": "площадь",
+          "uz": ""
+        },
+        "example_en": "Mustaqillik maydonida koʻp sayyoh bor."
+      },
+      {
+        "en": "sayyoh",
+        "gloss": {
+          "ru": "турист",
+          "uz": ""
+        },
+        "example_en": "Maydonda sayyohlar koʻp."
+      },
+      {
+        "en": "rasmga olmoq",
+        "gloss": {
+          "ru": "фотографировать",
+          "uz": ""
+        },
+        "example_en": "Bu bino juda chiroyli, rasmga olaylik!"
+      },
+      {
+        "en": "bino",
+        "gloss": {
+          "ru": "здание",
+          "uz": ""
+        },
+        "example_en": "Teatr binosi juda chiroyli."
+      },
+      {
+        "en": "teatr",
+        "gloss": {
+          "ru": "театр",
+          "uz": ""
+        },
+        "example_en": "Kechqurun teatrga bordik."
+      },
+      {
+        "en": "favvora",
+        "gloss": {
+          "ru": "фонтан",
+          "uz": ""
+        },
+        "example_en": "Favvorani rasmga oldim."
+      },
+      {
+        "en": "sayohat",
+        "gloss": {
+          "ru": "путешествие, поездка",
+          "uz": ""
+        },
+        "example_en": "Sayohat haqida gapirib bering!"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Shanba kuni doʻstlarim bilan muzeyga bordik.",
+        "gloss": {
+          "ru": "В субботу мы с друзьями ходили в музей.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Mustaqillik maydonida koʻp sayyoh bor.",
+        "gloss": {
+          "ru": "На площади Независимости много туристов.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Bu bino juda chiroyli, rasmga olaylik!",
+        "gloss": {
+          "ru": "Это здание очень красивое, давайте сфотографируем!",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kechqurun teatrga bordik, chunki doʻstim teatrda ishlaydi.",
+        "gloss": {
+          "ru": "Вечером мы пошли в театр, потому что мой друг там работает.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Favvorani rasmga oldim.",
+        "gloss": {
+          "ru": "Я сфотографировал фонтан.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Sayohat haqida gapirib bering!",
+        "gloss": {
+          "ru": "Расскажите о поездке!",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a2-18-shahar",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a2-18-shahar-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.city-sights",
+        "instruction": {
+          "ru": "Выберите ответ на вопрос.",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Dam olish kunlari nima qildingiz?",
+        "options": [
+          "Doʻstlarim bilan muzeyga bordik.",
+          "Doʻstlarim bilan muzeyga boraylik.",
+          "Doʻstlarim uchun muzeyda bordik."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-18-shahar-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a2.function.city-sights",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Можете меня сфотографировать?»",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Mana, Mustaqillik maydoni!",
+        "options": [
+          "Meni rasmga ola olasizmi?",
+          "Meni rasmga oldingizmi?",
+          "Sizni rasmga ola olaman."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a2-18-shahar-c3",
+        "type": "order_words",
+        "skill_id": "uz.a2.grammar.because",
+        "instruction": {
+          "ru": "Соберите фразу «Мы пошли в театр, потому что мой друг там работает».",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Kechqurun qayerga bordingiz?",
+        "options": [
+          "bordik,",
+          "chunki",
+          "u",
+          "ishlaydi.",
+          "doʻstim",
+          "Teatrga",
+          "yerda"
+        ],
+        "answer": [
+          "Teatrga",
+          "bordik,",
+          "chunki",
+          "doʻstim",
+          "u",
+          "yerda",
+          "ishlaydi."
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-18-shahar-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a2.function.city-sights",
+        "instruction": {
+          "ru": "Впишите слово «здание»: «Это здание очень красивое».",
+          "uz": ""
+        },
+        "prompt_en": "Bu ___ juda chiroyli.",
+        "options": [],
+        "answer": [
+          "bino"
+        ]
+      },
+      {
+        "item_id": "uz-l-a2-18-shahar-c5",
+        "type": "single_choice",
+        "skill_id": "uz.a2.function.city-sights",
+        "instruction": {
+          "ru": "Выберите слово: «На площади много туристов».",
+          "uz": ""
+        },
+        "prompt_en": "Maydonda … koʻp.",
+        "options": [
+          "sayyohlar",
+          "sayohatlar",
+          "favvoralar"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "Где были — прошедшее: bordik, koʻrdik; с кем — bilan: doʻstlarim bilan.",
+        "uz": ""
+      },
+      {
+        "ru": "Сфотографировать — rasmga olmoq: rasmga oldim, rasmga olaylik!",
+        "uz": ""
+      }
+    ]
+  }
+]
