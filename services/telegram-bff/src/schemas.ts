@@ -746,6 +746,8 @@ export const MyLanguagesSchema = Type.Object({
       features: PairFeaturesSchema,
     }),
   ),
+  // спринт 10 (F10-2): возраст не выбран, а 14+ открыто больше одной пары — только true
+  choice_after_age: Type.Optional(Type.Boolean()),
 });
 assertSame<Same<Static<typeof MyLanguagesSchema>, C.MyLanguages>>();
 /** PUT /v1/languages/active (спринт 10). */
@@ -978,7 +980,9 @@ export const ScenarioDetailSchema = Type.Object({
     speaker: Type.String(),
     line_en: Type.String(),
     gloss: Localized,
-    replies: Type.Array(Type.Object({ description: Localized, example_en: Type.String() })),
+    // спринт 10: пиньинь превью сценария китайского (catalog отдаёт только у сценариев пары ru-zh)
+    line_pinyin: Type.Optional(Nullable(Type.String())),
+    replies: Type.Array(Type.Object({ description: Localized, example_en: Type.String(), example_pinyin: Type.Optional(Nullable(Type.String())) })),
   }),
   outcomes: Type.Array(Type.Object({ outcome: Enum(["success", "alt_success", "fail"]), summary: Localized })),
 });
@@ -2625,7 +2629,8 @@ assertSame<Same<Static<typeof TooHardReason>, C.TooHardReason>>();
 export const TooHardRequestSchema = Type.Object({ reason: Type.Optional(Nullable(TooHardReason)) }, strict);
 assertSame<Same<Required<Static<typeof TooHardRequestSchema>>, C.TooHardRequest>>();
 /** lessons POST /internal/v1/sessions/{id}/too-hard */
-export const LessonTooHardSchema = Type.Object({ lesson_level: Band, easy_mode: Type.Literal(true), suggested_band: Band });
+// спринт 10 (ревью бэкенда 🟢6): pair_id — пара сессии у пары не по умолчанию (нет поля — ru-en)
+export const LessonTooHardSchema = Type.Object({ lesson_level: Band, easy_mode: Type.Literal(true), suggested_band: Band, pair_id: Type.Optional(PlanPairId) });
 assertSame<Same<Static<typeof LessonTooHardSchema>, C.LessonTooHard>>();
 /** learning-plan POST /internal/v1/plan/level/lower */
 export const PlanLevelLowerResultSchema = Type.Object({ previous_band: Nullable(Band), band: Nullable(Band), changed: Type.Boolean() });
@@ -2645,7 +2650,7 @@ assertSame<Same<Static<typeof DifficultyRating>, C.DifficultyRating>>();
 export const DifficultyRequestSchema = Type.Object({ rating: DifficultyRating }, strict);
 assertSame<Same<Static<typeof DifficultyRequestSchema>, C.DifficultyRequest>>();
 /** lessons POST /internal/v1/sessions/{id}/difficulty (BFF ученику — 204) */
-export const LessonDifficultySchema = Type.Object({ session_id: Uuid, rating: DifficultyRating, lesson_level: Band, suggested_band: Band });
+export const LessonDifficultySchema = Type.Object({ session_id: Uuid, rating: DifficultyRating, lesson_level: Band, suggested_band: Band, pair_id: Type.Optional(PlanPairId) });
 assertSame<Same<Static<typeof LessonDifficultySchema>, C.LessonDifficulty>>();
 
 // ---------- «Проверить уровень» ----------

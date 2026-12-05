@@ -191,6 +191,12 @@ def _cp_out(reply: str, intent: str = "order_tea") -> dict[str, Any]:
     ("我" * 241, "B1", ["too_long"]),
     ("我有HSK证书。", "A1", ["certificate_claim", "wrong_language"]),
     ("好的。我们的网站是 www.cafe.cn", "A1", ["link", "wrong_language"]),
+    # ревью бэкенда 🟢9: полноширинная латиница — после NFKC те же нарушения, что у обычной
+    ("好的！请访问ｗｗｗ．ｅｘａｍｐｌｅ．ｃｏｍ，"
+     "或者写信到ａｂｃ＠ｍａｉｌ．ｃｏｍ。", "A1", ["link", "email", "wrong_language"]),
+    ("好的，ＯＫ！", "A1", ["wrong_language"]),
+    ("请打电话：＋９９８ ９０ １２３ ４５ ６７。", "A1", ["phone"]),
+    ("好的，请等一下！", "A1", []),  # полноширинные знаки препинания — норма китайского текста
 ])
 def test_partner_zh_language_rules(reply: str, level: str, codes: list[str]) -> None:
     ctx = cp_zh()
@@ -220,6 +226,12 @@ def test_english_rules_unchanged_for_hanzi() -> None:
     ("uz", "Ismingizni aytish uchun «我叫 (wǒ jiào)» deng.", "Wǒ jiào Lǐ Huá. — Mening ismim Li Xua.", "我叫李华。",
      True),
     ("uz", "Ismingizni aytish uchun «我叫 (wǒ jiào)» deng.", "Wǒ jiào Lǐ Huá. — Меня зовут Ли Хуа.", "我叫李华。",
+     False),
+    # 🟢9: объяснение на узбекском целиком иероглифами (доля кириллицы 0) — не узбекский
+    ("uz", "说你的名字的时候，用「我叫」。", "Wǒ jiào Lǐ Huá. — Mening ismim Li Xua.", "我叫李华。", False),
+    ("uz", "Ismingizni aytish uchun «我叫» deng.", "Wǒ jiào Lǐ Huá. — 我的名字是李华。", "我叫李华。", False),
+    # полноширинная латиница в примере — не иероглифы
+    ("ru", "Чтобы назвать имя, скажите «我叫 (wǒ jiào)».", "Wǒ jiào Lǐ Huá. — Меня зовут Ли Хуа.", "我叫Ｌｉ　Ｈｕａ。",
      False),
 ])
 def test_coach_zh_language_rules(locale: str, explanation: str, gloss: str, example: str, ok: bool) -> None:

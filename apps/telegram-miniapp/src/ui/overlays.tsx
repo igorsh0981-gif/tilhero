@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "
 import { useI18n } from "../i18n";
 import { popupStore, useBackButton, useStoreTop } from "../tg";
 import { Icon } from "./Icon";
+import { zhInline } from "./han";
 
 /* ---------- focus trap ---------- */
 function focusables(root: HTMLElement): HTMLElement[] {
@@ -61,7 +62,7 @@ export function Sheet(props: { title: string; cap?: string; onClose: () => void;
         <div className="grab" aria-hidden="true" />
         <div className="sheet-head">
           {props.cap ? <div className="cap">{props.cap}</div> : null}
-          <h2 className={props.hideTitle ? "sr" : "h2"} id={titleId}>{props.title}</h2>
+          <h2 className={props.hideTitle ? "sr" : "h2"} id={titleId}>{zhInline(props.title)}</h2>
           {dismissable ? (
             <button type="button" className="ib sheet-x" aria-label={t("c.close")} onClick={() => onClose.current()}>
               <Icon name="close" size={20} />

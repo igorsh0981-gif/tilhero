@@ -17,7 +17,9 @@
 - словарь курса для memory (спринт 5, §2.3): поиск слова в опубликованной версии и статьи, переводы ИИ, статьи по
   формам; задания проверок удержания навыка (§2.4) — с ключами, только memory;
 - наборы слов (спринт 9, §1.2) — memory и telegram-bff: список опубликованных без слов и опубликованная версия набора
-  (ETag, If-None-Match → 304); аудитория необязательна, детский профиль по claims — kids принудительно.
+  (ETag, If-None-Match → 304); аудитория необязательна, детский профиль по claims — kids принудительно;
+- подсказки чтения китайского для озвучки (спринт 10, ревью фронтенда M10-2) — только tts: тексты опубликованного
+  контента с авторским пиньинем (слоги по иероглифам), без ключей ответов (ETag, If-None-Match → 304).
 Ответы ученику — без ключей ответов и полного графа сценария; медиа — только с действующими сегодня правами.
 """
 
@@ -45,11 +47,12 @@ from tilhero_catalog.api.common import (
     request_readers,
     settings_of,
     subject_id,
+    tts_auth,
     version_readers,
     word_set_readers,
 )
 from tilhero_catalog.content import CONTENT_KINDS, ID_PATTERN, AudienceSegment, Band, GoalCode, MediaType, TopicCode
-from tilhero_catalog.domain import glossary, languages, learner, readings, requests, word_sets
+from tilhero_catalog.domain import glossary, languages, learner, readings, requests, tts_hints, word_sets
 from tilhero_catalog.schemas import PAIR_PATTERN, AiEntryIn, GlossaryLookupIn, MediaRequestCreateIn
 from tilhero_common.app import Runtime, get_runtime
 from tilhero_common.errors import forbidden, not_found, unprocessable
@@ -414,6 +417,22 @@ async def word_set_detail(set_id: str, principal: Principal = Depends(word_set_r
     if _not_modified(if_none_match, etag):
         return Response(status_code=304, headers=headers)
     return JSONResponse(body, headers=headers)
+
+
+@router.get("/tts/pinyin-hints", responses={304: {"description": "If-None-Match совпал"}})
+async def tts_pinyin_hints(_: Principal = Depends(tts_auth), rt: Runtime = Depends(get_runtime),
+                           if_none_match: str | None = Header(default=None, alias="If-None-Match",
+                                                              max_length=200)) -> Response:
+    """{version, items: [{text, syllables}], ambiguous} — тексты опубликованного китайского контента и их авторское
+    чтение по иероглифам («основа + тон», 儿 эризации — `r`) для озвучки (спринт 10, M10-2). Без ключей ответов.
+    ETag = version, `Cache-Control: private, no-cache`."""
+    async with rt.transaction() as session:
+        hints = await tts_hints.current(session)
+    etag = f'"{hints.version}"'
+    headers = {"ETag": etag, "Cache-Control": "private, no-cache"}
+    if _not_modified(if_none_match, etag):
+        return Response(status_code=304, headers=headers)
+    return JSONResponse(hints.body, headers=headers)
 
 
 @router.get("/skills/{skill_id}/check-items", responses={404: {"description": "SKILL_NOT_FOUND"}})

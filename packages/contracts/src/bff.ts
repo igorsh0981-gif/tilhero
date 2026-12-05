@@ -588,6 +588,10 @@ export interface MyLanguages {
     level_labels: CourseLevelLabels | null;
     /** спринт 10: что есть у пары (у ru-zh — нет дуэлей, уроков вдвоём, медиа, чтения и проверки произношения) */
     features: PairFeatures }>;
+  /** спринт 10 (ревью F10-2): возраст аккаунта ещё не выбран (пары выше — для самой строгой аудитории, kids), а
+   *  подросткам и взрослым открыто больше одной пары — первый экран онбординга не обещает английский («язык курса
+   *  выберете дальше»). Только `true`; нет поля — нет (возраст известен или пара одна) */
+  choice_after_age?: boolean;
 }
 
 // ---------- Диагностика (APP-DIAG-01…04) ----------
@@ -769,8 +773,11 @@ export interface ScenarioCard {
  *  GET /v1/scenarios/{id} → ScenarioDetail */
 export interface ScenarioDetail extends ScenarioCard {
   completion: Localized;
-  /** первая реплика и варианты ответа ученика — превью; полный граф — в уроке (спринт 4) */
-  opening: { speaker: string; line_en: string; gloss: Localized; replies: Array<{ description: Localized; example_en: string }> };
+  /** первая реплика и варианты ответа ученика — превью; полный граф — в уроке (спринт 4).
+   *  Спринт 10 (сценарий китайского): line_pinyin — пиньинь реплики, replies[].example_pinyin — пиньинь примера; у
+   *  английских сценариев полей нет */
+  opening: { speaker: string; line_en: string; gloss: Localized; line_pinyin?: string | null;
+             replies: Array<{ description: Localized; example_en: string; example_pinyin?: string | null }> };
   outcomes: Array<{ outcome: "success" | "alt_success" | "fail"; summary: Localized }>;
 }
 
@@ -1213,6 +1220,8 @@ export interface LessonTooHard {
   lesson_level: Band;
   easy_mode: true;
   suggested_band: Band;
+  /** спринт 10 (ревью бэкенда 🟢6): пара сессии, если не ru-en (нет поля — ru-en): уровень понижается у неё */
+  pair_id?: string;
 }
 /** Ответ BFF: lessons too-hard → learning-plan level/lower (PlanLevelLowerResult) → траектория. suggested — следующий
  *  урок плана, если уровень изменился; иначе null (урок A0 — уровень не меняется, остаётся лёгкий режим). */
@@ -1238,6 +1247,8 @@ export interface LessonDifficulty {
   rating: DifficultyRating;
   lesson_level: Band;
   suggested_band: Band;
+  /** спринт 10 (ревью бэкенда 🟢6): пара сессии, если не ru-en (нет поля — ru-en) */
+  pair_id?: string;
 }
 
 // ---------- «Проверить уровень» (К9, AT-111) ----------

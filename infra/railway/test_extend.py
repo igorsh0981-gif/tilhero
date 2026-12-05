@@ -66,20 +66,39 @@ def test_extend_refuses_already_deployed_service(tmp_path: Path) -> None:
                      "--only", "nope"])
 
 
-def test_extend_verify_only_service_touches_only_callers(tmp_path: Path) -> None:
-    """Релиз 4.1: tts (VERIFY_ONLY) — свой закрытый ключ, открытые ключи остальных не меняются; обновить нужно только
-    вызывающих (TTS_URL у telegram-bff)."""
-    env, keys, _, pub = _prod(tmp_path)
-    keys.write_text(json.dumps({**pub, **{n: "k" for n in NEW}}))  # спринт 4 уже в prod
-    out = tmp_path / "s41"
-    assert extend.main(["--env-from", str(env), "--public-keys", str(keys), "--out", str(out), "--only", "tts"]) == 0
-    tts = extend.env_of(out / "tts.env")
-    assert tts["INTERNAL_JWT_PRIVATE_KEY"] and "NATS_URL" not in tts and "DATABASE_URL" not in tts
-    assert json.loads((out / "public-keys.json").read_text()) == json.loads(keys.read_text())
+def test_extend_sprint10_tts_becomes_issuer(tmp_path: Path) -> None:
+    """Спринт 10: tts (релиз 4.1 — VERIFY_ONLY) вызывает catalog. Открытый ключ — из его действующего закрытого ключа
+    (`--issuer-env`, ключ tts не меняется), INTERNAL_JWT_PUBLIC_KEYS — всем издателям (catalog проверяет токены tts),
+    самому tts — CATALOG_URL; новых сервисов и паролей нет."""
+    env, keys, sec, pub = _prod(tmp_path)
+    old = {**pub, **{n: "k" for n in NEW}}
+    old.pop("tts")
+    keys.write_text(json.dumps(old))
+    tts_env = tmp_path / "tts.env"
+    tts_env.write_text(f"PORT=8115\nINTERNAL_JWT_PRIVATE_KEY={rs.b64e(sec.seeds['tts'])}\n")
+    out = tmp_path / "s10"
+    assert extend.main(["--env-from", str(env), "--public-keys", str(keys), "--out", str(out)]) == 2
+    assert extend.main(["--env-from", str(env), "--public-keys", str(keys), "--out", str(out),
+                        "--issuer-env", f"tts={tts_env}"]) == 0
+    tts_pub = rs.b64e(rs.public_raw(rs.private_from_seed(sec.seeds["tts"])))
+    new_pub = json.loads((out / "public-keys.json").read_text())
+    assert new_pub == {**old, "tts": tts_pub} and set(new_pub) == set(rs.JWT_ISSUERS)
     upd = json.loads((out / "updates.json").read_text())
-    url = {"TTS_URL": "http://${{tts.RAILWAY_PRIVATE_DOMAIN}}:8115"}
-    assert upd == {"telegram-bff": url, "ai-gateway": url}  # релиз 5.1: ai-gateway — распознавание речи
-    assert (out / "db-passwords.sql").read_text() == ""
+    assert set(upd) == set(rs.JWT_ISSUERS) and json.loads(upd["catalog"]["INTERNAL_JWT_PUBLIC_KEYS"]) == new_pub
+    assert upd["tts"]["CATALOG_URL"] == "http://${{catalog.RAILWAY_PRIVATE_DOMAIN}}:8110"
+    assert "INTERNAL_JWT_PRIVATE_KEY" not in json.dumps(upd)
+    assert not list(out.glob("*.env")) and (out / "db-passwords.sql").read_text() == ""
+    # в наборе уже другой ключ tts — ошибка (ключ не подменяется молча)
+    keys.write_text(json.dumps({**old, "tts": "other"}))
+    assert extend.main(["--env-from", str(env), "--public-keys", str(keys), "--out", str(tmp_path / "x"),
+                        "--issuer-env", f"tts={tts_env}"]) == 2
+    # не издатель или нет закрытого ключа в env-файле — ошибка
+    empty = tmp_path / "empty.env"
+    empty.write_text("PORT=1\n")
+    assert extend.main(["--env-from", str(env), "--public-keys", str(keys), "--out", str(tmp_path / "y"),
+                        "--issuer-env", f"tts={empty}"]) == 2
+    assert extend.main(["--env-from", str(env), "--public-keys", str(keys), "--out", str(tmp_path / "z"),
+                        "--issuer-env", f"admin-web={tts_env}"]) == 2
 
 
 def test_extend_sprint8_billing_edge_web_pay(tmp_path: Path) -> None:

@@ -6,8 +6,14 @@ MP3 моно: играет в `HTMLAudioElement` на iOS (WKWebView) и Android
 пик нормализуется до 0,95.
 
 Prod: `RoutingSynthesizer` — варианты en-* → `PiperSynthesizer` (очередь `TTS_CONCURRENCY`), zh-* →
-`KokoroZhSynthesizer` (своя очередь `TTS_ZH_CONCURRENCY`). Обе модели грузятся при старте: без любой из них сервис не
-стартует (готовность — оба языка); `TTS_ZH_ENABLED=false` — китайский выключен (503), английский работает.
+`KokoroZhSynthesizer` (своя очередь `TTS_ZH_CONCURRENCY`). Обе модели грузятся при старте. Без голосов Piper сервис
+не стартует; сбой загрузки Kokoro (ревью бэкенда спринта 10 🟡4: нет файла, не тот словарь, нет голоса, нехватка
+памяти) не фатален — английская озвучка и распознавание работают, китайский — 503 VOICE_UNAVAILABLE (клиент — синтез
+устройства), состояние — `/health/voices` (`zh: failed`); `TTS_ZH_ENABLED=false` — то же с `zh: disabled`.
+Готовность (`/health/ready`) — по английскому.
+
+Спринт 10 (ревью фронтенда M10-2): `hint` — авторский пиньинь текста из catalog (tilhero_tts.hints): Kokoro строит
+фонемы из него, а не из «иероглифы → пиньинь» G2P.
 """
 
 from __future__ import annotations
@@ -16,7 +22,7 @@ import asyncio
 import hashlib
 import importlib
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, Final, Literal, Protocol
 
@@ -30,14 +36,18 @@ Speed = Literal["normal", "slow"]
 _FAKE_HEADER = b"ID3\x04\x00\x00\x00\x00\x00\x00"
 
 
+Hint = Sequence[str]  # слоги авторского пиньиня по иероглифам (tilhero_tts.hints)
+
+
 class Synthesizer(Protocol):
     def voices_ready(self) -> bool: ...
 
-    async def mp3(self, text: str, variant: Variant, speed: Speed) -> bytes: ...
+    async def mp3(self, text: str, variant: Variant, speed: Speed, hint: Hint | None = None) -> bytes: ...
 
 
 class LanguageDisabled(RuntimeError):
-    """Язык варианта выключен настройкой (TTS_ZH_ENABLED=false) — 503, клиент откатится на синтез устройства."""
+    """Голос языка варианта недоступен: выключен настройкой (TTS_ZH_ENABLED=false) или модель не загрузилась — 503
+    VOICE_UNAVAILABLE, клиент откатится на синтез устройства."""
 
 
 class FakeSynthesizer:
@@ -46,14 +56,17 @@ class FakeSynthesizer:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.calls: list[tuple[str, str, str]] = []
+        self.hints: list[tuple[str, ...] | None] = []  # подсказка каждого вызова (по порядку calls)
 
     def voices_ready(self) -> bool:
         return True
 
-    async def mp3(self, text: str, variant: Variant, speed: Speed) -> bytes:
+    async def mp3(self, text: str, variant: Variant, speed: Speed, hint: Hint | None = None) -> bytes:
         voice = self.settings.voice_for(variant)
         self.calls.append((text, voice, speed))
-        digest = hashlib.sha256(f"{voice}|{speed}|{text}".encode()).digest()
+        self.hints.append(tuple(hint) if hint is not None else None)
+        reading = "" if hint is None else "|" + " ".join(hint)  # без подсказки — те же байты, что раньше
+        digest = hashlib.sha256(f"{voice}|{speed}|{text}{reading}".encode()).digest()
         return _FAKE_HEADER + digest * 8
 
 
@@ -81,7 +94,7 @@ class PiperSynthesizer:
     def voices_ready(self) -> bool:
         return {self.settings.tts_voice_en_us, self.settings.tts_voice_en_gb} <= set(self._voices)
 
-    async def mp3(self, text: str, variant: Variant, speed: Speed) -> bytes:
+    async def mp3(self, text: str, variant: Variant, speed: Speed, hint: Hint | None = None) -> bytes:
         voice = self._voices[self.settings.voice_for(variant)]
         scale = self.settings.tts_length_scale_slow if speed == "slow" else self.settings.tts_length_scale_normal
         async with self._sem:
@@ -123,7 +136,7 @@ class KokoroZhSynthesizer:
     `tts_zh_concurrency` одновременно, с таймаутом ожидания (поток досчитает и освободится)."""
 
     def __init__(self, settings: Settings, kokoro: Any | None = None,
-                 g2p: Callable[[str], str] | None = None) -> None:
+                 g2p: Callable[..., str] | None = None) -> None:
         """kokoro, g2p — для тестов (подмена модели и фонемизатора); в prod загружаются `load()` при старте."""
         self.settings = settings
         self._kokoro = kokoro
@@ -163,31 +176,32 @@ class KokoroZhSynthesizer:
     def voices_ready(self) -> bool:
         return self.ready()
 
-    def phonemes(self, text: str) -> str:
-        """Фонемы словаря модели; неизвестные символы G2P (❓) отбрасываются."""
+    def phonemes(self, text: str, hint: Hint | None = None) -> str:
+        """Фонемы словаря модели; неизвестные символы G2P (❓) отбрасываются. hint — авторский пиньинь (M10-2)."""
         assert self._g2p is not None
         from tilhero_tts.zh_g2p import UNKNOWN
 
-        phonemes = " ".join(self._g2p(text).replace(UNKNOWN, " ").split())
+        raw = self._g2p(text) if hint is None else self._g2p(text, hint)
+        phonemes = " ".join(raw.replace(UNKNOWN, " ").split())
         if not phonemes:
             raise ValueError("no phonemes")
         return phonemes
 
-    async def mp3(self, text: str, variant: Variant, speed: Speed) -> bytes:
+    async def mp3(self, text: str, variant: Variant, speed: Speed, hint: Hint | None = None) -> bytes:
         if self._kokoro is None or self._g2p is None:
             raise RuntimeError("Kokoro zh model is not loaded")
         voice = self.settings.voice_for(variant)
         rate = self.settings.tts_zh_speed_slow if speed == "slow" else self.settings.tts_zh_speed_normal
         async with self._sem:
-            return await asyncio.wait_for(asyncio.to_thread(self._render, text, voice, rate),
+            return await asyncio.wait_for(asyncio.to_thread(self._render, text, voice, rate, hint),
                                           self.settings.tts_synth_timeout_seconds)
 
-    def _render(self, text: str, voice: str, speed: float) -> bytes:
+    def _render(self, text: str, voice: str, speed: float, hint: Hint | None = None) -> bytes:
         import lameenc
         import numpy as np
 
         assert self._kokoro is not None
-        samples, rate = self._kokoro.create(self.phonemes(text), voice=voice, speed=speed, is_phonemes=True)
+        samples, rate = self._kokoro.create(self.phonemes(text, hint), voice=voice, speed=speed, is_phonemes=True)
         audio = np.asarray(samples, dtype=np.float32).reshape(-1)
         peak = float(np.max(np.abs(audio))) if audio.size else 0.0
         if peak <= 0.0:
@@ -203,21 +217,32 @@ class KokoroZhSynthesizer:
         return bytes(enc.encode(frames) + enc.flush())
 
 
-class RoutingSynthesizer:
-    """Варианты en-* → Piper, zh-* → Kokoro (спринт 10). zh=None — китайский выключен (TTS_ZH_ENABLED=false)."""
+ZhState = Literal["ok", "disabled", "failed"]
 
-    def __init__(self, en: Synthesizer, zh: Synthesizer | None) -> None:
+
+class RoutingSynthesizer:
+    """Варианты en-* → Piper, zh-* → Kokoro (спринт 10). zh=None — китайский недоступен: выключен
+    (TTS_ZH_ENABLED=false, zh_state disabled) или модель не загрузилась (failed) — LanguageDisabled → 503."""
+
+    def __init__(self, en: Synthesizer, zh: Synthesizer | None, zh_state: ZhState | None = None) -> None:
         self.en, self.zh = en, zh
+        self.zh_state: ZhState = zh_state or ("ok" if zh is not None else "disabled")
 
     def voices_ready(self) -> bool:
-        return self.en.voices_ready() and (self.zh is None or self.zh.voices_ready())
+        """Готовность — по английскому (китайский — отдельно, `zh_state`)."""
+        return self.en.voices_ready()
 
-    async def mp3(self, text: str, variant: Variant, speed: Speed) -> bytes:
+    async def mp3(self, text: str, variant: Variant, speed: Speed, hint: Hint | None = None) -> bytes:
         if variant in ZH_VARIANTS:
             if self.zh is None:
                 raise LanguageDisabled(variant)
-            return await self.zh.mp3(text, variant, speed)
+            return await self.zh.mp3(text, variant, speed, hint)
         return await self.en.mp3(text, variant, speed)
+
+
+def zh_state(synth: object) -> str:
+    """Состояние китайского голоса для /health/voices: ok | disabled | failed (fake — ok)."""
+    return str(getattr(synth, "zh_state", "ok"))
 
 
 def build_synthesizer(settings: Settings) -> FakeSynthesizer | RoutingSynthesizer:
@@ -225,8 +250,13 @@ def build_synthesizer(settings: Settings) -> FakeSynthesizer | RoutingSynthesize
         return FakeSynthesizer(settings)
     en = PiperSynthesizer(settings)
     en.load()
-    zh: KokoroZhSynthesizer | None = None
-    if settings.tts_zh_enabled:
-        zh = KokoroZhSynthesizer(settings)
+    if not settings.tts_zh_enabled:
+        return RoutingSynthesizer(en, None, "disabled")
+    zh = KokoroZhSynthesizer(settings)
+    try:
         zh.load()
-    return RoutingSynthesizer(en, zh)
+    except Exception as exc:  # MemoryError тоже: английский и распознавание должны работать
+        log.error("Kokoro zh model failed to load: Chinese voice unavailable",
+                  extra={"error_type": type(exc).__name__, "error": str(exc)[:200]})
+        return RoutingSynthesizer(en, None, "failed")
+    return RoutingSynthesizer(en, zh, "ok")

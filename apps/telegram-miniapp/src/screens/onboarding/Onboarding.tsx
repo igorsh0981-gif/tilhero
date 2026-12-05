@@ -1,5 +1,5 @@
-import type { AgeBand, GameSummary, Goal, LearningPlan, LevelSelf, PolicyDocument, Schedule } from "@tilhero/contracts/bff";
-import { useEffect, useMemo, useRef, useState } from "react";
+import type { AgeBand, GameSummary, Goal, LearningPlan, LevelSelf, MyLanguages, PolicyDocument, Schedule } from "@tilhero/contracts/bff";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../api/errors";
 import { flag } from "../../config/experience";
 import { heroesForOnboarding, type HeroesResponse } from "../../domain/game";
@@ -16,7 +16,7 @@ import { keyForDraft, type DraftKey } from "../../state/idempotency";
 import { optInPatch } from "../../state/reminders";
 import { requestWriteAccess, shareToTelegram } from "../../tg";
 import { Icon } from "../../ui/Icon";
-import { Btn, Check, Chip, Field, HERO, Hero, NoBreakHyphens, Opt, Pill, Seg, TextInput, ToggleRow } from "../../ui/kit";
+import { Btn, Check, Chip, Field, HERO, Hero, NoBreakHyphens, Opt, Pill, Seg, Skeleton, TextInput, ToggleRow } from "../../ui/kit";
 import { showToast } from "../../ui/overlays";
 import { HeroImg } from "../game/parts";
 import { HeroPicker } from "../game/HeroPicker";
@@ -29,6 +29,8 @@ import { PolicySheet } from "./PolicySheet";
 
 export { GOALS, LEVELS } from "./pickers";
 const REQUIRED = ["terms", "privacy", "learning"];
+/** sprint 10: the languages of the stored age (the step «Какой язык учим?») */
+type LangsLoad = "idle" | "loading" | "ok" | "failed";
 
 /**
  * Onboarding (APP-ONB-01…03, AT-02…06): language → who and age → child profile | parent link → consents → goal →
@@ -46,15 +48,39 @@ export function Onboarding({ onFinished }: { onFinished: (plan: LearningPlan) =>
   const [age, setAge] = useState<AgeBand | null>(null);
   const [child, setChild] = useState<ChildDraft>({ name: "", adult: false });
   // sprint 10: «Какой язык учим?» — when more than one pair is open for the learner's audience (known once the age is
-  // stored: before it the BFF answers for the strictest audience); children never see it (AT-116)
+  // stored: before it the BFF answers for the strictest audience); children never see it (AT-116). The languages of the
+  // stored age are awaited before the goal (F10-3): a slow answer does not put the step behind the learner, a failed
+  // one shows the step with «Не удалось загрузить языки» and «Повторить» instead of skipping it silently
   const { langs, reloadLangs } = app;
   const ageBand = session.account.age_band;
+  const [langsLoad, setLangsLoad] = useState<LangsLoad>("idle");
+  const inflight = useRef<Promise<MyLanguages | null> | null>(null);
+  const loadLangs = useCallback((): Promise<MyLanguages | null> => {
+    if (!inflight.current) {
+      setLangsLoad("loading");
+      inflight.current = reloadLangs().then((m) => {
+        inflight.current = null;
+        setLangsLoad(m ? "ok" : "failed");
+        return m;
+      });
+    }
+    return inflight.current;
+  }, [reloadLangs]);
   useEffect(() => {
-    if (ageBand != null) void reloadLangs();
-  }, [ageBand, session.learner.learner_id, reloadLangs]);
-  const multiPair = session.learner.kind !== "child" && availablePairs(langs).length > 1;
-  const steps = useMemo(() => obSteps(start, { who, age, multiPair }), [start, who, age, multiPair]);
+    if (ageBand != null) void loadLangs();
+  }, [ageBand, session.learner.learner_id, loadLangs]);
+  const childLearner = session.learner.kind === "child";
+  const multiPair = !childLearner && availablePairs(langs).length > 1;
+  // the step stays in the list while the languages cannot be loaded (its own «Повторить»)
+  const [pairForced, setPairForced] = useState(false);
+  const steps = useMemo(() => obSteps(start, { who, age, multiPair: multiPair || pairForced }), [start, who, age, multiPair, pairForced]);
   const [step, setStep] = useState<ObStep>(() => steps[0]!);
+  const pairSeen = useRef(false);
+  if (step === "pair") pairSeen.current = true;
+  // a returning learner who starts on the goal: the languages came after the first render — the choice goes first
+  useEffect(() => {
+    if (step === "goal" && multiPair && !pairSeen.current && steps.indexOf("goal") === steps.indexOf("pair") + 1 && langsLoad === "ok") setStep("pair");
+  }, [step, multiPair, steps, langsLoad]);
   const [done, setDone] = useState<LearningPlan | null>(null);
   // sprint 6: after the plan — the hero (skippable); the chosen one is shown on the done step
   const [heroPick, setHeroPick] = useState<HeroesResponse | null>(null);
@@ -81,6 +107,18 @@ export function Onboarding({ onFinished }: { onFinished: (plan: LearningPlan) =>
 
   const go = (s: ObStep | "done") => {
     if (s !== "done") setStep(s);
+  };
+  /** Before the goal (not a child): the languages of the stored age — loaded (more than one → «Какой язык учим?») or
+   *  failed (the step with «Повторить»); never the goal with the choice skipped silently (F10-3). */
+  const advance = async (from: ObStep) => {
+    const nx = nextStep(steps, from);
+    if (nx !== "goal" || childLearner || who === "child" || ageBand == null) return go(nx);
+    const m = langsLoad === "ok" ? langs : await loadLangs();
+    if (!m) {
+      setPairForced(true);
+      return setStep("pair");
+    }
+    return setStep(availablePairs(m).length > 1 ? "pair" : "goal");
   };
   const n = steps.indexOf(step) + 1;
   const m = steps.length;
@@ -113,11 +151,21 @@ export function Onboarding({ onFinished }: { onFinished: (plan: LearningPlan) =>
     case "child":
       return <ChildStep frame={frame} age={age} value={child} onChange={setChild} onNext={() => go(nextStep(steps, "child"))} />;
     case "teen":
-      return <TeenStep frame={frame} onNext={() => go(nextStep(steps, "teen"))} />;
+      return <TeenStep frame={frame} onNext={() => void advance("teen")} />;
     case "consent":
-      return <ConsentStep frame={frame} who={who} childAge={age} childName={child.name.trim()} onNext={() => go(nextStep(steps, "consent"))} />;
+      return <ConsentStep frame={frame} who={who} childAge={age} childName={child.name.trim()} onNext={() => advance("consent")} />;
     case "pair":
-      return <PairStep frame={frame} onNext={() => go(nextStep(steps, "pair"))} />;
+      return (
+        <PairStep
+          frame={frame}
+          load={langsLoad}
+          onRetry={() => void loadLangs()}
+          onNext={() => {
+            setPairForced(false);
+            go("goal");
+          }}
+        />
+      );
     case "goal":
       return <GoalStep frame={frame} kid={kid} value={goal} onChange={setGoal} onNext={() => go(nextStep(steps, "goal"))} />;
     case "level":
@@ -149,9 +197,12 @@ type FrameProps = { n: number; m: number; onBack: (() => void) | null };
 
 /* ---------------------------------------------------------------- language (welcome) */
 function LangStep({ lang, onLang, onNext }: { lang: Lang; onLang: (l: Lang) => void; onNext: () => void }) {
-  const { bff, setPlan, config } = useApp();
+  const { bff, setPlan, config, langs } = useApp();
   const { t } = useI18n();
   const uz = flag(config, "uz_ui") || lang === "uz";
+  // sprint 10 (F10-2): the age is unknown here (the BFF answers for the strictest audience) — `choice_after_age` tells
+  // that 14+ will choose the language: no promise of English then; one language — the texts of before
+  const multi = !!langs?.choice_after_age || availablePairs(langs).length > 1;
   const save = useAction(async () => {
     // the interface language is stored in the profile and in the plan; the course stays ru → en (AT-05)
     await bff.patchSettings({ locale: lang });
@@ -169,7 +220,7 @@ function LangStep({ lang, onLang, onNext }: { lang: Lang; onLang: (l: Lang) => v
           <Hero src={HERO.nilu} alt={t("hero.nilu")} />
           <Hero src={HERO.myatik} alt={t("hero.myatik")} />
         </div>
-        <h1 className="h1"><NoBreakHyphens text={t("ob.welcome.title")} /></h1>
+        <h1 className="h1" data-testid="ob-welcome-title"><NoBreakHyphens text={t(multi ? "ob.welcome.title.multi" : "ob.welcome.title")} /></h1>
         <p className="sub lead">{t("ob.welcome.text")}</p>
         <div className="stack tight">
           <span className="lb" id="ob-lang-label">{t("ob.welcome.lang")}</span>
@@ -184,7 +235,7 @@ function LangStep({ lang, onLang, onNext }: { lang: Lang; onLang: (l: Lang) => v
             ] : [{ value: "ru", label: "Русский" }]}
             onChange={onLang}
           />
-          <p className="sub small">{t("ob.welcome.langNote")}</p>
+          <p className="sub small" data-testid="ob-welcome-note">{t(multi ? "ob.welcome.langNote.multi" : "ob.welcome.langNote")}</p>
         </div>
       </div>
       <div className="ob-foot">
@@ -405,7 +456,7 @@ export function CopyLink({ link }: { link: string }) {
 }
 
 /* ---------------------------------------------------------------- consents (AT-02) */
-function ConsentStep({ frame, who, childAge, childName, onNext }: { frame: FrameProps; who: Who | null; childAge: AgeBand | null; childName: string; onNext: () => void }) {
+function ConsentStep({ frame, who, childAge, childName, onNext }: { frame: FrameProps; who: Who | null; childAge: AgeBand | null; childName: string; onNext: () => void | Promise<void> }) {
   const { bff, session, patchSession, applySession } = useApp();
   const { t, lang } = useI18n();
   const policy = useLoad(() => bff.policy(lang), [lang]);
@@ -442,7 +493,8 @@ function ConsentStep({ frame, who, childAge, childName, onNext }: { frame: Frame
       await enter.run(child.learner_id);
       return;
     }
-    onNext();
+    // sprint 10: the languages of the stored age are awaited here (the button stays busy)
+    await onNext();
   });
   // into the new child profile (after the parent code is set or skipped)
   const enter = useAction(async (childId: string) => {
@@ -521,7 +573,7 @@ function ConsentStep({ frame, who, childAge, childName, onNext }: { frame: Frame
 }
 
 /* ---------------------------------------------------------------- sprint 10: «Какой язык учим?» */
-function PairStep({ frame, onNext }: { frame: FrameProps; onNext: () => void }) {
+function PairStep({ frame, load, onRetry, onNext }: { frame: FrameProps; load: LangsLoad; onRetry: () => void; onNext: () => void }) {
   const { bff, setPlan, plan, langs, reloadLangs } = useApp();
   const { t, l } = useI18n();
   const pairs = availablePairs(langs);
@@ -533,6 +585,42 @@ function PairStep({ frame, onNext }: { frame: FrameProps; onNext: () => void }) 
     }
     onNext();
   });
+  // F10-3: the languages could not be loaded — say so, «Повторить»; or go on with the language of the plan (it can be
+  // changed later in «Мои языки»). Loaded with one pair only — nothing to choose: on to the goal
+  const unknown = pairs.length < 2;
+  const single = unknown && load === "ok";
+  useEffect(() => {
+    if (single) onNext();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [single]);
+  if (unknown) {
+    const target = plan?.course_pair?.split("-")[1] === "zh" ? "zh" : "en";
+    return (
+      <ObFrame
+        id="pair"
+        {...frame}
+        foot={
+          <div className="stack tight">
+            <Btn busy={load === "loading"} onClick={onRetry} data-testid="ob-pair-retry">
+              {t("c.retry")}
+            </Btn>
+            <Btn variant="secondary" disabled={load === "loading"} onClick={onNext} data-testid="ob-pair-skip">
+              {t(byTarget("ob.lang.failed.skip", target))}
+            </Btn>
+          </div>
+        }
+      >
+        <h1 className="h1">{t("ob.lang.title")}</h1>
+        {load === "failed" ? (
+          <div className="card err" role="alert" data-testid="ob-pair-failed">
+            <p className="sub ink">{t("ob.lang.failed")}</p>
+          </div>
+        ) : (
+          <Skeleton lines={3} />
+        )}
+      </ObFrame>
+    );
+  }
   return (
     <ObFrame
       id="pair"

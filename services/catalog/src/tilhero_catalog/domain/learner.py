@@ -177,17 +177,29 @@ async def scenario_detail(session: AsyncSession, scenario_id: str, audience: str
                 outcomes.append(item)
     order = {"success": 0, "alt_success": 1, "fail": 2}
     outcomes.sort(key=lambda o: order.get(str(o["outcome"]), 3))
+    opening: dict[str, Any] = {
+        "speaker": names.get(start["speaker"], start["speaker"]), "line_en": start["line_en"],
+        "gloss": start["gloss"],
+        "replies": [_opening_reply(t) for t in start["transitions"]],
+    }
+    if start.get("line_pinyin"):  # спринт 10: пиньинь реплики (китайский); у английского поля нет — ответ прежний
+        opening["line_pinyin"] = start["line_pinyin"]
     return {
         **_scenario_card(p),
         "completion": p["completion"]["criteria"],
-        "opening": {
-            "speaker": names.get(start["speaker"], start["speaker"]), "line_en": start["line_en"],
-            "gloss": start["gloss"],
-            "replies": [{"description": t["description"], "example_en": (t["examples_en"] or [""])[0]}
-                        for t in start["transitions"]],
-        },
+        "opening": opening,
         "outcomes": outcomes,
     }
+
+
+def _opening_reply(t: dict[str, Any]) -> dict[str, Any]:
+    """Вариант ответа ученика в превью: первый пример перехода; спринт 10 — и его пиньинь (`examples_pinyin`, только
+    у сценариев китайского)."""
+    out: dict[str, Any] = {"description": t["description"], "example_en": (t["examples_en"] or [""])[0]}
+    pins = t.get("examples_pinyin") or []
+    if pins:
+        out["example_pinyin"] = str(pins[0]) if pins[0] else None
+    return out
 
 
 # ---------------------------------------------------------------- медиа

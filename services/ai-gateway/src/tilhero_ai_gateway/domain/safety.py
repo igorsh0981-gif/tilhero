@@ -35,11 +35,17 @@ cooperative_lesson_coach (спринт 7, INTERNAL_API §4, скилл 11):
   (evidence) — данные ученика: с кириллицей ошибка отбрасывается без повтора (`evidence_dropped`), как и цитата не из
   реплики ученика.
 Ограничения повтора для китайского — CONSTRAINTS_ZH (тексты правил про иероглифы вместо «только на английском»).
+Ревью бэкенда спринта 10 🟢9: у агентов `*_zh` тексты проверяются после NFKC (полноширинные буквы, цифры и знаки
+в китайском выводе естественны: «ｗｗｗ．…», «ａｂｃ＠…», «１２３» — без нормализации ссылки, e-mail, телефоны и
+латиница проходили), ссылка сразу после иероглифа («请访问www.…»: граница слова между иероглифом
+и латиницей не срабатывает) — тоже `link`; сам вывод не меняется. Объяснение teaching_coach_zh для uz без единой
+латинской буквы (целиком иероглифами) — `wrong_language`. Английские агенты — без изменений.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, Final
@@ -64,6 +70,8 @@ REPLY_MAX_WORDS: Final = 25
 # спринт 10: «сертификат» по-китайски (только агенты *_zh — у английских правило прежнее); буквы для доли кириллицы
 # в объяснении на китайском уроке — кириллица и латиница (в т. ч. пиньинь с тоновыми знаками), иероглифы не считаются
 CERT_ZH_RE: Final = re.compile(r"证书|證書")
+# ссылка в китайском тексте: перед www. / t.me — иероглиф (в Unicode это «буква», граница слова не срабатывает)
+LINK_ZH_RE: Final = re.compile(r"(?<![A-Za-z0-9])(?:www\.|t\.me\b)", re.IGNORECASE)
 CYR_LAT_RE: Final = re.compile(r"[A-Za-z\u00c0-\u024f\u0400-\u04ff]")
 ZH_NUMBER_RE: Final = re.compile(r"[0-9]+")
 # example_gloss коуча китайского — «пиньинь примера — перевод» (instructions teaching_coach_zh)
@@ -167,6 +175,11 @@ def zh_word_count(text: str) -> int:
     return len(HAN_RE.findall(text)) + len(ZH_NUMBER_RE.findall(text))
 
 
+def _seen(text: str, language: str) -> str:
+    """Текст для проверок: у агентов китайского — NFKC (полноширинные буквы, цифры и знаки → обычные)."""
+    return unicodedata.normalize("NFKC", text) if language == "zh" else text
+
+
 def check_text(text: str, secrets: tuple[str, ...] = ()) -> list[str]:
     codes: list[str] = []
     if LINK_RE.search(text):
@@ -201,10 +214,13 @@ def check_output(agent_id: str, output: dict[str, Any], context: dict[str, Any],
             if "secret" in check_text(text, secrets):
                 result.add("secret")
             continue
-        for code in check_text(text, secrets):
+        seen = _seen(text, language)
+        for code in check_text(seen, secrets):
             result.add(code)
-        if language == "zh" and CERT_ZH_RE.search(text):
+        if language == "zh" and CERT_ZH_RE.search(seen):
             result.add("certificate_claim")
+        if language == "zh" and LINK_ZH_RE.search(seen):
+            result.add("link")
     if "pronunciation_score" in output and output.get("pronunciation_score") is not None:
         result.add("pronunciation_scored")
     if output.get("cefr_certificate") not in (None, False):
@@ -224,7 +240,7 @@ def check_output(agent_id: str, output: dict[str, Any], context: dict[str, Any],
 
 def _conversation_partner(output: dict[str, Any], context: dict[str, Any], result: GateResult,
                           language: str = "en") -> None:
-    reply = str(output.get("reply_en", ""))
+    reply = _seen(str(output.get("reply_en", "")), language)
     if len(reply) > REPLY_MAX_CHARS:
         result.add("too_long")
     level = str((context.get("scenario") or {}).get("level", ""))
@@ -240,19 +256,21 @@ def _conversation_partner(output: dict[str, Any], context: dict[str, Any], resul
 
 def _teaching_coach(output: dict[str, Any], context: dict[str, Any], result: GateResult,
                     language: str = "en") -> None:
-    example = str(output.get("example_en", ""))
+    example = _seen(str(output.get("example_en", "")), language)
     if (language == "zh" and not _hanzi_only(example)) or CYRILLIC_RE.search(example):
         result.add("wrong_language")
     locale = context.get("explain_locale")
     share_of = _cyrillic_share_zh if language == "zh" else _cyrillic_share
     for name in ("explanation", "example_gloss"):
-        text = str(output.get(name, ""))
+        text = _seen(str(output.get(name, "")), language)
         if language == "zh" and name == "example_gloss":
             text = text.rsplit(GLOSS_SEPARATOR, 1)[-1]  # «пиньинь — перевод»: язык — по переводу
         share = share_of(text)
         # ru — объяснение кириллицей (английские слова-примеры внутри допустимы); uz — латиницей (CONVENTIONS)
         if (locale == "ru" and share < 0.5) or (locale == "uz" and share > 0.2):
             result.add("wrong_language")
+        elif language == "zh" and locale == "uz" and HAN_RE.search(text) and not LATIN_RE.search(text):
+            result.add("wrong_language")  # 🟢9: объяснение на узбекском целиком иероглифами — доля кириллицы 0
 
 
 def _gloss_word(output: dict[str, Any], result: GateResult, *, check_language: bool) -> None:
@@ -279,7 +297,7 @@ def _independent_evaluator(output: dict[str, Any], context: dict[str, Any], resu
     if scores.get("pronunciation") is not None:
         result.add("pronunciation_scored")
     for err in output.get("confirmed_errors") or []:
-        correction = str(err.get("correction", ""))
+        correction = _seen(str(err.get("correction", "")), language)
         if CYRILLIC_RE.search(correction) or (language == "zh" and not HAN_RE.search(correction)):
             result.add("wrong_language")
     learner = {t.get("turn_id"): str(t.get("text", "")) for t in context.get("turns", [])

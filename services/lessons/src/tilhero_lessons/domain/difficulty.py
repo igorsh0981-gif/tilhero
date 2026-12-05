@@ -8,6 +8,8 @@
 - `POST /internal/v1/sessions/{id}/difficulty {rating}` — завершённый урок; один раз: тот же rating — тот же ответ,
   другой — 409 DIFFICULTY_ALREADY_SET {rating}; событие с `source: summary`.
 - Админка: счётчики урока за период (`difficulty_reports`).
+- Спринт 10 (ревью бэкенда 🟢6): пара сессии — `pair_id` в обоих ответах, если она не пара по умолчанию (ru-en; нет
+  поля — ru-en, английский ответ прежний): telegram-bff понижает рабочий уровень пары урока, а не активной пары.
 """
 
 from __future__ import annotations
@@ -41,6 +43,11 @@ def _level(s: Session) -> str:
     return s.level if s.level in BANDS else "A0"
 
 
+def _with_pair(ctx: Ctx, s: Session, body: dict[str, Any]) -> dict[str, Any]:
+    """Спринт 10: пара сессии — только у пары не по умолчанию (английский ответ — без нового поля)."""
+    return body if s.pair_id == ctx.settings.default_pair_id else {**body, "pair_id": s.pair_id}
+
+
 async def _report(db: AsyncSession, s: Session, *, source: str, rating: str, reason: str | None,
                   now: datetime) -> None:
     db.add(DifficultyReport(session_id=s.session_id, source=source, user_id=s.user_id, pair_id=s.pair_id,
@@ -68,7 +75,7 @@ async def too_hard(ctx: Ctx, session_id: uuid.UUID, reason: str | None) -> dict[
             flow.put_adapt(s, {**a, "easy": True, "forced": True, "easy_since": since})
             flow.put(s, choices_only=True)
             await _report(db, s, source="too_hard", rating="hard", reason=reason, now=ctx.now)
-    return {"lesson_level": level, "easy_mode": True, "suggested_band": lower(level)}
+    return _with_pair(ctx, s, {"lesson_level": level, "easy_mode": True, "suggested_band": lower(level)})
 
 
 def already_set(rating: str) -> Any:
@@ -86,8 +93,8 @@ async def rate(ctx: Ctx, session_id: uuid.UUID, rating: str) -> dict[str, Any]:
             raise already_set(existing.rating)
         if existing is None:
             await _report(db, s, source="summary", rating=rating, reason=None, now=ctx.now)
-        return {"session_id": str(s.session_id), "rating": rating, "lesson_level": _level(s),
-                "suggested_band": lower(_level(s))}
+        return _with_pair(ctx, s, {"session_id": str(s.session_id), "rating": rating, "lesson_level": _level(s),
+                                   "suggested_band": lower(_level(s))})
 
 
 async def stats(db: AsyncSession, lesson_id: str, *, since: datetime, until: datetime) -> dict[str, Any]:

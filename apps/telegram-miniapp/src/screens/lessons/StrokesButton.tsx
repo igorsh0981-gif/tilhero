@@ -32,7 +32,8 @@ export function StrokesButton({ word, pinyin, chars, testId }: { word: string; p
   if (!ok) return null;
   return (
     <>
-      <button type="button" className="lnk speak" onClick={() => setOpen(true)} data-testid={testId ?? "strokes-btn"}>
+      {/* the name with the word (F10-5): a list of words is not «Как пишется» ×N for a screen reader */}
+      <button type="button" className="lnk speak" onClick={() => setOpen(true)} aria-label={t("zh.strokes.btnAria", { w: word })} data-testid={testId ?? "strokes-btn"}>
         <Icon name="brush" size={18} />
         {t("zh.strokes.btn")}
       </button>

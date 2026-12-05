@@ -1,7 +1,8 @@
 # Перенесено из misaki 0.9.4 (hexgrad/misaki, Apache-2.0 — LICENSE рядом), китайский G2P для Kokoro v1.1-zh
 # (`misaki.zh.ZHG2P(version="1.1")`). Изменения TilHero: импорты jieba / pypinyin / pypinyin_dict — через
 # tilhero_tts.zh_g2p._libs (без стабов типов), MToken — простой dataclass без addict, оформление под ruff/mypy;
-# логика (сегментация, тоновые сандхи, эрхуа, таблица фонем) — без изменений.
+# логика (сегментация, тоновые сандхи, эрхуа, таблица фонем) — без изменений. Спринт 10 (M10-2): `three_sandhi` —
+# только сандхи третьего тона для слогов из авторского пиньиня (一/不 и лёгкий тон автор пишет как произносятся).
 # ADAPTED from https://github.com/PaddlePaddle/PaddleSpeech/blob/develop/paddlespeech/t2s/frontend/tone_sandhi.py
 # Original License: Apache 2.0
 # Copyright (c) 2021 PaddlePaddle Authors. All Rights Reserved.
@@ -376,6 +377,11 @@ class ToneSandhi:
         seg = self._merge_continuous_three_tones_2(seg)
         seg = self._merge_er(seg)
         return seg
+
+    def three_sandhi(self, word: str, finals: list[str]) -> list[str]:
+        """TilHero: тоны из авторского пиньиня (К3: 一 и 不 — как произносятся, лёгкий тон — по словарю, сандхи
+        третьего тона не отмечается) — применяется только сандхи третьего тона."""
+        return self._three_sandhi(word, finals)
 
     def modified_tone(self, word: str, pos: str,
                       finals: list[str]) -> list[str]:

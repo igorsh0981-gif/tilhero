@@ -9,7 +9,7 @@ import { SpeakButton } from "../memory/parts";
 import { SLOT, StepFrame, WithText, type StepProps } from "./steps";
 import { textLangOf, type Target } from "../../domain/zh";
 import type { Voice } from "@tilhero/contracts/content";
-import { PinyinSwitch, Tl } from "../../ui/zh";
+import { PinyinSwitch, Tl, zhInline } from "../../ui/zh";
 import { hanChars, targetOf, voiceOf } from "../../domain/zh";
 import { StrokesButton } from "./StrokesButton";
 
@@ -57,11 +57,11 @@ export function WordIntroView({ api, step, kid, top, error }: StepProps<Extract<
                 ) : null}
               </span>
             </div>
-            <span className="wi-gloss">{l(w.gloss)}</span>
+            <span className="wi-gloss">{zhInline(l(w.gloss))}</span>
             {w.example_en ? (
               <span className="wi-ex">
                 <Tl text={w.example_en} target={zt} pinyin={w.example_pinyin} />
-                {w.example_gloss ? <span className="sub small">{l(w.example_gloss)}</span> : null}
+                {w.example_gloss ? <span className="sub small">{zhInline(l(w.example_gloss))}</span> : null}
               </span>
             ) : null}
           </li>
@@ -106,7 +106,7 @@ export function TipView({ api, step, top, error }: StepProps<Extract<LessonStep,
     >
       <div className="card pen tip-card">
         <span className="cap"><Icon name="spark" size={16} /> {t("mc.tip.cap")}</span>
-        <p className="lp-rule" data-testid="pl-tip-text">{l(step.text)}</p>
+        <p className="lp-rule" data-testid="pl-tip-text">{zhInline(l(step.text))}</p>
       </div>
       {step.examples.length ? (
         <section className="stack tight" aria-labelledby="pl-tip-ex">
@@ -125,7 +125,7 @@ export function TipView({ api, step, top, error }: StepProps<Extract<LessonStep,
                 <span className="en">
                   <Tl text={e.en} target={zt} pinyin={e.pinyin} />
                 </span>
-                {open.has(i) ? <span className="gloss">{l(e.gloss)}</span> : null}
+                {open.has(i) ? <span className="gloss">{zhInline(l(e.gloss))}</span> : null}
               </button>
             ))}
           </div>
@@ -134,11 +134,11 @@ export function TipView({ api, step, top, error }: StepProps<Extract<LessonStep,
       {api.st.simpler.map((s, i) => (
         <div className="card pen simpler" key={i} data-testid="pl-simpler-card">
           <span className="cap">{t("pl.ex.simplerTitle")} · {t(`pl.ex.source.${s.source}` as MessageKey)}</span>
-          {s.explanation ? <p className="sub ink">{l(s.explanation)}</p> : null}
+          {s.explanation ? <p className="sub ink">{zhInline(l(s.explanation))}</p> : null}
           <b>
             <Tl text={s.example_en} target={zt} pinyin={s.example_pinyin} />
           </b>
-          <span className="sub">{l(s.example_gloss)}</span>
+          <span className="sub">{zhInline(l(s.example_gloss))}</span>
         </div>
       ))}
     </StepFrame>

@@ -142,8 +142,10 @@ async def challenge(session: AsyncSession, settings: Settings, turn: Turn, oppon
             raise partner_not_allowed()
     if rel.b_restricted:
         raise partner_not_allowed()
-    # пара — активная пара вызывающего (последняя диагностика), не из запроса: полосы уровня нельзя обойти чужой парой
-    pair = await members.active_pair(session, settings, me)
+    # пара — активная пара плана вызывающего (проекция learning.plan.updated.v1), не из запроса: полосы уровня нельзя
+    # обойти чужой парой. Спринт 10 (ревью бэкенда 🟡2): не пара последней диагностики — диагностика китайского не
+    # закрывает английские дуэли; лиги — по-прежнему по паре последней диагностики (members.active_pair)
+    pair = await members.plan_pair(session, settings, me)
     # спринт 10: пара без дуэльных наборов (запрошенная или своя) — понятный 409, а не 422 / 503 при принятии
     for p in (pair_id, pair):
         if p is not None and p in settings.no_duel_pairs:

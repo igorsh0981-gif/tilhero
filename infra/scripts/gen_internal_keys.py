@@ -21,7 +21,7 @@ SERVICES = [
     "lessons",
     "assessment",
     "ai-gateway",
-    "tts",  # релиз 4.1: только проверяет токены telegram-bff (закрытый ключ нужен ServiceSettings в stage/prod)
+    "tts",  # релиз 4.1: проверяет токены telegram-bff и ai-gateway; спринт 10: вызывает catalog (подсказки чтения)
     "memory",  # спринт 5: словарь, повторения FSRS, проверки удержания (вызывает catalog, assessment, ai-gateway, identity-consent)
     "gamification",  # спринт 6: игра и герои (сам никого не вызывает: начисления — по событиям)
     "billing",  # спринт 8: деньги (вызывает identity-consent, gamification, telegram-bot-gateway /stars/*)

@@ -140,6 +140,8 @@ async function zhWords(page: Page, shot?: (name: string) => Promise<void>) {
 async function zhRest(page: Page, shot?: (name: string) => Promise<void>) {
   await page.getByTestId("pl-next").click();
   await expect(page.getByTestId("pl-tip")).toBeVisible();
+  // the characters inside the Russian / Uzbek tip — lang="zh-Hans" (F10-4: not the Japanese fallback of the page)
+  await expect(page.getByTestId("pl-tip-text").locator('[lang="zh-Hans"]')).toHaveText(["你叫什么名字？", "我叫…"]);
   await shot?.("09_tip");
   await page.getByTestId("pl-next").click();
   await expect(page.getByTestId("pl-item-assemble")).toBeVisible();
@@ -155,7 +157,8 @@ async function zhRest(page: Page, shot?: (name: string) => Promise<void>) {
   await expect(page.getByTestId("pl-part-title")).toBeVisible();
   await page.getByTestId("pl-next").click();
   await expect(page.getByTestId("pl-roleplay")).toBeVisible();
-  await expect(page.getByTestId("rp-ch").first().locator('[lang="zh-Hans"]')).toHaveText("你好！你叫什么名字？");
+  await expect(page.getByTestId("rp-ch").first().locator('.en [lang="zh-Hans"]')).toHaveText("你好！你叫什么名字？");
+  await expect(page.getByTestId("rp-ch").first().locator(".nm")).toHaveAttribute("lang", "zh-Hans");
   await shot?.("12_roleplay");
   await page.getByTestId("rp-choice-c-name").click();
   await expect(page.getByTestId("pl-outcome")).toBeVisible();
@@ -174,6 +177,9 @@ test.describe("спринт 10 · китайский", () => {
     const bff = await open(page, { zh: true, seen: ALL_SEEN });
     const next = page.getByTestId("ob-next");
     await page.getByTestId("ob-step-lang").waitFor();
+    // the first screen promises no English: the language is chosen later (F10-2, choice_after_age)
+    await expect(page.getByTestId("ob-welcome-title")).toHaveText("Говорите на новом языке с ИИ-коучем");
+    await expect(page.getByTestId("ob-welcome-note")).toHaveText("Язык курса выберете на следующих шагах. Язык интерфейса его не меняет.");
     await next.click();
     await page.getByTestId("who-self").click();
     await page.getByRole("button", { name: "18 лет и старше" }).click();
@@ -214,6 +220,9 @@ test.describe("спринт 10 · китайский", () => {
     await open(page);
     const next = page.getByTestId("ob-next");
     await page.getByTestId("ob-step-lang").waitFor();
+    // one language — the first screen as before
+    await expect(page.getByTestId("ob-welcome-title")).toHaveText("Говорите по-английски с ИИ-коучем");
+    await expect(page.getByTestId("ob-welcome-note")).toHaveText("Курс — русский → английский. Язык интерфейса его не меняет.");
     await next.click();
     await page.getByTestId("who-self").click();
     await page.getByRole("button", { name: "18 лет и старше" }).click();
@@ -223,6 +232,76 @@ test.describe("спринт 10 · китайский", () => {
     await expect(page.getByTestId("ob-step-goal")).toBeVisible();
     await expect(page.getByTestId("ob-step-goal")).toContainText(/английск/i);
     await expect(page.getByTestId("ob-step-pair")).toHaveCount(0);
+  });
+
+  test("онбординг: языки не загрузились — шаг «Какой язык учим?» не пропадает: «Повторить» → выбор китайского", async ({ page }) => {
+    const bff = await open(page, { zh: true, seen: ALL_SEEN });
+    const next = page.getByTestId("ob-next");
+    await page.getByTestId("ob-step-lang").waitFor();
+    await next.click();
+    bff.languagesDown = true;
+    await page.getByTestId("who-self").click();
+    await page.getByRole("button", { name: "18 лет и старше" }).click();
+    await next.click();
+    for (const c of ["terms", "privacy", "learning"]) await page.getByTestId(`consent-${c}`).check();
+    await next.click();
+    // not the goal with English silently: the step, what happened, «Повторить» / «Продолжить с английским»
+    await expect(page.getByTestId("ob-step-pair")).toBeVisible();
+    await expect(page.getByTestId("ob-pair-failed")).toContainText("Не удалось загрузить список языков");
+    await expect(page.getByTestId("ob-pair-skip")).toHaveText("Продолжить с английским");
+    await expectNoVerticalScroll(page);
+    await settle(page);
+    await page.screenshot({ path: `${SHOTS}/light390_01b_onboarding_pair_failed.png` });
+    bff.languagesDown = false;
+    await page.getByTestId("ob-pair-retry").click();
+    await expect(page.getByTestId("ob-pair-ru-zh")).toBeVisible();
+    await page.getByTestId("ob-pair-ru-zh").click();
+    await next.click();
+    await expect.poll(() => bff.last("PATCH", "/v1/plan")?.body).toEqual({ course_pair: "ru-zh" });
+    await expect(page.getByTestId("ob-step-goal")).toContainText(/китайск/i);
+  });
+
+  test("онбординг: языки не загрузились — «Продолжить с английским» → цель английского", async ({ page }) => {
+    const bff = await open(page, { zh: true, seen: ALL_SEEN });
+    const next = page.getByTestId("ob-next");
+    await page.getByTestId("ob-step-lang").waitFor();
+    await next.click();
+    bff.languagesDown = true;
+    await page.getByTestId("who-self").click();
+    await page.getByRole("button", { name: "18 лет и старше" }).click();
+    await next.click();
+    for (const c of ["terms", "privacy", "learning"]) await page.getByTestId(`consent-${c}`).check();
+    await next.click();
+    await expect(page.getByTestId("ob-pair-failed")).toBeVisible();
+    await page.getByTestId("ob-pair-skip").click();
+    await expect(page.getByTestId("ob-step-goal")).toContainText(/английск/i);
+    expect(bff.calls("PATCH", "/v1/plan").map((c) => c.body)).not.toContainEqual(expect.objectContaining({ course_pair: expect.anything() }));
+  });
+
+  test("«Практика → Сценарии» на китайском: уровень «HSK 1», уровни курса без B2, имена и реплики zh-Hans, пиньинь без «»", async ({ page }) => {
+    await start(page, { zhActive: true });
+    await page.getByTestId("home-practice").click();
+    const card = page.getByTestId("sc-zh-sc-a1-01-name");
+    await expect(card).toContainText("HSK 1 · сложность 1 из 5");
+    await expect(card.locator('[lang="zh-Hans"]')).toHaveText("王方");
+    // the level filter — the bands of the course of the pair (zh-core: no B2); English scenarios are not in the list
+    await expect(page.getByTestId("flt-sc-level").getByRole("button")).toHaveText(["Все", "Пиньинь и тоны", "HSK 1", "HSK 2", "HSK 3"]);
+    await expect(page.getByTestId("sc-sc-travel-hotel")).toHaveCount(0);
+    await card.click();
+    const sc = page.getByTestId("scenario");
+    await expect(sc).toContainText("HSK 1 · сложность 1 из 5");
+    await expect(sc).not.toContainText("A1");
+    await expect(sc.locator('b[lang="zh-Hans"]')).toHaveText("王方");
+    await expect(page.getByTestId("sc-opening").locator(".cap")).toHaveAttribute("lang", "zh-Hans");
+    await expect(sc.locator('[lang="en"]')).toHaveCount(0);
+    await expect(page.getByTestId("sc-line").locator('[lang="zh-Hans"]')).toHaveText("你好！我叫王方。你叫什么名字？");
+    await expect(page.getByTestId("sc-line-py")).toHaveText("nǐ hǎo! wǒ jiào Wáng Fāng. nǐ jiào shénme míngzi?");
+    await expectPinyinAbove(page.getByTestId("sc-line"));
+    await expect(page.getByTestId("sc-reply-0-py")).toHaveText("wǒ jiào Lǐ Míng.");
+    await expectPinyinAbove(page.getByTestId("sc-reply-0"));
+    // no «» parting from the block «pinyin above the characters»
+    expect(await page.locator(".sc-ex-zh").first().evaluate((el) => el.parentElement!.textContent)).not.toMatch(/[«»]/);
+    expect(await overflow(page)).toEqual([]);
   });
 
   test("«Мои языки» → «Учить» китайский → «Уроки» китайского; «язык ▾» → обратно английский", async ({ page }) => {
@@ -308,10 +387,13 @@ test.describe("спринт 10 · китайский", () => {
   test("«Как пишется»: порядок черт каждого иероглифа, «Ещё раз», «Понятно»", async ({ page }) => {
     await start(page, { zhActive: true });
     await startLesson(page, ZH_LESSON);
+    // the name for a screen reader carries the word (F10-5): not «Как пишется» ×N in a list of words
+    await expect(page.getByTestId("pl-strokes-zh-kw-3")).toHaveAccessibleName("Как пишется 再见");
     await page.getByTestId("pl-strokes-zh-kw-3").click();
     const sheet = page.getByTestId("strokes-sheet");
     await expect(sheet).toBeVisible();
     await expect(sheet).toContainText("Как пишется 再见");
+    await expect(sheet.getByRole("heading").locator('[lang="zh-Hans"]')).toHaveText("再见");
     await expect(sheet.getByTestId("strokes-cell-0").locator("svg")).toHaveCount(1);
     await expect(sheet.getByTestId("strokes-cell-1").locator("svg")).toHaveCount(1);
     await expect(sheet.getByTestId("strokes-status")).toHaveAttribute("data-state", "done", { timeout: 20_000 });
@@ -391,10 +473,17 @@ test.describe("спринт 10 · китайский", () => {
   });
 });
 
-/** After a reload in the middle of the lesson: continue it from «Уроки» or the card. */
+/** After a reload in the middle of the lesson. With the marker of the open player (sessionStorage `tilhero.player`) the
+ *  app reopens the lesson by itself (AT-42): the tabs first, then the skeleton of the screen with «Назад» while the chunk
+ *  of the player loads, then the player — wait for the player itself: going through the tabs races with it («Назад» of
+ *  the skeleton is pressed just as the player replaces it, T10-1). Without the marker — «Уроки» → «Продолжить». */
 async function startLessonAgain(page: Page) {
   const intro = page.getByTestId("pl-word-intro");
-  // the app may reopen the player by itself (the marker of the open lesson) — or show the tabs
+  const marked = await page.evaluate(() => window.sessionStorage.getItem("tilhero.player"));
+  if (marked) {
+    await expect(intro).toBeVisible({ timeout: 15_000 });
+    return;
+  }
   await expect(intro.or(page.getByTestId("tab-lessons"))).toBeVisible();
   if (await intro.isVisible()) return;
   await toTab(page, "lessons");
@@ -428,6 +517,8 @@ test.describe("скриншоты s10", () => {
       await open(page, { zh: true, locale: r.locale, seen: ALL_SEEN });
       const next = page.getByTestId("ob-next");
       await page.getByTestId("ob-step-lang").waitFor();
+      await expect(page.getByTestId("ob-welcome-note")).toHaveText(uz ? "Kurs tilini keyingi qadamlarda tanlaysiz. Interfeys tili uni oʻzgartirmaydi." : "Язык курса выберете на следующих шагах. Язык интерфейса его не меняет.");
+      await shot("00_welcome");
       await next.click();
       await page.getByTestId("who-self").click();
       await page.getByRole("button", { name: uz ? "18 yosh va undan katta" : "18 лет и старше" }).click();
@@ -505,6 +596,19 @@ test.describe("скриншоты s10", () => {
       await page.getByTestId("pr-tabs").getByRole("button").nth(1).click();
       await expect(page.getByTestId("media-en-only")).toBeVisible();
       await shot("20_media_en_only");
+      // «Практика → Сценарии» of Chinese: HSK 1, pinyin of the first line and of the replies (the toast of the paused
+      // review gone first — it would cover the screenshot)
+      await expect(page.getByTestId("toast")).toHaveCount(0, { timeout: 10_000 });
+      await page.getByTestId("pr-tabs").getByRole("button").nth(0).click();
+      await expect(page.getByTestId("sc-zh-sc-a1-01-name")).toBeVisible();
+      await shot("21_practice_scenarios");
+      await page.getByTestId("sc-zh-sc-a1-01-name").click();
+      await expect(page.getByTestId("sc-line-py")).toBeVisible();
+      await shot("22_scenario_detail");
+      // the replies: the scroll of the screen down to the list (the button «Разыграть» is pinned below)
+      await page.getByTestId("scenario").evaluate((el) => el.scrollBy(0, el.querySelector("[data-testid=sc-reply-0]")!.getBoundingClientRect().top - el.getBoundingClientRect().top - 120));
+      await shot("22b_scenario_replies");
+      if (uz) expect(await page.getByTestId("scenario").innerText()).not.toMatch(CYRILLIC);
       expectZhSpeechHanziOnly(bff);
     });
   }

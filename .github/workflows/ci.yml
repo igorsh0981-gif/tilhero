@@ -233,6 +233,15 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npx playwright test
+      - name: E2E artifacts (Playwright test-results — трассы и скриншоты упавших тестов)
+        # спринт 10 (T10-2): без трасс флак CI не разобрать; только при падении, Mini App и admin-web
+        if: failure() && (matrix.workspace == 'apps/telegram-miniapp' || matrix.workspace == 'apps/admin-web')
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-${{ matrix.workspace == 'apps/admin-web' && 'admin-web' || 'telegram-miniapp' }}-test-results
+          path: ${{ matrix.workspace }}/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
 
   docker:
     name: docker · ${{ matrix.service }}

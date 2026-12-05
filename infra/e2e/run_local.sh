@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TilHero — сквозной локальный стенд спринтов 1–9: все сервисы на реальных PG/Redis/NATS + мок Telegram Bot API
+# TilHero — сквозной локальный стенд спринтов 1–10: все сервисы на реальных PG/Redis/NATS + мок Telegram Bot API
 # (спринт 8: + Stars), мок «Log In with Telegram» (OIDC), мок исходящих API провайдеров (Click Merchant API), Caddy
 # payments-edge и web-pay.
 # Перенесён из aievent (infra/e2e/run_local.sh) — только то, что нужно TilHero, без туристического контура.
@@ -11,8 +11,8 @@
 #                                      (спринт 1, Mini App) + infra/e2e/scenario_admin.py (спринт 2, админка через
 #                                      admin-bff) + scenario_content.py (3) + scenario_lessons.py (4) + scenario_memory.py
 #                                      (5) + scenario_game.py (6) + scenario_social.py (7) + scenario_words.py (9) +
-#                                      scenario_money.py (8, последним, BILLING_ENFORCED=true); у каждого — PASS/FAIL по
-#                                      шагам и «Итого: N/M PASS»
+#                                      scenario_zh.py (10) + scenario_money.py (8, последним, BILLING_ENFORCED=true); у
+#                                      каждого — PASS/FAIL по шагам и «Итого: N/M PASS»
 #   infra/e2e/run_local.sh admin     — сброс учёток admin-identity + up + только infra/e2e/scenario_admin.py
 #   infra/e2e/run_local.sh content   — сброс учёток admin-identity + up + только infra/e2e/scenario_content.py
 #                                      (спринт 3: контент, диагностика, план, практика — Mini App и админка)
@@ -28,6 +28,10 @@
 #                                      «С нуля» → m0-start, короткий урок A0 и подстройка, пауза частей, «Как вам урок?»,
 #                                      «Слишком сложно», «Все уроки» и рабочий уровень, «Проверить уровень», наборы слов →
 #                                      «Учить 5» → словарь и «Повторение дня», снятие набора в админке, дети, «Что нового» s9)
+#   infra/e2e/run_local.sh zh        — сброс учёток admin-identity + up + только infra/e2e/scenario_zh.py (спринт 10:
+#                                      «Мои языки» и смена пары, план «Пиньинь и тоны», короткий урок китайского, словарь
+#                                      и наборы HSK по паре, проверка уровня и диагностика ru-zh, ИИ без агентов *_zh,
+#                                      дуэли, «Что нового» s10, админка: проверка пиньиня и пара ru-zh)
 #   infra/e2e/run_local.sh money     — сброс учёток admin-identity + up (BILLING_ENFORCED=true) + только
 #                                      infra/e2e/scenario_money.py (спринт 8: Stars, сайт оплаты, минуты, контроль ИИ,
 #                                      «четыре глаза», сверка, сага, анти-стиринг; в конце — прогон с выключенными флагами)
@@ -54,6 +58,11 @@
 # GET /internal/v1/level-checks/status) и → catalog (справочник пар); memory → catalog (наборы слов, кеш по событию
 # публикации); telegram-bff → learning-plan (рабочий уровень, «Слишком сложно» → level/lower); admin-bff → lessons
 # («Сложность», «Проверки уровня»). Новых сервисов и портов нет.
+# китайский (спринт 10): новых сервисов и портов нет; миграции — catalog 0007–0008 (язык zh, пара ru-zh, сид zh-core из
+# services/catalog/migrations/seed/zh/**), diagnostics 0004 (dx-zh-adult), ai-gateway 0010 (агенты *_zh — черновики),
+# memory 0003, learning-plan 0009 (пара плана), experience-config 0013 («Что нового» s10). tts на стенде — fake-синтез
+# для всех вариантов, в т. ч. zh-CN / zh-CN-m (модель Kokoro в песочнице не скачивается): проверка текста (иероглифы
+# для zh-*, латиница для en-*) и кеш — настоящие, звук — детерминированная заглушка MP3; TTS_ZH_ENABLED=true явно.
 # Сценарий спринта 2 входит bootstrap-учёткой admin-identity (временный пароль → смена → TOTP), а bootstrap срабатывает
 # только при старте admin-identity и только без активного super_admin, — поэтому `test` и `admin` перед прогоном
 # сбрасывают сотрудников и заявки admin-identity (матрица ролей — сид миграции — остаётся) и их ключи Redis (reset_admin).
@@ -230,7 +239,10 @@ svc_env() {
       # спринт 8: авто-уровень paid_only — только с пэйволом; включается вместе с BILLING_ENFORCED у lessons (как prod)
       env="$env PAYWALL_ENABLED=$E2E_BILLING_ENFORCED" ;;
     tts)  # стенд — fake-синтез (детерминированный MP3 без моделей Piper); prod — Piper с голосами в образе
-      env="$env TTS_ENGINE=fake ASR_ENGINE=fake" ;;  # релиз 5.1: распознавание — fake без модели
+      env="$env TTS_ENGINE=fake ASR_ENGINE=fake"  # релиз 5.1: распознавание — fake без модели
+      # спринт 10: китайский (zh-CN, zh-CN-m) — тот же fake-синтез вместо Kokoro (модели нет на стенде); normalize —
+      # настоящий (иероглифы, без латиницы и кириллицы → иначе 422 TEXT_INVALID)
+      env="$env TTS_ZH_ENABLED=true" ;;
     assessment)  # SCHEDULER_TOKEN — вход n8n assessment-tick (стирание текста апелляций по сроку, R3-04)
       env="$env SCHEDULER_TOKEN=$E2E_SCHEDULER_TOKEN CATALOG_URL=http://127.0.0.1:8110 AI_GATEWAY_URL=http://127.0.0.1:8114" ;;
     lessons)
@@ -586,6 +598,10 @@ case "${1:-up}" in
     if [ -f infra/e2e/scenario_words.py ]; then
       echo; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_words.py || rc=1
     fi
+    # сценарий спринта 10 — тоже со свежей bootstrap-учёткой (до сценария спринта 8: тот остаётся последним)
+    if [ -f infra/e2e/scenario_zh.py ]; then
+      echo; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_zh.py || rc=1
+    fi
     # сценарий спринта 8 — со свежей bootstrap-учёткой и пэйволом (lessons перезапускается с BILLING_ENFORCED=true)
     if [ -f infra/e2e/scenario_money.py ]; then
       echo; reset_admin; E2E_BILLING_ENFORCED=true up; cd "$ROOT"
@@ -598,6 +614,7 @@ case "${1:-up}" in
   game) shift; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_game.py "$@" ;;  # спринт 6
   social) shift; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_social.py "$@" ;;  # спринт 7
   words) shift; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_words.py "$@" ;;  # спринт 9; уборка — W00
+  zh) shift; reset_admin; up; cd "$ROOT"; uv run --quiet python infra/e2e/scenario_zh.py "$@" ;;  # спринт 10; уборка — Z00
   money) shift; export E2E_BILLING_ENFORCED=true; reset_admin; up; cd "$ROOT"
     uv run --quiet python infra/e2e/scenario_money.py "$@" ;;  # спринт 8; выключенные флаги — шаг M16 (reconfig)
   reconfig) reconfig ;;
@@ -605,6 +622,6 @@ case "${1:-up}" in
   stop|down) shift; if [ -n "${1:-}" ]; then stop_one "$1"; else stop; fi ;;
   restart) shift; if [ -n "${1:-}" ]; then stop_one "$1"; else stop; fi; up ;;
   status) status ;;
-  *) echo "usage: $0 up|test [аргументы scenario.py]|admin [аргументы scenario_admin.py]|content [аргументы]|lessons [аргументы]|memory [аргументы]|game [аргументы]|social [аргументы]|words [аргументы]|money [аргументы]|reconfig|ui [tg_id]|status|stop [name]|restart [name]"
+  *) echo "usage: $0 up|test [аргументы scenario.py]|admin [аргументы scenario_admin.py]|content [аргументы]|lessons [аргументы]|memory [аргументы]|game [аргументы]|social [аргументы]|words [аргументы]|zh [аргументы]|money [аргументы]|reconfig|ui [tg_id]|status|stop [name]|restart [name]"
      exit 2 ;;
 esac

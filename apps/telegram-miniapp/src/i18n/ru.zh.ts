@@ -14,6 +14,7 @@ export const ruZh = {
   "zh.rp.placeholder": "Напишите иероглифами или пиньинем…",
   // ---- «Как пишется» (stroke order) ----
   "zh.strokes.btn": "Как пишется",
+  "zh.strokes.btnAria": "Как пишется {w}",
   "zh.strokes.title": "Как пишется {w}",
   "zh.strokes.note": "Смотрите, в каком порядке рисуются черты каждого иероглифа",
   "zh.strokes.replay": "Ещё раз",
@@ -46,6 +47,10 @@ export const ruZh = {
   "ob.lang.en.note": "Объяснения на русском · с нуля до B1",
   "ob.lang.zh.note": "Пиньинь, тоны, иероглифы · с нуля до HSK 3",
   "ob.welcome.langNote.multi": "Язык курса выберете на следующих шагах. Язык интерфейса его не меняет.",
+  "ob.welcome.title.multi": "Говорите на новом языке с ИИ-коучем",
+  "ob.lang.failed": "Не удалось загрузить список языков. Проверьте интернет и повторите — или продолжайте: язык можно сменить позже в профиле, «Мои языки».",
+  "ob.lang.failed.skip": "Продолжить с английским",
+  "ob.lang.failed.skip.zh": "Продолжить с китайским",
   // ---- the texts that name the studied language ----
   "ob.goal.title.zh": "Зачем вам китайский?",
   "ob.goal.course.zh": "Курс: русский → китайский",

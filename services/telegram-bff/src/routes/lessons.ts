@@ -542,7 +542,8 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
   start(
     "/v1/scenarios/:id/sessions",
     "«Разыграть» сценарий из «Практики» (сессия kind scenario: ролевая ситуация → оценка по рубрике сценария)",
-    "404 SCENARIO_NOT_FOUND — нет, не опубликован или не для аудитории ученика (детям — только детские, выбором реплик).",
+    "404 SCENARIO_NOT_FOUND — нет, не опубликован или не для аудитории ученика (детям — только детские, выбором реплик). " +
+      "Спринт 10: 409 SCENARIO_PAIR_MISMATCH {scenario_pair_id, pair_id} — сценарий другого языка (не активной пары).",
     (id) => `/internal/v1/scenarios/${id}/sessions`,
     ContentIdParamsSchema,
   );
@@ -922,10 +923,12 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       const id = req.params.id;
       let lessonLevel: C.LessonTooHard["lesson_level"];
       let easy: boolean;
+      let sessionPair: string | undefined;
       try {
         const r = expectShape(log, LESSONS, "too_hard", LessonTooHardSchema, await lessons.json("POST", `${sess(id)}/too-hard`, { ...ro, body: { reason: req.body.reason ?? null } }));
         lessonLevel = r.lesson_level;
         easy = r.easy_mode;
+        sessionPair = r.pair_id;
       } catch (err) {
         // урок уже завершён: «Сложно» из «Как вам урок?» — сохраняем эту оценку (тот же rating — тот же ответ)
         const completed = err instanceof AppError && err.code === "SESSION_STATE" && err.details.status === "completed" && (err.details.kind ?? "lesson") === "lesson";
@@ -933,10 +936,12 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
         const d = expectShape(log, LESSONS, "difficulty", LessonDifficultySchema, await lessons.json("POST", `${sess(id)}/difficulty`, { ...ro, body: { rating: "hard" } }));
         lessonLevel = d.lesson_level;
         easy = false;
+        sessionPair = d.pair_id;
       }
       const lp = ctx.domains.learningPlan;
-      // спринт 10: рабочий уровень — активной пары (урок начат в ней; смена языка при начатом уроке — с предупреждением)
-      const pairId = await activePair(ctx, auth, req);
+      // спринт 10 (ревью бэкенда 🟢6): рабочий уровень — пары урока (lessons: pair_id сессии, нет поля — ru-en), а не
+      // активной пары: урок мог быть начат до смены языка
+      const pairId = sessionPair ?? DEFAULT_PAIR;
       const lowered = expectShape(
         log,
         "learning-plan",
@@ -945,7 +950,8 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
         await lp.post("/internal/v1/plan/level/lower", { subject: asLearner(auth), query: { pair_id: pairId }, body: { session_id: id.toLowerCase(), lesson_level: lessonLevel } }),
       );
       let suggested: C.LessonCard | null = null;
-      if (lowered.changed) {
+      // предложить урок — только если пара урока активна (иначе урок чужого курса стартовал бы в активной паре)
+      if (lowered.changed && pairId === (await activePair(ctx, auth, req))) {
         // предложенный урок — украшение: сбой траектории не отменяет понижения (оно уже сделано и идемпотентно)
         try {
           const audience = await ctx.audience.of(ctx, auth);

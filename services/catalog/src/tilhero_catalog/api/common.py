@@ -43,6 +43,8 @@ MEMORY_VERSION_KINDS = frozenset({"lesson", "media_asset", "reading", "scenario"
 memory_auth = InternalAuth({"memory"})
 word_set_readers = InternalAuth({"memory", "telegram-bff"})
 exercise_readers = InternalAuth({"lessons"})
+# спринт 10 (ревью фронтенда M10-2): авторский пиньинь китайского контента для озвучки — только tts
+tts_auth = InternalAuth({"tts"})
 no_service = InternalAuth(set())
 
 IdempotencyKey = Header(default=None, alias="Idempotency-Key", min_length=8, max_length=128,

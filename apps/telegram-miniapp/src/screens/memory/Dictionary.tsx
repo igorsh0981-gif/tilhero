@@ -10,7 +10,7 @@ import { ListState, usePaged } from "../practice/Practice";
 import { KindPill, Strength } from "./parts";
 import { ReviewCard } from "./ReviewCard";
 import { WordSetsSection } from "./WordSets";
-import { Tl } from "../../ui/zh";
+import { Tl, zhInline } from "../../ui/zh";
 import { langOfText, targetOfText } from "../../domain/zh";
 
 export type DictView = "all" | "word" | "phrase" | "error";
@@ -137,7 +137,7 @@ function CardList(props: { kind: "word" | "phrase" | null; status: CardStatus | 
                     <b>
                       <Tl text={c.text_en} target={targetOfText(c.text_en)} pinyin={c.pinyin} />
                     </b>
-                    <span>{l(c.gloss)}</span>
+                    <span>{zhInline(l(c.gloss))}</span>
                     <span className="pills">
                       {!props.kind ? <KindPill kind={c.kind} /> : null}
                       <span className="due">{dueText(c, t)}</span>
@@ -192,7 +192,7 @@ function ErrorJournal() {
                 <button type="button" className="row dict-row" onClick={() => nav.push({ name: "card", id: e.card_id })} data-testid={`err-${e.card_id}`}>
                   <span className="t">
                     <b lang={langOfText(e.correction)}>{e.correction}</b>
-                    <span>{l(e.explanation)}</span>
+                    <span>{zhInline(l(e.explanation))}</span>
                     <span className="pills">
                       <Pill tone={SEVERITY_TONE[e.severity]}>{t(`mem.sev.${e.severity}` as MessageKey)}</Pill>
                       <span className="due">{e.lesson_title ? `${l(e.lesson_title)} · ` : ""}{fmt.date(e.created_at)}</span>

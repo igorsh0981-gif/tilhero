@@ -7,6 +7,9 @@
  * Источник — план ученика в learning-plan. Чтобы не ходить в learning-plan на каждый запрос, пара кешируется в Redis
  * (`<prefix>pair:<learner_id>`, общий для всех экземпляров BFF): ключ записывается при чтении плана (GET /v1/plan, вход)
  * и при смене пары (PUT /v1/languages/active, PATCH /v1/plan {course_pair}) — другого пути сменить пару нет.
+ * Значение — «пара|версия плана» (ревью бэкенда спринта 10 🟢7): запись не перезаписывает пару более новой версии плана
+ * (Lua, сравнение версий) — GET /v1/plan, прочитавший план до смены пары и записавший ключ после неё, не возвращает
+ * старую пару. Ключ без версии (BFF до исправления) читается как пара и перезаписывается.
  * Redis недоступен — пара читается из плана. learning-plan недоступен и кеша нет — ru-en с предупреждением в журнале:
  * английский путь работает, как до спринта 10 (R3: до спринта 10 уроки и словарь от learning-plan не зависели).
  */
@@ -36,10 +39,28 @@ export function planPair(plan: Pick<LearningPlan, "course_pair"> | null | undefi
   return typeof p === "string" && PAIR_RE.test(p) ? p : DEFAULT_PAIR;
 }
 
-/** Запомнить активную пару ученика (после чтения или смены плана). Сбой Redis не мешает ответу. */
-export async function rememberPair(ctx: BffContext, learnerId: string, pairId: string): Promise<void> {
+/** Запись «пара|версия», если в ключе нет пары более новой версии плана (ключ без версии — перезаписывается). */
+const SET_IF_NEWER = `
+local cur = redis.call('GET', KEYS[1])
+if cur then
+  local v = tonumber(string.match(cur, '|(%d+)$'))
+  if v and v > tonumber(ARGV[2]) then return 0 end
+end
+redis.call('SET', KEYS[1], ARGV[1] .. '|' .. ARGV[2], 'EX', tonumber(ARGV[3]))
+return 1`;
+
+/** Пара из значения ключа («пара|версия» или «пара» — запись BFF до исправления). */
+const cachedPair = (v: string | null): string | null => {
+  const pair = v?.split("|")[0];
+  return pair && PAIR_RE.test(pair) ? pair : null;
+};
+
+/** Запомнить активную пару ученика по плану (после чтения или смены плана): более новую версию плана не перезаписывает.
+ *  Сбой Redis не мешает ответу. */
+export async function rememberPair(ctx: BffContext, learnerId: string, plan: Pick<LearningPlan, "course_pair" | "version">): Promise<void> {
+  const version = Number.isSafeInteger(plan.version) && plan.version >= 0 ? plan.version : 0;
   try {
-    await ctx.redis.set(key(ctx, learnerId), pairId, "EX", ACTIVE_PAIR_TTL_SECONDS);
+    await ctx.redis.eval(SET_IF_NEWER, 1, key(ctx, learnerId), planPair(plan), String(version), String(ACTIVE_PAIR_TTL_SECONDS));
   } catch (err) {
     ctx.log.warn({ err_name: (err as Error)?.name, check: "active_pair" }, "active pair cache unavailable");
   }
@@ -51,14 +72,14 @@ export async function rememberPair(ctx: BffContext, learnerId: string, pairId: s
  */
 export async function activePair(ctx: BffContext, auth: AccessClaims, req?: Headers): Promise<string> {
   try {
-    const v = await ctx.redis.get(key(ctx, auth.learnerId));
-    if (v && PAIR_RE.test(v)) return v;
+    const v = cachedPair(await ctx.redis.get(key(ctx, auth.learnerId)));
+    if (v) return v;
   } catch (err) {
     ctx.log.warn({ err_name: (err as Error)?.name, check: "active_pair" }, "active pair cache unavailable");
   }
-  let pair: string;
+  let plan: LearningPlan;
   try {
-    pair = planPair(await loadPlan(ctx, auth.learnerId, req ? clientTimezone(req) : undefined));
+    plan = await loadPlan(ctx, auth.learnerId, req ? clientTimezone(req) : undefined);
   } catch (err) {
     // learning-plan недоступен: английский путь — как до спринта 10 (без кеша; следующий запрос спросит снова)
     if (err instanceof AppError && err.status >= 500) {
@@ -67,8 +88,8 @@ export async function activePair(ctx: BffContext, auth: AccessClaims, req?: Head
     }
     throw err;
   }
-  await rememberPair(ctx, auth.learnerId, pair);
-  return pair;
+  await rememberPair(ctx, auth.learnerId, plan);
+  return planPair(plan);
 }
 
 /** ?pair_id= маршрута (если есть) важнее активной пары. */

@@ -143,6 +143,61 @@ export async function readAudio(resp: Response): Promise<Omit<AudioEntry, "etag"
 export const etagMatches = (header: string | undefined, etag: string): boolean =>
   !!header && header.split(",").some((t) => t.trim().replace(/^W\//, "") === etag || t.trim() === "*");
 
+/** Незавершённое занятие другой пары (урок — lessons, повторение — memory) — или null. Сбой домена — проверку
+ *  пропускаем (правило «одно занятие» lessons и memory всё равно действует), 4xx (удаление) — как есть. */
+async function sessionOfOtherPair(ctx: BffContext, auth: AccessClaims, req: Parameters<typeof lessonsCall>[2] & object, current: string, next: string): Promise<ActivePairSessionActive | null> {
+  const log = ctx.log;
+  const soft = (err: unknown, upstream: string) => {
+    if (err instanceof AppError && err.status < 500) throw err;
+    log.warn({ upstream, check: "languages.active.session", err_code: (err as AppError)?.code }, "active session check skipped");
+    return null;
+  };
+  const [cur, nxt] = await Promise.all([pairInfo(ctx, current), pairInfo(ctx, next)]);
+  const lesson = await (async () => {
+    try {
+      const { ro } = await lessonsCall(ctx, auth);
+      const res = expectShape(log, "lessons", "active_session", Type.Object({ session: Type.Union([LessonSessionDomainSchema, Type.Null()]) }), await ctx.domains.lessons.json("GET", "/internal/v1/sessions/active", ro));
+      return res.session;
+    } catch (err) {
+      return soft(err, "lessons");
+    }
+  })();
+  if (lesson) {
+    // язык занятия — по lang (нет поля — английский); пара — активная, если язык её, иначе пара этого языка
+    const target = lesson.lang ?? "en";
+    if (target !== nxt.target) {
+      const rows = await ctx.pairs.get().catch(() => []);
+      const pairId = target === cur.target ? current : (rows.find((p) => p.target === target)?.pair_id ?? `ru-${target}`);
+      return { session_id: lesson.session_id, source: "lesson", kind: lesson.kind, title: { ru: lesson.title.ru, uz: lesson.title.uz }, pair_id: pairId };
+    }
+  }
+  try {
+    const { ro } = await memoryCall(ctx, auth, req, current);
+    const res = expectShape(log, "memory", "active_review_session", ActiveReviewSessionDomainSchema, await ctx.domains.memory.json("GET", "/internal/v1/review-sessions/active", ro));
+    const r = res.session;
+    // сессия повторения одна на все пары (memory до спринта 10 — без pair_id: пара — текущая)
+    if (r && (r.pair_id ?? current) !== next) return { session_id: r.session_id, source: "review", kind: r.mode ?? "review", title: null, pair_id: r.pair_id ?? current };
+  } catch (err) {
+    return soft(err, "memory");
+  }
+  return null;
+}
+
+/**
+ * Проверки смены активной пары (PUT /v1/languages/active и — ревью бэкенда спринта 10 🟢6 — PATCH /v1/plan
+ * {course_pair}): лимит tg.languages.active, незавершённое занятие другой пары — 409 SESSION_ACTIVE с его данными.
+ * Та же пара — без проверки занятий. → текущая активная пара.
+ */
+export async function guardPairSwitch(ctx: BffContext, auth: AccessClaims, req: Parameters<typeof lessonsCall>[2] & object, next: string): Promise<string> {
+  await ctx.limiter.enforce("tg.languages.active", auth.learnerId);
+  const current = await activePair(ctx, auth, req);
+  if (next !== current) {
+    const busy = await sessionOfOtherPair(ctx, auth, req, current, next);
+    if (busy) throw new AppError(409, "SESSION_ACTIVE", "Сначала закончите или отмените начатое занятие", { ...busy });
+  }
+  return current;
+}
+
 export function contentRoutes(app: App, ctx: BffContext): void {
   const { diagnostics, learningPlan, catalogRaw } = ctx.domains;
   const log = ctx.log;
@@ -158,15 +213,21 @@ export function contentRoutes(app: App, ctx: BffContext): void {
         description:
           "Спринт 10: active_pair_id — пара плана (по умолчанию ru-en); пары, закрытые для аудитории ученика (детям — ru-zh), не " +
           "показываются; available — опубликована, есть курс; level_labels — подписи уровней курса; features — что есть у пары " +
-          "(у ru-zh нет дуэлей, уроков вдвоём, медиатеки, чтения и проверки произношения).",
+          "(у ru-zh нет дуэлей, уроков вдвоём, медиатеки, чтения и проверки произношения). choice_after_age: true — возраст " +
+          "аккаунта ещё не выбран (пары — как детям), а подросткам и взрослым открыто больше одной пары (первый экран онбординга).",
         security: BEARER,
         response: { 200: MyLanguagesSchema, ...errorResponses(401, 423) },
       },
     },
     async (req): Promise<MyLanguages> => {
       const auth = authOf(req);
-      const [rows, audience, active] = await Promise.all([ctx.pairs.get(), ctx.audience.of(ctx, auth), activePair(ctx, auth, req)]);
+      const [rows, segment, active] = await Promise.all([ctx.pairs.get(), ctx.audience.segment(ctx, auth), activePair(ctx, auth, req)]);
+      const audience = segment.audience;
       const visible = rows.filter((p) => p.status !== "archived" && (!p.audiences || p.audiences.includes(audience)));
+      // F10-2: возраст аккаунта ещё не выбран (первый экран онбординга: пары — как детям) — откроется ли 14+ выбор языка
+      const ageUnknown = auth.learnerId === auth.accountId && segment.accountAgeBand === null;
+      const open14 = (p: (typeof rows)[number]) => p.status === "published" && !!p.course_id && (!p.audiences || p.audiences.some((a) => a === "teens" || a === "adults"));
+      const choiceAfterAge = ageUnknown && rows.filter(open14).length > 1;
       const pairs = await Promise.all(
         visible.map(async (p) => {
           const available = p.status === "published" && !!p.course_id;
@@ -186,48 +247,9 @@ export function contentRoutes(app: App, ctx: BffContext): void {
         }),
       );
       pairs.sort((a, b) => (a.pair_id === DEFAULT_PAIR ? -1 : b.pair_id === DEFAULT_PAIR ? 1 : Number(b.available) - Number(a.available) || a.pair_id.localeCompare(b.pair_id)));
-      return { active_pair_id: active, pairs };
+      return { active_pair_id: active, pairs, ...(choiceAfterAge ? { choice_after_age: true } : {}) };
     },
   );
-
-  /** Незавершённое занятие другой пары (урок — lessons, повторение — memory) — или null. Сбой домена — проверку
-   *  пропускаем (правило «одно занятие» lessons и memory всё равно действует), 4xx (удаление) — как есть. */
-  const sessionOfOtherPair = async (auth: AccessClaims, req: Parameters<typeof lessonsCall>[2] & object, current: string, next: string): Promise<ActivePairSessionActive | null> => {
-    const soft = (err: unknown, upstream: string) => {
-      if (err instanceof AppError && err.status < 500) throw err;
-      log.warn({ upstream, check: "languages.active.session", err_code: (err as AppError)?.code }, "active session check skipped");
-      return null;
-    };
-    const [cur, nxt] = await Promise.all([pairInfo(ctx, current), pairInfo(ctx, next)]);
-    const lesson = await (async () => {
-      try {
-        const { ro } = await lessonsCall(ctx, auth);
-        const res = expectShape(log, "lessons", "active_session", Type.Object({ session: Type.Union([LessonSessionDomainSchema, Type.Null()]) }), await ctx.domains.lessons.json("GET", "/internal/v1/sessions/active", ro));
-        return res.session;
-      } catch (err) {
-        return soft(err, "lessons");
-      }
-    })();
-    if (lesson) {
-      // язык занятия — по lang (нет поля — английский); пара — активная, если язык её, иначе пара этого языка
-      const target = lesson.lang ?? "en";
-      if (target !== nxt.target) {
-        const rows = await ctx.pairs.get().catch(() => []);
-        const pairId = target === cur.target ? current : (rows.find((p) => p.target === target)?.pair_id ?? `ru-${target}`);
-        return { session_id: lesson.session_id, source: "lesson", kind: lesson.kind, title: { ru: lesson.title.ru, uz: lesson.title.uz }, pair_id: pairId };
-      }
-    }
-    try {
-      const { ro } = await memoryCall(ctx, auth, req, current);
-      const res = expectShape(log, "memory", "active_review_session", ActiveReviewSessionDomainSchema, await ctx.domains.memory.json("GET", "/internal/v1/review-sessions/active", ro));
-      const r = res.session;
-      // сессия повторения одна на все пары (memory до спринта 10 — без pair_id: пара — текущая)
-      if (r && (r.pair_id ?? current) !== next) return { session_id: r.session_id, source: "review", kind: r.mode ?? "review", title: null, pair_id: r.pair_id ?? current };
-    } catch (err) {
-      return soft(err, "memory");
-    }
-    return null;
-  };
 
   app.put(
     "/v1/languages/active",
@@ -248,18 +270,12 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     },
     async (req): Promise<ActivePairResult> => {
       const auth = authOf(req);
-      await ctx.limiter.enforce("tg.languages.active", auth.learnerId);
       const next = req.body.pair_id;
-      const current = await activePair(ctx, auth, req);
-      if (next !== current) {
-        const busy = await sessionOfOtherPair(auth, req, current, next);
-        if (busy) throw new AppError(409, "SESSION_ACTIVE", "Сначала закончите или отмените начатое занятие", { ...busy });
-      }
+      await guardPairSwitch(ctx, auth, req, next);
       const audience = await ctx.audience.of(ctx, auth);
       const plan = await learningPlan.patch<LearningPlan>("/internal/v1/me/plan", { subject: asLearner(auth), query: { audience }, body: { course_pair: next } });
-      const pair = planPair(plan);
-      await rememberPair(ctx, auth.learnerId, pair);
-      return { active_pair_id: pair, plan: planView(plan, auth.learnerId) };
+      await rememberPair(ctx, auth.learnerId, plan);
+      return { active_pair_id: planPair(plan), plan: planView(plan, auth.learnerId) };
     },
   );
 

@@ -165,3 +165,50 @@ def test_zh_key_namespaces_and_levels() -> None:
                 assert {c["voice"] for c in p["characters"]} <= {"zh-CN", "zh-CN-m"}, key
             if kind in ("skill", "module", "lesson"):
                 assert p["course_id"] == "zh-core", key
+
+
+# ревью фронтенда спринта 10 M10-1: над вопросом контрольного задания — фраза, о которой спрашивают (контекст с
+# пропуском «……» или реплика собеседника), а не посторонняя; эти 21 задание A0–HSK 1 исправлены
+M10_1_FIXED = {
+    "zh-l-a0-01-tones-c2": "妈妈骂……吗？",
+    "zh-l-a0-02-initials-c2": "老师去中国吗？",
+    "zh-l-a0-02-initials-c4": "他是……。",
+    "zh-l-a0-03-finals-c2": "她好吗？",
+    "zh-l-a0-03-finals-c4": "我喝……。",
+    "zh-l-a0-04-yi-bu-c2": "……去中国。",
+    "zh-l-a0-04-yi-bu-c5": "……不去中国。",
+    "zh-l-a0-05-strokes-c1": "他是中国……。",
+    "zh-l-a0-05-strokes-c2": "我女儿很……。",
+    "zh-l-a0-05-strokes-c5": "……喝茶。",
+    "zh-l-a1-02-country-c2": "我是塔什干人。",
+    "zh-l-a1-02-country-c4": "……是北京人。",
+    "zh-l-a1-03-job-c4": "他是我的……。",
+    "zh-l-a1-04-family-c2": "我家有……。",
+    "zh-l-a1-05-age-c4": "我女儿……岁。",
+    "zh-l-a1-08-time-c4": "五分钟",
+    "zh-l-a1-10-places-c4": "饭馆在……前面。",
+    "zh-l-a1-12-transport-c4": "你……去北京？",
+    "zh-l-a1-16-phone-c5": "我明天……。",
+    "zh-l-a1-17-likes-c4": "你……！下雨了。",
+    "zh-l-a1-18-movies-c4": "我爸爸在家看……。",
+}
+
+
+@need_seed
+def test_translate_choice_prompt_is_context_not_answer() -> None:
+    """translate_choice китайского: фраза над вопросом не показывает верный ответ и не совпадает с вариантом; пропуск
+    «……» в фразе — и «…» в её пиньине; если вставить верный вариант в пропуск, слово встаёт на место пропуска."""
+    seen: dict[str, str] = {}
+    for lesson in of_kind("lesson"):
+        for item in lesson["control_items"]:
+            if item["type"] != "translate_choice":
+                continue
+            prompt, answer = item["prompt_en"], item["options"][item["answer"]]
+            seen[item["item_id"]] = prompt
+            assert answer.rstrip("。！？") not in prompt, f"{item['item_id']}: ответ виден во фразе"
+            assert prompt not in item["options"], f"{item['item_id']}: фраза — один из вариантов"
+            if "……" in prompt:
+                assert "…" in item["prompt_pinyin"], f"{item['item_id']}: пропуск без «…» в пиньине"
+    for item_id, prompt in M10_1_FIXED.items():
+        if item_id in seen:
+            assert seen[item_id] == prompt, item_id

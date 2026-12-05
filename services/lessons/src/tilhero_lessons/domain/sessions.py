@@ -61,6 +61,8 @@ from tilhero_lessons.domain.common import (
     no_exercises,
     pair_not_available,
     reading_not_available,
+    scenario_pair,
+    scenario_pair_mismatch,
     seeded_order,
     session_active,
     session_not_found,
@@ -707,6 +709,10 @@ async def start_scenario(ctx: Ctx, scenario_id: str, pair_id: str, hint: str | N
     if found is None or audience not in (found[1].get("audience") or []):
         raise lesson_not_available()
     version, scenario = found
+    # спринт 10 (ревью бэкенда 🟡3): сценарий — только своей пары (язык сессии, агенты ИИ `*_zh` / английские и
+    # засчитывание занятия — по паре ученика); список «Практики» и превью catalog фильтруют так же
+    if scenario_pair(scenario) != pair_id:
+        raise scenario_pair_mismatch(scenario_pair(scenario), pair_id)
     rubric = await ctx.catalog.published("rubric", scenario["rubric_id"])
     if rubric is None:
         raise lesson_not_available()

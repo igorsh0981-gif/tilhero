@@ -34,7 +34,7 @@ import { OrderWords } from "../diagnostics/ItemView";
 import { SpeakButton, TileBoard } from "../memory/parts";
 import { ListenPrompt, PairsBoard } from "./microSteps";
 import { PINYIN_OPTION_ITEMS, pinyinShown, targetOf, textLangOf, voiceOf, type Target } from "../../domain/zh";
-import { Py, Tl, useShowPinyin } from "../../ui/zh";
+import { Py, Tl, useShowPinyin, zhInline } from "../../ui/zh";
 import type { PlayerApi } from "./usePlayer";
 
 export interface StepProps<S extends LessonStep> {
@@ -76,7 +76,7 @@ export function NoticeView({ api, step, top, error }: StepProps<Extract<LessonSt
     <StepFrame top={top} error={error} testId="pl-notice" foot={<Btn busy={busy(api)} onClick={() => void api.answer({})} data-testid="pl-next">{t("pl.next")}</Btn>}>
       <div className="card pen notice">
         <Icon name="info" size={20} />
-        <p className="sub ink">{l(step.text)}</p>
+        <p className="sub ink">{zhInline(l(step.text))}</p>
       </div>
     </StepFrame>
   );
@@ -125,7 +125,7 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
         </div>
       }
     >
-      <p className="lp-rule" data-testid="pl-rule">{l(step.instructions)}</p>
+      <p className="lp-rule" data-testid="pl-rule">{zhInline(l(step.instructions))}</p>
       {step.examples.length ? (
         <section className="stack tight" aria-labelledby="pl-ex-h">
           <h2 className="sec" id="pl-ex-h">{t("pl.ex.examples")}</h2>
@@ -134,7 +134,7 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
             {step.examples.map((e, i) => (
               <button type="button" key={i} className="ex-row" onClick={() => toggle(i)} aria-expanded={open.has(i)} data-testid={`pl-ex-${i}`}>
                 <span className="en" lang={textLangOf(zt)}>{e.en}</span>
-                {open.has(i) ? <span className="gloss" data-testid={`pl-ex-gloss-${i}`}>{l(e.gloss)}</span> : null}
+                {open.has(i) ? <span className="gloss" data-testid={`pl-ex-gloss-${i}`}>{zhInline(l(e.gloss))}</span> : null}
               </button>
             ))}
           </div>
@@ -151,7 +151,7 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
           {kw ? (
             <div className="card kw-gloss" data-testid="pl-kw">
               <b lang={textLangOf(zt)}>{kw.en}</b>
-              <span className="sub ink">{l(kw.gloss)}</span>
+              <span className="sub ink">{zhInline(l(kw.gloss))}</span>
               <span className="sub" lang={textLangOf(zt)}>{kw.example_en}</span>
             </div>
           ) : null}
@@ -162,9 +162,9 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
           <span className="cap">
             {t("pl.ex.simplerTitle")} · {t(`pl.ex.source.${s.source}` as MessageKey)}
           </span>
-          {s.explanation ? <p className="sub ink">{l(s.explanation)}</p> : null}
+          {s.explanation ? <p className="sub ink">{zhInline(l(s.explanation))}</p> : null}
           <b><Tl text={s.example_en} target={zt} pinyin={s.example_pinyin} /></b>
-          <span className="sub">{l(s.example_gloss)}</span>
+          <span className="sub">{zhInline(l(s.example_gloss))}</span>
         </div>
       ))}
     </StepFrame>
@@ -264,11 +264,11 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
           <Icon name="spark" size={20} />
           <div className="stack tight">
             <b className="lp-easy-t">{t("mc.easy")}</b>
-            {it.auto_hint && !checked ? <p className="sub ink" data-testid="pl-auto-hint">{l(it.auto_hint)}</p> : null}
+            {it.auto_hint && !checked ? <p className="sub ink" data-testid="pl-auto-hint">{zhInline(l(it.auto_hint))}</p> : null}
           </div>
         </div>
       ) : null}
-      <p className="lp-instr">{l(it.instruction)}</p>
+      <p className="lp-instr">{zhInline(l(it.instruction))}</p>
       {practice === "listen" && it.speech_text ? <ListenPrompt text={it.speech_text} kid={kid} voice={voiceOf(zt)} /> : null}
       {it.prompt_en ? (
         <div className="hrow lp-qrow">
@@ -293,12 +293,12 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
           <Py text={it.prompt_pinyin} />
         </h2>
       ) : (
-        <span className="sr" id={qId}>{l(it.instruction)}</span>
+        <span className="sr" id={qId}>{zhInline(l(it.instruction))}</span>
       )}
       {it.auto_hint && !checked && !(it.easy && !step.graded_later) ? (
         <div className="card pen notice" role="note" data-testid="pl-auto-hint">
           <Icon name="spark" size={20} />
-          <p className="sub ink">{l(it.auto_hint)}</p>
+          <p className="sub ink">{zhInline(l(it.auto_hint))}</p>
         </div>
       ) : null}
       {practice === "pairs" && it.pairs ? (
@@ -365,7 +365,7 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
       {!step.graded_later && step.hint_available && !checked ? (
         api.st.hint ? (
           <div className="card warn stack tight" data-testid="pl-hint">
-            <p className="sub ink">{l(api.st.hint)}</p>
+            <p className="sub ink">{zhInline(l(api.st.hint))}</p>
             <p className="sub small">{t("pl.item.hintNote")}</p>
           </div>
         ) : (
@@ -434,7 +434,7 @@ export function ListenView({ api, step, top, error }: StepProps<ListenStep>) {
     });
   return (
     <StepFrame top={top} error={error} testId="pl-listen" foot={<Btn busy={busy(api)} onClick={() => void api.answer({})} data-testid="pl-next">{t("pl.next")}</Btn>}>
-      <h2 className="h2">{l(step.title)}</h2>
+      <h2 className="h2">{zhInline(l(step.title))}</h2>
       {step.can_listen ? <ListenPlayer step={step} /> : <p className="sub" data-testid="pl-no-listen">{t("pl.ls.cannot")}</p>}
       <section className="stack tight" aria-labelledby="pl-tr">
         <h3 className="sec" id="pl-tr">{t("pl.ls.transcript")}</h3>
@@ -446,7 +446,7 @@ export function ListenView({ api, step, top, error }: StepProps<ListenStep>) {
                 <button type="button" className="tr" key={i} onClick={() => line.gloss && toggle(i)} aria-expanded={line.gloss ? open.has(i) : undefined} data-testid={`pl-line-${i}`}>
                   <span className="sp" lang="en">{line.speaker}</span>
                   <span className="line-en" lang="en">{line.text_en}</span>
-                  {open.has(i) && line.gloss ? <span className="gloss">{l(line.gloss)}</span> : null}
+                  {open.has(i) && line.gloss ? <span className="gloss">{zhInline(l(line.gloss))}</span> : null}
                 </button>
               ))}
             </div>
@@ -600,7 +600,7 @@ export function OpenAnswerView({ api, step, kid, top, error }: StepProps<OpenAns
         </Btn>
       }
     >
-      <h2 className="lp-q">{l(step.prompt)}</h2>
+      <h2 className="lp-q">{zhInline(l(step.prompt))}</h2>
       <div>
         <label className="lb" htmlFor="pl-open-in">{t(byTarget("pl.oa.label", zt))}</label>
         <textarea
@@ -662,7 +662,7 @@ export function RoleplayEndView({ api, step, top, error, chat }: StepProps<Rolep
         <span className={cx("mk", ok ? "ok" : "no")} aria-hidden="true">{step.outcome === "success" ? "✓" : step.outcome === "alt_success" ? "☆" : "↺"}</span>
         <div className="stack tight">
           <b className="h3">{t(`pl.end.${step.outcome}` as MessageKey)}</b>
-          <p className="sub ink">{l(step.summary)}</p>
+          <p className="sub ink">{zhInline(l(step.summary))}</p>
           {step.can_retry ? <p className="sub small">{t("pl.end.retryNote")}</p> : null}
         </div>
       </div>

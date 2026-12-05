@@ -10,7 +10,7 @@ import { showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { GlossSourceNote, KindPill, SpeakButton, StatusPill, Strength } from "./parts";
 import { PronounceBlock } from "./Pronounce";
-import { Tl } from "../../ui/zh";
+import { Tl, zhInline } from "../../ui/zh";
 import { langOfText, targetOfText, voiceOf } from "../../domain/zh";
 
 /**
@@ -105,7 +105,7 @@ function CardBody({ c, access }: { c: DictionaryCardDetail; access: ReturnType<t
         <h1 className="h1 cd-en" data-testid="cd-text">
           <Tl text={c.text_en} target={targetOfText(c.text_en)} pinyin={c.pinyin} />
         </h1>
-        <p className="cd-gloss" data-testid="cd-gloss">{l(c.gloss)}</p>
+        <p className="cd-gloss" data-testid="cd-gloss">{zhInline(l(c.gloss))}</p>
         <GlossSourceNote source={c.gloss_source} />
         <div className="hrow between">
           <SpeakButton text={c.text_en} voice={voiceOf(targetOfText(c.text_en))} kid={kid} testId="cd-listen" />
@@ -116,7 +116,7 @@ function CardBody({ c, access }: { c: DictionaryCardDetail; access: ReturnType<t
       {c.error ? (
         <section className="card fix-card" aria-labelledby="cd-err" data-testid="cd-error">
           <h2 className="sec" id="cd-err">{t("cd.error.title")}</h2>
-          <p className="sub ink">{l(c.error.explanation)}</p>
+          <p className="sub ink">{zhInline(l(c.error.explanation))}</p>
           {c.error.evidence ? (
             <>
               <span className="sub small">{t("sm.yours")}</span>

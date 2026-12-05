@@ -78,8 +78,10 @@ async def test_zh_disabled_is_503_english_works(monkeypatch: pytest.MonkeyPatch)
         fake = e.synth
         e.c._transport.app.state.synth = RoutingSynthesizer(fake, None)  # type: ignore[attr-defined]
         r = await e.speak("你好！", "zh-CN")
-        assert r.status_code == 503 and r.json()["code"] == "SPEECH_UNAVAILABLE"
+        assert r.status_code == 503 and r.json()["code"] == "VOICE_UNAVAILABLE"
+        assert r.json()["details"] == {"variant": "zh-CN"}
         assert (await e.speak("Hello!", "en-US")).status_code == 200
+        assert (await e.c.get("/health/voices")).json()["zh"] == "disabled"
 
 
 async def test_routing_synthesizer() -> None:
@@ -89,9 +91,10 @@ async def test_routing_synthesizer() -> None:
     await router.mp3("Hello", "en-US", "normal")
     await router.mp3("你好", "zh-CN-m", "normal")
     assert [c[1] for c in en.calls] == ["en-us-ryan-high"] and [c[1] for c in zh.calls] == ["zm_010"]
-    assert router.voices_ready()
+    assert router.voices_ready() and router.zh_state == "ok"
     with pytest.raises(LanguageDisabled):
         await RoutingSynthesizer(en, None).mp3("你好", "zh-CN", "normal")
+    assert RoutingSynthesizer(en, None).zh_state == "disabled" and RoutingSynthesizer(en, None).voices_ready()
 
 
 def test_zh_settings() -> None:
@@ -233,6 +236,8 @@ async def test_warm_fills_cache_then_hits(tmp_path: Path) -> None:
         await client.aclose()
         assert (first.texts, first.miss, first.hit, first.errors) == (len(items), len(items), 0, {})
         assert (again.miss, again.hit, again.errors) == (0, len(items), {})
+        assert first.reading == {"g2p": len(items)}  # подсказок чтения нет (нет CATALOG_URL)
+        assert await warm.preflight(e.c) is None  # подсказки выключены — прогрев по G2P с предупреждением
         assert sorted(c[1] for c in e.synth.calls) == sorted(["zf_001"] * (len(items) - 1) + ["zm_010"])
         # чужой издатель (не telegram-bff) — 403 на каждый текст
         wrong = warm.Tokens(token="x")

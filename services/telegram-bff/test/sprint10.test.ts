@@ -69,6 +69,28 @@ describe("«Мои языки» (AT-116, AT-117)", () => {
     expect(body.pairs.find((p: Obj) => p.pair_id === "ru-en").features.duels).toBe(true);
   });
 
+  it("возраст ещё не выбран: пары — как детям (ru-zh нет), choice_after_age: true (14+ откроется выбор); с возрастом и без китайского — поля нет", async () => {
+    const fresh = await login(h, { id: 900510, first_name: "Нодира", language_code: "ru" });
+    const before = (await get("/v1/languages", fresh.access)).json();
+    expect(before.pairs.map((p: Obj) => p.pair_id)).not.toContain("ru-zh");
+    expect(before.choice_after_age).toBe(true);
+    // возраст выбран — выбор языка уже в списке пар, поля нет
+    expect((await put("/v1/profile/age", { age_band: "18+" }, fresh.access)).statusCode).toBe(200);
+    const after = (await get("/v1/languages", fresh.access)).json();
+    expect(after.pairs.find((p: Obj) => p.pair_id === "ru-zh")?.available).toBe(true);
+    expect(after).not.toHaveProperty("choice_after_age");
+    expect((await get("/v1/languages")).json()).not.toHaveProperty("choice_after_age");
+    // китайский не опубликован — одна пара для 14+: поля нет
+    const h2 = await makeHarness({ RATE_LIMIT_USER_PER_MIN: "1000" });
+    try {
+      h2.fake.content.pairs.push({ ...h.fake.content.pairs.find((p) => p.pair_id === "ru-zh")!, status: "development" });
+      const other = await login(h2, { id: 900511, first_name: "Шерзод", language_code: "ru" });
+      expect((await h2.app.inject({ url: "/v1/languages", headers: bearer(other.access) })).json()).not.toHaveProperty("choice_after_age");
+    } finally {
+      await h2.close();
+    }
+  });
+
   it("детский профиль ru-zh не видит (аудитории пары); активная пара ребёнка — его план", async () => {
     const child = h.fake.addChild(s.userId, "Мадина", "6-9");
     h.fake.onboard(child);
@@ -270,6 +292,60 @@ describe("активная пара — во всех вызовах домен�
   });
 });
 
+describe("исправления по ревью бэкенда спринта 10 (🟢6, 🟢7)", () => {
+  const pairKey = () => `${h.config.redisKeyPrefix}pair:${s.userId}`;
+
+  it("PATCH /v1/plan {course_pair} — те же проверки, что PUT /v1/languages/active: начатый урок другой пары — 409 SESSION_ACTIVE", async () => {
+    const started = await post(`/v1/lessons/${MICRO_LESSON}/sessions`, undefined, idem());
+    expect(started.statusCode, started.body).toBe(201);
+    const patches = h.fake.callsTo("learningPlan", "PATCH", "/internal/v1/me/plan").length;
+    const res = await h.app.inject({ method: "PATCH", url: "/v1/plan", headers: bearer(s.access), payload: { course_pair: "ru-zh" } });
+    expect([res.statusCode, res.json().code, res.json().details.source, res.json().details.pair_id]).toEqual([409, "SESSION_ACTIVE", "lesson", "ru-en"]);
+    expect(h.fake.callsTo("learningPlan", "PATCH", "/internal/v1/me/plan")).toHaveLength(patches);
+    // та же пара и правка без пары — без проверки занятий
+    const same = await h.app.inject({ method: "PATCH", url: "/v1/plan", headers: bearer(s.access), payload: { course_pair: "ru-en", goal: "travel" } });
+    expect(same.statusCode, same.body).toBe(200);
+    const goal = await h.app.inject({ method: "PATCH", url: "/v1/plan", headers: bearer(s.access), payload: { goal: "work" } });
+    expect(goal.statusCode, goal.body).toBe(200);
+    expect((await get("/v1/languages")).json().active_pair_id).toBe("ru-en");
+  });
+
+  it("кеш пары: запись старой версии плана (GET /v1/plan, прочитавший план до смены пары) не перезаписывает новую", async () => {
+    await useZh();
+    const fresh = await testRedis().get(pairKey());
+    expect(fresh).toMatch(/^ru-zh\|\d+$/);
+    const version = Number(fresh!.split("|")[1]);
+    h.fake.override("learningPlan", "GET", "/internal/v1/me/plan", () =>
+      json(200, { ...h.fake.plans.get(s.userId), course_pair: "ru-en", version: version - 1 }),
+    );
+    expect((await get("/v1/plan")).json().course_pair).toBe("ru-en"); // ответ — как прочитан
+    expect(await testRedis().get(pairKey())).toBe(fresh);
+    await get("/v1/memory/overview");
+    expect(lastQuery("memory", "GET", "/internal/v1/overview")?.pair_id).toBe("ru-zh");
+    // ключ старого формата (BFF до исправления) — читается и перезаписывается
+    await testRedis().set(pairKey(), "ru-zh");
+    expect((await get("/v1/languages")).json().active_pair_id).toBe("ru-zh");
+    await get("/v1/plan");
+    expect(await testRedis().get(pairKey())).toBe(`ru-en|${version - 1}`);
+  });
+
+  it("«Слишком сложно»: понижается уровень пары урока, а не активной (урок английского, затем смена пары)", async () => {
+    const started = await post(`/v1/lessons/${MICRO_LESSON}/sessions`, undefined, idem());
+    expect(started.statusCode, started.body).toBe(201);
+    await testRedis().set(pairKey(), "ru-zh|999"); // язык сменили после старта урока (гонка проверки или старый клиент)
+    const res = await post(`/v1/sessions/${started.json().session_id}/too-hard`, {});
+    expect(res.statusCode, res.body).toBe(200);
+    expect(lastQuery("learningPlan", "POST", "/internal/v1/plan/level/lower")).toEqual({ pair_id: "ru-en" });
+    expect(res.json().suggested).toBeNull(); // урок другого языка не предлагается
+    // урок китайского (lessons отдаёт pair_id сессии) — понижается ru-zh
+    await post(`/v1/sessions/${started.json().session_id}/cancel`);
+    const zh = await post(`/v1/lessons/${MICRO_LESSON}/sessions`, undefined, idem());
+    expect(zh.statusCode, zh.body).toBe(201);
+    await post(`/v1/sessions/${zh.json().session_id}/too-hard`, {});
+    expect(lastQuery("learningPlan", "POST", "/internal/v1/plan/level/lower")).toEqual({ pair_id: "ru-zh" });
+  });
+});
+
 describe("озвучка китайского (AT-121)", () => {
   it("zh-CN / zh-CN-m — иероглифы в tts; латиница, пиньинь или кириллица с zh — 422; en-GB без латиницы — 422", async () => {
     let body: Obj | null = null;
@@ -443,6 +519,28 @@ describe("строгие кодеки китайского (поля сприн�
     const dx = (await get(`/v1/diagnostics/sessions/${DX}/next`)).json();
     expect(dx).toMatchObject({ prompt_pinyin: "xièxie", passage_pinyin: null, options_pinyin: null });
     expect(dx).not.toHaveProperty("answer");
+  });
+
+  it("превью сценария китайского: opening.line_pinyin и replies[].example_pinyin проходят; граф и лишнее — нет", async () => {
+    await useZh();
+    h.fake.override("catalog", "GET", "/internal/v1/scenarios/zh-sc-a1-01-club", () =>
+      json(200, {
+        scenario_id: "zh-sc-a1-01-club", title: L("Клуб"), task: L("Познакомьтесь"), level: "A1", difficulty: 1, goals: ["travel"], topics: ["small_talk"],
+        characters: [{ name: "李老师", role: L("учитель") }], access: "free", completion: L("Назовите имя"),
+        opening: {
+          speaker: "李老师", line_en: "你好！你叫什么名字？", line_pinyin: "nǐ hǎo! nǐ jiào shénme míngzi?", gloss: L("Привет! Как вас зовут?"),
+          replies: [{ description: L("Назовите имя"), example_en: "我叫王丽。", example_pinyin: "wǒ jiào Wáng Lì.", intent: "name" }],
+        },
+        outcomes: [{ outcome: "success", summary: L("Познакомились") }],
+        nodes: { start: {} },
+      }),
+    );
+    const res = await get("/v1/scenarios/zh-sc-a1-01-club");
+    expect(res.statusCode, res.body).toBe(200);
+    const d = res.json() as Obj;
+    expect(d.opening.line_pinyin).toBe("nǐ hǎo! nǐ jiào shénme míngzi?");
+    expect(d.opening.replies).toEqual([{ description: L("Назовите имя"), example_en: "我叫王丽。", example_pinyin: "wǒ jiào Wáng Lì." }]);
+    expect(d).not.toHaveProperty("nodes");
   });
 
   it("совместимость: английские ответы — без полей спринта 10 (нет lang, пиньиня, pair_id сессии)", async () => {

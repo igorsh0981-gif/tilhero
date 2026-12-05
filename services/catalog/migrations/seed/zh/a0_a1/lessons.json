@@ -327,8 +327,8 @@
           "ru": "Как сказать по-китайски: «лошадь»?",
           "uz": "Xitoycha qanday aytiladi: «ot»?"
         },
-        "prompt_en": "妈妈喝茶。",
-        "prompt_pinyin": "māma hē chá.",
+        "prompt_en": "妈妈骂……吗？",
+        "prompt_pinyin": "māma mà … ma?",
         "options": [
           "马",
           "骂",
@@ -741,8 +741,8 @@
           "ru": "Как сказать по-китайски: «Он едет в Китай»?",
           "uz": "Xitoycha qanday aytiladi: «U Xitoyga boryapti»?"
         },
-        "prompt_en": "他是学生。",
-        "prompt_pinyin": "tā shì xuésheng.",
+        "prompt_en": "老师去中国吗？",
+        "prompt_pinyin": "lǎoshī qù Zhōngguó ma?",
         "options": [
           "他去中国。",
           "我去中国。",
@@ -789,8 +789,8 @@
           "ru": "Как сказать по-китайски: «студент»?",
           "uz": "Xitoycha qanday aytiladi: «talaba»?"
         },
-        "prompt_en": "我是老师。",
-        "prompt_pinyin": "wǒ shì lǎoshī.",
+        "prompt_en": "他是……。",
+        "prompt_pinyin": "tā shì ….",
         "options": [
           "学生",
           "老师",
@@ -1179,8 +1179,8 @@
           "ru": "Как сказать по-китайски: «Ей холодно»?",
           "uz": "Xitoycha qanday aytiladi: «U sovqotyapti»?"
         },
-        "prompt_en": "你好吗？",
-        "prompt_pinyin": "nǐ hǎo ma?",
+        "prompt_en": "她好吗？",
+        "prompt_pinyin": "tā hǎo ma?",
         "options": [
           "她很冷。",
           "她很热。",
@@ -1230,8 +1230,8 @@
           "ru": "Как сказать по-китайски: «вода»?",
           "uz": "Xitoycha qanday aytiladi: «suv»?"
         },
-        "prompt_en": "茶很热。",
-        "prompt_pinyin": "chá hěn rè.",
+        "prompt_en": "我喝……。",
+        "prompt_pinyin": "wǒ hē ….",
         "options": [
           "水",
           "冷",
@@ -1617,8 +1617,8 @@
           "ru": "Как сказать по-китайски: «три студента»?",
           "uz": "Xitoycha qanday aytiladi: «uchta talaba»?"
         },
-        "prompt_en": "我们去中国。",
-        "prompt_pinyin": "wǒmen qù Zhōngguó.",
+        "prompt_en": "……去中国。",
+        "prompt_pinyin": "… qù Zhōngguó.",
         "options": [
           "三个学生",
           "四个学生",
@@ -1690,8 +1690,8 @@
           "ru": "Как сказать по-китайски: «мы»?",
           "uz": "Xitoycha qanday aytiladi: «biz»?"
         },
-        "prompt_en": "我不冷。",
-        "prompt_pinyin": "wǒ bù lěng.",
+        "prompt_en": "……不去中国。",
+        "prompt_pinyin": "… bú qù Zhōngguó.",
         "options": [
           "我们",
           "他",
@@ -2001,8 +2001,8 @@
           "ru": "Какой иероглиф значит «человек»?",
           "uz": "Qaysi iyeroglif «odam» degani?"
         },
-        "prompt_en": "中国很大。",
-        "prompt_pinyin": "Zhōngguó hěn dà.",
+        "prompt_en": "他是中国……。",
+        "prompt_pinyin": "tā shì Zhōngguó ….",
         "options": [
           "人",
           "八",
@@ -2023,8 +2023,8 @@
           "ru": "Как сказать по-китайски: «маленький»?",
           "uz": "Xitoycha qanday aytiladi: «kichik»?"
         },
-        "prompt_en": "中国很大。",
-        "prompt_pinyin": "Zhōngguó hěn dà.",
+        "prompt_en": "我女儿很……。",
+        "prompt_pinyin": "wǒ nǚ'ér hěn ….",
         "options": [
           "小",
           "大",
@@ -2096,8 +2096,8 @@
           "ru": "Как сказать по-китайски: «восемь человек»?",
           "uz": "Xitoycha qanday aytiladi: «sakkiz kishi»?"
         },
-        "prompt_en": "他是中国人。",
-        "prompt_pinyin": "tā shì Zhōngguó rén.",
+        "prompt_en": "……喝茶。",
+        "prompt_pinyin": "… hē chá.",
         "options": [
           "八个人",
           "十个人",
@@ -3280,8 +3280,8 @@
           "ru": "Как спросить по-китайски: «Ты говоришь по-китайски?»",
           "uz": "Xitoycha qanday soʻraladi: «Xitoycha gapira olasanmi?»"
         },
-        "prompt_en": "我是北京人。",
-        "prompt_pinyin": "wǒ shì Běijīng rén.",
+        "prompt_en": "我是塔什干人。",
+        "prompt_pinyin": "wǒ shì Tǎshígān rén.",
         "options": [
           "你会说汉语吗？",
           "你是哪儿人？",
@@ -3334,8 +3334,8 @@
           "ru": "Как сказать по-китайски: «Ван Фан и Ли Мин»?",
           "uz": "Xitoycha qanday aytiladi: «Van Fan va Li Min»?"
         },
-        "prompt_en": "他们是北京人。",
-        "prompt_pinyin": "tāmen shì Běijīng rén.",
+        "prompt_en": "……是北京人。",
+        "prompt_pinyin": "… shì Běijīng rén.",
         "options": [
           "王方和李明",
           "王方的李明",
@@ -3754,8 +3754,8 @@
           "ru": "Как сказать по-китайски: «однокурсник»?",
           "uz": "Xitoycha qanday aytiladi: «kursdosh»?"
         },
-        "prompt_en": "他是学生。",
-        "prompt_pinyin": "tā shì xuésheng.",
+        "prompt_en": "他是我的……。",
+        "prompt_pinyin": "tā shì wǒ de ….",
         "options": [
           "同学",
           "老师",
@@ -4174,8 +4174,8 @@
           "ru": "Как сказать по-китайски: «четыре человека»?",
           "uz": "Xitoycha qanday aytiladi: «toʻrt kishi»?"
         },
-        "prompt_en": "我家很好。",
-        "prompt_pinyin": "wǒ jiā hěn hǎo.",
+        "prompt_en": "我家有……。",
+        "prompt_pinyin": "wǒ jiā yǒu ….",
         "options": [
           "四个人",
           "四人个",
@@ -4686,8 +4686,8 @@
           "ru": "Как сказать по-китайски: «девять»?",
           "uz": "Xitoycha qanday aytiladi: «toʻqqiz»?"
         },
-        "prompt_en": "我女儿七岁。",
-        "prompt_pinyin": "wǒ nǚ'ér qī suì.",
+        "prompt_en": "我女儿……岁。",
+        "prompt_pinyin": "wǒ nǚ'ér … suì.",
         "options": [
           "九",
           "六",
@@ -5996,8 +5996,8 @@
           "ru": "Как сказать по-китайски: «десять минут»?",
           "uz": "Xitoycha qanday aytiladi: «oʻn daqiqa»?"
         },
-        "prompt_en": "请坐。",
-        "prompt_pinyin": "qǐng zuò.",
+        "prompt_en": "五分钟",
+        "prompt_pinyin": "wǔ fēnzhōng",
         "options": [
           "十分钟",
           "十点",
@@ -6858,8 +6858,8 @@
           "ru": "Как сказать по-китайски: «вокзал»?",
           "uz": "Xitoycha qanday aytiladi: «vokzal»?"
         },
-        "prompt_en": "我去北京。",
-        "prompt_pinyin": "wǒ qù Běijīng.",
+        "prompt_en": "饭馆在……前面。",
+        "prompt_pinyin": "fànguǎn zài … qiánmiàn.",
         "options": [
           "火车站",
           "商店",
@@ -7703,8 +7703,8 @@
           "ru": "Как спросить по-китайски: «Как? Каким образом?»",
           "uz": "Xitoycha qanday soʻraladi: «Qanday qilib?»"
         },
-        "prompt_en": "我坐出租车。",
-        "prompt_pinyin": "wǒ zuò chūzūchē.",
+        "prompt_en": "你……去北京？",
+        "prompt_pinyin": "nǐ … qù Běijīng?",
         "options": [
           "怎么",
           "什么",
@@ -9369,8 +9369,8 @@
           "ru": "Как сказать по-китайски: «звонить по телефону»?",
           "uz": "Xitoycha qanday aytiladi: «telefon qilmoq»?"
         },
-        "prompt_en": "李小姐不在。",
-        "prompt_pinyin": "Lǐ xiǎojiě bú zài.",
+        "prompt_en": "我明天……。",
+        "prompt_pinyin": "wǒ míngtiān ….",
         "options": [
           "打电话",
           "说话",
@@ -9762,8 +9762,8 @@
           "ru": "Как сказать по-китайски: «слушать»?",
           "uz": "Xitoycha qanday aytiladi: «tinglamoq»?"
         },
-        "prompt_en": "你喜欢什么？",
-        "prompt_pinyin": "nǐ xǐhuan shénme?",
+        "prompt_en": "你……！下雨了。",
+        "prompt_pinyin": "nǐ …! xià yǔ le.",
         "options": [
           "听",
           "看",
@@ -10204,8 +10204,8 @@
           "ru": "Как сказать по-китайски: «телевизор»?",
           "uz": "Xitoycha qanday aytiladi: «televizor»?"
         },
-        "prompt_en": "我爸爸在家。",
-        "prompt_pinyin": "wǒ bàba zài jiā.",
+        "prompt_en": "我爸爸在家看……。",
+        "prompt_pinyin": "wǒ bàba zài jiā kàn ….",
         "options": [
           "电视",
           "电影",

@@ -296,23 +296,31 @@ test.describe("наборы слов", () => {
     await page.getByTestId("ws-learn-5").click();
     await expect(page.getByTestId("rv-title")).toHaveText("Новые слова");
     expect(bff.calls("POST", "/v1/memory/word-sets/ws-verbs-a0/learn").map((c) => c.body)).toEqual([{ batch: 5 }]);
+    // the task on the screen: its type and «задание N из M» read at once (one evaluate — no auto-wait inside a poll);
+    // the summary — «summary»
+    const taskNow = () =>
+      page.evaluate(() => {
+        if (document.querySelector("[data-testid=rv-summary]")) return "summary";
+        const task = document.querySelector("[data-testid^=rv-task-]");
+        const n = document.querySelector("[data-testid=rv-progress-text]");
+        return task ? `${task.getAttribute("data-testid")}|${n?.textContent ?? ""}` : null;
+      });
     for (let i = 0; i < 20; i++) {
       if (await page.getByTestId("rv-summary").isVisible()) break;
       const intro = page.getByTestId("rv-task-intro");
       const choice = page.locator("[data-testid=rv-task-meaning_choice], [data-testid=rv-task-listen_choice]");
-      await expect(intro.or(choice).or(page.getByTestId("rv-summary"))).toBeVisible();
-      // ждём смены задания по счётчику: иначе следующий шаг цикла застаёт старое задание с занятой кнопкой
-      const progress = page.getByRole("progressbar").first();
-      const before = (await progress.count()) ? await progress.getAttribute("aria-label") : null;
+      await expect(intro.or(choice).or(page.getByTestId("rv-summary"))).toBeVisible({ timeout: 15_000 });
+      const before = await taskNow();
+      if (before === "summary") break;
       if (await intro.isVisible()) await page.getByTestId("rv-got").click();
       else if (await choice.isVisible()) {
         await page.getByTestId("rv-opt-0").click();
         await page.getByTestId("rv-answer").click();
         await page.getByTestId("rv-next").click();
       }
-      await expect
-        .poll(async () => (await page.getByTestId("rv-summary").isVisible()) || ((await progress.count()) > 0 && (await progress.getAttribute("aria-label")) !== before))
-        .toBe(true);
+      // T10-2: wait for the next task itself (its type and number), not the label of the progress bar, and longer than the
+      // 7 s of expect under the load of CI — otherwise the next turn of the loop finds the old task with a busy button
+      await expect.poll(async () => { const now = await taskNow(); return now !== null && now !== before; }, { timeout: 15_000 }).toBe(true);
     }
     await expect(page.getByTestId("rv-summary")).toBeVisible();
     // the dictionary: the learned words are cards now

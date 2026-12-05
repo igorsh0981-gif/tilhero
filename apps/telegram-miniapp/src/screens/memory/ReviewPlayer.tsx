@@ -26,7 +26,7 @@ import { Bar } from "../../ui/shell";
 import { reducedMotion, StepFrame } from "../lessons/steps";
 import { SpeakButton, TileBoard } from "./parts";
 import { hanChars, langOfText, targetOf, textLangOf } from "../../domain/zh";
-import { Py, Tl, useShowPinyin } from "../../ui/zh";
+import { Py, Tl, useShowPinyin, zhInline } from "../../ui/zh";
 import { StrokesButton } from "../lessons/StrokesButton";
 import { useReview, type ReviewApi } from "./useReview";
 
@@ -473,7 +473,7 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
             {p.text_en ? <SpeakButton text={p.text_en} voice={task.voice} kid={kid} testId="rv-listen" /> : null}
             {zt === "zh" && p.text_en ? <StrokesButton word={p.text_en} pinyin={p.pinyin ?? null} chars={hanChars(p.text_en)} testId="rv-strokes" /> : null}
           </span>
-          {p.gloss ? <p className="rv-gloss" data-testid="rv-gloss">{l(p.gloss)}</p> : null}
+          {p.gloss ? <p className="rv-gloss" data-testid="rv-gloss">{zhInline(l(p.gloss))}</p> : null}
           {p.example_en ? (
             <p className="line-en">
               <Tl text={p.example_en} target={zt} pinyin={p.example_pinyin} />
@@ -496,7 +496,7 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("zh.rv.hanzi.instr")}</p>
-          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{l(p.gloss)}</h2> : null}
+          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{zhInline(l(p.gloss))}</h2> : null}
           {pyPref && p.pinyin ? <p className="sub" data-testid="rv-pinyin"><Py text={p.pinyin} /></p> : null}
         </div>
       );
@@ -522,7 +522,7 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("rv.typed.instr")}</p>
-          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{l(p.gloss)}</h2> : null}
+          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{zhInline(l(p.gloss))}</h2> : null}
           {p.example_gap ? <p className="line-en rv-gapline" lang="en" data-testid="rv-example">{gap(p.example_gap)}</p> : null}
         </div>
       );
@@ -538,14 +538,14 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
       return (
         <div className="stack tight">
           <p className="lp-instr">{isLetterTiles(task.tiles) ? t("rv.assemble.letters") : t("rv.assemble.words")}</p>
-          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{l(p.gloss)}</h2> : null}
+          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{zhInline(l(p.gloss))}</h2> : null}
         </div>
       );
     case "error_fix":
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("rv.fix.instr")}</p>
-          {p.explanation ? <p className="h3" data-testid="rv-explanation">{l(p.explanation)}</p> : null}
+          {p.explanation ? <p className="h3" data-testid="rv-explanation">{zhInline(l(p.explanation))}</p> : null}
           {p.evidence ? (
             <div className="card fix-card">
               <span className="sub small">{t("sm.yours")}</span>
@@ -557,7 +557,7 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
     case "check_item":
       return (
         <div className="stack tight">
-          {p.instruction ? <p className="lp-instr">{l(p.instruction)}</p> : null}
+          {p.instruction ? <p className="lp-instr">{zhInline(l(p.instruction))}</p> : null}
           <h2 className="lp-q" data-testid="rv-check-prompt">
             <Tl text={p.prompt_en ?? ""} target={zt} pinyin={p.pinyin}>{gap(p.prompt_en)}</Tl>
           </h2>

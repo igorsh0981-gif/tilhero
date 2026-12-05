@@ -13,6 +13,7 @@ import { ActiveCard } from "./ActiveCard";
 import { AllLessons, useParts } from "./AllLessons";
 import { useStudy } from "../../state/study";
 import { LanguageHead } from "../profile/languageSwitch";
+import { zhInline } from "../../ui/zh";
 
 type LessonsView = "plan" | "all";
 /** The view survives opening a lesson and coming back (the tab root unmounts under a pushed screen) — per learner. */
@@ -92,7 +93,7 @@ export function LessonsTab() {
                 <section className="card lift stack tight" aria-labelledby="ls-next" data-testid="ls-next">
                   <div className="cap" id="ls-next">{t("ls.next.cap", { level: study.level(d.next.level), n: minutes(d.next) })}</div>
                   <h2 className="h2"><NoBreakHyphens text={l(d.next.title)} /></h2>
-                  <p className="sub">{l(d.next.explanation)}</p>
+                  <p className="sub">{zhInline(l(d.next.explanation))}</p>
                   <ReasonPills codes={d.next.reason_codes} />
                   {parts.get(d.next.lesson_id) ? <PartsLine info={parts.get(d.next.lesson_id)!} /> : <Stages card={d.next} />}
                   <Btn disabled={!d.lessons_available} onClick={() => nav.push({ name: "lessonCard", id: d.next!.lesson_id })} data-testid="ls-next-open">
@@ -140,7 +141,7 @@ export function LessonsTab() {
                     return (
                       <button type="button" key={c.lesson_id} className="row ls-row" onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })} data-testid={`ls-done-${c.lesson_id}`}>
                         <span className="t">
-                          <b>{l(c.title)}</b>
+                          <b>{zhInline(l(c.title))}</b>
                           <span>{fmt.date(c.completed_at)} · {t("plan.meta", { level: study.level(c.level), n: minutes(c) })}</span>
                         </span>
                         <span className={mark === "passed" ? "v ok" : mark === "again" ? "v again" : "v"}>
@@ -218,7 +219,7 @@ function History() {
             const content = (
               <>
                 <span className="t">
-                  <b>{l(h.title)}</b>
+                  <b>{zhInline(l(h.title))}</b>
                   <span>
                     {t(`ls.kind.${h.kind}` as MessageKey)}
                     {when ? ` · ${fmt.date(when)}` : ""}

@@ -170,7 +170,8 @@ POLICIES: dict[str, Policy] = {p.policy: p for p in (
     _p("tg.plan.level", "telegram-bff", "user", 20, 3600, "open", None,
        "Смена рабочего уровня в «Все уроки» (PUT /v1/plan/level) — на ученика в час (спринт 9)"),
     _p("tg.languages.active", "telegram-bff", "user", 20, 3600, "open", None,
-       "Смена изучаемого языка в «Мои языки» и шапке «Уроков» (PUT /v1/languages/active) — на ученика в час (спринт 10)"),
+       "Смена изучаемого языка в «Мои языки» и шапке «Уроков» (PUT /v1/languages/active) — на ученика в час "
+       "(спринт 10)"),
     _p("web.auth_ip", "telegram-bff", "ip", 20, 60, "closed", None,
        "Сайт оплаты: вход через Telegram и выход (/web/v1/auth/*) — с одного IP в минуту (спринт 8)"),
     _p("web.read", "telegram-bff", "user", 120, 60, "open", None,

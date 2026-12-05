@@ -10,8 +10,8 @@ import { Btn, cx } from "../../ui/kit";
 import { showToast } from "../../ui/overlays";
 import { StepFrame, type StepProps } from "./steps";
 import { byTarget } from "../../i18n";
-import { targetOf, textLangOf, type Target } from "../../domain/zh";
-import { Tl } from "../../ui/zh";
+import { langOfText, targetOf, textLangOf, type Target } from "../../domain/zh";
+import { Tl, zhInline } from "../../ui/zh";
 
 export interface Character {
   name: string;
@@ -132,7 +132,7 @@ export function RoleplayView({ api, step, kid, top, error, cast }: StepProps<Rol
       {step.hint_available ? (
         api.st.hint ? (
           <div className="card warn stack tight" data-testid="rp-hint">
-            <p className="sub ink">{l(api.st.hint)}</p>
+            <p className="sub ink">{zhInline(l(api.st.hint))}</p>
             <p className="sub small">{t("pl.rp.hintNote")}</p>
           </div>
         ) : (
@@ -198,14 +198,14 @@ function CharacterBubble({ b, who, target }: { b: Bubble; who: Character | undef
     <div className={cx("bub ch", b.clarification && "clar")} data-testid={b.clarification ? "rp-clarify" : "rp-ch"}>
       {who ? (
         <span className="who">
-          <span lang={target === "zh" ? undefined : "en"} className="nm">{who.name}</span>
-          {b.clarification ? <span> · {t("pl.rp.clarifies")}</span> : who.role ? <span> · {l(who.role)}</span> : null}
+          <span lang={langOfText(who.name)} className="nm">{who.name}</span>
+          {b.clarification ? <span> · {t("pl.rp.clarifies")}</span> : who.role ? <span> · {zhInline(l(who.role))}</span> : null}
         </span>
       ) : null}
       <span className="en">
         <Tl text={b.text} target={target} pinyin={b.pinyin} />
       </span>
-      {gloss && b.gloss ? <span className="gl" data-testid="rp-gloss">{l(b.gloss)}</span> : null}
+      {gloss && b.gloss ? <span className="gl" data-testid="rp-gloss">{zhInline(l(b.gloss))}</span> : null}
       <span className="bub-acts">
         <button type="button" className="lnk" onClick={listen} disabled={phase !== "idle"} aria-busy={phase === "waiting"} data-testid="rp-listen">
           <Icon name="volume" size={16} />

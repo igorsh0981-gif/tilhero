@@ -280,6 +280,19 @@ async def test_pairs_directory_cache_and_fallback(env, user) -> None:
     assert [x["set_id"] for x in (await env.get(user, "word-sets"))["items"]] == [WORD_SET]
 
 
+async def test_zh_translate_without_english_ai(env, user) -> None:
+    """Ревью бэкенда спринта 10 🟢8 (К13): перевод по тапу китайского слова — только статья словаря catalog; статьи
+    нет — «перевода нет» (reason not_available) без вызова английского teaching_coach (gloss_word)."""
+    await zh_user(env, user)
+    before = len(env.ai.requests)
+    version = env.catalog.published[("lesson", LESSON)]
+    ref = {"kind": "lesson", "key": LESSON, "version": version, "locator": "kwx:0"}
+    res = await env.post(user, f"translate?pair_id={PAIR}", {"text": "你好", "content": ref})
+    assert res["gloss"] is None and res["source"] is None and res["reason"] == "not_available"
+    assert env.ai.requests[before:] == []
+    assert env.catalog.calls_to("/internal/v1/glossary/ai-entries") == 0
+
+
 async def test_zh_pronunciation_not_supported(env, user) -> None:
     await zh_user(env, user)
     env.identity.set(user, voice=True)

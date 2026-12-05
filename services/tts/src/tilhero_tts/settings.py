@@ -63,6 +63,14 @@ class Settings(ServiceSettings):
     # словарь фраз pypinyin_dict для G2P (как в misaki): ~+200 МБ памяти; false — экономия памяти ценой точности
     # пиньиня редких сочетаний многозначных иероглифов (лексика HSK 1–3 — в основном словаре pypinyin)
     tts_zh_large_pinyin: bool = True
+    # Ревью фронтенда спринта 10 M10-2: авторский пиньинь контента вместо G2P для многочтений (长 cháng, 还 huán…) —
+    # подсказки catalog `GET /internal/v1/tts/pinyin-hints` (CATALOG_URL; нет — G2P как раньше), обновление по ETag
+    # раз в TTS_ZH_HINTS_REFRESH_SECONDS, после сбоя — через TTS_ZH_HINTS_RETRY_SECONDS
+    catalog_url: str | None = None
+    tts_zh_hints_enabled: bool = True
+    tts_zh_hints_refresh_seconds: int = Field(default=600, ge=30, le=86_400)
+    tts_zh_hints_retry_seconds: int = Field(default=60, ge=5, le=3_600)
+    tts_zh_hints_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
 
     # Распознавание речи (релиз 5.1, решение владельца 20.11.2026): оценка произношения на своём сервере.
     # whisper — faster-whisper (CTranslate2, CPU, int8), модель в образе; fake — детерминированная заглушка (dev/test)
@@ -80,6 +88,10 @@ class Settings(ServiceSettings):
 
     @model_validator(mode="after")
     def _engine_guard(self) -> Settings:
+        if self.catalog_url is not None and not self.catalog_url.strip():
+            self.catalog_url = None
+        if self.catalog_url is not None and not self.catalog_url.startswith(("http://", "https://")):
+            raise ValueError("CATALOG_URL must start with http:// or https://")
         if self.is_secure_env and self.tts_engine == "fake":
             raise ValueError("TTS_ENGINE=fake is not allowed in stage/prod")
         if self.is_secure_env and self.asr_engine == "fake":

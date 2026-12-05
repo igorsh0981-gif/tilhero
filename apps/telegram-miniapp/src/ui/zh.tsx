@@ -3,6 +3,8 @@ import { getShowPinyin, pinyinShown, setShowPinyin, subscribeShowPinyin, textLan
 import { useI18n } from "../i18n";
 import { useApp } from "../state/app";
 import { Btn, cx, ToggleRow } from "./kit";
+// characters inside a Russian / Uzbek text — its own module (no app state): the sheets of ui/overlays use it too
+export { zhInline } from "./han";
 
 /**
  * Sprint 10: a text in the studied language (К18, INTERNAL_API §8). English — `<span lang="en">` as before. Chinese —

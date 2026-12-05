@@ -92,6 +92,8 @@ INTERNAL = [
     ("POST", "/internal/v1/glossary/ai-entries", {"memory"}, AI_ENTRY),
     ("GET", "/internal/v1/glossary/forms?pair_id=ru-en&forms=cat", {"memory"}, None),
     ("GET", "/internal/v1/skills/en.func.greet/check-items?audience=adults", {"memory"}, None),
+    # спринт 10 (ревью фронтенда M10-2): авторский пиньинь для озвучки — только tts
+    ("GET", "/internal/v1/tts/pinyin-hints", {"tts"}, None),
 ]
 
 
@@ -118,7 +120,7 @@ async def test_internal_route_callers(env, method: str, path: str, allowed: set[
     r = await _call(env, method, path, body, {})
     assert r.status_code == 401
     for caller in ("telegram-bff", "learning-plan", "diagnostics", "notifications", "admin-bff", "support", "lessons",
-                   "assessment", "ai-gateway", "memory"):
+                   "assessment", "ai-gateway", "memory", "tts"):
         r = await _call(env, method, path, body, env.svc(caller, str(uuid.uuid4())))
         if caller in allowed:
             assert r.status_code not in (401, 403), (caller, r.text)

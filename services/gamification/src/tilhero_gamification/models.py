@@ -168,6 +168,8 @@ class Learner(Base):
     age_band: Mapped[str | None] = mapped_column(String(8))
     timezone: Mapped[str | None] = mapped_column(String(64))
     plan_updated_at: Mapped[datetime | None] = mapped_column(TS)
+    # спринт 10: активная пара плана (learning.plan.updated.v1 course_pair) — пара дуэли; NULL — DEFAULT_PAIR_ID
+    course_pair: Mapped[str | None] = mapped_column(String(16))
     hero_code: Mapped[str | None] = mapped_column(String(16))
     hero_stage: Mapped[int] = mapped_column(SmallInteger(), nullable=False, server_default=sql_text("1"))
     confirmed_skills: Mapped[int] = mapped_column(Integer(), nullable=False, server_default=sql_text("0"))

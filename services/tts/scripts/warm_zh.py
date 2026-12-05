@@ -18,8 +18,15 @@
     railway run --service telegram-bff -- uv run --offline python services/tts/scripts/warm_zh.py \\
         --url http://tts.railway.internal:8115
 Локально (стенд): uv run --offline python services/tts/scripts/warm_zh.py --url http://localhost:8115 --secret …
-`--dry-run` — только посчитать тексты. Итог — число текстов, попаданий в кеш (hit), синтезов (miss), ошибок, время.
-Повторный запуск безопасен: уже озвученное отдаётся из кеша (hit). Текст фраз в вывод не пишется.
+`--dry-run` — только посчитать тексты. Итог — число текстов, попаданий в кеш (hit), синтезов (miss), ошибок, время,
+чтение (`reading`: content — по авторскому пиньиню, g2p — по G2P). Повторный запуск безопасен: уже озвученное отдаётся
+из кеша (hit). Текст фраз в вывод не пишется.
+
+Ревью фронтенда M10-2: tts читает тексты контента по авторскому пиньиню из catalog, и ключ кеша такого текста — с
+версией подсказки. Поэтому перед прогревом скрипт смотрит `GET /health/voices`: китайский голос недоступен
+(disabled / failed) — выход 2; подсказки ещё не загружены или catalog не ответил (pending / error) — выход 2 (иначе
+прогрев положит звук G2P, который ученику не понадобится), повторить позже или `--allow-g2p`; подсказки выключены
+(off: у tts нет CATALOG_URL, стенд) — предупреждение и прогрев по G2P.
 """
 
 from __future__ import annotations
@@ -70,6 +77,7 @@ class Report:
     miss: int = 0
     errors: dict[str, int] = field(default_factory=dict)
     seconds: float = 0.0
+    reading: dict[str, int] = field(default_factory=dict)  # content | g2p (заголовок X-TTS-Reading)
 
     def error(self, code: str) -> None:
         self.errors[code] = self.errors.get(code, 0) + 1
@@ -188,6 +196,9 @@ async def warm(items: list[Item], client: httpx.AsyncClient, tokens: Tokens, *, 
                     report.hit += 1
                 else:
                     report.miss += 1
+                how = r.headers.get("x-tts-reading")
+                if how:
+                    report.reading[how] = report.reading.get(how, 0) + 1
             else:
                 report.error(str(r.status_code))
             done = report.hit + report.miss + sum(report.errors.values())
@@ -197,6 +208,29 @@ async def warm(items: list[Item], client: httpx.AsyncClient, tokens: Tokens, *, 
     await asyncio.gather(*(worker() for _ in range(max(1, concurrency))))
     report.seconds = round(time.monotonic() - started, 1)
     return report
+
+
+async def preflight(client: httpx.AsyncClient, *, allow_g2p: bool = False) -> str | None:
+    """Готов ли tts к прогреву: None — да, иначе причина (выход 2). Старый tts без /health/voices — да."""
+    try:
+        r = await client.get("/health/voices")
+    except httpx.HTTPError as exc:
+        return f"tts недоступен: {type(exc).__name__}"
+    if r.status_code == 404:
+        return None
+    if r.status_code != 200:
+        return f"tts /health/voices ответил {r.status_code}"
+    status = r.json()
+    if status.get("zh") != "ok":
+        return f"китайский голос tts недоступен (zh: {status.get('zh')}) — см. логи tts, TTS_ZH_ENABLED"
+    state = (status.get("zh_pinyin_hints") or {}).get("state", "off")
+    if state == "off":
+        print("предупреждение: подсказки чтения выключены (у tts нет CATALOG_URL) — прогрев по G2P", file=sys.stderr)
+        return None
+    if state != "ok" and not allow_g2p:
+        return (f"подсказки чтения tts не загружены (state: {state}) — повторите позже; --allow-g2p — прогреть "
+                "по G2P")
+    return None
 
 
 def parse(argv: list[str] | None = None) -> argparse.Namespace:
@@ -216,6 +250,8 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--timeout", type=float, default=60.0, help="таймаут запроса, с")
     ap.add_argument("--limit", type=int, default=None, help="не больше N текстов")
     ap.add_argument("--dry-run", action="store_true", help="только посчитать тексты")
+    ap.add_argument("--allow-g2p", action="store_true",
+                    help="прогревать, даже если подсказки чтения tts ещё не загружены (звук G2P)")
     return ap.parse_args(argv)
 
 
@@ -235,9 +271,13 @@ async def main(argv: list[str] | None = None) -> int:
         raise SystemExit("нужен --url (или TTS_URL)")
     tokens = Tokens(token=args.token, private_key=args.private_key, secret=args.secret)
     async with httpx.AsyncClient(base_url=args.url, timeout=args.timeout) as client:
+        problem = await preflight(client, allow_g2p=args.allow_g2p)
+        if problem is not None:
+            print(problem, file=sys.stderr)
+            return 2
         report = await warm(items, client, tokens, concurrency=args.concurrency, progress=True)
     print(json.dumps({"texts": report.texts, "hit": report.hit, "miss": report.miss, "errors": report.errors,
-                      "seconds": report.seconds}, ensure_ascii=False))
+                      "reading": report.reading, "seconds": report.seconds}, ensure_ascii=False))
     return 1 if report.errors else 0
 
 

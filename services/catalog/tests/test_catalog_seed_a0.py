@@ -303,7 +303,8 @@ def test_word_sets_composition_k11() -> None:
 
 _APOS = "'’ʻʼ"
 _TOKEN = re.compile(r"[A-Za-zʻʼ'’]+")
-_EN_CONTRACTION = re.compile(r"^[A-Za-z]+['’ʻʼ](s|t|m|re|ve|ll|d|clock)$", re.I)
+# «I'm» — только с I: узбекское «taʼm» (тутук, сид китайского) — не английское сокращение (ревью спринта 10)
+_EN_CONTRACTION = re.compile(r"^(?:[A-Za-z]+['’ʻʼ](?:s|t|re|ve|ll|d|clock)|I['’ʻʼ]m)$", re.I)
 
 
 def uz_apostrophe_issues(text: str) -> list[str]:

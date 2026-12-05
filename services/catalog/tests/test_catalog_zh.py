@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import json
+import re
 from collections import Counter
 from datetime import date
 from pathlib import Path
@@ -377,6 +378,8 @@ async def test_migration_publishes_course_and_pair(zh_env) -> None:
         "variants": ["zh-CN"], "asr": None, "tts": {"provider": "server", "voices": ["zh-CN", "zh-CN-m"]},
         "limitations": "Проверка произношения — позже", "status": "active"}
     snap = (await env.c.get("/internal/v1/courses/zh-core/snapshot", headers=env.svc("lessons"))).json()
+    # снимок курса с подписями уровней — все поля bff.ts CourseSnapshot, включая необязательное level_labels
+    assert set(snap) == set(ts.fields("bff.ts", "CourseSnapshot")) and "level_labels" in snap
     assert snap["pair_id"] == "ru-zh" and snap["level_labels"]["B1"] == {"ru": "HSK 3", "uz": "HSK 3"}
     assert [m["module_id"] for m in snap["modules"]] == ["zh-m1-meet"] and len(snap["lessons"]) == 3
     en = (await env.c.get("/internal/v1/courses/en-core/snapshot", headers=env.svc("lessons"))).json()
@@ -406,6 +409,11 @@ async def test_scenarios_by_pair(zh_env) -> None:
     r = await env.c.get(f"/internal/v1/scenarios/{SCENARIO}", params={"audience": "adults", "pair_id": "ru-zh"},
                         headers=tb)
     assert r.status_code == 200 and r.json()["opening"]["line_en"] == "你好！我是李老师。你叫什么名字？"
+    # превью сценария китайского — с пиньинем реплики и вариантов ответа (необязательные поля bff.ts ScenarioDetail)
+    opening = r.json()["opening"]
+    assert opening["line_pinyin"] == "nǐ hǎo! wǒ shì Lǐ lǎoshī. nǐ jiào shénme míngzi?"
+    assert [(x["example_en"], x["example_pinyin"]) for x in opening["replies"]] == [
+        ("李老师好！我叫阿齐兹。", "Lǐ lǎoshī hǎo! wǒ jiào Āqízī."), ("我叫王丽。", "wǒ jiào Wáng Lì.")]
     r = await env.c.get(f"/internal/v1/scenarios/{SCENARIO}", params={"audience": "adults", "pair_id": "ru-en"},
                         headers=tb)
     assert r.status_code == 404 and r.json()["code"] == "SCENARIO_NOT_FOUND"
@@ -444,6 +452,47 @@ async def test_glossary_zh_entries_pinyin_and_substring_lookup(zh_env) -> None:
                                                                ("forms", "谢谢")], headers=env.memory())
     items = r.json()["items"]
     assert [i["entry"]["lemma"] for i in items] == ["老师", "谢谢"]
+
+
+def test_tts_hint_syllables_and_ambiguous_texts() -> None:
+    """Ревью фронтенда спринта 10 M10-2: слоги по иероглифам из авторского пиньиня; эризация — `r` за 儿; цифры,
+    несовпадение числа слогов и один текст с разным чтением — без подсказки."""
+    from tilhero_catalog.domain import tts_hints as th
+
+    assert th.syllables("你等了多长时间？", "nǐ děng le duō cháng shíjiān?") == [
+        "ni3", "deng3", "le5", "duo1", "chang2", "shi2", "jian1"]
+    assert th.syllables("一点儿", "yìdiǎnr") == ["yi4", "dian3", "r"]
+    assert th.syllables("我女儿", "wǒ nǚ'ér") == ["wo3", "nü3", "er2"]
+    assert th.syllables("我3点去。", "wǒ sān diǎn qù.") is None  # цифры
+    assert th.syllables("你好", "nǐ") is None and th.syllables("你好", "ni3 hao3") is None
+    body = th.build(iter([("只", "zhī"), ("只", "zhǐ"), (" 长 ", "cháng"), ("长", "cháng"), ("Hello", "hello"),
+                          ("还你", None), ("明天还你。", "míngtiān huán nǐ.")]))
+    assert body["items"] == [{"text": "明天还你。", "syllables": ["ming2", "tian1", "huan2", "ni3"]},
+                             {"text": "长", "syllables": ["chang2"]}]
+    assert body["ambiguous"] == 1 and len(body["version"]) == 32
+    assert th.build(iter([("长", "cháng")]))["version"] != th.build(iter([("长", "zhǎng")]))["version"]
+
+
+async def test_tts_pinyin_hints_route(zh_env) -> None:
+    """Только tts; тексты опубликованного китайского контента (слова, примеры, задания, реплики, наборы, словарь) с
+    авторскими слогами; ключей ответов нет; ETag → 304; английский контент — без подсказок."""
+    env = zh_env
+    r = await env.c.get("/internal/v1/tts/pinyin-hints", headers=env.svc("tts"))
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert set(body) == {"version", "items", "ambiguous"} and r.headers["etag"] == f'"{body["version"]}"'
+    by_text = {i["text"]: i["syllables"] for i in body["items"]}
+    assert all(set(i) == {"text", "syllables"} for i in body["items"])
+    assert by_text["老师，您好！"] == ["lao3", "shi1", "nin2", "hao3"]
+    assert by_text["你好！我是李老师。你叫什么名字？"][:2] == ["ni3", "hao3"]  # реплика сценария
+    assert "你叫什么名字" in "".join(by_text) and "老师" in by_text  # словарь курса / слово урока
+    assert not any(re.search("[A-Za-z]", t) for t in by_text)  # английский контент — без подсказок
+    assert "answer" not in r.text
+    again = await env.c.get("/internal/v1/tts/pinyin-hints", headers={**env.svc("tts"),
+                                                                       "If-None-Match": r.headers["etag"]})
+    assert again.status_code == 304 and again.headers["etag"] == r.headers["etag"]
+    r = await env.c.get("/internal/v1/tts/pinyin-hints", headers=env.svc("telegram-bff"))
+    assert r.status_code == 403
 
 
 async def test_validate_reports_pinyin_suspect_warning(zh_env) -> None:

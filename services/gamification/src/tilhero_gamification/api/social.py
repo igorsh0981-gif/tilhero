@@ -70,7 +70,7 @@ async def leagues_history(request: Request, cursor: str | None = Query(default=N
     404: {"description": "MEMBER_NOT_FOUND"},
     409: {"description": "DUELS_LIMIT {limit} | DUEL_EXISTS {duel_id} | LEVELS_INCOMPATIBLE | DUELS_NOT_AVAILABLE "
                          "{pair_id} (спринт 10: у пары нет дуэльных наборов — китайский)"},
-    422: {"description": "VALIDATION_ERROR (себе; pair_id — не активная пара) | IDEMPOTENCY_KEY_REUSED"},
+    422: {"description": "VALIDATION_ERROR (себе; pair_id — не активная пара плана) | IDEMPOTENCY_KEY_REUSED"},
     503: {"description": "UPSTREAM_UNAVAILABLE {service: social}"}})
 async def duel_challenge(body: DuelChallengeIn, request: Request,
                          key: str | None = Header(default=None, alias="Idempotency-Key"),

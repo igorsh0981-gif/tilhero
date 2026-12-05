@@ -87,8 +87,9 @@ SERVICES: tuple[Service, ...] = (
     Service("assessment", 8113, "services/assessment/Dockerfile", "assessment", calls=("catalog", "ai-gateway")),
     # релиз 5.1: оценка произношения — распознавание в tts (faster-whisper), ai-gateway сравнивает с эталоном
     Service("ai-gateway", 8114, "services/ai-gateway/Dockerfile", "ai_gateway", calls=("tts",)),
-    # релиз 4.1 — серверная озвучка (Piper → MP3): синтез устройства в Telegram на Android отсутствует, на iOS тихий
-    Service("tts", 8115, "services/tts/Dockerfile"),
+    # релиз 4.1 — серверная озвучка (Piper → MP3): синтез устройства в Telegram на Android отсутствует, на iOS тихий;
+    # спринт 10 (ревью фронтенда M10-2): tts → catalog — авторский пиньинь китайского контента для озвучки
+    Service("tts", 8115, "services/tts/Dockerfile", calls=("catalog",)),
     # спринт 5 — память и повторения (FSRS), перевод по тапу, проверки удержания, произношение (через ai-gateway)
     Service("memory", 8116, "services/memory/Dockerfile", "memory",
             calls=("catalog", "assessment", "ai-gateway", "identity-consent")),
@@ -121,10 +122,12 @@ SERVICES: tuple[Service, ...] = (
 )
 JWT_ISSUERS = ("identity-consent", "learning-plan", "support", "notifications", "audit", "experience-config",
                "telegram-bot-gateway", "social", "telegram-bff", "admin-bff", "admin-identity", "user-admin",
-               "catalog", "diagnostics", "lessons", "assessment", "ai-gateway", "memory", "gamification", "billing")
+               "catalog", "diagnostics", "lessons", "assessment", "ai-gateway", "memory", "gamification", "billing",
+               # спринт 10: tts вызывает catalog (подсказки чтения китайского) — его открытый ключ нужен catalog
+               "tts")
 # только проверяют внутренний JWT (сами никого не вызывают): закрытый ключ нужен ServiceSettings в stage/prod, но их
-# открытый ключ никому не раздаётся
-VERIFY_ONLY = ("tts",)
+# открытый ключ никому не раздаётся. Релиз 4.1 — tts; спринт 10 — tts стал издателем (JWT_ISSUERS), список пуст
+VERIFY_ONLY: tuple[str, ...] = ()
 SCHEDULED = ("learning-plan", "notifications", "social", "user-admin", "catalog", "lessons", "assessment", "memory",
              "gamification", "billing")
 # имя переменной адреса в коде вызывающего (BFF и Python-сервисы называют identity по-разному)

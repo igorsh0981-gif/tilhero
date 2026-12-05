@@ -5,7 +5,7 @@
  * hanzi_choice, «Как пишется» (the files of public/hanzi), the zh voices, HSK labels, the word sets of Chinese — pure
  * logic and the screens on the fake BFF built on the Playwright mocks. English must not change (the sprint 9 suite).
  */
-import type { LearningPlan, LessonSession, MyLanguages as MyLanguagesData, SessionResponse } from "@tilhero/contracts/bff";
+import type { LearningPlan, LessonSession, MyLanguages as MyLanguagesData, ScenarioDetail, SessionResponse } from "@tilhero/contracts/bff";
 import { act, cleanup as cleanupRender, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { execFileSync } from "node:child_process";
@@ -27,6 +27,7 @@ import {
   defaultFeatures,
   getShowPinyin,
   hanChars,
+  hanRuns,
   hasHan,
   joinWords,
   langOfText,
@@ -48,13 +49,15 @@ import { LessonSummaryScreen } from "../src/screens/lessons/Summary";
 import { Dictionary } from "../src/screens/memory/Dictionary";
 import { ReviewPlayer } from "../src/screens/memory/ReviewPlayer";
 import { WordSetScreen } from "../src/screens/memory/WordSets";
+import { ScenarioScreen } from "../src/screens/practice/ScenarioScreen";
 import { MyLanguages } from "../src/screens/profile/MyLanguages";
 import { AppProvider, type AppCtx } from "../src/state/app";
 import { routeTarget, useNav, type Nav, type Pushed, type Tab, type TabSection } from "../src/state/nav";
 import { deviceLangOf, pickVoice } from "../src/tg/speech";
 import { PopupHost, ToastHost } from "../src/ui/overlays";
 import { hanziManifest, hanziUrl, resetHanziManifest, strokesAvailable } from "../src/ui/strokes";
-import { PinyinSwitch, Tl } from "../src/ui/zh";
+import { PinyinSwitch, Tl, zhInline } from "../src/ui/zh";
+import { courseBands } from "../src/state/study";
 
 // the speech: what is played and with which voice (nothing is played in jsdom)
 const speech = vi.hoisted(() => ({ played: [] as Array<{ text: string; variant: string }> }));
@@ -544,7 +547,9 @@ describe("a short lesson of Chinese", () => {
     // 11. the dialogue: the line of 王方 in characters with pinyin, the replies — characters
     expect(await screen.findByTestId("pl-roleplay")).toBeInTheDocument();
     const line = screen.getAllByTestId("rp-ch")[0]!;
-    expect(line.querySelector('[lang="zh-Hans"]')).toHaveTextContent("你好！你叫什么名字？");
+    // the name of the character — zh-Hans too (F10-4), the line — in .en
+    expect(line.querySelector('.nm')).toHaveAttribute("lang", "zh-Hans");
+    expect(line.querySelector('.en [lang="zh-Hans"]')).toHaveTextContent("你好！你叫什么名字？");
     expect(line).toHaveTextContent("nǐ hǎo! nǐ jiào shénme míngzi?");
     expect(screen.getByTestId("rp-choice-c-name").querySelector('[lang="zh-Hans"]')).toHaveTextContent("你好！我叫阿齐兹。");
     await userEvent.click(screen.getByTestId("rp-choice-c-name"));
@@ -747,5 +752,117 @@ describe("English does not change", () => {
     await userEvent.click(screen.getByTestId("pl-speak-kw-1"));
     expect(speech.played.at(-1)).toEqual({ text: "one", variant: "en-GB" });
     await act(async () => undefined);
+  });
+});
+
+describe("the preview of a scenario (catalog: opening.line_pinyin, replies[].example_pinyin)", () => {
+  const base: ScenarioDetail = {
+    scenario_id: "zh-sc-a1-01-club", title: L("Клуб"), task: L("Познакомьтесь"), level: "A1", difficulty: 1, goals: ["travel"], topics: ["small_talk"],
+    characters: [{ name: "李老师", role: L("учитель") }], access: "free", completion: L("Назовите имя"),
+    opening: {
+      speaker: "李老师", line_en: "你好！你叫什么名字？", line_pinyin: "nǐ hǎo! nǐ jiào shénme míngzi?", gloss: L("Привет! Как вас зовут?"),
+      replies: [{ description: L("Назовите имя"), example_en: "我叫王丽。", example_pinyin: "wǒ jiào Wáng Lì." }],
+    },
+    outcomes: [{ outcome: "success", summary: L("Познакомились") }],
+  };
+  function ScenarioShell({ detail, zh }: { detail: ScenarioDetail; zh?: boolean }) {
+    const fetchImpl = (async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://x").pathname;
+      const ok = path === `/v1/scenarios/${detail.scenario_id}`;
+      return new Response(JSON.stringify(ok ? detail : { code: "NOT_FOUND", message: "x", trace_id: "t", details: {} }), { status: ok ? 200 : 404, headers: { "Content-Type": "application/json" } });
+    }) as typeof fetch;
+    const bff = createBff(new ApiClient({ baseUrl: "", fetchImpl, storage: null, timezone: () => "Asia/Tashkent" }));
+    const nav = useNav({ tab: "lessons", stack: [{ name: "scenario", id: detail.scenario_id }] });
+    const ctx: AppCtx = {
+      bff, session: appSession(false), applySession: async () => undefined, syncProfile: () => undefined, patchSession: () => undefined,
+      // a learner of Chinese: the plan and «Мои языки» of ru-zh (the labels of the levels — HSK)
+      plan: zh ? { ...PLAN, course_pair: "ru-zh" } : PLAN, setPlan: () => undefined, reloadPlan: async () => PLAN,
+      langs: zh ? new MockContent().languages({ zh: true, active: "ru-zh" }) : null, reloadLangs: async () => null, config: FALLBACK_CONFIG, nav, unread: 0,
+      setUnread: () => undefined, refreshUnread: () => undefined, openLink: () => undefined, endSession: () => undefined, deviceTz: "Asia/Tashkent", online: true,
+    };
+    return (
+      <AppProvider value={ctx}>
+        <ScenarioScreen id={detail.scenario_id} />
+        <PinyinSwitch compact />
+      </AppProvider>
+    );
+  }
+  const mountScenario = (detail: ScenarioDetail, zh = false) =>
+    render(
+      <I18nProvider initial="ru">
+        <ScenarioShell detail={detail} zh={zh} />
+      </I18nProvider>,
+    );
+
+  it("Chinese: the level by the labels of the course (HSK 1, not A1), the names zh-Hans, the example without «»", async () => {
+    mountScenario(base, true);
+    const line = await screen.findByTestId("sc-line");
+    expect(screen.getByTestId("scenario")).toHaveTextContent("HSK 1 · сложность 1 из 5");
+    expect(screen.getByTestId("scenario")).not.toHaveTextContent("A1");
+    expect(screen.getByText("李老师", { selector: "b" })).toHaveAttribute("lang", "zh-Hans");
+    expect(within(screen.getByTestId("sc-opening")).getByText("李老师")).toHaveAttribute("lang", "zh-Hans");
+    expect(line.closest("[data-testid=sc-opening]")).not.toBeNull();
+    expect(screen.getByTestId("sc-reply-0").parentElement!.textContent).not.toMatch(/[«»]/);
+    expect(document.querySelector('[data-testid=scenario] [lang="en"]')).toBeNull();
+  });
+
+  it("Chinese: the first line and the replies — characters zh-Hans with pinyin by «Показывать пиньинь»", async () => {
+    mountScenario(base);
+    const line = await screen.findByTestId("sc-line");
+    expect(line.querySelector(".hz")).toHaveAttribute("lang", "zh-Hans");
+    expect(screen.getByTestId("sc-line-py")).toHaveTextContent("nǐ hǎo! nǐ jiào shénme míngzi?");
+    expect(screen.getByTestId("sc-reply-0-py")).toHaveTextContent("wǒ jiào Wáng Lì.");
+    expect(screen.getByTestId("sc-reply-0").querySelector(".hz")).toHaveTextContent("我叫王丽。");
+    await userEvent.click(screen.getByTestId("pinyin-switch"));
+    expect(screen.queryByTestId("sc-line-py")).toBeNull();
+    expect(screen.queryByTestId("sc-reply-0-py")).toBeNull();
+  });
+
+  it("English: <span lang=en> as before, no pinyin line", async () => {
+    mountScenario({
+      ...base, scenario_id: "sc-cafe-order", characters: [{ name: "Mia", role: L("бариста") }],
+      opening: { speaker: "Mia", line_en: "Hi! What can I get you?", gloss: L("Привет! Что вам принести?"), replies: [{ description: L("Закажите"), example_en: "A coffee, please." }] },
+    });
+    expect(await screen.findByTestId("sc-line")).toHaveAttribute("lang", "en");
+    expect(screen.getByTestId("sc-reply-0")).toHaveAttribute("lang", "en");
+    expect(screen.getByTestId("sc-reply-0")).toHaveTextContent("A coffee, please.");
+    expect(screen.getByTestId("sc-reply-0").parentElement).toHaveTextContent("«A coffee, please.»");
+    expect(screen.getByTestId("scenario")).toHaveTextContent("A1 · сложность 1 из 5");
+    expect(screen.getByText("Mia", { selector: "b" })).toHaveAttribute("lang", "en");
+    expect(document.querySelector(".tl-zh")).toBeNull();
+    expect(screen.queryByTestId("sc-line-py")).toBeNull();
+  });
+});
+
+describe("review fixes: characters inside Russian / Uzbek texts, the bands of the course", () => {
+  it("hanRuns: runs of characters with their CJK punctuation and «…»; pinyin and Russian — outside", () => {
+    expect(hanRuns("Вопрос «как зовут?»: 你叫什么名字？ — порядок слов как в ответе 我叫…")).toEqual([
+      { han: false, text: "Вопрос «как зовут?»: " },
+      { han: true, text: "你叫什么名字？" },
+      { han: false, text: " — порядок слов как в ответе " },
+      { han: true, text: "我叫…" },
+    ]);
+    expect(hanRuns("Скажите вслух: 我很好，你呢？")).toEqual([{ han: false, text: "Скажите вслух: " }, { han: true, text: "我很好，你呢？" }]);
+    expect(hanRuns("妈 mā — мама")).toEqual([{ han: true, text: "妈" }, { han: false, text: " mā — мама" }]);
+  });
+
+  it("zhInline: <span lang=zh-Hans> around the characters; a text without them — the string itself (English DOM as before)", () => {
+    expect(zhInline("Hello — привет")).toBe("Hello — привет");
+    expect(zhInline(null)).toBeNull();
+    render(<p data-testid="t">{zhInline("Скажите вслух: 我很好，你呢？ — и ждите ответа")}</p>);
+    const p = screen.getByTestId("t");
+    expect(p).toHaveTextContent("Скажите вслух: 我很好，你呢？ — и ждите ответа");
+    expect([...p.querySelectorAll('[lang="zh-Hans"]')].map((x) => x.textContent)).toEqual(["我很好，你呢？"]);
+  });
+
+  it("the stroke order button: its name carries the word (RU / UZ)", () => {
+    expect(translate("ru", "zh.strokes.btnAria", { w: "学生" })).toBe("Как пишется 学生");
+    expect(translate("uz", "zh.strokes.btnAria", { w: "学生" })).toBe("学生 qanday yoziladi");
+  });
+
+  it("courseBands: English (no labels) — every band; zh-core — the labelled ones (no B2)", () => {
+    expect(courseBands(null)).toEqual(["A0", "A1", "A2", "B1", "B2"]);
+    expect(courseBands({ A0: L("Пиньинь и тоны"), A1: L("HSK 1"), A2: L("HSK 2"), B1: L("HSK 3") })).toEqual(["A0", "A1", "A2", "B1"]);
+    expect(courseBands({})).toEqual(["A0", "A1", "A2", "B1", "B2"]);
   });
 });

@@ -452,6 +452,44 @@ async def test_zh_roleplay_ai_context_and_chinese_fallback(zh_env: Env, user: uu
     assert "lang" not in s2
 
 
+async def test_scenario_of_other_pair_does_not_start(zh_env: Env, user: uuid.UUID) -> None:
+    """Ревью бэкенда спринта 10 🟡3: «Разыграть» — только сценарий своей пары. Английский ученик со сценарием zh-sc-*
+    (и наоборот) — 409 SCENARIO_PAIR_MISMATCH, сессии нет и ИИ не зовётся; своя пара — как раньше."""
+    env = zh_env
+    calls = len(env.ai.requests)
+    out = await env.start(user, "scenarios/zh-sc-a1-01-meet", expect=409)  # пара по умолчанию — ru-en
+    assert out["code"] == "SCENARIO_PAIR_MISMATCH"
+    assert out["details"] == {"scenario_pair_id": "ru-zh", "pair_id": "ru-en"}
+    out = await env.start(user, "scenarios/sc-meet-greetings", params=ZH, expect=409)  # pair_id null → ru-en
+    assert out["details"] == {"scenario_pair_id": "ru-en", "pair_id": "ru-zh"}
+    assert len(env.ai.requests) == calls
+    r = await env.c.get("/internal/v1/sessions/active", headers=env.h(user))
+    assert r.status_code == 200 and r.json() == {"session": None}, r.text
+    s = await env.start(user, "scenarios/zh-sc-a1-01-meet", params=ZH)
+    assert s["lang"] == "zh"
+    other = uuid.uuid4()
+    s2 = await env.start(other, "scenarios/sc-meet-greetings")
+    assert "lang" not in s2
+    # урок вдвоём (английская пара) с китайским сценарием — тоже 409, комнаты нет
+    a, b = uuid.uuid4(), uuid.uuid4()
+    env.friends(a, b)
+    out = await env.invite(a, b, scenario="zh-sc-a1-01-meet", expect=409)
+    assert out["code"] == "SCENARIO_PAIR_MISMATCH" and out["details"]["scenario_pair_id"] == "ru-zh"
+
+
+async def test_too_hard_reports_session_pair(zh_env: Env, user: uuid.UUID) -> None:
+    """Ревью бэкенда спринта 10 🟢6: «Слишком сложно» — пара сессии в ответе (telegram-bff понижает уровень пары урока,
+    а не активной пары); английский ответ — без поля (ru-en по умолчанию)."""
+    env = zh_env
+    s = await _zh_lesson_session(env, user)
+    r = await env.c.post(f"/internal/v1/sessions/{s['session_id']}/too-hard", json={}, headers=env.h(user))
+    assert r.status_code == 200 and r.json()["pair_id"] == "ru-zh", r.text
+    other = uuid.uuid4()
+    en = await env.lesson(other)
+    r = await env.c.post(f"/internal/v1/sessions/{en['session_id']}/too-hard", json={}, headers=env.h(other))
+    assert r.status_code == 200 and "pair_id" not in r.json()
+
+
 async def test_zh_simpler_with_pinyin(zh_env: Env, user: uuid.UUID) -> None:
     env = zh_env
     s = await _zh_lesson_session(env, user)

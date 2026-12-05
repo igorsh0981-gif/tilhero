@@ -38,6 +38,7 @@ from tilhero_gamification.domain.engine import (
     pg_zone_known,
     recent,
 )
+from tilhero_gamification.domain.members import PAIR_RE
 from tilhero_gamification.domain.rules import stage_of
 from tilhero_gamification.models import EvidenceReward, Learner, Ledger, SessionReward, SkillState
 from tilhero_gamification.settings import Settings
@@ -356,11 +357,14 @@ async def on_activity(session: AsyncSession, settings: Settings, now: datetime, 
 
 async def on_plan_updated(session: AsyncSession, payload: dict[str, Any], occurred_at: datetime,
                           now: datetime) -> None:
-    """learning.plan.updated.v1: часовой пояс ученика (день заданий и лимитов). Запоздавшее событие не откатывает
-    более новое."""
+    """learning.plan.updated.v1: часовой пояс ученика (день заданий и лимитов) и активная пара плана (спринт 10:
+    пара дуэли). Запоздавшее событие не откатывает более новое."""
     user_id = _uuid(payload["user_id"])
     tz = payload.get("timezone")
-    if not (isinstance(tz, str) and tz):
+    pair = payload.get("course_pair")
+    has_tz = isinstance(tz, str) and bool(tz)
+    has_pair = isinstance(pair, str) and PAIR_RE.fullmatch(pair) is not None
+    if not (has_tz or has_pair):
         return
     await lock_user(session, user_id)
     if await is_deleted(session, user_id):
@@ -368,6 +372,10 @@ async def on_plan_updated(session: AsyncSession, payload: dict[str, Any], occurr
     learner: Learner = await ensure_learner(session, user_id, now)
     if learner.plan_updated_at is not None and occurred_at < learner.plan_updated_at:
         return
-    # пояс — только если его знают и Python, и PostgreSQL (tick считает полночь ученика); иначе — по умолчанию
-    learner.timezone = tz[:64] if valid_tz(tz) and await pg_zone_known(session, tz) else None
+    if has_tz:
+        assert isinstance(tz, str)
+        # пояс — только если его знают и Python, и PostgreSQL (tick считает полночь ученика); иначе — по умолчанию
+        learner.timezone = tz[:64] if valid_tz(tz) and await pg_zone_known(session, tz) else None
+    if has_pair:
+        learner.course_pair = str(pair)
     learner.plan_updated_at = occurred_at

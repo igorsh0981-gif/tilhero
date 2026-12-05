@@ -314,6 +314,7 @@ export const ruContent = {
   "err.DIAGNOSTIC_TOO_SOON": "Пройти проверку снова можно позже.",
   "err.ITEM_NOT_CURRENT": "Задание обновилось — показываем актуальное.",
   "err.PAIR_NOT_AVAILABLE": "Этот курс пока недоступен.",
+  "err.SCENARIO_PAIR_MISMATCH": "Этот сценарий — для другого языка курса. Откройте «Практику» заново.",
   "err.FOLLOWUP_NOT_AVAILABLE": "Уточнение сейчас недоступно.",
   "err.DIAGNOSTIC_EMPTY": "Ответьте хотя бы на одно задание, чтобы завершить.",
   "err.ANSWER_INVALID": "Ответ не принят — выберите вариант ещё раз.",

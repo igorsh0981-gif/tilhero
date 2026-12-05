@@ -304,6 +304,7 @@ export const uzContent: Record<keyof typeof ruContent, string> = {
   "err.DIAGNOSTIC_TOO_SOON": "Tekshiruvni keyinroq qayta topshirish mumkin.",
   "err.ITEM_NOT_CURRENT": "Topshiriq yangilandi — joriysini koʻrsatamiz.",
   "err.PAIR_NOT_AVAILABLE": "Bu kurs hozircha mavjud emas.",
+  "err.SCENARIO_PAIR_MISMATCH": "Bu ssenariy kursning boshqa tili uchun. «Amaliyot»ni qaytadan oching.",
   "err.FOLLOWUP_NOT_AVAILABLE": "Aniqlashtirish hozir mavjud emas.",
   "err.DIAGNOSTIC_EMPTY": "Yakunlash uchun kamida bitta topshiriqqa javob bering.",
   "err.ANSWER_INVALID": "Javob qabul qilinmadi — variantni qaytadan tanlang.",

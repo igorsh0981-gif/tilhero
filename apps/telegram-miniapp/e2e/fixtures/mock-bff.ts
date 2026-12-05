@@ -262,6 +262,8 @@ export class MockBff {
   }
   /** sprint 10: Chinese is published (Scenario.zh); PUT /v1/languages/active calls */
   zh = false;
+  /** sprint 10 (F10-3): GET /v1/languages answers 503 while true (a test switches it) */
+  languagesDown = false;
   languageSwitches = 0;
   /** A pair the active learner can study: ru-en always; ru-zh — published, not for a child (audiences teens, adults). */
   pairOpen(pair: string): boolean {
@@ -843,7 +845,7 @@ export class MockBff {
     }
 
     // ---- sprint 3 ----
-    const s3 = this.content.handle(method, path, url.searchParams, b, headers, { kid: this.learner().kind === "child", goal: this.plan().goal, idem: this.idem, completed: this.lessons.completed(this.active), zh: this.zh && this.pairOpen("ru-zh"), pair: this.plan().course_pair }, (status, out, code, details, raw) => {
+    const s3 = this.content.handle(method, path, url.searchParams, b, headers, { kid: this.learner().kind === "child", goal: this.plan().goal, idem: this.idem, completed: this.lessons.completed(this.active), zh: this.zh && this.pairOpen("ru-zh"), pair: this.plan().course_pair, choiceAfterAge: this.zh && !this.account.age_band && this.learner().kind !== "child", languagesDown: this.languagesDown }, (status, out, code, details, raw) => {
       if (raw) return route.fulfill({ status, contentType: raw.contentType, body: raw.body, headers: { etag: '"e2e-audio"', "cache-control": "private, max-age=3600" } });
       if (code) return this.err(route, status, code, details ?? {});
       return this.ok(route, out, status);

@@ -7,6 +7,8 @@
 4. Статьи нет → `teaching_coach` (`gloss_word`, session_kind memory, session_id = uuid5(«memory-gloss»,
    user_id:local_date), deadline 8 с; детям тоже — текста ученика во входе нет, слово из контента) → catalog
    `glossary/ai-entries` (upsert по форме) → перевод с пометкой ИИ. ИИ недоступен / отказ → «перевода нет».
+   Спринт 10 (К13, ревью бэкенда 🟢8): только у пары с изучаемым английским (агент gloss_word — английский); у
+   китайского статьи нет → «перевода нет» без вызова ИИ.
 Кеш Redis `gloss:v1:<pair>:<key>` (TTL GLOSS_CACHE_TTL_SECONDS) сбрасывается событием catalog.glossary.changed.v1.
 Redis недоступен — без кеша (catalog отвечает сам).
 """
@@ -22,6 +24,7 @@ from typing import Any
 
 from tilhero_common.app import Runtime
 from tilhero_memory import clients
+from tilhero_memory.domain import pairs
 from tilhero_memory.domain.common import local_date, word_not_in_content
 from tilhero_memory.domain.context import Ctx
 from tilhero_memory.domain.learners import Profile
@@ -175,6 +178,11 @@ async def resolve(ctx: Ctx, prof: Profile, text: str, ref: dict[str, Any]) -> Re
     if usable(entry):
         return Resolved(entry, sentence, note, surface)
     if blocked:
+        return Resolved(None, sentence, note, surface)
+    # спринт 10 (ревью бэкенда 🟢8, К13): перевод ИИ — только английский агент teaching_coach для пары с изучаемым
+    # английским; у китайского (и других языков без агента gloss_word) — только статья словаря catalog, иначе
+    # «перевода нет» (reason not_available)
+    if (await pairs.resolve(ctx.rt, prof.pair_id)).lang != pairs.EN:
         return Resolved(None, sentence, note, surface)
     return Resolved(await _ai_gloss(ctx, prof, surface[:60], key, ref, sentence), sentence, note, surface)
 

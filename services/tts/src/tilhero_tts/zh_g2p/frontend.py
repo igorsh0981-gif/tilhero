@@ -1,7 +1,9 @@
 # Перенесено из misaki 0.9.4 (hexgrad/misaki, Apache-2.0 — LICENSE рядом), китайский G2P для Kokoro v1.1-zh
 # (`misaki.zh.ZHG2P(version="1.1")`). Изменения TilHero: импорты jieba / pypinyin / pypinyin_dict — через
 # tilhero_tts.zh_g2p._libs (без стабов типов), MToken — простой dataclass без addict, оформление под ruff/mypy;
-# логика (сегментация, тоновые сандхи, эрхуа, таблица фонем) — без изменений.
+# логика (сегментация, тоновые сандхи, эрхуа, таблица фонем) — без изменений. Спринт 10 (ревью фронтенда M10-2):
+# `overrides` — слоги авторского пиньиня по позициям иероглифов вместо «иероглифы → пиньинь» pypinyin (инициаль и
+# финаль — тем же pypinyin, tone_convert), с ними — только сандхи третьего тона и эризация по слогам автора.
 # ADAPTED from https://github.com/PaddlePaddle/PaddleSpeech/blob/develop/paddlespeech/t2s/frontend/zh_frontend.py
 # Original License: Apache 2.0
 # Copyright (c) 2021 PaddlePaddle Authors. All Rights Reserved.
@@ -20,8 +22,19 @@
 import re
 from dataclasses import dataclass
 
-from ._libs import Style, lazy_pinyin, load_large_pinyin, load_phrases_dict, load_single_dict, psg
+from ._libs import (
+    Style,
+    lazy_pinyin,
+    load_large_pinyin,
+    load_phrases_dict,
+    load_single_dict,
+    psg,
+    to_finals_tone3,
+    to_initials,
+)
 from .tone_sandhi import ToneSandhi
+
+ERHUA_MARK = "r"  # TilHero: 儿, слитый с предыдущим слогом автора эризацией
 
 
 @dataclass
@@ -100,9 +113,11 @@ class ZHFrontend:
         # 调整字的拼音顺序
         load_single_dict({ord('地'): 'de,di4'})
 
-    def _get_initials_finals(self, word: str) -> tuple[list[str], list[str]]:
+    def _get_initials_finals(self, word: str,
+                             marks: list[str | None] | None = None) -> tuple[list[str], list[str]]:
         """
         Get word initial and final by pypinyin or g2pM
+        TilHero: marks — слог автора на позиции иероглифа («основа + тон»; `r` — 儿 эризации, временно er5).
         """
         initials = []
         finals = []
@@ -115,6 +130,13 @@ class ZHFrontend:
         en_index = [index for index, c in enumerate(word) if c == "嗯"]
         for i in en_index:
             orig_finals[i] = "n2"
+        if marks is not None and len(marks) == len(orig_finals) == len(word):
+            for i, syl in enumerate(marks):
+                if syl == ERHUA_MARK:
+                    orig_initials[i], orig_finals[i] = "", "er5"
+                elif syl is not None:
+                    orig_initials[i] = to_initials(syl, strict=True)
+                    orig_finals[i] = to_finals_tone3(syl, strict=True, neutral_tone_with_five=True)
 
         for c, v in zip(orig_initials, orig_finals, strict=False):
             if re.match(r'i\d', v):
@@ -167,11 +189,29 @@ class ZHFrontend:
 
         return new_initials, new_finals
 
-    def __call__(self, text: str, with_erhua: bool = True) -> tuple[str, list[MToken]]:
+    def _merge_erhua_marks(self, initials: list[str], finals: list[str],
+                           marks: list[str | None]) -> tuple[list[str], list[str]]:
+        """TilHero: эризация по слогам автора — 儿 с отметкой `r` сливается с предыдущим слогом слова (yìdiǎnr),
+        儿 со своим слогом (nǚ'ér) остаётся отдельным; правила must_erhua / not_erhua не применяются."""
+        new_initials: list[str] = []
+        new_finals: list[str] = []
+        for i, mark in enumerate(marks):
+            if mark == ERHUA_MARK:
+                if new_finals and new_finals[-1][-1:].isdigit():
+                    new_finals[-1] = new_finals[-1][:-1] + "R" + new_finals[-1][-1]
+                continue
+            new_initials.append(initials[i])
+            new_finals.append(finals[i])
+        return new_initials, new_finals
+
+    def __call__(self, text: str, with_erhua: bool = True,
+                 overrides: dict[int, str] | None = None) -> tuple[str, list[MToken]]:
         """
         Return: list of list phonemes.
             [['w', 'o3', 'm', 'en2', ' '], ...]
+        TilHero: overrides — {позиция иероглифа в text: слог автора}; слова без них — как раньше.
         """
+        cursor = 0
         # segments = sentences
         tokens = []
 
@@ -206,15 +246,29 @@ class ZHFrontend:
             elif tokens and tokens[-1].tag not in ('x', 'eng') and not tokens[-1].whitespace:
                 tokens[-1].whitespace = '/'
 
+            # TilHero: слоги автора для иероглифов слова (позиция слова в тексте — по порядку слов)
+            marks: list[str | None] | None = None
+            if overrides:
+                start = text.find(word, cursor)
+                if start >= 0:
+                    cursor = start + len(word)
+                    marks = [overrides.get(start + j) for j in range(len(word))]
+                    if not any(m is not None for m in marks):
+                        marks = None
             # g2p
-            sub_initials, sub_finals = self._get_initials_finals(word)
-            # tone sandhi
-            sub_finals = self.tone_modifier.modified_tone(word, pos,
-                                                          sub_finals)
-            # er hua
-            if with_erhua:
-                sub_initials, sub_finals = self._merge_erhua(
-                    sub_initials, sub_finals, word, pos)
+            sub_initials, sub_finals = self._get_initials_finals(word, marks)
+            if marks is not None:
+                # тоны автора: только сандхи третьего тона; эризация — по отметкам автора
+                sub_finals = self.tone_modifier.three_sandhi(word, sub_finals)
+                sub_initials, sub_finals = self._merge_erhua_marks(sub_initials, sub_finals, marks)
+            else:
+                # tone sandhi
+                sub_finals = self.tone_modifier.modified_tone(word, pos,
+                                                              sub_finals)
+                # er hua
+                if with_erhua:
+                    sub_initials, sub_finals = self._merge_erhua(
+                        sub_initials, sub_finals, word, pos)
 
             initials.append(sub_initials)
             finals.append(sub_finals)

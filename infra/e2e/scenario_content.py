@@ -535,7 +535,10 @@ def s_languages_learner(c: s2.Ctx) -> None:
     pairs = {x["pair_id"]: x for x in langs["pairs"]}
     check(pairs.get(PAIR, {}).get("available") is True and pairs[PAIR]["status"] == "published", pairs.get(PAIR))
     check(langs["pairs"][0]["pair_id"] == PAIR, f"активная пара первой: {[x['pair_id'] for x in langs['pairs']]}")
-    soon = [x for x in langs["pairs"] if x["pair_id"] != PAIR]
+    # спринт 10: опубликована и ru-zh (китайский — подросткам и взрослым, доступен взрослому); неопубликованные — «скоро»
+    live = {k for k, x in pairs.items() if x["status"] == "published"}
+    check(live == {PAIR, "ru-zh"} and pairs["ru-zh"]["available"] is True, f"опубликованные пары: {sorted(live)}")
+    soon = [x for x in langs["pairs"] if x["pair_id"] not in live]
     check(soon and all(x["available"] is False and x["status"] != "published" for x in soon),
           f"остальные пары — «скоро»: {soon}")
     check("ru-uz" in pairs and pairs["ru-uz"]["status"] == "planned", pairs.get("ru-uz"))
@@ -1337,7 +1340,8 @@ def s_trajectory(c: s2.Ctx) -> None:
 def s_scenarios(c: s2.Ctx) -> None:
     u = c.lc.users["L0"]
     scen = published("scenario")
-    adult = {k for k, p in scen.items() if "adults" in p["audience"]}
+    # спринт 10: каталог — сценарии активной пары ученика (ru-en; сценарии ru-zh — только при китайском)
+    adult = {k for k, p in scen.items() if "adults" in p["audience"] and (p.get("pair_id") or PAIR) == PAIR}
     page = u.ok("GET", "/v1/scenarios", params={"limit": 100})
     ids = [x["scenario_id"] for x in page["items"]]
     check(page["next_cursor"] is None and len(ids) == len(set(ids)) and set(ids) == adult,

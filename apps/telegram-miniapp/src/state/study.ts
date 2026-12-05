@@ -17,6 +17,19 @@ export interface Study {
   features: PairFeatures;
   /** «HSK 1» / «A1» */
   level(band: Band): string;
+  /** the bands of the course of the pair (filters of levels): with labels — only the labelled ones (zh-core: A0–B1, no
+   *  B2), without — every band (English, as before) */
+  bands: readonly Band[];
+}
+
+const ALL_BANDS: readonly Band[] = ["A0", "A1", "A2", "B1", "B2"];
+
+/** The bands of a course by its level labels: none — all (English); some — only those (a band without a label is not in
+ *  the course). */
+export function courseBands(labels: CourseLevelLabels | null | undefined): readonly Band[] {
+  if (!labels) return ALL_BANDS;
+  const own = ALL_BANDS.filter((b) => !!labels[b]);
+  return own.length ? own : ALL_BANDS;
 }
 
 export function useStudy(): Study {
@@ -35,6 +48,7 @@ export function useStudy(): Study {
       labels,
       features: row?.features ?? defaultFeatures(target),
       level: (band: Band) => levelLabel(band, labels, l),
+      bands: courseBands(labels),
     };
   }, [pairId, langs, l]);
 }

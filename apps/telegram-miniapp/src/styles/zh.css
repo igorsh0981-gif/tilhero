@@ -101,3 +101,12 @@
   .cd-en .hz { font-size: 44px; font-weight: 500; }
   .dict-row b .hz { font-size: 20px; font-weight: 500; }
 }
+@layer layout {
+  /* «Практика → Сценарии»: an example reply of a Chinese scenario — its own line (pinyin above the characters), no «» */
+  .row .t > .sc-ex-zh { margin-top: 4px; }
+  .sc-ex-zh .hz { font-size: 18px; font-weight: 500; color: var(--ink); }
+}
+@layer layout {
+  /* «Послушать» and «Как пишется» of a word (F10-5): at 200 % zoom the second button goes under the first, not off the card */
+  .wi-head > .hrow { flex-wrap: wrap; }
+}

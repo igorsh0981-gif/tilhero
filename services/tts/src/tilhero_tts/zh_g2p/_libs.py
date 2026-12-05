@@ -13,6 +13,10 @@ lazy_pinyin: Any = _pypinyin.lazy_pinyin
 load_phrases_dict: Any = _pypinyin.load_phrases_dict
 load_single_dict: Any = _pypinyin.load_single_dict
 Style: Any = _pypinyin.Style
+# спринт 10 (M10-2): слог авторского пиньиня → инициаль и финаль тем же pypinyin, что и lazy_pinyin (strict)
+_tone_convert: Any = importlib.import_module("pypinyin.contrib.tone_convert")
+to_initials: Any = _tone_convert.to_initials
+to_finals_tone3: Any = _tone_convert.to_finals_tone3
 cn2an: Any = importlib.import_module("cn2an")
 jieba.setLogLevel(30)  # без «Building prefix dict…» в журнале сервиса (WARNING)
 

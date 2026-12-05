@@ -52,6 +52,24 @@ export const hasHan = (s: string): boolean => HAN_RE.test(s);
 export const targetOfText = (s: string | null | undefined): Target => (s && HAN_RE.test(s) ? "zh" : "en");
 /** `lang` of such a text. */
 export const langOfText = (s: string | null | undefined): TextLang => textLangOf(targetOfText(s));
+/** A run of Chinese inside a Russian / Uzbek text: characters, then CJK punctuation («，。？！», full-width forms) and «…»
+ *  after them («我很好，你呢？», «我叫…»); pinyin and spaces are not in the run (pinyin — the interface font, К18). */
+const HAN_RUN = /[㐀-䶿一-鿿豈-﫿][㐀-䶿一-鿿豈-﫿\u3000-\u303f\uff01-\uff65…]*/g;
+
+/** A text of the interface language split into runs: `han` — Chinese (drawn with `lang="zh-Hans"`), the rest — as is. */
+export function hanRuns(s: string): Array<{ han: boolean; text: string }> {
+  const out: Array<{ han: boolean; text: string }> = [];
+  let last = 0;
+  for (const m of s.matchAll(HAN_RUN)) {
+    const at = m.index ?? 0;
+    if (at > last) out.push({ han: false, text: s.slice(last, at) });
+    out.push({ han: true, text: m[0] });
+    last = at + m[0].length;
+  }
+  if (last < s.length) out.push({ han: false, text: s.slice(last) });
+  return out;
+}
+
 /** The characters of a word without repeats, in order (for «Как пишется» when the step has no `strokes`). */
 export function hanChars(s: string): string[] {
   return [...new Set(s.match(HAN_G) ?? [])];
