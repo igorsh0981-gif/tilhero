@@ -13,6 +13,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { GlossaryDetail, GlossaryRow, GlossaryStats } from "@tilhero/contracts/admin";
 import type { GlossaryReviewStatus, GlossarySource, PartOfSpeech } from "@tilhero/contracts/content";
 import { Glossary, Languages } from "../../api/endpoints";
+import { pairTarget } from "./model";
+import type { TargetLang } from "./text";
 import { ApiError } from "../../api/errors";
 import { useI18n, type MessageKey } from "../../i18n";
 import { uuid } from "../../lib/ids";
@@ -474,8 +476,9 @@ function DecisionForm({ mode, row, busy, onCancel, onSubmit }: { mode: "correct"
 
 /* ---------------------------------------------------------------- entry form (create and edit) */
 
-function EntryFields({ form, set, issues, pair }: { form: EntryForm; set: (f: EntryForm) => void; issues: FormIssue[]; pair?: ReactNode }) {
+function EntryFields({ form, set, issues, pair, lang = "en" }: { form: EntryForm; set: (f: EntryForm) => void; issues: FormIssue[]; pair?: ReactNode; lang?: TargetLang }) {
   const { t } = useI18n();
+  const tl = lang === "zh" ? "zh-Hans" : "en";
   const text = useIssueText();
   const at = (f: FormField) => issues.filter((x) => x.field === f);
   const field = (f: FormField, label: string, input: (common: { id: string; "aria-invalid"?: boolean; "aria-describedby"?: string; className: string }) => ReactNode, opts: { req?: boolean; hint?: ReactNode; wide?: boolean } = {}) => {
@@ -496,11 +499,11 @@ function EntryFields({ form, set, issues, pair }: { form: EntryForm; set: (f: En
       </div>
     );
   };
-  const forms = parseForms(form.forms, form.lemma);
+  const forms = parseForms(form.forms, form.lemma, lang);
   return (
     <div className="form-grid">
       {pair}
-      {field("lemma", t("gl.lemma"), (c) => <input {...c} className={cx("input", c.className)} lang="en" value={form.lemma} maxLength={GLOSSARY_LIMITS.lemma + 20} onChange={(e) => set({ ...form, lemma: e.target.value })} data-autofocus="" data-testid="glf-lemma" />, { req: true })}
+      {field("lemma", t("gl.lemma"), (c) => <input {...c} className={cx("input", c.className)} lang={tl} value={form.lemma} maxLength={GLOSSARY_LIMITS.lemma + 20} onChange={(e) => set({ ...form, lemma: e.target.value })} data-autofocus="" data-testid="glf-lemma" />, { req: true })}
       {field(
         "part_of_speech",
         t("gl.pos"),
@@ -518,12 +521,12 @@ function EntryFields({ form, set, issues, pair }: { form: EntryForm; set: (f: En
       {field(
         "forms",
         t("gl.forms"),
-        (c) => <textarea {...c} className={cx("textarea mono", c.className)} lang="en" rows={3} value={form.forms} placeholder={form.lemma || undefined} onChange={(e) => set({ ...form, forms: e.target.value })} data-testid="glf-forms" />,
+        (c) => <textarea {...c} className={cx("textarea mono", c.className)} lang={tl} rows={3} value={form.forms} placeholder={form.lemma || undefined} onChange={(e) => set({ ...form, forms: e.target.value })} data-testid="glf-forms" />,
         { wide: true, hint: <>{t("gl.formsHint", { n: GLOSSARY_LIMITS.forms })} {forms.length > 0 && <span data-testid="glf-forms-norm">{t("gl.formsNorm", { f: forms.join(" · ") })}</span>}</> },
       )}
       {field("ru", t("gl.glossRu"), (c) => <input {...c} className={cx("input", c.className)} lang="ru" value={form.ru} maxLength={GLOSSARY_LIMITS.gloss + 40} onChange={(e) => set({ ...form, ru: e.target.value })} data-testid="glf-ru" />, { req: true, hint: `${form.ru.length}/${GLOSSARY_LIMITS.gloss}` })}
       {field("uz", t("gl.glossUz"), (c) => <input {...c} className={cx("input", c.className)} lang="uz-Latn" value={form.uz} maxLength={GLOSSARY_LIMITS.gloss + 40} onChange={(e) => set({ ...form, uz: e.target.value })} data-testid="glf-uz" />, { req: true, hint: `${form.uz.length}/${GLOSSARY_LIMITS.gloss} · ${t("gl.uzHint")}` })}
-      {field("example_en", t("gl.example"), (c) => <input {...c} className={cx("input", c.className)} lang="en" value={form.example_en} maxLength={GLOSSARY_LIMITS.example + 40} onChange={(e) => set({ ...form, example_en: e.target.value })} data-testid="glf-example" />, { wide: true })}
+      {field("example_en", t("gl.example"), (c) => <input {...c} className={cx("input", c.className)} lang={tl} value={form.example_en} maxLength={GLOSSARY_LIMITS.example + 40} onChange={(e) => set({ ...form, example_en: e.target.value })} data-testid="glf-example" />, { wide: true })}
       {field("reason", t("gl.reason"), (c) => <textarea {...c} className={cx("textarea", c.className)} rows={2} value={form.reason} maxLength={GLOSSARY_LIMITS.reason + 50} placeholder={t("gl.reasonPh")} onChange={(e) => set({ ...form, reason: e.target.value })} data-testid="glf-reason" />, { wide: true })}
       {at("pair_id").length > 0 && <FieldErr msg={at("pair_id").map(text).join("; ")} />}
     </div>
@@ -552,7 +555,8 @@ function NewEntryDrawer({ pair, onClose, onCreated, onOpen }: { pair: string; on
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const key = useRef(uuid());
-  const local = checkEntry(form);
+  const lang = pairTarget(pair);
+  const local = checkEntry(form, lang);
   const issues = [...(tried ? local : []), ...server];
   const save = async () => {
     setTried(true);
@@ -562,7 +566,7 @@ function NewEntryDrawer({ pair, onClose, onCreated, onOpen }: { pair: string; on
     if (local.length) return;
     setBusy(true);
     try {
-      const e = await Glossary.create(createBody(pair, form), key.current);
+      const e = await Glossary.create(createBody(pair, form, lang), key.current);
       toast(t("gl.created", { w: e.lemma }), "ok", "glossary.entry_created");
       onCreated(e);
     } catch (e) {
@@ -590,7 +594,7 @@ function NewEntryDrawer({ pair, onClose, onCreated, onOpen }: { pair: string; on
     >
       <div className="stack">
         <p className="small muted">{t("gl.newM")}</p>
-        <EntryFields form={form} set={setForm} issues={issues} />
+        <EntryFields form={form} set={setForm} issues={issues} lang={lang} />
         {taken && <FormTaken entryId={taken.id} form={taken.form} onOpen={onOpen} />}
         <FieldErr msg={err} />
         <p className="xs muted row">
@@ -670,7 +674,7 @@ function EntryDrawer({ id, onClose, onChanged, onOpen }: { id: string; onClose: 
       wide
       testId="gl-entry"
       onClose={onClose}
-      title={e ? <span lang="en">{e.lemma}</span> : t("gl.entry")}
+      title={e ? <span lang={pairTarget(e.pair_id) === "zh" ? "zh-Hans" : "en"}>{e.lemma}</span> : t("gl.entry")}
       sub={
         e && (
           <>
@@ -679,6 +683,11 @@ function EntryDrawer({ id, onClose, onChanged, onOpen }: { id: string; onClose: 
             {e.corrected && <Pill tone="accent" dot={false}>{t("gl.corrected")}</Pill>}
             {e.archived_at && <Pill tone="neutral">{t("gl.archivedAt", { t: fmt.dateTime(e.archived_at) })}</Pill>}
             <span className="mono">{e.pair_id}</span>
+            {e.pinyin && (
+              <span className="zh-py-line" lang="zh-Latn-pinyin" data-testid="gl-pinyin">
+                {e.pinyin}
+              </span>
+            )}
           </>
         )
       }
@@ -908,8 +917,9 @@ function EditForm({ e, onCancel, onSaved, onError, onOpen }: { e: GlossaryDetail
   const [taken, setTaken] = useState<{ id: string | null; form: string | null } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const local = checkEntry(form);
-  const body = useMemo(() => patchBody(e, form), [e, form]);
+  const lang = pairTarget(e.pair_id);
+  const local = checkEntry(form, lang);
+  const body = useMemo(() => patchBody(e, form, lang), [e, form, lang]);
   const save = async () => {
     setTried(true);
     setServer([]);
@@ -932,7 +942,7 @@ function EditForm({ e, onCancel, onSaved, onError, onOpen }: { e: GlossaryDetail
       <h3 className="h3" id="gl-edit-h">
         {t("gl.editT")}
       </h3>
-      <EntryFields form={form} set={setForm} issues={[...(tried ? local : []), ...server]} />
+      <EntryFields form={form} set={setForm} issues={[...(tried ? local : []), ...server]} lang={lang} />
       {taken && <FormTaken entryId={taken.id} form={taken.form} onOpen={onOpen} />}
       <FieldErr msg={err} />
       <div className="acts">

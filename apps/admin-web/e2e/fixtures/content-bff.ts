@@ -4,11 +4,16 @@
  * blobs, learners' requests, languages and pairs (PAIR_NOT_READY), diagnostic tests. Permissions and step-up as
  * admin-bff + catalog: content.read / edit / review (not own: 409 SELF_REVIEW) / publish (step-up), media.rights
  * (step-up for rights and decisions; also the only right that reads the requests register), lang.manage (step-up).
+ * Sprint 10: the Chinese course (zh-data.ts) — the checks of a payload whose course pair (or scenario pair) is zh are
+ * the client mirror of the catalog rules (src/screens/content: zh.ts via validatePayload) with the catalog's codes;
+ * the dry run also answers `warnings` (PINYIN_SUSPECT — here: the syllable «hāo», dubious for 好).
  */
 import type { AdminCourseTree, AdminMediaRequest, ContentRow, ContentSummary, ContentVersion, ContentVersionMeta, DiagnosticTestRow, PairCard, Permission, Staff } from "@tilhero/contracts/admin";
 import type { ContentKind, Language, LocaleCheck, ReadingPayload, ScenarioPayload, ScenarioTestRun, VersionStatus, WordSetPayload } from "@tilhero/contracts/content";
 import { DAY, HOUR, ID, iso } from "./data";
 import * as C from "./content-data";
+import * as Z from "./zh-data";
+import { validatePayload } from "../../src/screens/content/model";
 
 type P = Record<string, unknown>;
 interface Ver extends ContentVersion<P> {
@@ -161,7 +166,8 @@ export function readingIssues(p: ReadingPayload): Iss[] {
 /* ---------------------------------------------------------------- word sets (catalog validation.py, sprint 9) */
 
 const WORD_SET_KEYS = ["set_id", "course_id", "title", "description", "category", "part_of_speech", "topic", "level", "audience", "icon", "order", "words"];
-const WORD_KEYS = ["word_id", "en", "part_of_speech", "forms", "gloss", "example_en", "example_gloss"];
+// sprint 10: + pinyin, example_pinyin, example_tokens (optional, admin-bff schemas.ts WORD_SET_WORD)
+const WORD_KEYS = ["word_id", "en", "part_of_speech", "forms", "gloss", "example_en", "example_gloss", "pinyin", "example_pinyin", "example_tokens"];
 
 /** admin-bff strict form of a word set body (schemas.ts WORD_SET_PAYLOAD): a missing or unknown field → the field path. */
 export function wordSetShape(p: P): string | null {
@@ -201,8 +207,8 @@ export class ContentStore {
   vers: Record<ContentKind, Record<string, Ver[]>> = Object.fromEntries(KINDS.map((k) => [k, {}])) as never;
   blobs = new Map<string, { content_type: string; size: number; sha256: string }>([["b0000000-0000-4000-8000-00000000c0ff", { content_type: "audio/mpeg", size: 48_213, sha256: "c0ff".repeat(16) }]]);
   requests: AdminMediaRequest[] = C.mediaRequests();
-  languages: Language[] = C.languages();
-  pairs: PairCard[] = C.pairs();
+  languages: Language[] = [...C.languages(), Z.zhLanguage()];
+  pairs: PairCard[] = [C.pairs()[0]!, Z.zhPair(), ...C.pairs().slice(1)];
   tests: DiagnosticTestRow[] = [
     { test_id: "dx-en-adult", pair_id: "ru-en", audience: "adults", published_version: 1, versions: [{ version: 2, status: "draft", items: C.dxItems(2).length, published_at: null }, { version: 1, status: "published", items: C.dxItems(1).length, published_at: iso(-9 * DAY) }] },
     { test_id: "dx-en-kids", pair_id: "ru-en", audience: "kids", published_version: 1, versions: [{ version: 1, status: "published", items: 36, published_at: iso(-9 * DAY) }] },
@@ -238,6 +244,36 @@ export class ContentStore {
     pub("word_set", C.wordSetVerbs());
     pub("word_set", C.wordSetFood());
     this.put("word_set", C.wordSetIrregularDraft() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-HOUR), locale_checks: { ru: "draft", uz: "missing" } });
+    // sprint 10: the Chinese course (pair ru-zh) — course, module, skill published; a lesson and a word set draft
+    pub("course", Z.zhCourse);
+    pub("module", Z.zhModule);
+    pub("skill", Z.zhSkill);
+    this.put("lesson", Z.zhLessonDraft() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-2 * HOUR), locale_checks: { ru: "draft", uz: "draft" } });
+    this.put("word_set", Z.zhWordSetDraft() as unknown as P, { status: "draft", author_id: ID.methodist, created_at: iso(-HOUR), locale_checks: { ru: "draft", uz: "draft" } });
+  }
+
+  /** sprint 10: the target language of a payload as the catalog resolves it (course / scenario pair, else the pair of
+   *  the course of a lesson, word set, skill, module) */
+  targetOf(kind: ContentKind, p: P): "en" | "zh" {
+    const target = (pairId: unknown) => (this.pairs.find((x) => x.pair_id === pairId)?.target ?? String(pairId ?? "").split("-").pop()) === "zh";
+    if (kind === "course" || kind === "scenario") return target(p.pair_id ?? "ru-en") ? "zh" : "en";
+    if (!["lesson", "word_set", "skill", "module"].includes(kind)) return "en";
+    const course = this.vers.course[String(p.course_id ?? "")]?.at(-1)?.payload;
+    return course && target(course.pair_id) ? "zh" : "en";
+  }
+
+  /** sprint 10: PINYIN_SUSPECT of the mock — a pinyin with «hāo» (好 is hǎo / hào) */
+  warnings(kind: ContentKind, p: P): Iss[] {
+    if (this.targetOf(kind, p) !== "zh") return [];
+    const out: Iss[] = [];
+    const walk = (v: unknown, path: string, key: string) => {
+      if (typeof v === "string") {
+        if (/pinyin$/.test(key) && /hāo/i.test(v)) out.push({ path, code: "PINYIN_SUSPECT", message: "Проверьте тоны и слоги: 好 — hāo (словарь: hǎo, hào)" });
+      } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`, key));
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`, k);
+    };
+    walk(p, "payload", "");
+    return out;
   }
 
   private put(kind: ContentKind, payload: P, extra: Partial<Ver>): Ver {
@@ -386,7 +422,17 @@ export class ContentStore {
     }
     if (kind === "media_asset") out.push(...this.rights(v, mode));
     if (kind === "reading") out.push(...readingIssues(p as unknown as ReadingPayload));
-    if (kind === "word_set") out.push(...wordSetIssues(p as unknown as WordSetPayload));
+    const zh = this.targetOf(kind, p) === "zh";
+    if (kind === "word_set" && !zh) out.push(...wordSetIssues(p as unknown as WordSetPayload));
+    // sprint 10: a Chinese payload — the catalog's zh rules (the client mirror), locale checks are made above
+    if (zh && (kind === "lesson" || kind === "word_set" || kind === "scenario")) {
+      const seen = new Set(out.map((i) => `${i.path}|${i.code}`));
+      for (const i of validatePayload(kind, p, { lang: "zh" })) {
+        if (i.code.startsWith("LOCALE_") || seen.has(`${i.path}|${i.code}`)) continue;
+        seen.add(`${i.path}|${i.code}`);
+        out.push({ path: i.path, code: i.code, message: "" });
+      }
+    }
     if (mode === "publish") for (const l of ["ru", "uz"] as const) if (v.locale_checks[l] !== "checked") add(`locale_checks.${l}`, "LOCALE_NOT_CHECKED", `Локализация ${l.toUpperCase()} не проверена`);
     return out;
   }
@@ -448,7 +494,11 @@ export class ContentStore {
     const key = `${method} ${path}`;
 
     /* ---------- summary, queue, blobs, requests ---------- */
-    if (key === "GET /content/summary") return (await need(["dashboard.read", "content.read"])) && (await x.json(200, this.summary()), true);
+    if (key === "GET /content/summary") {
+      // a denied read is answered once (403): the route is handled — no 404 after it
+      if (await need(["dashboard.read", "content.read"])) await x.json(200, this.summary());
+      return true;
+    }
     if (key === "GET /content/review-queue") {
       if (!(await need("content.review"))) return true;
       const kind = q.get("kind");
@@ -515,8 +565,16 @@ export class ContentStore {
     }
 
     /* ---------- languages and pairs ---------- */
-    if (key === "GET /languages") return (await need("content.read")) && (await x.json(200, { items: this.languages }), true);
-    if (key === "GET /language-pairs") return (await need("content.read")) && (await x.json(200, { items: this.pairs }), true);
+    if (key === "GET /languages") {
+      // a denied read is answered once (403): the route is handled — no 404 after it
+      if (await need("content.read")) await x.json(200, { items: this.languages });
+      return true;
+    }
+    if (key === "GET /language-pairs") {
+      // a denied read is answered once (403): the route is handled — no 404 after it
+      if (await need("content.read")) await x.json(200, { items: this.pairs });
+      return true;
+    }
     if ((m = path.match(/^\/languages\/([^/]+)$/)) && method === "PUT") {
       if (!(await need("lang.manage", true))) return true;
       if (body.code !== m[1]) return x.err(422, "LANGUAGE_CODE_MISMATCH").then(() => true);
@@ -549,8 +607,16 @@ export class ContentStore {
     }
 
     /* ---------- diagnostics ---------- */
-    if (key === "GET /diagnostics/tests") return (await need("content.read")) && (await x.json(200, { items: this.tests }), true);
-    if (key === "GET /diagnostics/stats") return (await need("dashboard.read")) && (await x.json(200, C.dxStats(q.get("period") ?? "today")), true);
+    if (key === "GET /diagnostics/tests") {
+      // a denied read is answered once (403): the route is handled — no 404 after it
+      if (await need("content.read")) await x.json(200, { items: this.tests });
+      return true;
+    }
+    if (key === "GET /diagnostics/stats") {
+      // a denied read is answered once (403): the route is handled — no 404 after it
+      if (await need("dashboard.read")) await x.json(200, C.dxStats(q.get("period") ?? "today"));
+      return true;
+    }
     if ((m = path.match(/^\/diagnostics\/tests\/([^/]+)\/versions\/(\d+)(\/publish)?$/))) {
       const t = this.tests.find((y) => y.test_id === m![1]);
       const v = Number(m[2]);
@@ -653,7 +719,11 @@ export class ContentStore {
     const v = list.find((y) => y.version === Number(vRaw));
     if (!v) return x.err(404, "VERSION_NOT_FOUND").then(() => true);
 
-    if (!action && method === "GET") return (await need("content.read")) && (await x.json(200, this.view(v)), true);
+    if (!action && method === "GET") {
+      // a denied read is answered once (403): the route is handled — no 404 after it
+      if (await need("content.read")) await x.json(200, this.view(v));
+      return true;
+    }
     if (!action && method === "PUT") {
       if (!(await need("content.edit"))) return true;
       if (v.status !== "draft") return x.err(409, "VERSION_NOT_DRAFT", { status: v.status }).then(() => true);
@@ -677,7 +747,8 @@ export class ContentStore {
     if (action === "validate" && method === "POST") {
       if (!(await need("content.read"))) return true;
       const errors = this.validate(kind, v, "publish");
-      return x.json(200, { ok: !errors.length, errors }).then(() => true);
+      const warnings = this.warnings(kind, v.payload);
+      return x.json(200, { ok: !errors.length, errors, ...(warnings.length ? { warnings } : {}) }).then(() => true);
     }
     if (action === "submit" && method === "POST") {
       if (!(await need("content.edit"))) return true;

@@ -254,7 +254,7 @@ export const LANGUAGE_BODY = obj(
   {
     code: LANG_CODE,
     name: obj({ ru: SHORT_TEXT(80), uz: SHORT_TEXT(80), en: SHORT_TEXT(80) }, ["ru", "uz", "en"]),
-    script: enumOf(["Latn", "Cyrl"]),
+    script: enumOf(["Latn", "Cyrl", "Hans"]), // Hans — спринт 10 (zh)
     variants: arrayOf(LANG_CODE, 0, 20, { uniqueItems: true }),
     asr: nullable(obj({ provider: SHORT_TEXT(60), model: SHORT_TEXT(120) }, ["provider", "model"])),
     tts: nullable(obj({ provider: SHORT_TEXT(60), voices: arrayOf(SHORT_TEXT(60), 0, 50) }, ["provider", "voices"])),
@@ -276,6 +276,8 @@ export const PAIR_BODY = obj(
     status: enumOf(PAIR_STATUSES),
     release_at: nullable(str(10, 40, { pattern: "^\\d{4}-\\d{2}-\\d{2}" })),
     course_id: nullable(CONTENT_KEY),
+    // спринт 10: аудитории пары (необязательно; null — всем)
+    audiences: nullable(arrayOf(enumOf(["kids", "teens", "adults"]), 1, 3, { uniqueItems: true })),
     reason: REASON,
   },
   ["pair_id", "source", "target", "explanation_locales", "ui_locales", "title", "status", "release_at", "course_id", "reason"],
@@ -291,6 +293,8 @@ export const AGENT_IDS = [
   "independent_evaluator", "error_analyst", "spaced_repetition_coach", "pronunciation_coach", "evening_review_coach",
   "safety_quality_gate", "cooperative_lesson_coach", "gameplay_director", "duel_host", "referral_integrity_reviewer",
   "media_lesson_designer", "language_pathway_advisor",
+  // спринт 10 (К13): агенты китайского языка — сид черновиками, публикует владелец после эталонных тестов
+  "teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh",
 ] as const;
 export const AUDIENCE_SEGMENTS = ["kids", "teens", "adults"] as const;
 export const RUBRIC_CRITERIA = ["task", "vocabulary", "grammar", "independence", "pronunciation", "fluency", "comprehension"] as const;
@@ -870,7 +874,10 @@ export const WORD_SET_ICONS = [
  * Мягкие пределы схемы catalog (content.py WordSetPayload): точные диапазоны — бизнес-правила catalog с путями полей
  * (WORDS_COUNT 8..30, FORMS_INVALID ≤ 4, TEXT_TOO_LONG — название ≤ 40, перевод ≤ 80 …) для подсветки в редакторе.
  */
-export const WORD_SET_LIMITS = { words: 60, forms: 8, en: 60, example: 160, text: 1000, audience: 3, orderMax: 999 } as const;
+export const WORD_SET_LIMITS = {
+  words: 60, forms: 8, en: 60, example: 160, text: 1000, audience: 3, orderMax: 999,
+  pinyin: 240, tokens: 30, // спринт 10 (zh)
+} as const;
 const CONTENT_ID = str(2, 64, { pattern: "^[a-z0-9][a-z0-9._-]{1,63}$" });
 /** Тексты ученику RU/UZ: пустая строка допустима в черновике (LOCALE_MISSING — при отправке на проверку). */
 const LOCALIZED_DRAFT = obj({ ru: str(0, WORD_SET_LIMITS.text), uz: str(0, WORD_SET_LIMITS.text) }, ["ru", "uz"]);
@@ -883,6 +890,10 @@ const WORD_SET_WORD = obj(
     gloss: LOCALIZED_DRAFT,
     example_en: str(0, WORD_SET_LIMITS.example),
     example_gloss: LOCALIZED_DRAFT,
+    // спринт 10 (zh): необязательны
+    pinyin: nullable(str(0, WORD_SET_LIMITS.pinyin)),
+    example_pinyin: nullable(str(0, WORD_SET_LIMITS.text)),
+    example_tokens: nullable(arrayOf(str(0, WORD_SET_LIMITS.en), 0, WORD_SET_LIMITS.tokens)),
   },
   ["word_id", "en", "part_of_speech", "forms", "gloss", "example_en", "example_gloss"],
 );

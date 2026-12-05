@@ -368,7 +368,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     },
   );
 
-  /** Сухая проверка в режиме публикации (content.read) → {ok, errors}. */
+  /** Сухая проверка в режиме публикации (content.read) → {ok, errors, warnings?} (спринт 10: PINYIN_SUSPECT). */
   app.post<{ Params: VersionP }>(
     `${BASE}/:kind/:key/versions/:v/validate`,
     { config: requirePermission("content.read"), schema: { response: out(VALIDATION_RESULT), params: VERSION_PARAMS, body: EMPTY } },

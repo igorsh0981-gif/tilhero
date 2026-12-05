@@ -28,6 +28,10 @@ export const AGENTS: Agent[] = [
   { agent_id: "referral_integrity_reviewer", title: L("Проверка рефералов", "Referallarni tekshirish"), purpose: L("Антинакрутка приглашений", "Takliflar halolligi"), owner_role: "platform", implementation: "rules", availability: "planned", planned_sprint: 8, free_text: false, implemented_in: null },
   { agent_id: "media_lesson_designer", title: L("Дизайнер медиаурока", "Media dars dizayneri"), purpose: L("Черновики упражнений к медиа для методиста", "Media mashqlari loyihasi"), owner_role: "methodist", implementation: "llm", availability: "planned", planned_sprint: 7, free_text: false, implemented_in: null },
   { agent_id: "language_pathway_advisor", title: L("Советник по языковым парам", "Til juftligi maslahatchisi"), purpose: L("Выбор пары и цели обучения", "Juftlik va maqsad tanlash"), owner_role: "methodist", implementation: "llm", availability: "planned", planned_sprint: 9, free_text: false, implemented_in: null },
+  // sprint 10 (К13): the agents of the Chinese course — seeded as drafts, the owner publishes them after the golden tests
+  { agent_id: "teaching_coach_zh", title: L("Коуч урока (китайский)", "Dars murabbiyi (xitoy tili)"), purpose: L("«Объясни проще» в курсе китайского: иероглифы с пиньинем", "Xitoy tili kursida soddaroq tushuntirish"), owner_role: "methodist", implementation: "llm", availability: "active", planned_sprint: null, free_text: false, implemented_in: null },
+  { agent_id: "conversation_partner_zh", title: L("Собеседник ролевой ситуации (китайский)", "Rolli suhbatdosh (xitoy tili)"), purpose: L("Реплика персонажа по-китайски; ответ ученика — иероглифами или пиньинем", "Personaj replikasi xitoy tilida"), owner_role: "methodist", implementation: "llm", availability: "active", planned_sprint: null, free_text: true, implemented_in: null },
+  { agent_id: "independent_evaluator_zh", title: L("Независимый оценщик (китайский)", "Mustaqil baholovchi (xitoy tili)"), purpose: L("Оценка ответов на китайском по рубрике, исправления — иероглифы и пиньинь", "Xitoy tilidagi javoblarni baholash"), owner_role: "methodist", implementation: "llm", availability: "active", planned_sprint: null, free_text: true, implemented_in: null },
 ];
 
 export const CP_INSTRUCTIONS_V2 = [
@@ -110,6 +114,22 @@ export function versions(): Record<string, MockVersion[]> {
         temperature: 0.4,
         published_at: iso(-20 * DAY),
       }),
+    ],
+    // sprint 10: the seed drafts of the Chinese agents (nothing published: lessons offer choices without AI)
+    teaching_coach_zh: [
+      ver("teaching_coach_zh", 1, "draft", {
+        instructions: "Explain the lesson point more simply in the learner's explanation language (ru or uz).\nChinese words — simplified hanzi with pinyin in brackets.\nGive one new example from the lesson key words.",
+        output_schema: TC_SCHEMA,
+        temperature: 0.4,
+        published_by: null,
+        published_at: null,
+      }),
+    ],
+    conversation_partner_zh: [
+      ver("conversation_partner_zh", 1, "draft", { instructions: "You are the character of a role-play scene for a Chinese learner (HSK 1–3).\nReply in simplified Chinese (hanzi), at most 25 hanzi on A0–A2.\nThe learner may answer in hanzi or pinyin.", output_schema: CP_SCHEMA, published_by: null, published_at: null }),
+    ],
+    independent_evaluator_zh: [
+      ver("independent_evaluator_zh", 1, "draft", { instructions: "Evaluate only the learner's turns (hanzi or pinyin) against the rubric criteria and bands.\nA correction is hanzi (pinyin).", output_schema: IE_SCHEMA, model_id: "claude-sonnet-5-5", published_by: null, published_at: null }),
     ],
     independent_evaluator: [
       ver("independent_evaluator", 1, "published", {

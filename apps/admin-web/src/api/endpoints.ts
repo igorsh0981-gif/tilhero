@@ -85,7 +85,7 @@ import type {
   ContentRollbackInput,
   ContentRow,
   ContentSummary,
-  ContentValidationError,
+  ContentValidationResult,
   ContentVersion,
   ContentVersionMeta,
   DiagnosticStats,
@@ -394,7 +394,7 @@ export const Content = {
     api.post<ContentVersion>(`/content/${kind}/${enc(key)}/versions`, { from_version }, { idempotencyKey }),
   save: (kind: ContentKind, key: string, v: number, payload: unknown, expected_hash: string) =>
     api.put<ContentVersion>(`/content/${kind}/${enc(key)}/versions/${v}`, { payload, expected_hash }),
-  validate: (kind: ContentKind, key: string, v: number) => api.post<{ ok: boolean; errors: ContentValidationError[] }>(`/content/${kind}/${enc(key)}/versions/${v}/validate`),
+  validate: (kind: ContentKind, key: string, v: number) => api.post<ContentValidationResult>(`/content/${kind}/${enc(key)}/versions/${v}/validate`),
   submit: (kind: ContentKind, key: string, v: number) => api.post<ContentVersion>(`/content/${kind}/${enc(key)}/versions/${v}/submit`),
   review: (kind: ContentKind, key: string, v: number, body: ContentReviewInput) => api.post<ContentVersion>(`/content/${kind}/${enc(key)}/versions/${v}/review`, body),
   publish: (kind: ContentKind, key: string, v: number, reason: string, idempotencyKey: string) =>

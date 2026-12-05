@@ -152,6 +152,8 @@ const ENTRY_PROPS = {
   archived_at: N_TIME,
   updated_by: C.nullable(BY),
   updated_at: C.time,
+  // спринт 10: пиньинь леммы — только у статей пары с изучаемым zh
+  pinyin: C.nullable(C.str(240)),
 };
 type History = GlossaryDetail["history"][number];
 const HISTORY = C.obj<History>({
@@ -174,7 +176,7 @@ const DETAIL_PROPS = {
   conflicts: C.arr(C.obj<GlossaryDetail["conflicts"][number]>({ ref: REF, gloss: LOCALIZED }), 50),
 };
 /** Карточка статьи: GlossaryEntry + имена, места в контенте, история (новые первыми, до 100 у catalog), конфликты. */
-export const GLOSSARY_DETAIL: Codec<GlossaryDetail> = C.obj<GlossaryDetail>({ ...DETAIL_PROPS, history: C.arr(HISTORY, 500) });
+export const GLOSSARY_DETAIL: Codec<GlossaryDetail> = C.obj<GlossaryDetail>({ ...DETAIL_PROPS, history: C.arr(HISTORY, 500) }, "pinyin");
 
 /** catalog `GET /admin/v1/glossary/stats?pair_id=` → GlossaryStats (admin.ts). */
 export const GLOSSARY_STATS: Codec<GlossaryStats> = C.obj<GlossaryStats>({

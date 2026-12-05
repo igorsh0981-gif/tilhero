@@ -28,10 +28,11 @@ async function runTests(page: Page) {
   await expect(page.getByTestId("agv-run-summary")).toBeVisible({ timeout: 15_000 });
 }
 
-test("registry: 17 agents with type, place, stage; LLM rows carry version, model, canary, tests, calls", async ({ page }) => {
+test("registry: 20 agents (17 + 3 of Chinese, sprint 10) with type, place, stage; LLM rows carry version, model, canary, tests, calls", async ({ page }) => {
   await openAs(page, "methodist@tilhero.local", "#/agents");
   await expect(page.getByTestId("ag-registry")).toBeVisible();
-  await expect(page.locator('[data-testid^="ag-row-"]')).toHaveCount(17);
+  // sprint 10 (К13): + teaching_coach_zh, conversation_partner_zh, independent_evaluator_zh — drafts, label «китайский»
+  await expect(page.locator('[data-testid^="ag-row-"]')).toHaveCount(20);
   const cp = page.getByTestId("ag-row-conversation_partner");
   await expect(cp).toContainText("LLM");
   await expect(cp).toContainText("v2");
@@ -44,7 +45,7 @@ test("registry: 17 agents with type, place, stage; LLM rows carry version, model
   // code / rules agents do not open a version card
   await expect(page.getByTestId("ag-open-learning_orchestrator")).toHaveCount(0);
   await page.getByTestId("ag-filter").getByRole("button", { name: /^LLM/ }).click();
-  await expect(page.locator('[data-testid^="ag-row-"]')).toHaveCount(8);
+  await expect(page.locator('[data-testid^="ag-row-"]')).toHaveCount(11);
   // a planned LLM agent has no versions yet: no card link
   await expect(page.getByTestId("ag-open-pronunciation_coach")).toHaveCount(0);
 });

@@ -4,6 +4,12 @@
  * highlighting, sums of lesson minutes and rubric weights, transcript and rights checks of media, payload diff for the
  * review screen, audio upload checks and base64. The catalog stays the authority: its 422 CONTENT_INVALID {errors}
  * replaces these issues on save / validate / submit / publish.
+ *
+ * Sprint 10 (Chinese, INTERNAL_API §1.3): the checks take the target language of the course (`ValidateCtx.lang`; the
+ * course and the scenario — by their own `pair_id`). For zh the texts of the target language (`en`, `*_en`) are hanzi
+ * with their pinyin, examples carry their split (`tokens`), control items are choice and word order only
+ * (ITEM_TYPE_NOT_ALLOWED), voices of characters are of the pair's language (VOICE_MISMATCH); level labels of a course
+ * lie within its bands (LEVEL_RANGE). English content: the same issues as before.
  */
 import type {
   AudienceSegment,
@@ -35,8 +41,9 @@ import type {
   WordSetPayload,
 } from "@tilhero/contracts/content";
 import { analyzeScenario } from "./graph";
-import { formKey, readingWords, wordCount, contains } from "./text";
+import { formKey, readingWords, wordCount, contains, type TargetLang } from "./text";
 import { emptyWordSet, wordSetIssues } from "./wordSets";
+import { VOICES_OF, ZH_ITEM_TYPES, ZhChecks } from "./zh";
 
 export type Kind = ContentKind;
 export const KINDS: readonly ContentKind[] = ["course", "skill", "module", "lesson", "rubric", "scenario", "media_asset", "media_exercise", "reading", "word_set"];
@@ -135,7 +142,7 @@ export function pathPrefixes(path: string): string[] {
 
 /** The scenario node a path points into (payload.nodes.<id>…), else null. */
 export function nodeOfPath(path: string): string | null {
-  const m = /^payload\.nodes\.([a-z0-9][a-z0-9._-]*?)(?:\.(?:speaker|line_en|gloss|hint|recovery_point|event|transitions|end)\b|$|\[)/.exec(path);
+  const m = /^payload\.nodes\.([a-z0-9][a-z0-9._-]*?)(?:\.(?:speaker|line_en|line_pinyin|gloss|hint|recovery_point|event|transitions|end)\b|$|\[)/.exec(path);
   return m?.[1] ?? null;
 }
 
@@ -219,9 +226,16 @@ class Checks {
 
 export const stagesSum = (stages: readonly { minutes: number }[]): number => stages.reduce((a, s) => a + (Number.isFinite(s.minutes) ? s.minutes : 0), 0);
 
-export function controlItemIssues(it: ControlItem, path: string, c: Checks): void {
+export function controlItemIssues(it: ControlItem, path: string, c: Checks, lang: TargetLang = "en"): void {
   c.required(`${path}.prompt_en`, it.prompt_en);
   if (!it.skill_id) c.add(`${path}.skill_id`, "VALUE_REQUIRED");
+  if (lang === "zh") {
+    const zh = new ZhChecks((p, code) => c.add(p, code));
+    if (!(ZH_ITEM_TYPES as readonly string[]).includes(it.type)) c.add(`${path}.type`, "ITEM_TYPE_NOT_ALLOWED");
+    zh.zhText(`${path}.prompt_en`, `${path}.prompt_pinyin`, it.prompt_en, it.prompt_pinyin);
+    it.options.forEach((o, j) => zh.hanzi(`${path}.options[${j}]`, o));
+    zh.pinyinList(`${path}.options_pinyin`, it.options, it.options_pinyin);
+  }
   const a = it.answer;
   if (it.type === "single_choice" || it.type === "translate_choice") {
     if (it.options.length < 2 || it.options.some((o) => !o.trim())) c.add(`${path}.options`, "ANSWER_INVALID");
@@ -234,8 +248,9 @@ export function controlItemIssues(it: ControlItem, path: string, c: Checks): voi
   }
 }
 
-export function validateLesson(p: LessonPayload): Issue[] {
+export function validateLesson(p: LessonPayload, lang: TargetLang = "en"): Issue[] {
   const c = new Checks();
+  const zh = lang === "zh" ? new ZhChecks((path, code) => c.add(path, code)) : null;
   c.audience(p.audience);
   if (!p.primary_skill_id) c.add("payload.primary_skill_id", "VALUE_REQUIRED");
   c.count("payload.secondary_skill_ids", p.secondary_skill_ids.length, 0, 3);
@@ -246,16 +261,30 @@ export function validateLesson(p: LessonPayload): Issue[] {
   if (stagesSum(p.stages) !== p.duration_min) c.add("payload.stages", "STAGES_INVALID");
   c.count("payload.key_words", p.key_words.length, 4, 12);
   p.key_words.forEach((k, i) => {
-    c.required(`payload.key_words[${i}].en`, k.en);
-    c.required(`payload.key_words[${i}].example_en`, k.example_en);
+    const path = `payload.key_words[${i}]`;
+    c.required(`${path}.en`, k.en);
+    c.required(`${path}.example_en`, k.example_en);
+    if (zh) {
+      zh.zhText(`${path}.en`, `${path}.pinyin`, k.en, k.pinyin);
+      zh.zhText(`${path}.example_en`, `${path}.example_pinyin`, k.example_en, k.example_pinyin);
+      zh.tokens(`${path}.example_tokens`, k.example_en, k.example_tokens);
+      zh.exampleHasWord(`${path}.example_en`, k.en, k.example_en);
+    }
   });
   c.count("payload.examples", p.examples.length, 2, 8);
-  p.examples.forEach((e, i) => c.required(`payload.examples[${i}].en`, e.en));
+  p.examples.forEach((e, i) => {
+    const path = `payload.examples[${i}]`;
+    c.required(`${path}.en`, e.en);
+    if (zh) {
+      zh.zhText(`${path}.en`, `${path}.pinyin`, e.en, e.pinyin);
+      zh.tokens(`${path}.tokens`, e.en, e.tokens);
+    }
+  });
   c.count("payload.hints", p.hints.length, 0, 5);
   if (!p.rubric_id) c.add("payload.rubric_id", "VALUE_REQUIRED");
   if (p.control_items.length < 3) c.add("payload.control_items", "NO_CONTROL_ITEMS");
   c.unique("payload.control_items", p.control_items.map((x) => x.item_id));
-  p.control_items.forEach((it, i) => controlItemIssues(it, `payload.control_items[${i}]`, c));
+  p.control_items.forEach((it, i) => controlItemIssues(it, `payload.control_items[${i}]`, c, lang));
   return [...localeIssues(p), ...c.out];
 }
 
@@ -281,20 +310,33 @@ export function validateRubric(p: RubricPayload): Issue[] {
 
 /* ---------------------------------------------------------------- scenario */
 
-export function validateScenario(p: ScenarioPayload): Issue[] {
+/** The target language of a scenario: its own pair (no pair — ru-en). `targetOf` maps a pair to its language. */
+export const scenarioLang = (p: Pick<ScenarioPayload, "pair_id">, targetOf: (pairId: string) => TargetLang = pairTarget): TargetLang => targetOf(p.pair_id ?? "ru-en");
+/** The language of a pair by its code when the reference of pairs is not at hand (catalog RefContext.target_of). */
+export const pairTarget = (pairId: string | null | undefined): TargetLang => (pairId?.split("-").pop() === "zh" ? "zh" : "en");
+
+export function validateScenario(p: ScenarioPayload, lang: TargetLang = scenarioLang(p)): Issue[] {
   const c = new Checks();
+  const zh = lang === "zh" ? new ZhChecks((path, code) => c.add(path, code)) : null;
   c.audience(p.audience);
   c.count("payload.characters", p.characters.length, 1, null);
   c.unique("payload.characters", p.characters.map((x) => x.id));
+  // sprint 10: the voices of the characters are of the pair's language (en-* / zh-*)
+  p.characters.forEach((ch, i) => !(VOICES_OF[lang] as readonly string[]).includes(ch.voice) && c.add(`payload.characters[${i}].voice`, "VOICE_MISMATCH"));
   c.count("payload.nodes", Object.keys(p.nodes).length, 5, 30);
   for (const [id, n] of Object.entries(p.nodes)) {
     const path = `payload.nodes.${id}`;
     c.required(`${path}.line_en`, n.line_en);
+    zh?.zhText(`${path}.line_en`, `${path}.line_pinyin`, n.line_en, n.line_pinyin);
     if (n.end && n.transitions.length) c.add(`${path}.transitions`, "END_HAS_TRANSITIONS");
     n.transitions.forEach((t, i) => {
       if (!INTENT_RE.test(t.intent)) c.add(`${path}.transitions[${i}].intent`, "VALUE_REQUIRED");
       c.count(`${path}.transitions[${i}].examples_en`, t.examples_en.length, 1, 4);
-      t.examples_en.forEach((x, j) => c.required(`${path}.transitions[${i}].examples_en[${j}]`, x));
+      t.examples_en.forEach((x, j) => {
+        c.required(`${path}.transitions[${i}].examples_en[${j}]`, x);
+        zh?.hanzi(`${path}.transitions[${i}].examples_en[${j}]`, x);
+      });
+      zh?.pinyinList(`${path}.transitions[${i}].examples_pinyin`, t.examples_en, t.examples_pinyin);
     });
   }
   if (!p.rubric_id) c.add("payload.rubric_id", "VALUE_REQUIRED");
@@ -516,7 +558,14 @@ export function validateCourse(p: CoursePayload): Issue[] {
   const c = new Checks();
   c.count("payload.module_ids", p.module_ids.length, 1, null);
   c.unique("payload.module_ids", p.module_ids);
-  if (BANDS.indexOf(p.level_start) > BANDS.indexOf(p.level_end)) c.add("payload.level_end", "LEVEL_RANGE");
+  const lo = BANDS.indexOf(p.level_start);
+  const hi = BANDS.indexOf(p.level_end);
+  if (lo > hi) c.add("payload.level_end", "LEVEL_RANGE");
+  // sprint 10: a label of a band outside the bands of the course
+  for (const [band, label] of Object.entries(p.level_labels ?? {})) {
+    const at = BANDS.indexOf(band as Band);
+    if (label != null && !(lo <= at && at <= hi)) c.add(`payload.level_labels.${band}`, "LEVEL_RANGE");
+  }
   return [...localeIssues(p), ...c.out];
 }
 
@@ -524,16 +573,18 @@ export interface ValidateCtx {
   today?: string;
   /** prerequisites of the other skills of the course (cycle check) */
   skills?: Readonly<Record<string, readonly string[]>>;
+  /** sprint 10: the target language of the payload (lesson / word set — the pair of their course; scenario — its pair) */
+  lang?: TargetLang;
 }
 
 export function validatePayload(kind: ContentKind, p: unknown, ctx: ValidateCtx = {}): Issue[] {
   switch (kind) {
     case "lesson":
-      return validateLesson(p as LessonPayload);
+      return validateLesson(p as LessonPayload, ctx.lang);
     case "rubric":
       return validateRubric(p as RubricPayload);
     case "scenario":
-      return validateScenario(p as ScenarioPayload);
+      return validateScenario(p as ScenarioPayload, ctx.lang ?? scenarioLang(p as ScenarioPayload));
     case "media_asset":
       return validateMedia(p as MediaPayload, ctx.today);
     case "media_exercise":
@@ -547,7 +598,7 @@ export function validatePayload(kind: ContentKind, p: unknown, ctx: ValidateCtx 
     case "reading":
       return validateReading(p as ReadingPayload);
     case "word_set":
-      return [...localeIssues(p), ...wordSetIssues(p as WordSetPayload)];
+      return [...localeIssues(p), ...wordSetIssues(p as WordSetPayload, ctx.lang)];
   }
 }
 

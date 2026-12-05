@@ -137,6 +137,8 @@ function ReviewScreen({ kind, entityKey }: { kind: ContentKind; entityKey: strin
   const [err, setErr] = useState<string | null>(null);
   const [self, setSelf] = useState(false);
   const [issues, setIssues] = useState<Issue[] | null>(null);
+  /** sprint 10: warnings of the dry run (PINYIN_SUSPECT) — shown to the reviewer, not blocking */
+  const [warnings, setWarnings] = useState<Issue[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -193,6 +195,7 @@ function ReviewScreen({ kind, entityKey }: { kind: ContentKind; entityKey: strin
       const r = await Content.validate(kind, entityKey, ver.version);
       // the dry run is in publication mode: the localisation marks are what this review sets
       setIssues(r.errors.filter((x) => x.code !== "LOCALE_NOT_CHECKED").map((x) => ({ path: x.path, code: x.code, message: x.message })));
+      setWarnings((r.warnings ?? []).map((x) => ({ path: x.path, code: x.code, message: x.message })));
     } catch (e) {
       setErr(errText(i18n, e));
     } finally {
@@ -309,6 +312,18 @@ function ReviewScreen({ kind, entityKey }: { kind: ContentKind; entityKey: strin
                 ) : (
                   <b>{t("cr.rulesOk")}</b>
                 )}
+              </Callout>
+            )}
+            {warnings.length > 0 && (
+              <Callout kind="info" icon="alert" testId="rv-warnings">
+                <b>{t("ct.warnings", { n: warnings.length })}</b> <span className="xs muted">{t("ct.warningsNote")}</span>
+                <ul className="plain-list">
+                  {warnings.slice(0, 12).map((x, n) => (
+                    <li key={n}>
+                      {issueText(x)} <span className="mono xs muted">{x.path}</span>
+                    </li>
+                  ))}
+                </ul>
               </Callout>
             )}
             <fieldset className="fs field">

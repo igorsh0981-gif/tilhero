@@ -4,6 +4,9 @@
  * and arrows with the problems of the test run highlighted; «Тестовый прогон» (catalog ScenarioTestRun) whose issues
  * are clickable (→ node). Without a green run of THIS version (after the last edit) submission and publication are
  * closed — the reason is shown next to the buttons (KindSpec.gate).
+ * Sprint 10: the language pair of the scenario (`pair_id`, none — ru-en): a Chinese scenario has the voices zh-CN /
+ * zh-CN-m, the pinyin of every line and of every sample reply (one per sample); switching the pair maps the voices of
+ * the characters onto the voices of the new language.
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ScenarioNode, ScenarioPayload, ScenarioTestRun, ScenarioTransition } from "@tilhero/contracts/content";
@@ -16,19 +19,42 @@ import { Btn, Callout, cx, FieldErr, Pill } from "../../ui/kit";
 import { useToast } from "../../ui/toasts";
 import { errText } from "../../ui/errors";
 import { AddBtn, CountPill } from "./LessonEditor";
-import { CheckGroup, ItemHead, LocField, PathIssues, RefList, removeAt, Sec, SelectField, setAt, TextField, useEd } from "./fields";
+import { CheckGroup, ItemHead, LocField, PathIssues, RefList, removeAt, Sec, SelectField, setAt, targetTag, TextField, useEd, useTarget } from "./fields";
 import { analyzeScenario, layoutScenario, NODE_H, NODE_W, problemsByNode } from "./graph";
 import { AUDIENCES, BANDS, GOALS, ID_RE, L, nodeOfPath, TOPICS } from "./model";
 import { useRefs, withCurrent } from "./refs";
+import { VOICES_OF } from "./zh";
+import { PinyinField, ZhNote } from "./zhFields";
 import type { EditorProps } from "./Workspace";
 
 type P = ScenarioPayload;
 const SG_END = { success: "sg.success", alt_success: "sg.alt", fail: "sg.fail" } as const;
 const INTENTS = ["greet", "ask", "answer", "order", "ask_price", "pay", "confirm", "decline", "clarify", "thank", "goodbye", "other"];
+const DEFAULT_PAIR = "ru-en";
+/** A voice of one language → the voice of the other one (female ↔ female, male ↔ male) when the pair changes. */
+const VOICE_SWAP: Record<string, string> = { "en-GB": "zh-CN", "en-US": "zh-CN-m", "zh-CN": "en-GB", "zh-CN-m": "en-US" };
 
 export function ScenarioEditor({ payload: p, set, ver, isNew, dirty, focus, goTo, onVersion }: EditorProps<P>) {
   const { t, fmt } = useI18n();
   const refs = useRefs();
+  const target = useTarget();
+  const voices: readonly string[] = VOICES_OF[target];
+  const pairOpts = [
+    { v: "", label: t("se.pairDefault", { p: DEFAULT_PAIR }) },
+    ...(refs.pairs ?? []).filter((x) => x.pair_id !== DEFAULT_PAIR).map((x) => ({ v: x.pair_id, label: `${x.pair_id} · ${x.title.ru || x.target}` })),
+  ];
+  /** sprint 10: the pair of the scenario; the voices of the characters follow its language */
+  const setPair = (v: string) =>
+    set((x) => {
+      const pair_id = v || null;
+      const to = refs.targetOf(pair_id ?? DEFAULT_PAIR);
+      const ok: readonly string[] = VOICES_OF[to];
+      const characters = x.characters.map((c) => (ok.includes(c.voice) ? c : { ...c, voice: (VOICE_SWAP[c.voice] ?? ok[0]!) as typeof c.voice }));
+      const next: P = { ...x, characters };
+      if (pair_id) next.pair_id = pair_id;
+      else delete next.pair_id;
+      return next;
+    });
   const ids = Object.keys(p.nodes);
   const [sel, setSel] = useState<string | null>(() => (p.start_node in p.nodes ? p.start_node : (ids[0] ?? null)));
   const up = <K extends keyof P>(k: K, v: P[K]) => set((x) => ({ ...x, [k]: v }));
@@ -74,9 +100,12 @@ export function ScenarioEditor({ payload: p, set, ver, isNew, dirty, focus, goTo
     });
 
   return (
-    <div className="ed" data-testid="scenario-editor">
+    <div className="ed" data-testid="scenario-editor" data-target={target}>
+      {target === "zh" && <ZhNote />}
       <Sec path="payload" title={t("se.basics")}>
         <div className="form-grid">
+          <SelectField path="payload.pair_id" label={t("se.pair")} value={p.pair_id ?? ""} options={withCurrent(pairOpts, p.pair_id)} onChange={setPair} hint={t("se.pairHint")} testId="se-pair" />
+          <span />
           <LocField path="payload.title" label={t("se.title")} value={p.title} max={120} onChange={(v) => up("title", v)} testId="se-title" />
           <LocField path="payload.task" label={t("se.task")} value={p.task} max={300} multiline onChange={(v) => up("task", v)} hint={t("se.taskHint")} />
           <SelectField path="payload.level" label={t("le.level")} value={p.level} options={BANDS.map((b) => ({ v: b, label: b }))} onChange={(v) => up("level", v)} />
@@ -105,13 +134,20 @@ export function ScenarioEditor({ payload: p, set, ver, isNew, dirty, focus, goTo
             <ItemHead n={i + 1} title={c.name || c.id} onRemove={p.characters.length > 1 ? () => up("characters", removeAt(p.characters, i)) : undefined} removeLabel={t("ct.removeN", { n: i + 1 })} />
             <div className="form-grid">
               <TextField path={`payload.characters[${i}].id`} label={t("se.charId")} value={c.id} mono max={64} onChange={(v) => up("characters", setAt(p.characters, i, { ...c, id: v }))} />
-              <TextField path={`payload.characters[${i}].name`} label={t("se.charName")} value={c.name} max={60} required onChange={(v) => up("characters", setAt(p.characters, i, { ...c, name: v }))} />
+              <TextField path={`payload.characters[${i}].name`} label={t("se.charName")} value={c.name} max={60} required lang={targetTag(target)} onChange={(v) => up("characters", setAt(p.characters, i, { ...c, name: v }))} />
               <LocField path={`payload.characters[${i}].role`} label={t("se.charRole")} value={c.role} max={120} onChange={(v) => up("characters", setAt(p.characters, i, { ...c, role: v }))} />
-              <SelectField path={`payload.characters[${i}].voice`} label={t("se.voice")} value={c.voice} options={(["en-GB", "en-US"] as const).map((v) => ({ v, label: v }))} onChange={(v) => up("characters", setAt(p.characters, i, { ...c, voice: v }))} />
+              <SelectField
+                path={`payload.characters[${i}].voice`}
+                label={t("se.voice")}
+                value={c.voice}
+                options={withCurrent(voices.map((v) => ({ v, label: v })), c.voice)}
+                onChange={(v) => up("characters", setAt(p.characters, i, { ...c, voice: v as typeof c.voice }))}
+                testId={`se-voice-${i}`}
+              />
             </div>
           </div>
         ))}
-        <AddBtn label={t("se.addChar")} onClick={() => up("characters", [...p.characters, { id: `c${p.characters.length + 1}`, name: "", role: L(), voice: "en-US" }])} />
+        <AddBtn label={t("se.addChar")} onClick={() => up("characters", [...p.characters, { id: `c${p.characters.length + 1}`, name: "", role: L(), voice: target === "zh" ? "zh-CN-m" : "en-US" }])} />
       </Sec>
 
       <Sec path="payload.nodes" title={t("se.graph")} aside={<CountPill n={ids.length} lo={5} hi={30} />} testId="se-graph-sec">
@@ -373,6 +409,8 @@ function NodeList({ p, problems, sel, onSelect, onAdd }: { p: P; problems: Map<s
 function NodeEditor({ id, p, node, problems, setNode, onRemove, onRename }: { id: string; p: P; node: ScenarioNode; problems: string[]; setNode: (fn: (n: ScenarioNode) => ScenarioNode) => void; onRemove: () => void; onRename: (to: string) => void }) {
   const { t } = useI18n();
   const { editable } = useEd();
+  const target = useTarget();
+  const zh = target === "zh";
   const [newId, setNewId] = useState(id);
   const dl = useId();
   const path = `payload.nodes.${id}`;
@@ -405,7 +443,8 @@ function NodeEditor({ id, p, node, problems, setNode, onRemove, onRename }: { id
       <div className="form-grid">
         <SelectField path={`${path}.speaker`} label={t("se.speaker")} value={node.speaker} options={withCurrent(p.characters.map((c) => ({ v: c.id, label: `${c.name || c.id} · ${c.id}` })), node.speaker)} onChange={(v) => setNode((n) => ({ ...n, speaker: v }))} />
         <TextField path={`${path}.event`} label={t("se.event")} value={node.event ?? ""} mono max={40} placeholder="price_changed" onChange={(v) => setNode((n) => ({ ...n, event: v.trim() ? v : null }))} hint={t("se.eventHint")} />
-        <TextField className="span-2" path={`${path}.line_en`} label={t("se.line")} value={node.line_en} max={240} required multiline onChange={(v) => setNode((n) => ({ ...n, line_en: v }))} testId="se-line" />
+        <TextField className="span-2" path={`${path}.line_en`} label={t("se.line")} value={node.line_en} max={240} required multiline lang={targetTag(target)} onChange={(v) => setNode((n) => ({ ...n, line_en: v }))} testId="se-line" />
+        {zh && <PinyinField className="span-2" path={`${path}.line_pinyin`} label={t("se.linePinyin")} value={node.line_pinyin} text={node.line_en} onChange={(v) => setNode((n) => ({ ...n, line_pinyin: v }))} testId="se-line-py" />}
         <LocField path={`${path}.gloss`} label={t("se.gloss")} value={node.gloss} max={300} multiline onChange={(v) => setNode((n) => ({ ...n, gloss: v }))} testId="se-gloss" />
         <div className="field">
           <label className="check">
@@ -460,10 +499,29 @@ function NodeEditor({ id, p, node, problems, setNode, onRemove, onRename }: { id
                     max={600}
                     multiline
                     rows={2}
+                    lang={targetTag(target)}
                     hint={t("se.examplesHint")}
-                    onChange={(v) => setTr(i, { ...tr, examples_en: v.split("\n").map((x) => x.trimStart()).filter((x, j, a) => x || j === a.length - 1).slice(0, 4) })}
+                    onChange={(v) => setTr(i, { ...tr, examples_en: lines(v) })}
                     testId={`se-tr-ex-${i}`}
                   />
+                  {zh && (
+                    <PinyinField
+                      path={`${tp}.examples_pinyin`}
+                      label={t("se.examplesPinyin")}
+                      value={(tr.examples_pinyin ?? []).join("\n")}
+                      text={tr.examples_en.join("")}
+                      multiline
+                      onChange={(v) => setTr(i, { ...tr, examples_pinyin: lines(v ?? "") })}
+                      testId={`se-tr-expy-${i}`}
+                    />
+                  )}
+                  {zh &&
+                    tr.examples_en.map((_, j) => (
+                      <span key={j} className="span-2" data-path={`${tp}.examples_en[${j}]`}>
+                        <PathIssues path={`${tp}.examples_en[${j}]`} />
+                        <PathIssues path={`${tp}.examples_pinyin[${j}]`} />
+                      </span>
+                    ))}
                 </div>
               </div>
             );
@@ -476,6 +534,14 @@ function NodeEditor({ id, p, node, problems, setNode, onRemove, onRename }: { id
     </div>
   );
 }
+
+/** Lines of a multiline field of samples (≤ 4, the last empty line kept while typing). */
+const lines = (v: string): string[] =>
+  v
+    .split("\n")
+    .map((x) => x.trimStart())
+    .filter((x, j, a) => x || j === a.length - 1)
+    .slice(0, 4);
 
 export function scenarioGate(ver: { test_run: ScenarioTestRun | null }, dirty: boolean): { submit: MessageKey | null; publish: MessageKey | null } {
   const ok = !!ver.test_run?.ok && !dirty;

@@ -3165,3 +3165,38 @@ export interface MoneyStats {
   /** доля потолка ИИ месяца, 0–100; null — ai-gateway недоступен */
   ai_cap_used_pct: number | null;
 }
+
+// =====================================================================================================================
+// Спринт 10 · поток G — китайский язык в админке (docs/sprint10/INTERNAL_API.md §9, проверки — §1.3). Формы тел
+// контента — ./content.ts (раздел «Спринт 10»): admin-bff пропускает новые поля как есть (урок, сценарий, курс — тело
+// JSON-объектом; набор слов — строгий кодек WordSetPayload с pinyin / example_pinyin / example_tokens); язык `zh` —
+// письменность Hans, пара — `audiences`; маршруты не меняются.
+// =====================================================================================================================
+
+/**
+ *  POST /admin/v1/content/{kind}/{key}/versions/{v}/validate (content.read) → ContentValidationResult — сухая проверка в
+ *  режиме публикации. `warnings` — предупреждения, публикацию НЕ блокируют (`ok` от них не зависит): спринт 10 —
+ *  PINYIN_SUSPECT (слог или тон пиньиня расходится со словарём pypinyin). Нет поля — предупреждений нет (английский
+ *  контент: ответ прежний). submit / publish предупреждений не возвращают (422 CONTENT_INVALID — только ошибки).
+ */
+export interface ContentValidationResult {
+  ok: boolean;
+  errors: ContentValidationError[];
+  warnings?: ContentValidationError[];
+}
+
+/** Коды ошибок проверки контента курса с изучаемым языком zh (ContentValidationError.code; INTERNAL_API §1.3). Для
+ *  en — прежние коды. EXAMPLE_NO_WORD (подстрокой), FORMS_INVALID, CATEGORY_MISMATCH (набор «неправильные глаголы»),
+ *  REF_MISMATCH (урок → сценарий другой пары), LEVEL_RANGE (подпись уровня вне полос курса) — общие коды с новыми
+ *  случаями. */
+export type ContentIssueCodeZh =
+  | "HANZI_SCRIPT"
+  | "PINYIN_MISSING"
+  | "PINYIN_FORMAT"
+  | "PINYIN_MISMATCH"
+  | "TOKENS_MISSING"
+  | "TOKENS_MISMATCH"
+  | "ITEM_TYPE_NOT_ALLOWED"
+  | "VOICE_MISMATCH";
+/** Коды предупреждений сухой проверки (ContentValidationResult.warnings). */
+export type ContentWarningCode = "PINYIN_SUSPECT";

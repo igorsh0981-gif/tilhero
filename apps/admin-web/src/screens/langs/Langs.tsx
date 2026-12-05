@@ -4,9 +4,11 @@
  * on the path planned → development → review → pilot → published, readiness of the course — skills, lessons,
  * scenarios, rubrics, media, diagnostic test, checked localisations — and learners). A new pair is a record, not code.
  * Publication of a pair that is not ready answers 422 PAIR_NOT_READY {missing}: the missing parts are listed.
+ * Sprint 10: the script Hans (simplified hanzi, zh) and the audiences of a pair (`audiences`: ru-zh — teens and adults;
+ * none — everyone, as before).
  */
 import { useCallback, useEffect, useState } from "react";
-import type { Language, LanguagePair, PairStatus } from "@tilhero/contracts/content";
+import type { AudienceSegment, Language, LanguagePair, PairStatus } from "@tilhero/contracts/content";
 import type { ContentRow, PairCard } from "@tilhero/contracts/admin";
 import { Content, Languages } from "../../api/endpoints";
 import { ApiError } from "../../api/errors";
@@ -25,6 +27,7 @@ export const PAIR_TONE: Record<PairStatus, Tone> = { planned: "neutral", develop
 export const MISSING_KEYS = ["course", "lessons", "rubrics", "locales", "diagnostic_test", "scenarios", "skills"] as const;
 const LANG_RE = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 const PAIR_RE = /^[a-z]{2,3}-[a-z]{2,3}$/;
+const AUDIENCES: readonly AudienceSegment[] = ["kids", "teens", "adults"];
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
 
 export function LangsPage() {
@@ -192,6 +195,11 @@ function PairCardView({ p, onEdit }: { p: PairCard; onEdit?: () => void }) {
       </ul>
       <div className="row between small">
         <span className="muted">
+          {p.audiences?.length ? (
+            <span className="block" data-testid={`pair-aud-${p.pair_id}`}>
+              {t("lg.forAud", { a: p.audiences.map((a) => t(`ageseg.${a}`)).join(", ") })}
+            </span>
+          ) : null}
           {t("lg.learners")} <b className="num">{p.learners}</b>
           {p.course_id && (
             <>
@@ -248,7 +256,9 @@ function PairDrawer({ pair, langs, courses, onClose, onSaved }: { pair: Language
     setBusy(true);
     setErr(null);
     try {
-      await Languages.putPair(d, reason.trim());
+      // sprint 10: no audiences — the field is not sent (as before: the pair is for everyone)
+      const { audiences, ...rest } = d;
+      await Languages.putPair(audiences?.length ? { ...rest, audiences } : rest, reason.trim());
       toast(t("lg.pairSaved", { id: d.pair_id }), "ok", "lang.pair_updated");
       onSaved();
     } catch (e) {
@@ -367,6 +377,26 @@ function PairDrawer({ pair, langs, courses, onClose, onSaved }: { pair: Language
               ))}
             </select>
           </div>
+          <fieldset className="field fs" data-testid="pf-aud">
+            <legend className="field-label">{t("lg.audiences")}</legend>
+            <div className="row">
+              {AUDIENCES.map((a) => (
+                <label key={a} className="check">
+                  <input
+                    type="checkbox"
+                    checked={!!d.audiences?.includes(a)}
+                    onChange={(e) => {
+                      const next = e.target.checked ? AUDIENCES.filter((x) => x === a || d.audiences?.includes(x)) : (d.audiences ?? []).filter((x) => x !== a);
+                      up("audiences", next.length ? next : null);
+                    }}
+                    data-testid={`pf-aud-${a}`}
+                  />
+                  <span>{t(`ageseg.${a}`)}</span>
+                </label>
+              ))}
+            </div>
+            <span className="hint">{t("lg.audHint")}</span>
+          </fieldset>
           <div className="field">
             <label htmlFor="pf-rel">{t("lg.releaseAt")}</label>
             <input id="pf-rel" className="input" value={d.release_at ?? ""} maxLength={40} placeholder="2027-03" onChange={(e) => up("release_at", e.target.value.trim() ? e.target.value : null)} />
@@ -472,6 +502,7 @@ function LangDrawer({ lang, onClose, onSaved }: { lang: Language | null; onClose
           <select id="lf-script" className="select wide" value={d.script} onChange={(e) => up("script", e.target.value as Language["script"])}>
             <option value="Latn">Latn</option>
             <option value="Cyrl">Cyrl</option>
+            <option value="Hans">{t("lg.scriptHans")}</option>
           </select>
         </div>
         <div className="field span-2">

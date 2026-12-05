@@ -20,7 +20,7 @@ import { ConfirmCommand } from "../../ui/overlays";
 import { useToast } from "../../ui/toasts";
 import { errText } from "../../ui/errors";
 import { AgentCard } from "./AgentCard";
-import { AGENT_IDS, isOwnServer, isSpeech } from "./model";
+import { AGENT_IDS, isOwnServer, isSpeech, isZhAgent } from "./model";
 import { AiOffBanner, Kv, useUsd } from "./parts";
 
 export const IMPL_TONE: Record<AgentImplementation, Tone> = { llm: "info", rules: "accent", code: "neutral" };
@@ -145,6 +145,13 @@ function Registry() {
                     <span className="xs muted block ag-purpose" lang="ru">
                       {a.purpose.ru}
                     </span>
+                    {isZhAgent(a.agent_id) && (
+                      <span className="block">
+                        <Pill tone="accent" dot={false} title={t("ag.langZhHint")} testId={`ag-lang-${a.agent_id}`}>
+                          {t("ag.langZh")}
+                        </Pill>
+                      </span>
+                    )}
                   </td>
                   <td>
                     <Pill tone={IMPL_TONE[a.implementation]} dot={false}>

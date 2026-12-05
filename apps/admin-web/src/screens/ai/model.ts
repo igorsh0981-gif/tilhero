@@ -14,7 +14,11 @@ export const AGENT_IDS: readonly AgentId[] = [
   "learning_orchestrator", "diagnostic_assessor", "curriculum_planner", "teaching_coach", "conversation_partner", "independent_evaluator",
   "error_analyst", "spaced_repetition_coach", "pronunciation_coach", "evening_review_coach", "safety_quality_gate", "cooperative_lesson_coach",
   "gameplay_director", "duel_host", "referral_integrity_reviewer", "media_lesson_designer", "language_pathway_advisor",
+  // sprint 10 (К13): the agents of the Chinese course — seeded as drafts, the owner publishes them after the golden tests
+  "teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh",
 ];
+/** Sprint 10: an agent of the Chinese course (`*_zh`, chosen by ai-gateway for context.target_language = "zh"). */
+export const isZhAgent = (id: string): boolean => id.endsWith("_zh");
 export const IMPLEMENTATIONS: readonly AgentImplementation[] = ["llm", "rules", "code"];
 export const VERSION_STATUSES: readonly AgentVersion["status"][] = ["draft", "published", "archived"];
 export const RUN_STATUSES = ["running", "finished", "failed"] as const;
