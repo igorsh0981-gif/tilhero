@@ -4,7 +4,7 @@
 #   infra/dev/stack.sh up      — запустить (идемпотентно)
 #   infra/dev/stack.sh down    — остановить
 #   infra/dev/stack.sh status  — состояние
-#   infra/dev/stack.sh reset   — снести данные и поднять заново
+#   infra/dev/stack.sh reset   — снести данные PG/Redis/NATS стенда (.dev/pg, .dev/redis, .dev/nats) и поднять заново
 #   infra/dev/stack.sh stop nats|redis  — спринт 9 (учения отказа Q7): остановить одну зависимость (Postgres не трогается)
 #   infra/dev/stack.sh start nats|redis — поднять её обратно
 #     Redis останавливается с сохранением снимка (SHUTDOWN SAVE) и поднимается из него — как перезапуск Redis с
@@ -121,7 +121,8 @@ case "${1:-up}" in
   up) pg_up; redis_up; nats_up; status ;;
   down) down ;;
   status) status ;;
-  reset) down; rm -rf "$DEV"; pg_up; redis_up; nats_up; status ;;
+  # Только данные стенда: в .dev лежат и ключи выкладок (.dev/railway-prod-*) — их reset не трогает.
+  reset) down; rm -rf "$PGDATA" "$DEV/redis" "$DEV/nats"; pg_up; redis_up; nats_up; status ;;
   stop) stop_one "${2:-}"; status ;;
   start) start_one "${2:-}"; status ;;
   *) echo "usage: $0 up|down|status|reset|stop nats|redis|start nats|redis"; exit 2 ;;

@@ -57,3 +57,7 @@
   ников, имена героев; тексты политики RU/UZ — юристам.
 - Railway: можно удалить у ai-gateway переменные `AZURE_SPEECH_*` и разовый сервис db-bootstrap.
 - Юрист и бухгалтер: вывод Stars (Fragment/TON), чеки и учёт выручки по Stars.
+- Восстановить локальный набор открытых ключей внутреннего JWT (утрачен 05.12.2026, DEPLOYMENT §16): скопировать
+  `INTERNAL_JWT_PUBLIC_KEYS` любого сервиса из дашборда Railway в `.dev/railway-prod/public-keys.json` и добавить `tts`.
+  Без него следующий `extend.py` (новый сервис или новый издатель) не соберёт полный набор. После этого
+  `INTERNAL_JWT_PUBLIC_KEYS_EXTRA` у catalog можно заменить полным набором.

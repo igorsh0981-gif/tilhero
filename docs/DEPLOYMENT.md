@@ -451,16 +451,19 @@ gamification `0004 -> 0005` (колонка `learners.course_pair` без зна
   `VOICE_UNAVAILABLE`, Mini App — синтез устройства; английский и распознавание работают); `TTS_ZH_MODEL` должен совпадать
   с build-arg `KOKORO_MODEL` образа; голоса `TTS_VOICE_ZH_CN` / `TTS_VOICE_ZH_CN_M`, `TTS_ZH_LARGE_PINYIN`,
   `TTS_ZH_CONCURRENCY`, `TTS_ZH_THREADS` — по умолчанию, дальше по замеру.
-- `INTERNAL_JWT_PUBLIC_KEYS` с ключом tts — генерирует `extend.py` (секреты — в `.dev/railway-prod-s10/`, не в чат):
-
-      uv run python infra/railway/extend.py --env-from .dev/railway-prod/learning-plan.env \
-          --public-keys .dev/railway-prod-s8/public-keys.json --out .dev/railway-prod-s10 \
-          --issuer-env tts=.dev/railway-prod-s41/tts.env
-
-  `updates.json`: `INTERNAL_JWT_PUBLIC_KEYS` — всем издателям (проверяет токены tts только catalog, остальным — чтобы
-  набор совпадал с `JWT_ISSUERS` для следующих `extend.py`), tts — `CATALOG_URL`. Действующий набор ключей —
-  `public-keys.json` последней выкладки с новыми ключами (спринт 8, billing); если после неё ключи менялись — взять
-  действующий.
+- Ключ tts у catalog — **`INTERNAL_JWT_PUBLIC_KEYS_EXTRA`** (новая переменная py-common, JSON `{issuer: pub}`,
+  объединяется с `INTERNAL_JWT_PUBLIC_KEYS`; тот же издатель с другим ключом — ошибка запуска). Причина: локальная
+  копия действующего `public-keys.json` утрачена 05.12.2026 (сброс стенда удалял весь `.dev`, исправлено в
+  `infra/dev/stack.sh`), а значения переменных Railway подключённому приложению не отдаются. Поэтому вместо
+  `extend.py --issuer-env` (он перезаписывает набор целиком):
+  - tts — **новый** `INTERNAL_JWT_PRIVATE_KEY` (`.dev/railway-prod-s10/tts.private`; прежний ключ tts ничего не
+    подписывал — tts был только проверяющим, замена безопасна) и `CATALOG_URL`;
+  - catalog — `INTERNAL_JWT_PUBLIC_KEYS_EXTRA` из `.dev/railway-prod-s10/catalog-extra.json` (`{"tts": "<pub>"}`).
+  Обе — `set-variables skipDeploys:true` до мержа: старый catalog переменную не читает, старый tts новым ключом не
+  подписывает. Действующий набор `INTERNAL_JWT_PUBLIC_KEYS` не трогается. Для будущих `extend.py` действующий
+  `public-keys.json` восстановит владелец: скопировать значение `INTERNAL_JWT_PUBLIC_KEYS` любого сервиса из
+  дашборда Railway (это открытые ключи) в `.dev/railway-prod/public-keys.json`, добавить `tts` из
+  `catalog-extra.json` — тогда `EXTRA` можно убрать.
 - gamification `NO_DUEL_PAIRS`, memory `PAIR_COURSES` / `REVIEW_VOICE_ZH` — по умолчанию; ai-gateway
   `AI_ALLOW_FAKE_TEST_PUBLISH` в prod не задавать.
 - **SHA-256 Kokoro** (ревью бэкенда 🟡4 а): build-arg `KOKORO_SHA256_MODEL` / `KOKORO_SHA256_VOICES` пусты — первая
@@ -476,9 +479,8 @@ gamification `0004 -> 0005` (колонка `learners.course_pair` без зна
    загрузке процесс не переживёт (сбой загрузки Kokoro без OOM — не фатален: английский работает, `zh: failed`).
    Замер после выкладки (метрики Railway): RSS после старта, время синтеза фразы 10–30 иероглифов — решение fp32 / fp16.
 3. Закрепить на текущем коммите main **telegram-bff, telegram-miniapp, experience-config** (как в §15).
-4. `extend.py --issuer-env tts=…` (выше) → `INTERNAL_JWT_PUBLIC_KEYS` из `updates.json` **catalog** (и остальным
-   издателям) — staged changes, catalog применит при выкладке мержа (лишний ключ старому коду не мешает); tts —
-   `CATALOG_URL` staged без перезапуска (старый tts её не читает).
+4. `set-variables skipDeploys:true` (выше): tts — `INTERNAL_JWT_PRIVATE_KEY` (новый) и `CATALOG_URL`; catalog —
+   `INTERNAL_JWT_PUBLIC_KEYS_EXTRA`. Без перезапуска; применятся при выкладке мержа.
 
 **Порядок:**
 1. **Мерж → домены.** Дождаться миграций в логах Pre-Deploy и зелёного `/health/ready` catalog, assessment, lessons,
@@ -493,7 +495,7 @@ gamification `0004 -> 0005` (колонка `learners.course_pair` без зна
      суммы Kokoro (закрепить, см. выше). `GET /health/voices` (без авторизации, из приватной сети) →
      `{"en": "ok", "zh": "ok", "zh_pinyin_hints": {"state": "ok", …}}`. `zh: failed` — в логе `Kokoro zh model failed to
      load` (английский и распознавание работают, китайский — синтез устройства): файлы образа, словарь, голоса, память;
-     подсказки `error` / `pinyin hints refresh failed` с 401/403 — у catalog нет ключа tts (до мержа п. 4);
+     подсказки `error` / `pinyin hints refresh failed` с 401/403 — у catalog нет `INTERNAL_JWT_PUBLIC_KEYS_EXTRA` с ключом tts (до мержа п. 4);
    - ai-gateway — агенты `*_zh` в реестре, версии — черновики; gamification — миграция 0005.
 2. **Сразу — telegram-bff** (снять закрепление): с публикации `ru-zh` (catalog 0008) до этого шага старый BFF и старый
    Mini App показывают «Китайский · Активный» всем, включая детей (ревью бэкенда 🟡5 а). Чтобы окно было нулевым —

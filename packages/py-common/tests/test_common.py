@@ -545,6 +545,41 @@ def test_service_cannot_impersonate_another_issuer() -> None:
         verify_token(hs, support, audience="support")
 
 
+def test_extra_public_keys_join_the_set_s10() -> None:
+    """INTERNAL_JWT_PUBLIC_KEYS_EXTRA добавляет издателя (ключ tts у catalog), не меняя действующий набор."""
+    import base64
+    import os
+
+    from tilhero_common.internal_auth import keyring_for, private_from_seed, public_raw
+
+    def b64(raw: bytes) -> str:
+        return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+    seeds = {n: os.urandom(32) for n in ("catalog", "telegram-bff", "tts")}
+    pub = {n: b64(public_raw(private_from_seed(s))) for n, s in seeds.items()}
+    base = {"catalog": pub["catalog"], "telegram-bff": pub["telegram-bff"]}
+
+    def settings(**extra: object) -> ServiceSettings:
+        return ServiceSettings(service_name="catalog", env="prod", internal_jwt_secret="s" * 40,
+                               internal_jwt_private_key=b64(seeds["catalog"]),
+                               internal_jwt_public_keys=json.dumps(base), **extra)
+
+    catalog = keyring_for(settings(internal_jwt_public_keys_extra=json.dumps({"tts": pub["tts"]})))
+    tts = _explicit_ring("tts", {}, seeds["tts"])
+    bff = _explicit_ring("telegram-bff", {}, seeds["telegram-bff"])
+    assert verify_token(issue_token(tts, issuer="tts", audience="catalog"), catalog, audience="catalog")
+    assert verify_token(issue_token(bff, issuer="telegram-bff", audience="catalog"), catalog, audience="catalog")
+    # без EXTRA ключа tts нет — токен tts отклоняется
+    plain = keyring_for(settings())
+    with pytest.raises(ApiError):
+        verify_token(issue_token(tts, issuer="tts", audience="catalog"), plain, audience="catalog")
+    # тот же издатель с тем же ключом — допустимо; с другим — ошибка запуска (EXTRA не подменяет действующий ключ)
+    same = keyring_for(settings(internal_jwt_public_keys_extra={"telegram-bff": pub["telegram-bff"]}))
+    assert "telegram-bff" in same.public_keys
+    with pytest.raises(RuntimeError, match="telegram-bff"):
+        keyring_for(settings(internal_jwt_public_keys_extra={"telegram-bff": pub["tts"]}))
+
+
 async def test_runtime_requires_explicit_env(monkeypatch) -> None:
     monkeypatch.delenv("ENV", raising=False)
     s = ServiceSettings(service_name="svc-x")

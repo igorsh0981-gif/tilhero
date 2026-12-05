@@ -7,7 +7,8 @@
 токен от имени другого (раньше общий HS256-секрет позволял любому сервису подписаться как admin-bff).
 
 Ключи:
-- stage/prod: INTERNAL_JWT_PRIVATE_KEY (base64url seed 32 байта) + INTERNAL_JWT_PUBLIC_KEYS (JSON {issuer: pub}).
+- stage/prod: INTERNAL_JWT_PRIVATE_KEY (base64url seed 32 байта) + INTERNAL_JWT_PUBLIC_KEYS (JSON {issuer: pub});
+  INTERNAL_JWT_PUBLIC_KEYS_EXTRA (тот же формат) добавляет издателей к набору, не перезаписывая его.
   Генерация: `uv run python infra/scripts/gen_internal_keys.py`.
 - dev/test: ключи выводятся детерминированно из INTERNAL_JWT_SECRET и имени издателя (HMAC-SHA256), чтобы
   локальный стенд и тесты работали без раздачи ключей. В stage/prod вывод запрещён.
@@ -95,9 +96,16 @@ def keyring_for(settings: ServiceSettings) -> KeyRing:
     cached = _KEYRINGS.get(id(settings))
     if cached is not None and cached[0] is settings:
         return cached[1]
+    conflicts = sorted(
+        name
+        for name, value in settings.internal_jwt_public_keys_extra.items()
+        if settings.internal_jwt_public_keys.get(name, value) != value
+    )
+    if conflicts:
+        raise RuntimeError(f"INTERNAL_JWT_PUBLIC_KEYS_EXTRA conflicts with INTERNAL_JWT_PUBLIC_KEYS for: {conflicts}")
     publics = {
         name: Ed25519PublicKey.from_public_bytes(_b64d(value))
-        for name, value in settings.internal_jwt_public_keys.items()
+        for name, value in {**settings.internal_jwt_public_keys, **settings.internal_jwt_public_keys_extra}.items()
     }
     if settings.internal_jwt_private_key is not None:
         priv = private_from_seed(_b64d(settings.internal_jwt_private_key.get_secret_value()))
