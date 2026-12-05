@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_lessons.clients import Evaluation
-from tilhero_lessons.domain import flow
+from tilhero_lessons.domain import flow, lesson_check
 from tilhero_lessons.domain.common import iso
 from tilhero_lessons.domain.content import Bundle, find_control_item
 from tilhero_lessons.models import Session, Step, Turn
@@ -195,7 +195,8 @@ async def apply(db: AsyncSession, s: Session, b: Bundle, result: Evaluation, bef
 
 
 def summary_view(s: Session, next_lesson: dict[str, Any] | None) -> dict[str, Any]:
-    """LessonSummary (bff.ts)."""
+    """LessonSummary (bff.ts). Спринт 11 · поток R: check — «Проверка урока» (урок и «Исправить ошибки», с первого
+    ответа finish; сессии до выкладки и другие виды занятий — null)."""
     summary = s.summary or {}
     return {
         "session_id": str(s.session_id), "kind": s.kind, "title": s.title, "status": s.status,
@@ -205,6 +206,7 @@ def summary_view(s: Session, next_lesson: dict[str, Any] | None) -> dict[str, An
         "key_words": list(summary.get("key_words") or []),
         "next_lesson": next_lesson,
         "can_review": bool(summary.get("can_review")) and s.status == "completed",
+        "check": lesson_check.view(summary.get("check"), s.evaluation, completed=s.status == "completed"),
     }
 
 

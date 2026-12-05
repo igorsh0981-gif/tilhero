@@ -29,6 +29,11 @@ domain/micro.py из версии урока); начатые до выклад�
 ru + uz: у ru-uz — ["ru"]) и «на слух» по голосу пары (`voice == "server"` — шаги listen_choice в части «Слова»).
 Свободный ответ занятия uz — canon() перед ИИ, кириллица или иероглифы — 422 ANSWER_INVALID {field: text, reason:
 script}; ИИ — с target_language "uz", explain_locale коуча и locale оценщика — локаль контента (ru-uz — ru).
+
+Спринт 11 · поток R (bff.ts «Спринт 11 · поток R»): finish урока (micro и classic) сразу сохраняет «Проверку урока»
+(summary.check — отметки контрольных заданий кодом, domain/lesson_check.py; в LessonSummary.check — с правильностью
+из оценки, когда она есть), неверные и подсказанные задания — в очередь повторения сразу. «Исправить ошибки» —
+start_fix: kind review с plan.mode = fix (задания с правильностью сразу, finish без assessment).
 """
 
 from __future__ import annotations
@@ -53,7 +58,7 @@ from tilhero_common.errors import ApiError, conflict, unprocessable
 from tilhero_common.uz import canon, script_issue
 from tilhero_lessons import clients
 from tilhero_lessons.catalog import CatalogGateway, ContentGone, catalog_unavailable
-from tilhero_lessons.domain import duels, evaluation, flow, levels, machine, micro
+from tilhero_lessons.domain import duels, evaluation, flow, lesson_check, levels, machine, micro
 from tilhero_lessons.domain.common import (
     TARGET_LANGS,
     UI_LOCALES,
@@ -421,7 +426,7 @@ async def _insert(ctx: Ctx, s: Session, key: str, rhash: str) -> tuple[Session, 
 def _new_session(ctx: Ctx, *, kind: str, pair_id: str, course_id: str | None, audience: str, locale: str,
                  title: dict[str, Any], level: str | None, duration: int, cv: dict[str, Any],
                  plan: list[dict[str, Any]], seed: str, ai_mode: str, fmt: str | None = None, lang: str = "en",
-                 locales: tuple[str, ...] = UI_LOCALES, **targets: Any) -> Session:
+                 locales: tuple[str, ...] = UI_LOCALES, mode: str | None = None, **targets: Any) -> Session:
     state: dict[str, Any] = {"cursor": {"stage": 0, "unit": 0}, "turns": 0}
     if fmt == micro.FORMAT:
         state["adapt"] = micro.new_adapt()
@@ -430,6 +435,8 @@ def _new_session(ctx: Ctx, *, kind: str, pair_id: str, course_id: str | None, au
         body["lang"] = lang
     if tuple(locales) != UI_LOCALES:  # спринт 11 (К5): локали текстов контента пары, если не ru + uz (ru-uz — ru)
         body["locales"] = list(locales)
+    if mode:  # спринт 11 · поток R: «Исправить ошибки» — review с mode fix (без оценки assessment)
+        body["mode"] = mode
     return Session(
         session_id=uuid.uuid4(), user_id=ctx.learner.user_id, account_id=ctx.learner.account_id, kind=kind,
         pair_id=pair_id, course_id=course_id, title=title, level=level, audience=audience, locale=locale,
@@ -531,17 +538,23 @@ def _meaning_unit(lesson: dict[str, Any], seed: str, locale: str) -> dict[str, A
 async def _keys_seen(ctx: Ctx, lesson_id: str) -> set[str]:
     """R2-01: задания урока, верный ответ к которым ученик уже видел — в итогах прошлых сессий этого урока (и повтора
     его ошибок) верный ответ показывается для заданий с ошибкой; история доступна в любой момент. В новой сессии
-    такие задания уходят в оценку как `hinted` (правильность засчитывается, «демонстрирует» — нет)."""
+    такие задания уходят в оценку как `hinted` (правильность засчитывается, «демонстрирует» — нет).
+    Спринт 11 · поток R: верный ответ показывает и «Проверка урока» — сразу после finish, без оценки (summary.check),
+    и «Исправить ошибки»."""
     async with ctx.rt.transaction() as db:
         rows = (await db.execute(
-            select(Session.evaluation).where(
+            select(Session.evaluation, Session.summary).where(
                 Session.user_id == ctx.learner.user_id, Session.lesson_id == lesson_id,
                 Session.kind.in_(("lesson", "review")), Session.status == "completed",
-                Session.evaluation.is_not(None))
+                or_(Session.evaluation.is_not(None), Session.summary.has_key("check")))
             .order_by(Session.finished_at.desc()).limit(KEYS_SEEN_SESSIONS)
-        )).scalars().all()
-    return {str(i["item_id"]) for ev in rows if isinstance(ev, dict) for i in ev.get("items") or []
+        )).all()
+    seen = {str(i["item_id"]) for ev, _ in rows if isinstance(ev, dict) for i in ev.get("items") or []
             if isinstance(i, dict) and i.get("correct") is False and i.get("item_id")}
+    for ev, summary in rows:
+        check = lesson_check.view((summary or {}).get("check"), ev, completed=True)
+        seen.update(lesson_check.wrong_ids(check))
+    return seen
 
 
 async def start_lesson(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None, locale: str,
@@ -864,6 +877,38 @@ async def start_review(ctx: Ctx, source_id: uuid.UUID, locale: str, key: str) ->
                      cv=cv, plan=plan, seed=ctx.seed_factory(), ai_mode="choices", lang=flow.lang(src),
                      locales=flow.locales(src), source_session_id=src.session_id,
                      lesson_id=src.lesson_id, scenario_id=src.scenario_id, asset_id=src.asset_id)
+    return await _insert(ctx, s, key, rhash)
+
+
+async def start_fix(ctx: Ctx, source_id: uuid.UUID, locale: str, key: str) -> tuple[Session, bool]:
+    """Спринт 11 · поток R: «Исправить ошибки» из итогов — сразу (без ожидания оценки) повторить только неверные
+    задания «Проверки урока» (summary.check, с правильностью из оценки, если она пришла). Сессия kind review с
+    plan.mode = fix: задания с правильностью сразу, finish — без assessment (practice_only, на освоение не влияет),
+    итог — та же проверка («Исправлено N из M»). Источник — завершённый урок или прошлое «Исправить ошибки»; нечего
+    исправлять — 409 NOTHING_TO_REVIEW."""
+    rhash = _request_hash("fix", source_id)
+    existing = await _replay(ctx, key, rhash)
+    if existing is not None:
+        return existing, True
+    await housekeep(ctx)
+    async with ctx.rt.transaction() as db:
+        src = await own(db, ctx.learner, source_id)
+        audience = await audience_for(db, ctx.learner, None)
+    check = lesson_check.view((src.summary or {}).get("check"), src.evaluation, completed=src.status == "completed")
+    wrong = lesson_check.wrong_ids(check) if check is not None and check["can_fix"] else []
+    if not wrong:
+        raise conflict("NOTHING_TO_REVIEW", "Заданий с ошибками для повтора нет")
+    b = await bundle_for(ctx, src)
+    units = [{"t": "item", "src": "fix", "item_id": i} for i in wrong
+             if b.lesson is not None and find_control_item(b.lesson, i) is not None]
+    if not units:
+        raise conflict("NOTHING_TO_REVIEW", "Заданий с ошибками для повтора нет")
+    plan = [{"type": "assessment", "units": units}, {"type": "summary", "units": [{"t": "done"}]}]
+    s = _new_session(ctx, kind="review", pair_id=src.pair_id, course_id=src.course_id, audience=audience,
+                     locale=locale, title=src.title, level=src.level, duration=ctx.settings.practice_duration_min,
+                     cv={"lesson": src.content_versions["lesson"]}, plan=plan, seed=ctx.seed_factory(),
+                     ai_mode="choices", lang=flow.lang(src), locales=flow.locales(src), mode=lesson_check.FIX,
+                     source_session_id=src.session_id, lesson_id=src.lesson_id)
     return await _insert(ctx, s, key, rhash)
 
 
@@ -1399,6 +1444,8 @@ async def finish(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
         return await _finish_duel(ctx, loaded)
     if loaded.kind == "level_check":
         return await _finish_level_check(ctx, loaded)
+    if lesson_check.is_fix(loaded):
+        return await _finish_fix(ctx, loaded)
     async with ctx.rt.transaction() as db:
         s = await own(db, ctx.learner, session_id)
         if s.status == "completed":
@@ -1423,11 +1470,36 @@ async def finish(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
             if step is None or step.type != "done":
                 raise step_not_current(step.step_id if step is not None else None)
             s.summary = {"skills": [], "key_words": evaluation.key_words(s, b), "can_review": False}
+            # спринт 11 · поток R: «Проверка урока» — отметки кодом сразу, не дожидаясь оценки; ошибки — в повторение
+            check = lesson_check.build(s, b, await evaluation.steps_of(db, s)) if s.kind == "lesson" else None
+            if check is not None:
+                s.summary = {**s.summary, "check": check}
+                await lesson_check.queue_review(db, s, check, ctx.now, ctx.settings, b)
             if result is not None:
                 await evaluation.apply(db, s, b, result, before, titles, ctx.now, ctx.settings)
             else:
                 s.evaluation_status = "pending"
             await machine.finish(db, s, ctx.now, ctx.settings)
+    return evaluation.summary_view(s, await _next_lesson(ctx, s))
+
+
+async def _finish_fix(ctx: Ctx, s: Session) -> dict[str, Any]:
+    """«Исправить ошибки» (спринт 11 · поток R): итог — проверка кодом («Исправлено N из M»), без assessment и ИИ,
+    событие завершения — один раз (kind review, practice_only)."""
+    if s.status != "completed":
+        _ensure_active(s)
+        b = await bundle_for(ctx, s)
+        async with ctx.rt.transaction() as db:
+            s = await own(db, ctx.learner, s.session_id, lock=True)
+            if s.status != "completed":
+                _ensure_active(s)
+                step = await flow.current_step(db, s)
+                if step is None or step.type != "done":
+                    raise step_not_current(step.step_id if step is not None else None)
+                check = lesson_check.build(s, b, await evaluation.steps_of(db, s))
+                s.summary = {"skills": [], "key_words": evaluation.key_words(s, b), "can_review": False,
+                             **({"check": check} if check is not None else {})}
+                await machine.finish(db, s, ctx.now, ctx.settings)
     return evaluation.summary_view(s, await _next_lesson(ctx, s))
 
 

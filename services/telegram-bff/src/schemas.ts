@@ -1543,7 +1543,30 @@ export const EvaluationViewSchema = Type.Object({
 });
 assertSame<Same<Static<typeof EvaluationViewSchema>, C.EvaluationView>>();
 
-export const LessonSummarySchema = Type.Object({
+/** Спринт 11 · поток R: «Проверка урока» (LessonCheck). */
+export const LessonCheckItemSchema = Type.Object({
+  item_id: Type.String(),
+  prompt_en: Type.String(),
+  instruction: Localized,
+  your_answer: Nullable(Type.String()),
+  correct: Type.Boolean(),
+  hinted: Type.Boolean(),
+  correct_answer: Nullable(Type.String()),
+  error_type: Nullable(Type.String({ maxLength: 64 })),
+});
+assertSame<Same<Static<typeof LessonCheckItemSchema>, C.LessonCheckItem>>();
+export const LessonCheckSchema = Type.Object({
+  mode: Enum(["lesson", "fix"]),
+  total: Type.Integer({ minimum: 0 }),
+  correct: Type.Integer({ minimum: 0 }),
+  rule: Nullable(Localized),
+  items: Type.Array(LessonCheckItemSchema),
+  can_fix: Type.Boolean(),
+  lang: Type.Optional(TargetLanguage),
+});
+assertSame<Same<Static<typeof LessonCheckSchema>, C.LessonCheck>>();
+
+const LESSON_SUMMARY_PROPS = {
   session_id: Uuid,
   kind: SessionKind,
   title: Localized,
@@ -1555,8 +1578,12 @@ export const LessonSummarySchema = Type.Object({
   key_words: Type.Array(Type.Object({ en: Type.String(), gloss: Localized, pinyin: OptPinyin() })),
   next_lesson: Nullable(LessonCardSchema),
   can_review: Type.Boolean(),
-});
+  check: Nullable(LessonCheckSchema),
+};
+export const LessonSummarySchema = Type.Object(LESSON_SUMMARY_PROPS);
 assertSame<Same<Static<typeof LessonSummarySchema>, C.LessonSummary>>();
+/** Итоги от lessons: check — спринт 11 · поток R (lessons до выкладки поля не присылает — null). */
+export const LessonSummaryDomainSchema = Type.Object({ ...LESSON_SUMMARY_PROPS, check: Type.Optional(Nullable(LessonCheckSchema)) });
 
 export const LessonHistoryItemSchema = Type.Object({
   session_id: Uuid,

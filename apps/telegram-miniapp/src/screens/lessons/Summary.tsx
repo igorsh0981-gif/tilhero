@@ -16,6 +16,8 @@ import { Tl } from "../../ui/zh";
 import { langOfText, targetOfText } from "../../domain/zh";
 import { Lc } from "../../ui/lc";
 import { useStudy } from "../../state/study";
+import { isFixSummary, otherErrors } from "../../domain/check";
+import { CheckBlock } from "./CheckBlock";
 
 /** The evaluation as it is now: after an appeal or a QA re-evaluation the newer record replaces the old one. */
 async function actualEvaluation(read: (id: string) => Promise<EvaluationView>, id: string): Promise<{ shown: EvaluationView; original: EvaluationView; corrected: boolean }> {
@@ -34,7 +36,10 @@ async function actualEvaluation(read: (id: string) => Promise<EvaluationView>, i
  * «Проверить оценку» re-reads it at once. Not a CEFR certificate — as in the placement test. Sprint 6: the rewards of the
  * game for this session (SessionRewardsCard), only when it was just finished in the player (`fresh`) — the same screen
  * serves lessons, scenarios, media and reading. Sprint 9: «Как вам урок?» under a finished lesson (once; «Сложно» offers to
- * lower the working level and a simpler lesson).
+ * lower the working level and a simpler lesson). Sprint 11 · stream R: «Проверка» (LessonSummary.check) right under the
+ * head — every check item ✓ / ✗ and the score at once, a wrong one with the right answer, the type and «Правило урока»,
+ * «Исправить ошибки» (instead of «Повторить упражнения»); with it «Задания с ошибкой» and the key errors of these items
+ * are not repeated. The summary of «Исправить ошибки» (mode fix): «Исправлено N из M», no evaluation to wait for.
  */
 export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = false }: { sessionId: string; initial?: LessonSummary; /** just finished in the player */ fresh?: boolean }) {
   const study = useStudy();
@@ -52,6 +57,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
   const appeal = ev.data?.original.appeal ?? e?.appeal ?? null;
   const appealAt = appealState(e);
   const { start, sheet } = useStartSession();
+  const fixMode = isFixSummary(s);
 
   // «оценка появится позже»: no message comes in Telegram — re-read the summary while this screen is open (R2-03)
   const waiting = needsEvaluationPoll(s);
@@ -66,7 +72,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
 
   return (
     <>
-      <Bar title={s ? t(`sm.cap.${s.kind}` as MessageKey) : t("sm.cap.lesson")} onBack={nav.back} plainTitle />
+      <Bar title={s ? t(fixMode ? "sm.cap.fix" : (`sm.cap.${s.kind}` as MessageKey)) : t("sm.cap.lesson")} onBack={nav.back} plainTitle />
       <main className="scroll" data-testid="summary">
         {sm.loading && !s ? (
           <div className="pad"><Skeleton lines={5} /></div>
@@ -80,7 +86,13 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
             <div className="pad sm-head">
               <div className="cap"><Lc v={s.title} /></div>
               <h1 className="h1" data-testid="sm-task">
-                {s.status !== "completed" ? t(`sm.status.${s.status}` as MessageKey) : s.outcome ? t(`sm.task.${s.outcome}` as MessageKey) : t("sm.task.none")}
+                {s.status !== "completed"
+                  ? t(`sm.status.${s.status}` as MessageKey)
+                  : fixMode && s.check
+                    ? t("sm.check.fixed", { n: s.check.correct, m: s.check.total })
+                    : s.outcome
+                      ? t(`sm.task.${s.outcome}` as MessageKey)
+                      : t("sm.task.none")}
               </h1>
               <div className="pills">
                 {e?.passed === true ? <Pill tone="ok"><Icon name="check" size={14} stroke={3} />{s.kind === "lesson" ? t("sm.passed") : t("sm.passedOther")}</Pill> : null}
@@ -99,7 +111,12 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
             ) : null}
             {appeal ? <AppealState appeal={appeal} corrected={!!ev.data?.corrected} /> : null}
 
-            {!e && s.status === "completed" ? (
+            {/* sprint 11 · stream R: «Проверка» — at once, before the evaluation */}
+            {s.check ? (
+              <CheckBlock check={s.check} kid={kid} fixing={start.busy} fixError={start.error} onFix={() => void start.run({ kind: "fix", sessionId: s.session_id })} />
+            ) : null}
+
+            {!e && s.status === "completed" && !fixMode ? (
               <div className="pad">
                 <div className="card stack tight" data-testid="sm-pending">
                   <div className="notice" role="status"><Icon name="clock" size={20} /><p className="sub ink">{t(pollEnded ? "sm.pendingEvalIdle" : "sm.pendingEval")}</p></div>
@@ -135,10 +152,10 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
               </section>
             ) : null}
 
-            {e && e.key_errors.length ? (
+            {e && otherErrors(e.key_errors, s.check).length ? (
               <section className="stack" aria-labelledby="sm-err" data-testid="sm-errors">
                 <div className="pad"><h2 className="sec" id="sm-err">{t("sm.errors")}</h2></div>
-                {e.key_errors.map((x, i) => (
+                {otherErrors(e.key_errors, s.check).map((x, i) => (
                   <Margin key={`${x.turn_id}-${i}`} note={String(i + 1)}>
                     {errorRedacted(x) ? (
                       // a copy older than 90 days: the fragment and the correction are erased — only the type of the error
@@ -162,7 +179,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
               </section>
             ) : null}
 
-            {e && e.items.length ? (
+            {e && e.items.length && !s.check ? (
               <section className="pad stack tight" aria-labelledby="sm-it" data-testid="sm-items">
                 <h2 className="sec" id="sm-it">{t("sm.items")}</h2>
                 {wrongItems(e).length ? (
@@ -247,7 +264,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
             ) : null}
 
             <div className="pad stack tight">
-              {s.can_review ? (
+              {s.can_review && !s.check ? (
                 <>
                   <ErrorLine text={start.error} />
                   <Btn variant="secondary" busy={start.busy} onClick={() => void start.run({ kind: "review", sessionId: s.session_id })} data-testid="sm-review">

@@ -29,6 +29,9 @@ line_pinyin / choices[].text_pinyin / history[].text_pinyin, reply.text_pinyin);
 пиньиня нет), голоса uz-UZ / uz-UZ-m, реплики «Давайте выберем ответ» / «Повторите» — по-узбекски. Локали текстов
 контента пары — plan.locales (нет поля — ru и uz; у ru-uz — только ru, К5): переводы в вариантах и подстановках —
 по «локали контента» сессии, интерфейсные тексты шагов (loc ru/uz) — по-прежнему на двух языках.
+
+Спринт 11 · поток R: item {src: fix} — «Исправить ошибки» из итогов (сессия kind review, plan.mode = fix): неверное
+контрольное задание урока ещё раз, проверка кодом по ключу версии урока и правильность сразу (domain/lesson_check.py).
 """
 
 from __future__ import annotations
@@ -371,6 +374,14 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
         assert b.lesson is not None
         item = find_control_item(b.lesson, unit["item_id"])
         assert item is not None
+        if unit["src"] == "fix":
+            # спринт 11 · поток R: «Исправить ошибки» — неверное задание урока ещё раз, правильность сразу (practice),
+            # без подсказок и без оценки assessment
+            return _add_step(db, s, stype, "item",
+                             {**base, "item": {**control_item_view(item, s.seed, lang(s)), **micro.ITEM_DEFAULTS,
+                                               "practice": True},
+                              "hint_available": False, "graded_later": False},
+                             {"src": "fix", "item_id": unit["item_id"]}, now)
         # key_seen — верный ответ ученик видел в итогах прошлой сессии урока (R2-01): в оценку — как подсказка
         ref = {"src": "lesson", "item_id": unit["item_id"], **({"key_seen": True} if unit.get("key_seen") else {})}
         return _add_step(db, s, stype, "item",
@@ -806,6 +817,13 @@ async def answer_item(db: AsyncSession, s: Session, b: Bundle, step: Step, answe
             put_adapt(s, micro.on_result(adapt(s), step_id=step.step_id, ref=step.ref, correct=correct,
                                          hinted=hinted, wrong_words=[], stage=step.stage))
         return result, {"correct": correct, "correct_answer": None if correct else correct_text(item, lang(s))}, stored
+    if src == "fix":  # спринт 11 · поток R: «Исправить ошибки» — по ключу версии урока, правильность сразу
+        assert b.lesson is not None
+        item = find_control_item(b.lesson, step.ref["item_id"])
+        assert item is not None
+        correct = grade_control_item(item, value, lang(s))
+        return ("skipped" if dont_know else ("correct" if correct else "incorrect"),
+                {"correct": correct, "correct_answer": None if correct else correct_text(item, lang(s))}, stored)
     if src == "level_check":  # без обратной связи — разбор ошибок в итогах проверки
         lesson = b.retrieval[(step.ref["key"], int(step.ref["version"]))]
         item = find_control_item(lesson, step.ref["item_id"])

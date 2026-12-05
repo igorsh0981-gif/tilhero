@@ -383,10 +383,11 @@ export function playerReducer(state: PlayerState, a: PlayerAction): PlayerState 
 export type ScoreWord = "0" | "1" | "2" | "3" | "null";
 export const scoreWord = (s: 0 | 1 | 2 | 3 | null): ScoreWord => (s === null ? "null" : (String(s) as ScoreWord));
 
-/** Error types of the evaluator (ai-gateway rules) and of the closed items (assessment) — words for the learner. */
+/** Error types of the evaluator (ai-gateway rules) and of the closed items (assessment) — words for the learner.
+ *  Sprint 11 · stream R: grammar — an item of the «Проверка урока» checking a grammar skill (lessons). */
 export const ERROR_TYPES = [
   "missing_be", "third_person_s", "wrong_tense", "verb_form", "article", "preposition", "plural", "word_order", "question_form",
-  "pronoun", "vocabulary", "gap_fill", "line_order", "wrong_choice", "other",
+  "pronoun", "vocabulary", "gap_fill", "line_order", "wrong_choice", "grammar", "other",
 ] as const;
 export type ErrorType = (typeof ERROR_TYPES)[number];
 export const errorType = (code: string): ErrorType => ((ERROR_TYPES as readonly string[]).includes(code) ? (code as ErrorType) : "other");
@@ -436,9 +437,10 @@ export function canAppeal(e: EvaluationView | null, now: number = Date.now()): b
  */
 export const EVAL_POLL_DELAYS_MS: readonly number[] = [5_000, 10_000, 15_000, 20_000, 30_000, 40_000];
 
-/** A completed session whose evaluation is not there yet. */
-export function needsEvaluationPoll(s: Pick<LessonSummary, "status" | "evaluation"> | null): boolean {
-  return !!s && s.status === "completed" && s.evaluation === null;
+/** A completed session whose evaluation is not there yet. Sprint 11 · stream R: «Исправить ошибки» (check mode fix) is
+ *  never evaluated — nothing to wait for. */
+export function needsEvaluationPoll(s: (Pick<LessonSummary, "status" | "evaluation"> & { check?: LessonSummary["check"] }) | null): boolean {
+  return !!s && s.status === "completed" && s.evaluation === null && s.check?.mode !== "fix";
 }
 
 /**

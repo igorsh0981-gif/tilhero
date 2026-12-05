@@ -1074,6 +1074,9 @@ export interface LessonSummary {
   /** есть задания с ошибкой — можно повторить (без влияния на освоение): POST /v1/sessions/{id}/review
    *  (Idempotency-Key) → LessonSession (201, kind review); 409 NOTHING_TO_REVIEW */
   can_review: boolean;
+  /** спринт 11 · поток R: «Проверка урока» — контрольные задания урока с отметкой сразу после finish (раздел «Спринт
+   *  11 · поток R»); null — не урок и не «Исправить ошибки», занятие до выкладки */
+  check: LessonCheck | null;
 }
 
 export interface EvaluationView {
@@ -2988,3 +2991,66 @@ export interface AnswerInvalidScriptDetails {
 //  - К5: тексты контента ru-uz приходят с пустым uz — показ через запасной RU (`label[lang] || label.ru`) с lang="ru";
 //    при UZ-интерфейсе — ни одной пустой строки, варианты и переводы по-русски (AT-135).
 // =====================================================================================================================
+
+// =====================================================================================================================
+// Спринт 11 · поток R — «Проверка урока» в итогах (запрос ученика 05.12: «чтобы в конце урока грамматика проверялась —
+// правильно или нет, и посмотреть, что неправильно»; lessons, telegram-bff, Mini App). Изменение формы:
+// LessonSummary.check (новое поле). Для всех языков и возрастов, формат micro и classic.
+//  - Сразу после POST /v1/sessions/{id}/finish (без ожидания независимой оценки и ИИ) lessons сверяет ответы
+//    контрольных заданий урока с ключом зафиксированной версии урока (как повторение; uz — uz_key ./uz.ts, en — и
+//    типографский апостроф ’ = ', как assessment). Навыки, зачёт и критерии по-прежнему — только assessment.
+//  - Пришла оценка (LessonSummary.evaluation) — правильность задания берётся из её items (оценка независима и меняется
+//    апелляцией), уточнённый тип ошибки — из key_errors с turn_id задания (код точнее общих gap_fill / word_order /
+//    wrong_choice); проверка остаётся. Mini App не дублирует: при check не показывает «Задания с ошибкой»
+//    (evaluation.items) и в «Над чем поработать» — key_errors этих заданий.
+//  - Неверные и подсказанные задания урока уходят в очередь повторения lessons сразу при finish (этап «Повторение»
+//    следующих уроков). В журнал ошибок и «Повторение дня» memory ошибки закрытых заданий не попадают (как и раньше:
+//    assessment memory-feed отдаёт только ошибки свободного текста).
+//  - «Исправить ошибки» (check.can_fix): POST /v1/sessions/{id}/fix (Idempotency-Key) → LessonSession (201, kind
+//    review, format classic, lang — как у урока): только неверные задания проверки, по одному, StepResult.feedback —
+//    сразу (StepItem.practice true, graded_later false, без подсказок — 409 HINTS_NOT_ALLOWED); finish — без новой
+//    оценки (evaluation null, на освоение не влияет), итог — LessonSummary.check с mode "fix" («Исправлено N из M» —
+//    correct из total). Из итогов fix — ещё раз, пока есть ошибки. 409 NOTHING_TO_REVIEW — исправлять нечего (урок не
+//    завершён, всё верно); 409 SESSION_ACTIVE — как у других стартов; 404 SESSION_NOT_FOUND — чужая сессия.
+//  - Тексты: prompt_en, your_answer, correct_answer — на изучаемом языке (check.lang; нет поля — en); instruction и
+//    rule — тексты контента пары (у ru-uz uz пустой — запасной RU, К5). Ответ ученика через TEXT_RETENTION_DAYS — null.
+//  - Дети: те же данные; Mini App — проще формулировки и без типа ошибки.
+// =====================================================================================================================
+
+/** Тип ошибки задания проверки простыми словами — ключ словаря ec.* Mini App. lessons: word_order — порядок слов
+ *  (сборка фразы), grammar — грамматика (навык задания из области grammar), gap_fill — пропущенное слово, vocabulary —
+ *  выбор слова (навык из области vocabulary), wrong_choice — неверный вариант; после оценки — и точный код оценщика из
+ *  key_errors (article, verb_form, …). Строка: неизвестный код Mini App показывает как other. */
+export type LessonCheckErrorType = string;
+
+/** Задание проверки — форма EvaluationView.items + instruction и error_type. */
+export interface LessonCheckItem {
+  item_id: string;
+  prompt_en: string;
+  /** что просило задание (текст контента пары) */
+  instruction: Localized;
+  /** ответ ученика текстом (вариант, слова по порядку, ввод — у uz в каноне oʻ gʻ); null — «не знаю» или стёрт по сроку */
+  your_answer: string | null;
+  correct: boolean;
+  /** подсказка на шаге или верный ответ уже показан в прошлых итогах урока (R2-01) */
+  hinted: boolean;
+  /** только если неверно */
+  correct_answer: string | null;
+  /** только если неверно */
+  error_type: LessonCheckErrorType | null;
+}
+
+export interface LessonCheck {
+  /** lesson — проверка урока; fix — итог «Исправить ошибки» («Исправлено correct из total») */
+  mode: "lesson" | "fix";
+  total: number;
+  correct: number;
+  /** «Правило урока» — текст этапа «объяснение» урока (≤ 600); null — нет */
+  rule: Localized | null;
+  /** в порядке урока */
+  items: LessonCheckItem[];
+  /** есть неверные — POST /v1/sessions/{id}/fix */
+  can_fix: boolean;
+  /** язык текстов заданий: "zh" | "uz"; нет поля — en */
+  lang?: TargetLanguage;
+}

@@ -43,7 +43,7 @@ describe("каталог release-notes.json", () => {
     expect(ILLUSTRATION_PATTERN).toBe(cat.limits.illustration_pattern);
     // спринт 7: заставка «Что нового» — взрослая и детская иллюстрации; спринт 8 — подписка за Stars (14+ и 6–13)
     // спринт 9 — короткие уроки и наборы слов (14+ и 6–13); спринт 10 — китайский (только 14+, детской заметки нет — К17)
-    expect(cat.illustrations.map((i) => i.key)).toEqual(["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids", "s9-words", "s9-words-kids", "s10-zh", "s11-uz"]);
+    expect(cat.illustrations.map((i) => i.key)).toEqual(["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids", "s9-words", "s9-words-kids", "s10-zh", "s11-uz", "s11-check"]);
     for (const i of cat.illustrations) expect(new RegExp(ILLUSTRATION_PATTERN).test(i.key), i.key).toBe(true);
     expect(NOTE_ROUTES).toEqual(expect.arrayContaining(["heroes", "shop", "badges", "game_history", "game_settings", "dictionary", "reading"]));
     expect(NOTE_ROUTES).toEqual(expect.arrayContaining(["friends", "leagues", "duels", "referrals"]));

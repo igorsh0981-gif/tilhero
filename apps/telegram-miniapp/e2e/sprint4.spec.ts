@@ -126,9 +126,12 @@ test.describe("урок 20 минут", () => {
     await expect(page.getByTestId("sm-not-cefr")).toContainText("Это не сертификат CEFR");
     await expect(page.getByTestId("sm-errors")).toContainText("I want a latte");
     await expect(page.getByTestId("sm-errors")).toContainText("лучше: I’d like a latte");
-    await expect(page.getByTestId("sm-item-a-gap")).toContainText("likes");
-    await expect(page.getByTestId("sm-item-a-gap")).toContainText("like");
-    await expect(page.getByTestId("sm-items")).not.toContainText("Could I have some water?");
+    // sprint 11 · stream R: «Проверка» — every check item ✓ / ✗ at once (instead of «Задания с ошибкой»)
+    await expect(page.getByTestId("sm-check-score")).toHaveText("1 из 2");
+    await expect(page.getByTestId("sm-check-a-gap")).toContainText("likes");
+    await expect(page.getByTestId("sm-check-a-gap").getByTestId("sm-check-right")).toHaveText("like");
+    await expect(page.getByTestId("sm-check-a-trans")).toHaveAttribute("data-correct", "true");
+    await expect(page.getByTestId("sm-items")).toHaveCount(0);
     await expect(page.getByTestId("sm-score-pronunciation")).toContainText("не оценивалось в этом формате");
     await expect(page.getByTestId("sm-skills")).toContainText("Вежливая просьба в кафе");
     await expect(page.getByTestId("sm-words")).toContainText("the bill");
@@ -562,10 +565,12 @@ test.describe("доделки координатора: AI_BUSY, тексты п
     await page.getByTestId("ls-history").getByRole("button").first().click();
     await expect(page.getByTestId("sm-appeal-state")).toContainText("Оценка исправлена.");
     await expect(page.getByTestId("sm-appeal-reason")).toHaveText("Текст апелляции удалён по сроку хранения.");
-    const errors = page.getByTestId("sm-error");
-    await expect(errors.first()).toHaveAttribute("data-redacted", "true");
-    await expect(page.getByTestId("sm-errors")).not.toContainText("Ваш вариант");
-    await expect(page.getByTestId("sm-errors")).not.toContainText("лучше:");
-    await expect(page.getByTestId("sm-error-type").first()).toHaveText("пропущенное слово");
+    // sprint 11 · stream R: the error left after the correction (the gap) is in «Проверка», not in «Над чем
+    // поработать»: the learner's answer is erased by the term, the mark and the type stay
+    await expect(page.getByTestId("sm-errors")).toHaveCount(0);
+    const gap = page.getByTestId("sm-check-a-gap");
+    await expect(gap.getByTestId("sm-check-yours")).toHaveText("без ответа");
+    await expect(gap.getByTestId("sm-check-type")).toHaveText("грамматика");
+    await expect(page.getByTestId("sm-check")).not.toContainText("likes");
   });
 });

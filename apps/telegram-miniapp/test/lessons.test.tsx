@@ -4,7 +4,7 @@
  * a child, errors shown by code) — pure reducer tests and the screens on a fake BFF built on the same lesson engine as
  * the Playwright mock (e2e/fixtures/lessons.ts).
  */
-import type { EvaluationView, LearningPlan, LessonSession, LessonStep, LessonSummary, SessionResponse, StepResult } from "@tilhero/contracts/bff";
+import type { EvaluationView, LearningPlan, LessonCheckItem, LessonSession, LessonStep, LessonSummary, SessionResponse, StepResult } from "@tilhero/contracts/bff";
 import { act, cleanup as cleanupRender, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
@@ -42,6 +42,7 @@ import {
   stageStrip,
   type RoleplayStep,
 } from "../src/domain/lessons";
+import { checkErrorType, checkTextLang, checkTone, isFixSummary, otherErrors } from "../src/domain/check";
 import { I18nProvider } from "../src/i18n";
 import { AppealScreen } from "../src/screens/lessons/AppealScreen";
 import { LessonCardScreen } from "../src/screens/lessons/LessonCardScreen";
@@ -339,7 +340,7 @@ describe("R2-03: «оценка появится позже» — re-read on a s
   });
   const later = (evaluated: boolean): LessonSummary => ({
     session_id: "s", kind: "lesson", title: L("x"), status: "completed", outcome: null, minutes: 5,
-    evaluation: evaluated ? evaluation() : null, skills: [], key_words: [], next_lesson: null, can_review: false,
+    evaluation: evaluated ? evaluation() : null, skills: [], key_words: [], next_lesson: null, can_review: false, check: null,
   });
   it("6 attempts with pauses 5, 10, 15, 20, 30, 40 s; a completed session without an evaluation only", () => {
     expect(EVAL_POLL_DELAYS_MS).toEqual([5_000, 10_000, 15_000, 20_000, 30_000, 40_000]);
@@ -581,9 +582,14 @@ describe("the lesson player", () => {
     expect(await screen.findByTestId("sm-not-cefr")).toHaveTextContent("Это не сертификат CEFR");
     expect(screen.getByTestId("sm-errors")).toHaveTextContent("I want a latte");
     expect(screen.getByTestId("sm-errors")).toHaveTextContent("лучше: I’d like a latte");
-    expect(screen.getByTestId("sm-item-a-gap")).toHaveTextContent("likes");
-    expect(screen.getByTestId("sm-item-a-gap")).toHaveTextContent("Верно");
-    expect(screen.queryByTestId("sm-item-a-trans")).toBeNull();
+    // sprint 11 · stream R: «Проверка» instead of «Задания с ошибкой» — every check item ✓ / ✗ and the score
+    expect(screen.getByTestId("sm-check-score")).toHaveTextContent("1 из 2");
+    expect(screen.getByTestId("sm-check-a-gap")).toHaveTextContent("likes");
+    expect(within(screen.getByTestId("sm-check-a-gap")).getByTestId("sm-check-right")).toHaveTextContent("like");
+    expect(screen.getByTestId("sm-check-a-trans")).toHaveAttribute("data-correct", "true");
+    expect(screen.queryByTestId("sm-items")).toBeNull();
+    // the key error of the gap is in the check, not again in «Над чем поработать»
+    expect(screen.getByTestId("sm-errors")).not.toHaveTextContent("likes");
     expect(screen.getByTestId("sm-score-pronunciation")).toHaveTextContent("не оценивалось в этом формате");
     // the open answer went as text; the lesson was finished once
     expect(server.callsTo(/\/steps\/s\d+$/).at(-1)!.body).toEqual({ text: "I'd like a coffee to go and the bill." });
@@ -1140,7 +1146,9 @@ describe("texts erased by retention (90 days): the appeal reason and the error f
       expect(e).not.toHaveTextContent("Ваш вариант");
       expect(e).not.toHaveTextContent("лучше:");
     }
-    expect(screen.getAllByTestId("sm-error-type").map((x) => x.textContent)).toEqual(["выбор слова", "пропущенное слово"]);
+    // sprint 11 · stream R: the error of the gap is in «Проверка» (its answer erased too), not in «Над чем поработать»
+    expect(screen.getAllByTestId("sm-error-type").map((x) => x.textContent)).toEqual(["выбор слова"]);
+    expect(within(screen.getByTestId("sm-check-a-gap")).getByTestId("sm-check-yours")).toHaveTextContent("без ответа");
     cleanupRender();
     renderAt(server, [{ name: "lessonSummary", sessionId: done.view.session_id }], "uz");
     expect(await screen.findByTestId("sm-appeal-reason")).toHaveTextContent("saqlash muddati tugagani uchun oʻchirildi");
@@ -1165,5 +1173,150 @@ describe("the lesson card by roleplay_mode (lessons knows the AI is off now)", (
     cleanupRender();
     mount({ stack: [{ name: "lessonCard", id: "l-a1-03-cafe" }] });
     expect(await screen.findByTestId("lc-format")).toHaveTextContent("выбор готовых реплик; свой ответ — если доступен ИИ");
+  });
+});
+
+/* ================================================================ sprint 11 · stream R: «Проверка урока» */
+
+/** A lesson of the mock played on the engine to «done» and finished: `wrong` — item ids answered wrong. */
+function finishedLesson(server: ReturnType<typeof fakeServer>, o: { kid?: boolean; wrong?: string[] } = {}): string {
+  const who = { owner: ME, kids: !!o.kid };
+  const q = new URLSearchParams();
+  const id = (server.engine.handle("POST", `/v1/lessons/${o.kid ? "l-k-01-animals" : "l-a1-03-cafe"}/sessions`, q, {}, { "idempotency-key": crypto.randomUUID() }, who)!.body as LessonSession).session_id;
+  const wrong = new Set(o.wrong ?? []);
+  const RIGHT: Record<string, unknown> = { "r-bill": 0, "r-order": ["Could", "I", "have", "the", "bill?"], "m-like": 0, "a-gap": "like", "a-trans": 0, "k-colour": 0 };
+  const WRONG: Record<string, unknown> = { "a-gap": "likes", "a-trans": 1, "k-colour": 1 };
+  for (let i = 0; i < 30; i++) {
+    const step = server.engine.handle("GET", `/v1/sessions/${id}/current`, q, {}, {}, who)!.body as LessonStep;
+    if (step.type === "done") break;
+    const body =
+      step.type === "item"
+        ? { answer: wrong.has(step.item.item_id) ? WRONG[step.item.item_id] : RIGHT[step.item.item_id] }
+        : step.type === "roleplay"
+          ? { choice_id: step.choices[0]!.choice_id }
+          : step.type === "open_answer"
+            ? { text: "I'd like a coffee." }
+            : {};
+    server.engine.handle("POST", `/v1/sessions/${id}/steps/${step.step_id}`, q, body, {}, who);
+  }
+  server.engine.handle("POST", `/v1/sessions/${id}/finish`, q, {}, {}, who);
+  return id;
+}
+
+describe("sprint 11 · stream R: «Проверка урока» — pure logic", () => {
+  const item = (o: Partial<LessonCheckItem> = {}): LessonCheckItem => ({
+    item_id: "a", prompt_en: "p", instruction: L("i"), your_answer: "x", correct: false, hinted: false, correct_answer: "y", error_type: "grammar", ...o,
+  });
+  it("the type of a mistake: ec.* words (unknown — other); none for a right item and for children", () => {
+    expect(checkErrorType(item(), false)).toBe("grammar");
+    expect(checkErrorType(item({ error_type: "case_suffix" }), false)).toBe("other");
+    expect(checkErrorType(item({ correct: true }), false)).toBeNull();
+    expect(checkErrorType(item(), true)).toBeNull();
+  });
+  it("key errors of the check items are not repeated; the tone of the score; «Исправить ошибки» waits for no evaluation", () => {
+    const errs = [
+      { turn_id: "a", evidence: "x", correction: "y", error_code: "gap_fill", severity: "medium" as const },
+      { turn_id: "T2", evidence: "I want", correction: "I’d like", error_code: "vocabulary", severity: "high" as const },
+    ];
+    expect(otherErrors(errs, { items: [item()] }).map((e) => e.turn_id)).toEqual(["T2"]);
+    expect(otherErrors(errs, null)).toHaveLength(2);
+    expect([checkTone({ correct: 5, total: 5 }), checkTone({ correct: 4, total: 5 }), checkTone({ correct: 0, total: 2 })]).toEqual(["all", "some", "none"]);
+    const check = { mode: "fix" as const, total: 1, correct: 0, rule: null, items: [item()], can_fix: true };
+    expect(isFixSummary({ check })).toBe(true);
+    expect(needsEvaluationPoll({ status: "completed", evaluation: null, check })).toBe(false);
+    expect(needsEvaluationPoll({ status: "completed", evaluation: null, check: { ...check, mode: "lesson" } })).toBe(true);
+    expect(checkTextLang("Можно мне воды?")).toBe("ru");
+    expect(checkTextLang("yoʻq", "uz")).toBe("uz-Latn");
+    expect(checkTextLang("你好", "uz")).toBe("zh-Hans");
+  });
+});
+
+describe("sprint 11 · stream R: «Проверка урока» in the summary", () => {
+  it("2 mistakes: ✓/✗ and the score at once, your → right answer, the type, «Правило урока»; «Исправить ошибки» → the player → «Исправлено 1 из 2»", async () => {
+    const server = fakeServer({ lessons: { evaluationLater: true } });
+    const id = finishedLesson(server, { wrong: ["a-gap", "a-trans"] });
+    renderAt(server, [{ name: "lessonSummary", sessionId: id }]);
+    const block = await screen.findByTestId("sm-check");
+    expect(within(block).getByRole("heading")).toHaveTextContent("Проверка");
+    expect(screen.getByTestId("sm-check-score")).toHaveTextContent("0 из 2");
+    expect(screen.getByTestId("sm-check-score")).toHaveAttribute("aria-label", "Верно 0 из 2");
+    const gap = screen.getByTestId("sm-check-a-gap");
+    expect(within(gap).getByTestId("sm-check-mark")).toHaveAttribute("aria-label", "неверно");
+    expect(within(gap).getByTestId("sm-check-yours")).toHaveTextContent("likes");
+    expect(within(gap).getByTestId("sm-check-right")).toHaveTextContent("like");
+    expect(within(gap).getByTestId("sm-check-type")).toHaveTextContent("грамматика");
+    expect(within(screen.getByTestId("sm-check-a-trans")).getByTestId("sm-check-type")).toHaveTextContent("неверный вариант");
+    expect(within(screen.getByTestId("sm-check-a-trans")).getByTestId("sm-check-right")).toHaveAttribute("lang", "ru");
+    const rule = within(gap).getByTestId("sm-check-rule");
+    expect(rule).not.toHaveAttribute("open");
+    await userEvent.click(within(rule).getByText("Правило урока"));
+    expect(rule).toHaveAttribute("open");
+    expect(rule).toHaveTextContent("I’d like (я бы хотел)");
+    // the evaluation is still coming; no «Задания с ошибкой» and no «Повторить упражнения» next to the check
+    expect(screen.getByTestId("sm-pending")).toBeInTheDocument();
+    expect(screen.queryByTestId("sm-items")).toBeNull();
+    expect(screen.queryByTestId("sm-review")).toBeNull();
+    await userEvent.click(screen.getByTestId("sm-fix"));
+    await waitFor(() => expect(navRef!.top?.name).toBe("player"));
+    const call = server.callsTo(`POST /v1/sessions/${id}/fix`)[0]!;
+    expect(call).toBeTruthy();
+    expect(server.engine.fixCalls).toEqual([id]);
+    // the player: only the wrong items, the correctness at once
+    await userEvent.type(await screen.findByTestId("pl-gap-input"), "like");
+    await userEvent.click(screen.getByTestId("pl-answer"));
+    expect(await screen.findByTestId("pl-feedback")).toHaveTextContent("Верно!");
+    await userEvent.click(screen.getByTestId("pl-next"));
+    await userEvent.click(await screen.findByTestId("pl-opt-2"));
+    await userEvent.click(screen.getByTestId("pl-answer"));
+    expect(await screen.findByTestId("pl-right-answer")).toHaveTextContent("Можно мне воды?");
+    await userEvent.click(screen.getByTestId("pl-next"));
+    await userEvent.click(await screen.findByTestId("pl-finish"));
+    await waitFor(() => expect(navRef!.top?.name).toBe("lessonSummary"));
+    expect(await screen.findByTestId("sm-task")).toHaveTextContent("Исправлено 1 из 2");
+    expect(screen.getByTestId("sm-check")).toHaveAttribute("data-mode", "fix");
+    expect(screen.queryByTestId("sm-pending")).toBeNull();
+    expect(screen.getByTestId("sm-check-a-gap")).toHaveAttribute("data-correct", "true");
+    expect(screen.getByTestId("sm-fix")).toBeInTheDocument(); // one is still wrong — once more
+  }, 30_000);
+
+  it("all right: «Все задания — верно», no «Исправить ошибки»", async () => {
+    const server = fakeServer();
+    const id = finishedLesson(server);
+    renderAt(server, [{ name: "lessonSummary", sessionId: id }]);
+    expect(await screen.findByTestId("sm-check-score")).toHaveTextContent("2 из 2");
+    expect(screen.getByTestId("sm-check-all")).toHaveTextContent("Все задания — верно");
+    expect(screen.queryByTestId("sm-fix")).toBeNull();
+    expect(screen.queryByTestId("sm-check-type")).toBeNull();
+  });
+
+  it("a child: the same data, simpler words, no type of the mistake", async () => {
+    const server = fakeServer({ kid: true });
+    const id = finishedLesson(server, { kid: true, wrong: ["k-colour"] });
+    render(
+      <I18nProvider initial="ru">
+        <Shell server={server} kid stack={[{ name: "lessonSummary", sessionId: id }]} />
+      </I18nProvider>,
+    );
+    const block = await screen.findByTestId("sm-check");
+    expect(within(block).getByRole("heading")).toHaveTextContent("Проверим ответы");
+    const row = screen.getByTestId("sm-check-k-colour");
+    expect(row).toHaveTextContent("Твой ответ");
+    expect(row).toHaveTextContent("Правильно");
+    expect(within(row).getByTestId("sm-check-mark")).toHaveAttribute("aria-label", "пока не так");
+    expect(within(row).queryByTestId("sm-check-type")).toBeNull();
+    expect(row).not.toHaveTextContent("Тип ошибки");
+    expect(block).toHaveTextContent("Попробуй эти задания ещё раз");
+    expect(screen.getByTestId("sm-fix")).toHaveTextContent("Исправить ошибки");
+  });
+
+  it("the Uzbek interface: UZ words, the score «2 tadan 0 ta», the content in its language", async () => {
+    const server = fakeServer();
+    const id = finishedLesson(server, { wrong: ["a-gap", "a-trans"] });
+    renderAt(server, [{ name: "lessonSummary", sessionId: id }], "uz");
+    expect(await screen.findByTestId("sm-check-score")).toHaveTextContent("2 tadan 0 ta");
+    expect(within(screen.getByTestId("sm-check")).getByRole("heading")).toHaveTextContent("Tekshiruv");
+    expect(within(screen.getByTestId("sm-check-a-gap")).getByTestId("sm-check-type")).toHaveTextContent("grammatika");
+    expect(screen.getByTestId("sm-check-a-gap")).toHaveTextContent("Dars qoidasi");
+    expect(screen.getByTestId("sm-fix")).toHaveTextContent("Xatolarni tuzatish");
   });
 });

@@ -5,6 +5,8 @@ import type {
   LearnerSessionKind,
   LessonCard,
   LessonCardDetail,
+  LessonCheck,
+  LessonCheckItem,
   LessonHistoryItem,
   LessonPart,
   LessonSession,
@@ -20,7 +22,7 @@ import type {
 } from "@tilhero/contracts/bff";
 import type { SessionKind } from "@tilhero/contracts/ai";
 import type { Band, Localized } from "@tilhero/contracts/content";
-import { scriptIssue, uzKey } from "@tilhero/contracts/uz";
+import { canon, scriptIssue, uzKey } from "@tilhero/contracts/uz";
 
 /**
  * Sprint 4 part of the mock telegram-bff (bff.ts «Спринт 4»): a small lesson engine with server-side state — the
@@ -108,6 +110,8 @@ interface ItemDef {
   zh?: { prompt_pinyin?: string | null; options_pinyin?: string[] | null; left_pinyin?: string[] };
   /** sprint 11: an item of Uzbek (lang uz; a typed gap is compared by uzKey — any apostrophe, any case) */
   uz?: true;
+  /** sprint 11 · stream R: the type of a mistake of a check item (lessons lesson_check.error_type; by default — by the type) */
+  etype?: string;
 }
 interface Node {
   speaker: string;
@@ -238,7 +242,7 @@ const ITEMS = {
   bill: { item_id: "r-bill", item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: "the bill", options: ["счёт", "чек", "очередь"], key: 0, right: "счёт", hint: L("Его просят в конце ужина.", "Uni kechki ovqat oxirida soʻraydilar.") },
   order: { item_id: "r-order", item_type: "order_words", instruction: L("Соберите вопрос «Можно мне счёт?»", "«Hisobni bersangiz?» savolini tuzing"), prompt_en: "Put the words in order", options: ["the", "Could", "bill?", "I", "have"], key: ["Could", "I", "have", "the", "bill?"], right: "Could I have the bill?", hint: L("Начните с Could.", "Could bilan boshlang.") },
   meaning: { item_id: "m-like", item_type: "meaning_check", instruction: L("Проверим понимание", "Tushunishni tekshiramiz"), prompt_en: "What does «I’d like» mean?", options: ["я бы хотел", "мне нравится", "я люблю"], key: 0, right: "я бы хотел" },
-  gap: { item_id: "a-gap", item_type: "gap_fill", instruction: L("Впишите пропущенное слово", "Tushib qolgan soʻzni yozing"), prompt_en: "I’d ___ a tea, please.", options: [], key: "like", right: "like" },
+  gap: { item_id: "a-gap", item_type: "gap_fill", instruction: L("Впишите пропущенное слово", "Tushib qolgan soʻzni yozing"), prompt_en: "I’d ___ a tea, please.", options: [], key: "like", right: "like", etype: "grammar" },
   trans: { item_id: "a-trans", item_type: "translate_choice", instruction: L("Выберите перевод фразы", "Ibora tarjimasini tanlang"), prompt_en: "Could I have some water?", options: ["Можно мне воды?", "Где вода?", "У меня есть вода."], key: 0, right: "Можно мне воды?" },
   kidColour: { item_id: "k-colour", item_type: "single_choice", instruction: L("Выбери перевод", "Tarjimani tanla"), prompt_en: "yellow", options: ["жёлтый", "синий", "красный"], key: 0, right: "жёлтый" },
   mxWhat: { item_id: "mx-what", item_type: "comprehension", instruction: L("Что заказал Азиз?", "Aziz nima buyurtma qildi?"), prompt_en: "What did Aziz order?", options: ["a tea", "a latte to go", "a cake"], key: 1, right: "a latte to go" },
@@ -572,6 +576,8 @@ interface Run {
   openText: string | null;
   summary: LessonSummary | null;
   sourceSession?: string;
+  /** sprint 11 · stream R: «Исправить ошибки» (a review of the wrong check items, no evaluation) */
+  fix?: boolean;
   /** the AI went away during this session (aiDropsOnText) */
   aiOff?: boolean;
   /** sprint 9: the easy mode (two mistakes in a row, «Слишком сложно»), mistakes in a row, «Как вам урок?», too-hard */
@@ -603,6 +609,8 @@ export class MockLessons {
   /** sprint 9: calls of «Слишком сложно» and «Как вам урок?» */
   tooHardCalls: Array<{ session_id: string; reason: unknown }> = [];
   ratingCalls: Array<{ session_id: string; rating: unknown }> = [];
+  /** sprint 11 · stream R: the sessions «Исправить ошибки» was started from */
+  fixCalls: string[] = [];
   evaluations = new Map<string, EvaluationView & { owner: string; session_id: string }>();
   appeals = new Map<string, Appeal & { owner: string }>();
   idem = new Map<string, unknown>();
@@ -798,7 +806,7 @@ export class MockLessons {
         step = {
           ...base,
           type: "item",
-          item: this.itemView(r, d.item, d.graded),
+          item: this.itemView(r, d.item, d.graded, !!r.fix),
           hint_available: !d.graded && !!d.item.hint,
           hints_used: r.hinted.has(d.item.item_id) ? 1 : 0,
           graded_later: d.graded,
@@ -893,8 +901,9 @@ export class MockLessons {
   }
 
   /** The item as the learner sees it: no key; sprint 9 — the practice fields, the easy mode (3 options, the hint). */
-  private itemView(r: Run, it: ItemDef, graded: boolean): StepItem {
-    const practice = !!it.practice && !graded;
+  private itemView(r: Run, it: ItemDef, graded: boolean, fix = false): StepItem {
+    // sprint 11 · stream R: «Исправить ошибки» — the check item with the correctness at once (practice)
+    const practice = (!!it.practice || fix) && !graded;
     const easy = practice && !!r.easy && it.item_type !== "match_pairs";
     let options = [...it.options];
     if (easy && typeof it.key === "number" && options.length > 3) {
@@ -1038,7 +1047,9 @@ export class MockLessons {
   }
 
   /* ---------- summary ---------- */
-  private finish(r: Run, evaluated = !this.sc.evaluationLater): LessonSummary {
+  private finish(r: Run, evaluatedArg = !this.sc.evaluationLater): LessonSummary {
+    // sprint 11 · stream R: «Исправить ошибки» is never evaluated (lessons: kind review with mode fix, no assessment)
+    const evaluated = evaluatedArg && !r.fix;
     const graded = [...r.answers.values()].filter((a) => a.stage === "assessment" || a.stage === "exercises" || a.stage === "questions");
     const rp = r.rp;
     const reading = r.view.kind === "reading";
@@ -1107,7 +1118,43 @@ export class MockLessons {
       key_words: reading ? [] : r.kids ? [{ en: "lion", gloss: L("лев", "sher") }, { en: "yellow", gloss: L("жёлтый", "sariq") }] : [{ en: "I’d like", gloss: L("я бы хотел", "men … xohlardim") }, { en: "the bill", gloss: L("счёт", "hisob") }, { en: "to go", gloss: L("с собой", "olib ketish uchun") }],
       next_lesson: r.view.kind === "lesson" && !r.kids ? { lesson_id: "l-a1-04-shop", module_id: "m-a1-02", title: L("В магазине: цены и размеры", "Doʻkonda: narx va oʻlchamlar"), goal: L("Спросить цену и размер", "Narx va oʻlchamni soʻrash"), level: "A1", kind: "core", duration_min: 20, primary_skill_id: "en.func.shop", scenario_id: null, stages: STAGES5 } : null,
       can_review: !practice && graded.some((a) => !a.correct),
+      check: this.checkOf(r, graded),
     };
+  }
+
+  /** Sprint 11 · stream R: «Проверка урока» as lessons lesson_check — the check items of a lesson (or of «Исправить
+   *  ошибки») with ✓ / ✗ at once, your answer → the right one, the type, the rule of the lesson. */
+  private checkOf(r: Run, graded: Array<{ item: ItemDef; value: unknown; hinted: boolean; correct: boolean; stage: SessionStage }>): LessonCheck | null {
+    if (r.view.kind !== "lesson" && !r.fix) return null;
+    const items: LessonCheckItem[] = graded
+      .filter((a) => a.stage === "assessment")
+      .map((a) => {
+        const your = a.value === null || a.value === undefined ? null : Array.isArray(a.value) ? a.value.join(" ") : typeof a.value === "number" ? a.item.options[a.value] ?? String(a.value) : String(a.value);
+        return {
+          item_id: a.item.item_id,
+          prompt_en: a.item.prompt_en,
+          instruction: a.item.instruction,
+          your_answer: your !== null && a.item.uz ? canon(your) : your,
+          correct: a.correct,
+          hinted: a.hinted,
+          correct_answer: a.correct ? null : a.item.right,
+          error_type: a.correct ? null : (a.item.etype ?? closedErrorCode(a.item.item_type)),
+        };
+      });
+    if (!items.length) return null;
+    const correct = items.filter((i) => i.correct).length;
+    return { mode: r.fix ? "fix" : "lesson", total: items.length, correct, rule: this.ruleOf(r), items, can_fix: correct < items.length, ...(r.view.lang ? { lang: r.view.lang } : {}) };
+  }
+
+  /** «Правило урока»: the explanation of the lesson (a short lesson — its tip); «Исправить ошибки» — of its lesson. */
+  private ruleOf(r: Run): Localized | null {
+    for (let x: Run | undefined = r, i = 0; x && i < 5; x = x.sourceSession ? this.runs.get(x.sourceSession) : undefined, i++) {
+      const ex = x.plan.find((d): d is Extract<Def, { kind: "explanation" }> => d.kind === "explanation");
+      if (ex) return ex.instructions;
+      const tip = x.plan.find((d): d is Extract<Def, { kind: "tip" }> => d.kind === "tip");
+      if (tip) return tip.text;
+    }
+    return null;
   }
 
   /* ---------- sprint 5: reading sessions (POST /v1/practice/readings/{id}/sessions, routed by MockMemory) ---------- */
@@ -1157,7 +1204,7 @@ export class MockLessons {
     const score = { correct: answers.filter((a) => a.correct).length, total };
     const duelId = this.duelOf.get(r.view.session_id);
     if (duelId) this.onDuelFinished?.(duelId, r.owner, score);
-    return { session_id: r.view.session_id, kind: "duel", title: r.view.title, status: "completed", outcome: null, minutes: Math.max(1, r.view.minutes), evaluation: null, skills: [], key_words: [], next_lesson: null, can_review: false };
+    return { session_id: r.view.session_id, kind: "duel", title: r.view.title, status: "completed", outcome: null, minutes: Math.max(1, r.view.minutes), evaluation: null, skills: [], key_words: [], next_lesson: null, can_review: false, check: null };
   }
 
   /** The session of a duel: my answers with the keys (only after the end of the duel — checked by the caller). */
@@ -1205,6 +1252,8 @@ export class MockLessons {
       const erase = (e: EvaluationView["key_errors"][number]) => ({ ...e, evidence: "", correction: "" });
       stored.key_errors = stored.key_errors.map(erase);
       r.summary.evaluation!.key_errors = r.summary.evaluation!.key_errors.map(erase);
+      // sprint 11 · stream R: lessons erases the learner's answers of the check too (the marks stay)
+      if (r.summary.check) r.summary.check = { ...r.summary.check, items: r.summary.check.items.map((i) => ({ ...i, your_answer: null })) };
     }
     return r;
   }
@@ -1690,6 +1739,25 @@ export class MockLessons {
       if (r.rating && r.rating !== rating) return fail(409, "DIFFICULTY_ALREADY_SET", { rating: r.rating });
       r.rating = rating;
       return ok(undefined, 204);
+    }
+    // ---- sprint 11 · stream R: «Исправить ошибки» — the wrong items of the check once more, no evaluation ----
+    if (action === "fix" && method === "POST") {
+      if (!idemKey) return fail(400, "IDEMPOTENCY_KEY_REQUIRED");
+      const ik = `${owner}:fix:${idemKey}`;
+      if (this.idem.has(ik)) return ok(this.runs.get(this.idem.get(ik) as string)!.view, 201);
+      const check = r.summary?.check;
+      if (!check?.can_fix) return fail(409, "NOTHING_TO_REVIEW");
+      const openRun = [...this.runs.values()].find((x) => x.owner === owner && isOpenSt(x.view.status));
+      if (openRun) return fail(409, "SESSION_ACTIVE", { session_id: openRun.view.session_id, kind: openRun.view.kind, title: openRun.view.title });
+      this.fixCalls.push(r.view.session_id);
+      const wrong = check.items.filter((i) => !i.correct).map((i) => r.answers.get(i.item_id)!.item);
+      const plan: Def[] = [...wrong.map((item) => ({ kind: "item" as const, stage: "assessment" as const, item, graded: false })), { kind: "done" }];
+      const fx = this.newRun(owner, kids, "review", { lesson_id: r.view.lesson_id ?? undefined, title: r.view.title }, plan);
+      fx.fix = true;
+      fx.sourceSession = r.view.session_id;
+      if (r.view.lang) fx.view.lang = r.view.lang;
+      this.idem.set(ik, fx.view.session_id);
+      return ok(fx.view, 201);
     }
     if (action === "review" && method === "POST") {
       if (!idemKey) return fail(422, "IDEMPOTENCY_KEY_REQUIRED");

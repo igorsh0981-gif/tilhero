@@ -15,6 +15,7 @@ uz-UZ-m; «по порядку» — через пробел, как у англ
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
@@ -29,6 +30,8 @@ ORDER_TYPES = frozenset({"order_words", "order_lines"})
 MEDIA_ITEM_TYPES = {"comprehension": "comprehension", "gap_fill": "gap_fill_media", "order_lines": "order_lines",
                     "phrase_meaning": "phrase_meaning"}  # shadowing и roleplay — до голоса (пропускаются)
 MAX_GAP_ANSWER = 100
+_APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "`": "'"})
+_FULLWIDTH = str.maketrans({"，": ",", "。": ".", "？": "?", "！": "!", "：": ":", "；": ";", "（": "(", "）": ")"})
 _TRAILING = re.compile(r"[\s.,!?;:…»\"')]+$")
 _LEADING = re.compile(r"^[\s«\"'(]+")
 
@@ -139,10 +142,13 @@ def exercise_view(ex: dict[str, Any], seed: str) -> dict[str, Any]:
 
 def normalize_gap(value: str, lang: str = "en") -> str:
     """gap_fill: без регистра, лишних пробелов и концевой пунктуации (как в assessment). Узбекский (спринт 11) — ключ
-    `uz_key`: апострофы по позиции (' ‘ ’ ` ´ ʻ ʼ — одно и то же), регистр не важен; oʻn и on — разные слова."""
+    `uz_key`: апострофы по позиции (' ‘ ’ ` ´ ʻ ʼ — одно и то же), регистр не важен; oʻn и on — разные слова.
+    Спринт 11 · поток R (проверка урока сразу в итогах — так же, как оценит assessment): NFC, типографские апострофы
+    (’ ‘ ʼ `) — как ', полноширинные знаки — как обычные (iOS ставит ’ в «I’m»)."""
     if lang == "uz":
         return uz_key(value)
-    v = _LEADING.sub("", _TRAILING.sub("", value.strip()))
+    v = unicodedata.normalize("NFC", value).translate(_APOSTROPHES).translate(_FULLWIDTH)
+    v = _LEADING.sub("", _TRAILING.sub("", v.strip()))
     return " ".join(v.casefold().split())
 
 
@@ -170,7 +176,8 @@ def validate_answer(item_type: str, options: list[str], answer: Any, dont_know: 
 
 
 def grade_control_item(item: dict[str, Any], answer: Any, lang: str = "en") -> bool:
-    """Проверка по ключу опубликованной версии (только повторение — проверку без подсказок оценивает assessment).
+    """Проверка по ключу опубликованной версии: повторение, проверка уровня, «Проверка урока» в итогах и «Исправить
+    ошибки» (спринт 11 · поток R — отметки сразу; навыки и зачёт по-прежнему оценивает assessment).
     lang (спринт 11) — сравнение пропуска узбекского по `uz_key`."""
     key = item.get("answer")
     if answer is None:

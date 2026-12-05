@@ -300,6 +300,8 @@ export function createBff(client: ApiClient) {
     finishSession: (id: string) => client.request<LessonSummary | LevelCheckResult>("POST", `/v1/sessions/${enc(id)}/finish`),
     sessionSummary: (id: string) => get<LessonSummary>(`/v1/sessions/${enc(id)}/summary`),
     startReview: (id: string, key: string) => client.request<LessonSession>("POST", `/v1/sessions/${enc(id)}/review`, { idempotencyKey: key }),
+    /** sprint 11 · stream R: «Исправить ошибки» — the wrong items of the check once more (kind review, no evaluation) */
+    startFix: (id: string, key: string) => client.request<LessonSession>("POST", `/v1/sessions/${enc(id)}/fix`, { idempotencyKey: key }),
     sessions: (kind: SessionKind | null, cursor: string | null) => get<Page<LessonHistoryItem>>("/v1/sessions", { kind, cursor, limit: 20 }),
     evaluation: (id: string) => get<EvaluationView>(`/v1/evaluations/${enc(id)}`),
     appeal: (id: string, reason: string, key: string) => client.request<Appeal>("POST", `/v1/evaluations/${enc(id)}/appeal`, { body: { reason }, idempotencyKey: key }),
