@@ -1,0 +1,786 @@
+[
+  {
+    "lesson_id": "uz-l-a0-01-salom",
+    "course_id": "uz-core",
+    "module_id": "uz-m0-alifbo",
+    "title": {
+      "ru": "Салом и рахмат",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Поздороваться, поблагодарить и попрощаться по-узбекски",
+      "uz": ""
+    },
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "primary_skill_id": "uz.a0.function.greetings",
+    "secondary_skill_ids": [],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Это первый урок — вспоминать пока нечего.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 4,
+        "instructions": {
+          "ru": "Узбекские слова читаются так, как пишутся, а ударение почти всегда на последнем слоге: salOm, rahmAt. Буква oʻ — звук между «о» и «у»: yoʻq — «нет». В конце — xayr.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 4,
+        "instructions": {
+          "ru": "Ролевая игра: поздоровайтесь с Дилнозой.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: пять заданий.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: salom, rahmat, xayr.",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "salom",
+        "gloss": {
+          "ru": "привет, здравствуйте",
+          "uz": ""
+        },
+        "example_en": "Salom, Aziz!"
+      },
+      {
+        "en": "rahmat",
+        "gloss": {
+          "ru": "спасибо",
+          "uz": ""
+        },
+        "example_en": "Katta rahmat!"
+      },
+      {
+        "en": "ha",
+        "gloss": {
+          "ru": "да",
+          "uz": ""
+        },
+        "example_en": "Ha, men Aziz."
+      },
+      {
+        "en": "yoʻq",
+        "gloss": {
+          "ru": "нет",
+          "uz": ""
+        },
+        "example_en": "Yoʻq, men Jasur."
+      },
+      {
+        "en": "kechirasiz",
+        "gloss": {
+          "ru": "извините",
+          "uz": ""
+        },
+        "example_en": "Kechirasiz, siz Dilnozamisiz?"
+      },
+      {
+        "en": "xayr",
+        "gloss": {
+          "ru": "до свидания",
+          "uz": ""
+        },
+        "example_en": "Xayr, Malika!"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Salom! Mening ismim Aziz.",
+        "gloss": {
+          "ru": "Привет! Меня зовут Азиз.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Rahmat, xayr!",
+        "gloss": {
+          "ru": "Спасибо, до свидания!",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Ha, men talabaman.",
+        "gloss": {
+          "ru": "Да, я студент.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Yoʻq, men oʻqituvchi emasman.",
+        "gloss": {
+          "ru": "Нет, я не учитель.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kechirasiz, siz Dilnozamisiz?",
+        "gloss": {
+          "ru": "Извините, вы Дилноза?",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a0-01-salom",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a0-01-salom-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a0.function.greetings",
+        "instruction": {
+          "ru": "Выберите слово «спасибо».",
+          "uz": ""
+        },
+        "prompt_en": "Katta …!",
+        "options": [
+          "rahmat",
+          "salom",
+          "xayr"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a0-01-salom-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a0.function.greetings",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Извините»?",
+          "uz": ""
+        },
+        "prompt_en": "",
+        "options": [
+          "Rahmat.",
+          "Kechirasiz.",
+          "Xayr."
+        ],
+        "answer": 1
+      },
+      {
+        "item_id": "uz-l-a0-01-salom-c3",
+        "type": "order_words",
+        "skill_id": "uz.a0.function.greetings",
+        "instruction": {
+          "ru": "Соберите фразу: «Меня зовут Азиз.»",
+          "uz": ""
+        },
+        "prompt_en": "",
+        "options": [
+          "Aziz.",
+          "Mening",
+          "ismim"
+        ],
+        "answer": [
+          "Mening",
+          "ismim",
+          "Aziz."
+        ]
+      },
+      {
+        "item_id": "uz-l-a0-01-salom-c4",
+        "type": "single_choice",
+        "skill_id": "uz.a0.function.greetings",
+        "instruction": {
+          "ru": "Как сказать «нет»?",
+          "uz": ""
+        },
+        "prompt_en": "",
+        "options": [
+          "ha",
+          "yoʻq",
+          "xayr"
+        ],
+        "answer": 1
+      },
+      {
+        "item_id": "uz-l-a0-01-salom-c5",
+        "type": "translate_choice",
+        "skill_id": "uz.a0.function.greetings",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Спасибо, до свидания!»?",
+          "uz": ""
+        },
+        "prompt_en": "Dilnoza: Xayr, Aziz!",
+        "options": [
+          "Salom, Aziz!",
+          "Rahmat, xayr!",
+          "Ha, men talabaman."
+        ],
+        "answer": 1
+      }
+    ],
+    "hints": []
+  },
+  {
+    "lesson_id": "uz-l-a1-01-tanishuv",
+    "course_id": "uz-core",
+    "module_id": "uz-m1-tanishuv",
+    "title": {
+      "ru": "Откуда вы?",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Назвать имя, страну и язык, спросить собеседника",
+      "uz": ""
+    },
+    "level": "A1",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "primary_skill_id": "uz.a1.function.introduce",
+    "secondary_skill_ids": [
+      "uz.a1.writing.spelling"
+    ],
+    "prerequisite_skill_ids": [
+      "uz.a0.function.greetings"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните приветствия прошлого урока.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 4,
+        "instructions": {
+          "ru": "Личное окончание стоит в конце слова: talaba — «студент», talabaman — «я студент». Вопрос «откуда вы?» — Siz qayerliksiz? Апостроф пишется в oʻ и gʻ (oʻzbek) и как разделитель-тутук (maʼno).",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 4,
+        "instructions": {
+          "ru": "Ролевая игра: знакомство с Дилнозой и Жасуром.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: шесть заданий.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Расскажите о себе в двух фразах.",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "oʻzbek",
+        "gloss": {
+          "ru": "узбек; узбекский",
+          "uz": ""
+        },
+        "example_en": "Men oʻzbek tilini oʻrganyapman."
+      },
+      {
+        "en": "ism",
+        "gloss": {
+          "ru": "имя",
+          "uz": ""
+        },
+        "example_en": "Ismingiz nima?"
+      },
+      {
+        "en": "talaba",
+        "gloss": {
+          "ru": "студент",
+          "uz": ""
+        },
+        "example_en": "Men talabaman."
+      },
+      {
+        "en": "oʻqituvchi",
+        "gloss": {
+          "ru": "учитель",
+          "uz": ""
+        },
+        "example_en": "Dilnoza oʻqituvchi."
+      },
+      {
+        "en": "maʼno",
+        "gloss": {
+          "ru": "смысл, значение",
+          "uz": ""
+        },
+        "example_en": "Bu soʻzning maʼnosi nima?"
+      },
+      {
+        "en": "qayerlik",
+        "gloss": {
+          "ru": "откуда родом",
+          "uz": ""
+        },
+        "example_en": "Siz qayerliksiz?"
+      },
+      {
+        "en": "doʻst",
+        "gloss": {
+          "ru": "друг",
+          "uz": ""
+        },
+        "example_en": "U mening doʻstim."
+      },
+      {
+        "en": "yaxshi",
+        "gloss": {
+          "ru": "хорошо; хороший",
+          "uz": ""
+        },
+        "example_en": "Juda yaxshi!"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Salom! Men Aziz, men talabaman.",
+        "gloss": {
+          "ru": "Привет! Я Азиз, я студент.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Dilnoza oʻzbek tilini yaxshi biladi.",
+        "gloss": {
+          "ru": "Дилноза хорошо знает узбекский язык.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Bu soʻzning maʼnosi nima?",
+        "gloss": {
+          "ru": "Что значит это слово?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Aziz mening yaxshi doʻstim.",
+        "gloss": {
+          "ru": "Азиз — мой хороший друг.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Oʻqituvchi oʻzbek, talaba rus.",
+        "gloss": {
+          "ru": "Учитель — узбек, студент — русский.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Siz qayerliksiz? Men Toshkentlikman.",
+        "gloss": {
+          "ru": "Откуда вы? Я из Ташкента.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": "uz-sc-a1-01-tanishuv",
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-a1-01-tanishuv-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a1.function.introduce",
+        "instruction": {
+          "ru": "Как спросить, откуда человек?",
+          "uz": ""
+        },
+        "prompt_en": "",
+        "options": [
+          "Siz qayerliksiz?",
+          "Ismingiz nima?",
+          "Rahmat!"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a1-01-tanishuv-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a1.function.introduce",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Я студент»?",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Siz kimsiz?",
+        "options": [
+          "Men oʻqituvchiman.",
+          "Men talabaman.",
+          "Men oʻzbekman."
+        ],
+        "answer": 1
+      },
+      {
+        "item_id": "uz-l-a1-01-tanishuv-c3",
+        "type": "order_words",
+        "skill_id": "uz.a1.function.introduce",
+        "instruction": {
+          "ru": "Соберите фразу: «Азиз — мой друг.»",
+          "uz": ""
+        },
+        "prompt_en": "",
+        "options": [
+          "doʻstim.",
+          "Aziz",
+          "mening"
+        ],
+        "answer": [
+          "Aziz",
+          "mening",
+          "doʻstim."
+        ]
+      },
+      {
+        "item_id": "uz-l-a1-01-tanishuv-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a1.writing.spelling",
+        "instruction": {
+          "ru": "Впишите пропущенное слово: «Я изучаю узбекский язык.»",
+          "uz": ""
+        },
+        "prompt_en": "Men ___ tilini oʻrganyapman.",
+        "options": [],
+        "answer": [
+          "oʻzbek"
+        ]
+      },
+      {
+        "item_id": "uz-l-a1-01-tanishuv-c5",
+        "type": "gap_fill",
+        "skill_id": "uz.a1.function.introduce",
+        "instruction": {
+          "ru": "Впишите пропущенное слово: «Что значит это слово?»",
+          "uz": ""
+        },
+        "prompt_en": "Bu soʻzning ___ nima?",
+        "options": [],
+        "answer": [
+          "maʼnosi"
+        ]
+      },
+      {
+        "item_id": "uz-l-a1-01-tanishuv-c6",
+        "type": "single_choice",
+        "skill_id": "uz.a1.function.introduce",
+        "instruction": {
+          "ru": "Выберите слово «учитель».",
+          "uz": ""
+        },
+        "prompt_en": "Dilnoza …",
+        "options": [
+          "oʻqituvchi",
+          "talaba",
+          "doʻst"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": []
+  },
+  {
+    "lesson_id": "uz-l-b1-01-sayohat",
+    "course_id": "uz-core",
+    "module_id": "uz-m9-sayohat",
+    "title": {
+      "ru": "Поездка в Самарканд",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Рассказать о поездке: билеты, дорога, впечатления",
+      "uz": ""
+    },
+    "level": "B1",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "travel"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "primary_skill_id": "uz.b1.function.travel",
+    "secondary_skill_ids": [],
+    "prerequisite_skill_ids": [
+      "uz.a1.writing.spelling"
+    ],
+    "duration_min": 15,
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните, как пишутся слова с апострофом.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 4,
+        "instructions": {
+          "ru": "Условие выражает окончание -sa: kechiksa — «если опоздает». Впечатление — taassurot: katta taassurot qoldirdi.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 4,
+        "instructions": {
+          "ru": "Ролевая игра: поздоровайтесь.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: пять заданий.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Расскажите о поездке в трёх фразах.",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "sayohat",
+        "gloss": {
+          "ru": "путешествие",
+          "uz": ""
+        },
+        "example_en": "Sayohat juda qiziqarli boʻldi."
+      },
+      {
+        "en": "chipta",
+        "gloss": {
+          "ru": "билет",
+          "uz": ""
+        },
+        "example_en": "Men poyezdga chipta oldim."
+      },
+      {
+        "en": "poyezd",
+        "gloss": {
+          "ru": "поезд",
+          "uz": ""
+        },
+        "example_en": "Poyezd soat sakkizda joʻnaydi."
+      },
+      {
+        "en": "kechikmoq",
+        "gloss": {
+          "ru": "опаздывать",
+          "uz": ""
+        },
+        "example_en": "Avtobus yarim soat kechikdi."
+      },
+      {
+        "en": "taassurot",
+        "gloss": {
+          "ru": "впечатление",
+          "uz": ""
+        },
+        "example_en": "Shahar menda katta taassurot qoldirdi."
+      },
+      {
+        "en": "yoʻl",
+        "gloss": {
+          "ru": "дорога, путь",
+          "uz": ""
+        },
+        "example_en": "Yoʻl uzoq edi."
+      }
+    ],
+    "examples": [
+      {
+        "en": "Biz Samarqandga poyezdda bordik.",
+        "gloss": {
+          "ru": "Мы поехали в Самарканд на поезде.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Kassada chipta qolmagan edi.",
+        "gloss": {
+          "ru": "В кассе билетов не осталось.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Yoʻl uzoq boʻlsa ham, sayohat yoqdi.",
+        "gloss": {
+          "ru": "Хотя дорога была долгой, поездка понравилась.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Samarqand menda katta taassurot qoldirdi.",
+        "gloss": {
+          "ru": "Самарканд произвёл на меня большое впечатление.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Agar poyezd kechiksa, sizga qoʻngʻiroq qilaman.",
+        "gloss": {
+          "ru": "Если поезд опоздает, я вам позвоню.",
+          "uz": ""
+        }
+      }
+    ],
+    "scenario_id": null,
+    "rubric_id": "r-lesson-core",
+    "control_items": [
+      {
+        "item_id": "uz-l-b1-01-sayohat-c1",
+        "type": "single_choice",
+        "skill_id": "uz.b1.function.travel",
+        "instruction": {
+          "ru": "Что сказать в кассе?",
+          "uz": ""
+        },
+        "prompt_en": "",
+        "options": [
+          "Samarqandga bitta chipta bering.",
+          "Poyezd kechikdi.",
+          "Yoʻl uzoq edi."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-b1-01-sayohat-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.b1.function.travel",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «Если поезд опоздает, я вам позвоню»?",
+          "uz": ""
+        },
+        "prompt_en": "",
+        "options": [
+          "Poyezd bir soat kechikdi.",
+          "Agar poyezd kechiksa, sizga qoʻngʻiroq qilaman.",
+          "Men poyezdga chipta oldim."
+        ],
+        "answer": 1
+      },
+      {
+        "item_id": "uz-l-b1-01-sayohat-c3",
+        "type": "order_words",
+        "skill_id": "uz.b1.function.travel",
+        "instruction": {
+          "ru": "Соберите фразу: «Мы поехали в Самарканд на поезде.»",
+          "uz": ""
+        },
+        "prompt_en": "",
+        "options": [
+          "bordik.",
+          "Samarqandga",
+          "Biz",
+          "poyezdda"
+        ],
+        "answer": [
+          "Biz",
+          "Samarqandga",
+          "poyezdda",
+          "bordik."
+        ]
+      },
+      {
+        "item_id": "uz-l-b1-01-sayohat-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.b1.function.travel",
+        "instruction": {
+          "ru": "Впишите пропущенное слово: «В кассе билетов не осталось.»",
+          "uz": ""
+        },
+        "prompt_en": "Kassada ___ qolmagan edi.",
+        "options": [],
+        "answer": [
+          "chipta"
+        ]
+      },
+      {
+        "item_id": "uz-l-b1-01-sayohat-c5",
+        "type": "single_choice",
+        "skill_id": "uz.b1.function.travel",
+        "instruction": {
+          "ru": "Как сказать «большое впечатление»?",
+          "uz": ""
+        },
+        "prompt_en": "",
+        "options": [
+          "katta taassurot",
+          "uzoq yoʻl",
+          "qiziqarli sayohat"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": []
+  }
+]

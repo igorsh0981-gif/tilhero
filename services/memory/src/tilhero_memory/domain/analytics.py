@@ -16,7 +16,7 @@ from sqlalchemy import Integer, case, distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_memory.clients import CatalogGateway
-from tilhero_memory.domain import explanations
+from tilhero_memory.domain import explanations, pairs
 from tilhero_memory.domain.common import iso
 from tilhero_memory.models import Card, RetentionCheck, ReviewLog, ReviewSession
 
@@ -111,7 +111,9 @@ async def forgetting(db: AsyncSession, catalog: CatalogGateway, pair_id: str, pe
     for code in sorted(set(err_cards) | set(repeats), key=lambda c: c or ""):
         n, learners = err_cards.get(code, (0, 0))
         hidden = learners < K_MIN
-        repeated_errors.append({"error_code": code or "other", "label": explanations.label(code),
+        repeated_errors.append({"error_code": code or "other",
+                                # спринт 11: подпись кода — справочник изучаемого языка пары (uz — свои коды)
+                                "label": explanations.label(code, pairs.suffix_lang(pair_id)),
                                 "learners_with_repeats": 0 if hidden else int(repeats.get(code, 0)),
                                 "cards": 0 if hidden else n, "hidden": hidden})
 

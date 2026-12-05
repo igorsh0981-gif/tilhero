@@ -1,7 +1,8 @@
 """Клиент catalog (INTERNAL_API §1.4 спринта 3 и §4 спринта 4) с кешами.
 
 - `GET /internal/v1/pairs` → пары (кеш PAIRS_CACHE_TTL_SECONDS; catalog недоступен — только пара по умолчанию);
-  спринт 10 — и изучаемый язык пары `target` (en | zh; нет поля — en);
+  спринт 10 — и изучаемый язык пары `target` (en | zh; нет поля — en); спринт 11 — `ui_locales` (локали текстов
+  контента пары, К5) и `voice` (голос пары, К7);
 - `GET /internal/v1/courses/{course_id}/snapshot` — снимок курса (опубликованные уроки, навыки) по ETag;
 - `GET /internal/v1/versions/{kind}/{key}/{version}` — полная версия с ключами (published или archived);
   версии неизменяемы — кеш бессрочный (LRU). Ключи используются только для формирования и проверки шагов
@@ -40,16 +41,45 @@ def catalog_unavailable() -> ApiError:
     return unavailable("CATALOG_UNAVAILABLE", "Каталог уроков временно недоступен — попробуйте ещё раз")
 
 
+DEFAULT_UI_LOCALES: tuple[str, ...] = ("ru", "uz")
+
+
 @dataclass(frozen=True)
 class PairInfo:
     pair_id: str
     status: str
     course_id: str | None
     target: str = "en"  # спринт 10: изучаемый язык пары (pair.target)
+    # спринт 11 (INTERNAL_API §0, §4.1, К5, К7): локали текстов контента пары (ru-uz — только ru) и голос пары
+    # (languages[target].tts.provider: server | device | None — озвучки сервера нет)
+    ui_locales: tuple[str, ...] = DEFAULT_UI_LOCALES
+    voice: str | None = "server"
 
     @property
     def available(self) -> bool:
         return self.status == "published"
+
+
+def _ui_locales(raw: Any, target: str) -> tuple[str, ...]:
+    """PairDirectoryItem.ui_locales; нет поля или оно не список локалей — для uz ("ru",) (К5), иначе ("ru", "uz")."""
+    if isinstance(raw, list) and raw and all(x in DEFAULT_UI_LOCALES for x in raw):
+        return tuple(dict.fromkeys(str(x) for x in raw))
+    return ("ru",) if target == "uz" else DEFAULT_UI_LOCALES
+
+
+def _voice(item: dict[str, Any], target: str) -> str | None:
+    """PairDirectoryItem.voice (§3.6); нет поля (catalog до спринта 11) — английская пара server, остальные null."""
+    if "voice" not in item:
+        return "server" if target == "en" else None
+    value = item.get("voice")
+    return str(value) if value in ("server", "device") else None
+
+
+def pair_info(item: dict[str, Any]) -> PairInfo:
+    target = str(item.get("target") or "en")
+    return PairInfo(str(item["pair_id"]), str(item.get("status", "")),
+                    str(item["course_id"]) if item.get("course_id") else None, target,
+                    _ui_locales(item.get("ui_locales"), target), _voice(item, target))
 
 
 @dataclass
@@ -117,12 +147,7 @@ class CatalogGateway:
             items = data.get("items") if isinstance(data, dict) else None
             if not isinstance(items, list):
                 raise ValueError("pairs: items is not a list")
-            pairs = {
-                str(p["pair_id"]): PairInfo(str(p["pair_id"]), str(p.get("status", "")),
-                                            str(p["course_id"]) if p.get("course_id") else None,
-                                            str(p.get("target") or "en"))
-                for p in items if isinstance(p, dict) and p.get("pair_id")
-            }
+            pairs = {str(p["pair_id"]): pair_info(p) for p in items if isinstance(p, dict) and p.get("pair_id")}
             self._pairs = (now + self.settings.pairs_cache_ttl_seconds, pairs)
         except (UpstreamError, ValueError, KeyError, TypeError) as exc:
             log.warning("catalog pairs unavailable, default pair only", extra={"error_type": type(exc).__name__})

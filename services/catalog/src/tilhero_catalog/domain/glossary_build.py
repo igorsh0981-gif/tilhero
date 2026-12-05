@@ -24,6 +24,10 @@
 Спринт 10: у пары с изучаемым zh формы и ключи — по правилам китайского (domain/text.py, lang="zh": без пробелов и
 знаков), у статьи — пиньинь леммы (`pinyin` ключевого слова урока и слова набора). Столбец `pinyin` появился в 0007:
 английские элементы его не пишут (миграции 0004–0006 работают на схеме без него).
+
+Спринт 11: у пары с изучаемым uz формы — ключ `uz_key` (domain/text.py, lang="uz": канон апострофов по позиции,
+`ʻ ʼ` — не `'`), лемма — в каноне апострофов (`canon`), многословное слово — `phrase` (как en); формы слова набора
+(`forms`: oʻgʻil → oʻgʻli) — тоже формы статьи: перевод по тапу «oʻgʻlim» находит «oʻgʻil» (glossary.lookup).
 """
 
 from __future__ import annotations
@@ -185,10 +189,15 @@ def pairs_for(conn: Connection, kind: str, payload: dict[str, Any]) -> list[str]
         {"t": language}).scalars()]
 
 
+def lang_of_target(target: object) -> Lang:
+    """Изучаемый язык для правил форм: zh, uz или en (остальные — как en)."""
+    return "zh" if target == "zh" else "uz" if target == "uz" else "en"
+
+
 def pair_lang(conn: Connection, pair_id: str) -> Lang:
-    """Изучаемый язык пары для правил форм: zh или en (остальные — как en)."""
+    """Изучаемый язык пары для правил форм: zh, uz или en (остальные — как en)."""
     target = conn.execute(sa.text("SELECT target FROM language_pairs WHERE pair_id = :p"), {"p": pair_id}).scalar()
-    return "zh" if target == "zh" else "en"
+    return lang_of_target(target)
 
 
 def lock_pair(conn: Connection, pair_id: str) -> None:
@@ -274,7 +283,7 @@ def _apply_item(conn: Connection, pair_id: str, item: Item, ref: dict[str, Any],
             conn.execute(entries_t.update().where(entries_t.c.entry_id == entry_id).values(**values))
     if free:
         entry_id = uuid.uuid4()
-        pos = item.part_of_speech or ("phrase" if lang == "en" and any(" " in f for f in free) else None)
+        pos = item.part_of_speech or ("phrase" if lang != "zh" and any(" " in f for f in free) else None)
         # pinyin — только если есть (столбец с 0007; английские элементы его не пишут)
         extra = {"pinyin": item.pinyin} if item.pinyin is not None else {}
         conn.execute(entries_t.insert().values(

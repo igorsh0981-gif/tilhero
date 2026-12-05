@@ -22,6 +22,13 @@ skip_group, rq_kind}: 2 ошибки подряд в частях 1–2 → easy
 (domain/micro_zh.py): tone_choice / pinyin_choice / hanzi_choice, сборка из `tokens`, пропуск подстрокой, подсказки
 пиньинем; у задания — поля lang, prompt_pinyin, options_pinyin. Английский путь (lang "en") не меняется: у его шагов
 полей спринта 10 нет.
+
+Спринт 11 (INTERNAL_API §4.1, К4, К5, К7): узбекский (plan.lang = "uz") — английский путь шагов с `lang: "uz"` у
+заданий, знакомства и подсказки; «на слух» (listen_choice) — только если у пары был голос server при старте (иначе круг
+заданий слова — meaning_choice / en_choice); названия английских букв — только en; пропуск — по точному слову примера
+(граница слова — буквы, цифры, ʻ ʼ ' ’; словоформы не разбираются, Уточнение 3); сравнение ввода — `uz_key`.
+Тексты контента (переводы в вариантах и в подстановках инструкций) — по локалям контента пары (`locales`, К5: у ru-uz
+только RU — ответ не раскрывается узбекским переводом).
 """
 
 from __future__ import annotations
@@ -31,7 +38,7 @@ from typing import Any
 
 from tilhero_lessons.domain import micro_zh as zh
 from tilhero_lessons.domain import pinyin as py
-from tilhero_lessons.domain.common import Localized, answer_invalid, loc, seeded_order
+from tilhero_lessons.domain.common import UI_LOCALES, Localized, answer_invalid, content_locale, loc, seeded_order
 from tilhero_lessons.domain.content import distance_to_end, item_view, normalize_gap
 
 FORMAT = "micro"
@@ -42,6 +49,9 @@ PART_STAGES = {"words": ("retrieval", "words"), "phrases": ("phrases",),
                "dialogue": ("roleplay", "assessment", "summary")}
 PRACTICE_STAGES = frozenset({"retrieval", "words", "phrases"})
 WORD_KINDS = ("meaning_choice", "en_choice", "listen_choice")
+# спринт 11 (К7): у пары без серверного голоса — без «на слух»
+SILENT_WORD_KINDS = ("meaning_choice", "en_choice")
+UZ = "uz"
 GROUP_MAX = 4
 PAIRS_MAX, PAIRS_EASY_MAX, PAIRS_MIN = 5, 4, 3
 EXAMPLES_MAX = 4
@@ -71,6 +81,11 @@ _SENTENCE_END = re.compile(r"(?<=[.!?…])\s+(?=[«\"A-ZА-ЯЁ])")
 _ELLIPSIS = re.compile(r"\s*(…|\.\.\.)\s*")
 _EDGE = re.compile(r"^[\s«\"'(]+|[\s.,!?;:…»\"')]+$")
 _LATIN = re.compile(r"[A-Za-z]")
+# спринт 11: граница слова узбекского — буквы, цифры, ʻ ʼ и апострофы ввода (oʻn ≠ on, sanʼat — одно слово)
+_UZ_WORD = r"\w'’ʻʼ"
+# инструкция en_choice: «как сказать на изучаемом языке»
+EN_CHOICE_INSTRUCTION = {"en": ("Как сказать по-английски: «{ru}»?", "Inglizcha qanday aytiladi: «{uz}»?"),
+                         UZ: ("Как сказать по-узбекски: «{ru}»?", "Oʻzbekcha qanday aytiladi: «{uz}»?")}
 
 
 # ---------------------------------------------------------------- состояние сессии
@@ -121,6 +136,12 @@ def gloss(entry: dict[str, Any], locale: str) -> str:
     return str(g.get(locale) or g.get("ru") or "")
 
 
+def glosses(entry: dict[str, Any], locales: tuple[str, ...] = UI_LOCALES) -> tuple[str, str]:
+    """Перевод для подстановки в тексты шага ru / uz: локаль вне пары — первая локаль пары (К5: у ru-uz обе — RU,
+    узбекский «перевод» узбекского слова выдал бы ответ)."""
+    return gloss(entry, content_locale("ru", locales)), gloss(entry, content_locale("uz", locales))
+
+
 # Названия букв для озвучки (ревью M9-2): синтез (piper / espeak) читает одиночное «A» как артикль, поэтому ключевое
 # «слово» из одних букв («A, E, I, O, U», «T-O-M») озвучивается названиями букв
 LETTER_NAMES: dict[str, str] = {
@@ -131,12 +152,13 @@ LETTER_NAMES: dict[str, str] = {
 _LETTERS_ONLY = re.compile(r"^[A-Z](?:\s*[,\-–—]\s*[A-Z])+[.!?…]*$")
 
 
-def speech_text(en: str) -> str:
+def speech_text(en: str, lang: str = "en") -> str:
     """Что озвучить: без многоточий-заполнителей («My name is …»), варианты через запятую («Goodbye! / Bye!»);
-    буквы по одной («A, E, I», «T-O-M») — названиями букв («ay, ee, eye»)."""
+    буквы по одной («A, E, I», «T-O-M») — названиями букв («ay, ee, eye»); спринт 11 — названия английских букв только
+    у английского (узбекские «буквы» в контенте — слова, Уточнение 9)."""
     text = _ELLIPSIS.sub(" ", en).replace(" / ", ", ").replace("/", ", ")
     text = " ".join(text.split()).strip(" ,")
-    if _LETTERS_ONLY.match(text):
+    if lang == "en" and _LETTERS_ONLY.match(text):
         return ", ".join(LETTER_NAMES[c] for c in text if c in LETTER_NAMES)
     return text[:400] if _LATIN.search(text) else en[:400]
 
@@ -152,13 +174,15 @@ def word_forms(en: str) -> list[str]:
     return out
 
 
-def find_keyword(example_en: str, key_words: list[dict[str, Any]]) -> tuple[int, int, int] | None:
+def find_keyword(example_en: str, key_words: list[dict[str, Any]],
+                 lang: str = "en") -> tuple[int, int, int] | None:
     """Ключевое слово урока в примере (без учёта регистра, по границе слова): (индекс слова, начало, конец);
-    из нескольких — самая длинная форма."""
+    из нескольких — самая длинная форма. Узбекский (спринт 11) — точное слово, граница — буквы, цифры, ʻ ʼ ' ’."""
+    edge = _UZ_WORD if lang == UZ else "A-Za-z'’"
     best: tuple[int, int, int] | None = None
     for i, kw in enumerate(key_words):
         for form in word_forms(str(kw.get("en") or "")):
-            m = re.search(r"(?<![A-Za-z'’])" + re.escape(form) + r"(?![A-Za-z'’])", example_en, flags=re.IGNORECASE)
+            m = re.search(rf"(?<![{edge}])" + re.escape(form) + rf"(?![{edge}])", example_en, flags=re.IGNORECASE)
             if m and (best is None or (m.end() - m.start()) > (best[2] - best[1])):
                 best = (i, m.start(), m.end())
     return best
@@ -180,10 +204,11 @@ def sentences(text: str) -> list[str]:
     return out
 
 
-def tip_text(instructions: Localized) -> Localized:
-    """Первые ≤ 2 предложения инструкции этапа explanation (на каждом языке отдельно)."""
+def tip_text(instructions: Localized, locales: tuple[str, ...] = UI_LOCALES) -> Localized:
+    """Первые ≤ 2 предложения инструкции этапа explanation (на каждом языке отдельно); локаль вне пары — пустая строка
+    (К5: Mini App покажет запасной RU)."""
     return {lang: " ".join(sentences(str((instructions or {}).get(lang) or ""))[:TIP_SENTENCES])
-            for lang in ("ru", "uz")}
+            if lang in locales else "" for lang in ("ru", "uz")}
 
 
 def explanation_instructions(lesson: dict[str, Any]) -> Localized:
@@ -208,16 +233,19 @@ def groups(n: int) -> list[list[int]]:
 # ---------------------------------------------------------------- сборка плана (§2.1)
 
 
-def words_units(lesson: dict[str, Any], lang: str = "en") -> list[dict[str, Any]]:
+def words_units(lesson: dict[str, Any], lang: str = "en", listen: bool = True) -> list[dict[str, Any]]:
+    """listen (спринт 11, К7) — у пары есть серверный голос: круг заданий слова с «на слух»; без голоса —
+    meaning_choice / en_choice (только не-китайский путь; английский — всегда с голосом)."""
     words = lesson.get("key_words") or []
     gs = groups(len(words))
     kinds = zh.word_kinds(lesson, gs) if lang == zh.LANG else None
+    cycle = WORD_KINDS if listen else SILENT_WORD_KINDS
     units: list[dict[str, Any]] = []
     n = 0
     for g, members in enumerate(gs):
         units.append({"t": "word_intro", "group": g, "groups": len(gs), "words": members})
         for k, i in enumerate(members):
-            kind = kinds[g][k] if kinds is not None else WORD_KINDS[n % len(WORD_KINDS)]
+            kind = kinds[g][k] if kinds is not None else cycle[n % len(cycle)]
             units.append({"t": "practice", "kind": kind, "word": i, "group": g, "part": "words"})
             n += 1
     if len(words) >= PAIRS_MIN:  # < 4 слов — пары по всем, что есть (≥ 3); меньше — без пар
@@ -230,27 +258,30 @@ def words_units(lesson: dict[str, Any], lang: str = "en") -> list[dict[str, Any]
 _PHRASE_SPLIT = re.compile(r"(?<=[.!?])\s+(?:—\s+)?|\s+—\s+")
 
 
-def assemble_source(example: dict[str, Any]) -> tuple[str, Localized] | None:
+def assemble_source(example: dict[str, Any],
+                    locales: tuple[str, ...] = UI_LOCALES) -> tuple[str, Localized] | None:
     """Фраза для сборки: пример целиком (3–12 слов) или, если он длиннее, его первое предложение с первым
-    предложением перевода (когда число предложений в примере и переводах совпадает) — запасной вариант R1."""
+    предложением перевода (когда число предложений в примере и переводах совпадает) — запасной вариант R1. Переводы —
+    только локалей контента пары (спринт 11, К5: у ru-uz — RU, узбекского перевода нет — пустая строка)."""
     en = " ".join(str(example.get("en") or "").split())
     g = dict(example.get("gloss") or {})
     if ASSEMBLE_MIN <= len(tokens(en)) <= ASSEMBLE_MAX:
         return en, g
     parts = [p for p in _PHRASE_SPLIT.split(en) if p.strip()]
-    glosses = {lang: [p for p in _PHRASE_SPLIT.split(" ".join(str(g.get(lang) or "").split())) if p.strip()]
-               for lang in ("ru", "uz")}
-    if len(parts) > 1 and all(len(v) == len(parts) for v in glosses.values()) \
+    split = {lang: [p for p in _PHRASE_SPLIT.split(" ".join(str(g.get(lang) or "").split())) if p.strip()]
+             for lang in ("ru", "uz") if lang in locales}
+    if split and len(parts) > 1 and all(len(v) == len(parts) for v in split.values()) \
             and ASSEMBLE_MIN <= len(tokens(parts[0])) <= ASSEMBLE_MAX:
-        return parts[0], {lang: v[0] for lang, v in glosses.items()}
+        return parts[0], {lang: split[lang][0] if lang in split else "" for lang in ("ru", "uz")}
     return None
 
 
-def _assemble_ok(example: dict[str, Any]) -> bool:
-    return assemble_source(example) is not None
+def _assemble_ok(example: dict[str, Any], locales: tuple[str, ...] = UI_LOCALES) -> bool:
+    return assemble_source(example, locales) is not None
 
 
-def phrases_units(lesson: dict[str, Any], seed: str, lang: str = "en") -> list[dict[str, Any]]:
+def phrases_units(lesson: dict[str, Any], seed: str, lang: str = "en",
+                  locales: tuple[str, ...] = UI_LOCALES) -> list[dict[str, Any]]:
     """tip → по примерам (до 4) попеременно assemble и gap_fill (нет ключевого слова в примере — сборка, длинная фраза
     — пропуск слова) → meaning_choice по фразе; нет примеров — tip и meaning_choice по ключевым словам.
     Китайский (спринт 10): сборка — из `tokens`, ключевое слово — подстрокой по границам токенов."""
@@ -263,8 +294,8 @@ def phrases_units(lesson: dict[str, Any], seed: str, lang: str = "en") -> list[d
             found = zh.find_keyword(ex, words) if len(words) >= 2 else None
             can_assemble = zh.assemble_source(ex) is not None
         else:
-            found = find_keyword(en, words) if len(words) >= 2 else None
-            can_assemble = _assemble_ok(ex)
+            found = find_keyword(en, words, lang) if len(words) >= 2 else None
+            can_assemble = _assemble_ok(ex, locales)
         want = "assemble" if j % 2 == 0 else "gap_fill"
         if want == "gap_fill" and found is None:
             want = "assemble"
@@ -285,13 +316,15 @@ def phrases_units(lesson: dict[str, Any], seed: str, lang: str = "en") -> list[d
 
 
 def build_plan(lesson: dict[str, Any], *, seed: str, retrieval: list[dict[str, Any]], has_scenario: bool,
-               assessment: list[dict[str, Any]], lang: str = "en") -> list[dict[str, Any]]:
-    """Этапы короткого урока (поле part — часть урока). retrieval — 0–2 задания повторения (правила спринта 4)."""
+               assessment: list[dict[str, Any]], lang: str = "en", listen: bool = True,
+               locales: tuple[str, ...] = UI_LOCALES) -> list[dict[str, Any]]:
+    """Этапы короткого урока (поле part — часть урока). retrieval — 0–2 задания повторения (правила спринта 4).
+    Спринт 11: listen — «на слух» по голосу пары (К7), locales — локали контента пары (К5)."""
     return [
         {"type": "retrieval", "part": "words",
          "units": [u for u in retrieval if u.get("t") != "notice"][:RETRIEVAL_MAX]},
-        {"type": "words", "part": "words", "units": words_units(lesson, lang)},
-        {"type": "phrases", "part": "phrases", "units": phrases_units(lesson, seed, lang)},
+        {"type": "words", "part": "words", "units": words_units(lesson, lang, listen)},
+        {"type": "phrases", "part": "phrases", "units": phrases_units(lesson, seed, lang, locales)},
         {"type": "roleplay", "part": "dialogue", "units": [{"t": "roleplay"}] if has_scenario else []},
         {"type": "assessment", "part": "dialogue", "units": assessment},
         {"type": "summary", "part": "dialogue", "units": [{"t": "done"}]},
@@ -302,18 +335,18 @@ def _minutes(seconds: int) -> int:
     return max(1, int(seconds / 60 + 0.5))
 
 
-def parts_minutes(lesson: dict[str, Any], scenario: dict[str, Any] | None,
-                  lang: str = "en") -> list[dict[str, Any]]:
+def parts_minutes(lesson: dict[str, Any], scenario: dict[str, Any] | None, lang: str = "en", listen: bool = True,
+                  locales: tuple[str, ...] = UI_LOCALES) -> list[dict[str, Any]]:
     """LessonCard.parts: оценка по числу шагов (20 с — учебное задание, 30 с — знакомство и подсказка, 40 с — сборка и
     реплика, 30 с — контрольное задание), округление до минуты."""
     words = 0
-    for u in words_units(lesson, lang):
+    for u in words_units(lesson, lang, listen):
         if u["t"] == "word_intro":
             words += SECONDS_INTRO
         elif u["t"] == "practice":
             words += SECONDS_PRACTICE
     phrases = 0
-    for u in phrases_units(lesson, "", lang):
+    for u in phrases_units(lesson, "", lang, locales):
         if u["t"] == "tip":
             phrases += SECONDS_INTRO
         elif u["t"] == "practice":
@@ -336,22 +369,30 @@ def intro_payload(lesson: dict[str, Any], unit: dict[str, Any], lang: str = "en"
                            "example_en": str(words[i].get("example_en") or ""), "example_gloss": None,
                            "speech_text": zh.speech_text(str(words[i]["en"])), **zh.intro_word(words[i])}
                           for i in unit["words"]]}
-    return {"group": int(unit["group"]) + 1, "groups": int(unit["groups"]),
-            "words": [{"word_id": word_id(i), "en": str(words[i]["en"]), "gloss": dict(words[i]["gloss"]),
-                       "example_en": str(words[i].get("example_en") or ""), "example_gloss": None,
-                       "speech_text": speech_text(str(words[i]["en"]))} for i in unit["words"]]}
+    out = {"group": int(unit["group"]) + 1, "groups": int(unit["groups"]),
+           "words": [{"word_id": word_id(i), "en": str(words[i]["en"]), "gloss": dict(words[i]["gloss"]),
+                      "example_en": str(words[i].get("example_en") or ""), "example_gloss": None,
+                      "speech_text": speech_text(str(words[i]["en"]), lang)} for i in unit["words"]]}
+    if lang == UZ:  # спринт 11: знакомство со словами узбекского
+        out["lang"] = UZ
+    return out
 
 
-def tip_payload(lesson: dict[str, Any], can_simplify: bool, lang: str = "en") -> dict[str, Any]:
-    """TipStep; китайский (спринт 10) — у шага lang, у примера пиньинь."""
+def tip_payload(lesson: dict[str, Any], can_simplify: bool, lang: str = "en",
+                locales: tuple[str, ...] = UI_LOCALES) -> dict[str, Any]:
+    """TipStep; китайский (спринт 10) — у шага lang, у примера пиньинь; узбекский (спринт 11) — lang, текст подсказки —
+    только локалей контента пары."""
     if lang == zh.LANG:
         return {"text": tip_text(explanation_instructions(lesson)), "lang": zh.LANG,
                 "examples": [{"en": str(e["en"]), "gloss": dict(e["gloss"]), "pinyin": e.get("pinyin") or None}
                              for e in (lesson.get("examples") or [])[:2]],
                 "can_simplify": can_simplify}
-    return {"text": tip_text(explanation_instructions(lesson)),
-            "examples": [{"en": str(e["en"]), "gloss": dict(e["gloss"])} for e in (lesson.get("examples") or [])[:2]],
-            "can_simplify": can_simplify}
+    out = {"text": tip_text(explanation_instructions(lesson), locales),
+           "examples": [{"en": str(e["en"]), "gloss": dict(e["gloss"])} for e in (lesson.get("examples") or [])[:2]],
+           "can_simplify": can_simplify}
+    if lang == UZ:
+        out["lang"] = UZ
+    return out
 
 
 def _norm(text: str) -> str:
@@ -399,11 +440,14 @@ def _match_case(form: str, like: str) -> str:
 
 
 def make_item(lesson: dict[str, Any], unit: dict[str, Any], *, seed: str, salt: str, locale: str, easy: bool,
-              repeat: bool = False, lang: str = "en") -> tuple[dict[str, Any], dict[str, Any]]:
+              repeat: bool = False, lang: str = "en",
+              locales: tuple[str, ...] = UI_LOCALES) -> tuple[dict[str, Any], dict[str, Any]]:
     """Учебное задание → (StepItem для ученика без ключа, ref с ключом). salt — номер шага (повтор слова получает
-    другие варианты). Китайский (спринт 10) — _make_item_zh."""
+    другие варианты). Китайский (спринт 10) — _make_item_zh. Узбекский (спринт 11) — английский путь с `lang: "uz"`;
+    переводы — по локали контента пары (locales, К5)."""
     if lang == zh.LANG:
         return _make_item_zh(lesson, unit, seed=seed, salt=salt, locale=locale, easy=easy, repeat=repeat)
+    locale = content_locale(locale, locales)
     words = lesson.get("key_words") or []
     examples = lesson.get("examples") or []
     kind = str(unit["kind"])
@@ -411,11 +455,14 @@ def make_item(lesson: dict[str, Any], unit: dict[str, Any], *, seed: str, salt: 
     base_ref: dict[str, Any] = {"src": "practice", "kind": kind, "part": unit.get("part") or "words",
                                 "group": unit.get("group"), "repeat": repeat, "easy": easy}
     extra: dict[str, Any] = {**ITEM_DEFAULTS, "easy": easy, "practice": True}
+    if lang == UZ:
+        extra["lang"] = UZ
     salt = f"{kind}:{salt}"
     if kind in WORD_KINDS and unit.get("word") is not None:
         i = int(unit["word"])
         w = words[i]
-        en, g_ru, g_uz = str(w["en"]), gloss(w, "ru"), gloss(w, "uz")
+        en = str(w["en"])
+        g_ru, g_uz = glosses(w, locales)
         ref = {**base_ref, "word": i, "word_id": word_id(i)}
         if kind == "meaning_choice":
             options, correct = _choice(seed, salt, gloss(w, locale), [gloss(x, locale) for x in words], count)
@@ -424,14 +471,14 @@ def make_item(lesson: dict[str, Any], unit: dict[str, Any], *, seed: str, salt: 
         else:
             options, correct = _choice(seed, salt, en, [str(x["en"]) for x in words], count)
             if kind == "en_choice":
-                view = item_view(f"ec-{word_id(i)}", "en_choice",
-                                 loc(f"Как сказать по-английски: «{g_ru}»?", f"Inglizcha qanday aytiladi: «{g_uz}»?"),
+                ru_t, uz_t = EN_CHOICE_INSTRUCTION[UZ if lang == UZ else "en"]
+                view = item_view(f"ec-{word_id(i)}", "en_choice", loc(ru_t.format(ru=g_ru), uz_t.format(uz=g_uz)),
                                  "", options)
                 head = _prefix(en, options)
                 hint = loc(f"Слово начинается на «{head}».", f"Soʻz «{head}» bilan boshlanadi.")
             else:
                 view = item_view(f"lc-{word_id(i)}", "listen_choice", LISTEN_INSTRUCTION, "", options)
-                extra["speech_text"] = speech_text(en)
+                extra["speech_text"] = speech_text(en, lang)
                 hint = loc(f"Перевод: «{g_ru}».", f"Tarjimasi: «{g_uz}».")
         ref["correct"] = correct
         extra["auto_hint"] = hint if easy else None
@@ -442,10 +489,11 @@ def make_item(lesson: dict[str, Any], unit: dict[str, Any], *, seed: str, salt: 
         pool = [gloss(x, locale) for x in examples] + [gloss(x, locale) for x in words]
         options, correct = _choice(seed, salt, gloss(ex, locale), pool, count)
         view = item_view(f"pm-ex-{j + 1}", "meaning_choice", MEANING_INSTRUCTION, str(ex["en"]), options)
-        first_ru, first_uz = (gloss(ex, "ru").split() or ["?"])[0], (gloss(ex, "uz").split() or ["?"])[0]
+        ex_ru, ex_uz = glosses(ex, locales)
+        first_ru, first_uz = (ex_ru.split() or ["?"])[0], (ex_uz.split() or ["?"])[0]
         extra["auto_hint"] = loc(f"Перевод начинается со слова «{first_ru}».",
                                  f"Tarjima «{first_uz}» soʻzi bilan boshlanadi.") if easy else None
-        found = find_keyword(str(ex["en"]), words)
+        found = find_keyword(str(ex["en"]), words, lang)
         return {**view, **extra}, {**base_ref, "example": j, "correct": correct,
                                    "word": found[0] if found else None,
                                    "word_id": word_id(found[0]) if found else None}
@@ -460,23 +508,25 @@ def make_item(lesson: dict[str, Any], unit: dict[str, Any], *, seed: str, salt: 
         extra["pairs"] = {"left": [str(words[i]["en"]) for i in left],
                           "right": [gloss(words[i], locale) for i in right]}
         w0 = words[left[0]]
-        extra["auto_hint"] = loc(f"Первая пара: {w0['en']} — {gloss(w0, 'ru')}.",
-                                 f"Birinchi juftlik: {w0['en']} — {gloss(w0, 'uz')}.") if easy else None
+        w0_ru, w0_uz = glosses(w0, locales)
+        extra["auto_hint"] = loc(f"Первая пара: {w0['en']} — {w0_ru}.",
+                                 f"Birinchi juftlik: {w0['en']} — {w0_uz}.") if easy else None
         return {**view, **extra}, {**base_ref, "left_words": left, "right_words": right}
     if kind == "assemble":
         j = int(unit["example"])
-        source = assemble_source(examples[j])
+        source = assemble_source(examples[j], locales)
         assert source is not None
         ex = {"en": source[0], "gloss": source[1]}
         key = tokens(str(ex["en"]))
         shown = [t for _, t in seeded_order(seed, f"{salt}:order", list(enumerate(key)), key=lambda p: str(p[0]))]
         if len(shown) > 1 and shown == key:
             shown = shown[1:] + shown[:1]
+        ex_ru, ex_uz = glosses(ex, locales)
         view = item_view(f"as-ex-{j + 1}", "assemble",
-                         loc(f"Соберите фразу: «{gloss(ex, 'ru')}»", f"Iborani tuzing: «{gloss(ex, 'uz')}»"), "", shown)
+                         loc(f"Соберите фразу: «{ex_ru}»", f"Iborani tuzing: «{ex_uz}»"), "", shown)
         extra["auto_hint"] = loc(f"Фраза начинается со слова «{key[0]}».",
                                  f"Ibora «{key[0]}» soʻzi bilan boshlanadi.") if easy else None
-        found = find_keyword(str(ex["en"]), words)
+        found = find_keyword(str(ex["en"]), words, lang)
         return {**view, **extra}, {**base_ref, "example": j, "tokens": key,
                                    "word": found[0] if found else None,
                                    "word_id": word_id(found[0]) if found else None}
@@ -484,15 +534,16 @@ def make_item(lesson: dict[str, Any], unit: dict[str, Any], *, seed: str, salt: 
         j = int(unit["example"])
         ex = examples[j]
         en = str(ex["en"])
-        found = find_keyword(en, words)
+        found = find_keyword(en, words, lang)
         assert found is not None
         i, start, end = found
         answer = en[start:end]
         pool = [_match_case(f, answer) for k, x in enumerate(words) if k != i for f in word_forms(str(x["en"]))[:1]]
         options, correct = _choice(seed, salt, answer, pool, count)
         view = item_view(f"gf-ex-{j + 1}", "gap_fill", GAP_INSTRUCTION, f"{en[:start]}___{en[end:]}", options)
-        extra["auto_hint"] = loc(f"Перевод фразы: «{gloss(ex, 'ru')}».",
-                                 f"Iboraning tarjimasi: «{gloss(ex, 'uz')}».") if easy else None
+        ex_ru, ex_uz = glosses(ex, locales)
+        extra["auto_hint"] = loc(f"Перевод фразы: «{ex_ru}».",
+                                 f"Iboraning tarjimasi: «{ex_uz}».") if easy else None
         return {**view, **extra}, {**base_ref, "example": j, "word": i, "word_id": word_id(i), "correct": correct,
                                    "answer": answer}
     raise ValueError(f"unknown practice unit {kind}")
@@ -681,8 +732,9 @@ def validate(view: dict[str, Any], answer: Any, pairs: Any, dont_know: bool) -> 
 
 
 def grade(view: dict[str, Any], ref: dict[str, Any], lesson: dict[str, Any], locale: str,
-          value: Any) -> tuple[bool, str | None, list[int]]:
-    """→ (верно, верный ответ текстом для ошибки, слова с ошибкой — индексы ключевых слов)."""
+          value: Any, lang: str = "en") -> tuple[bool, str | None, list[int]]:
+    """→ (верно, верный ответ текстом для ошибки, слова с ошибкой — индексы ключевых слов). locale — локаль контента
+    сессии; lang (спринт 11) — у узбекского пропуск, введённый строкой, сравнивается по `uz_key`."""
     kind = ref["kind"]
     words = lesson.get("key_words") or []
     options = list(view.get("options") or [])
@@ -701,7 +753,7 @@ def grade(view: dict[str, Any], ref: dict[str, Any], lesson: dict[str, Any], loc
         return ok, None if ok else _assembled(ref), [] if ok else own
     if kind == "gap_fill":
         text = options[value] if isinstance(value, int) else str(value)
-        ok = normalize_gap(text) == normalize_gap(str(ref["answer"]))
+        ok = normalize_gap(text, lang) == normalize_gap(str(ref["answer"]), lang)
         return ok, None if ok else str(ref["answer"]), [] if ok else own
     ok = value == int(ref["correct"])
     return ok, None if ok else options[int(ref["correct"])], [] if ok else own
@@ -726,8 +778,10 @@ def _assembled(ref: dict[str, Any]) -> str:
     return str(ref["text"]) if ref.get("text") else " ".join(ref["tokens"])
 
 
-def hint(lesson: dict[str, Any], ref: dict[str, Any], n: int, lang: str = "en") -> Localized:
-    """Подсказка ученика к учебному заданию (отмечается; лёгкий режим показывает свою auto_hint сразу)."""
+def hint(lesson: dict[str, Any], ref: dict[str, Any], n: int, lang: str = "en",
+         locales: tuple[str, ...] = UI_LOCALES) -> Localized:
+    """Подсказка ученика к учебному заданию (отмечается; лёгкий режим показывает свою auto_hint сразу). Переводы —
+    по локалям контента пары (спринт 11, К5)."""
     if lang == zh.LANG:
         return _hint_zh(lesson, ref, n)
     words = lesson.get("key_words") or []
@@ -736,7 +790,8 @@ def hint(lesson: dict[str, Any], ref: dict[str, Any], n: int, lang: str = "en") 
     if kind == "match_pairs":
         left = list(ref["left_words"])
         w = words[left[min(n, len(left)) - 1]]
-        return loc(f"Пара: {w['en']} — {gloss(w, 'ru')}.", f"Juftlik: {w['en']} — {gloss(w, 'uz')}.")
+        w_ru, w_uz = glosses(w, locales)
+        return loc(f"Пара: {w['en']} — {w_ru}.", f"Juftlik: {w['en']} — {w_uz}.")
     if kind == "assemble":
         first = " ".join(list(ref["tokens"])[:max(1, min(n, 2))])
         return loc(f"Фраза начинается так: «{first}».", f"Ibora shunday boshlanadi: «{first}».")
@@ -745,12 +800,12 @@ def hint(lesson: dict[str, Any], ref: dict[str, Any], n: int, lang: str = "en") 
         return loc(f"Слово начинается на «{letter}».", f"Soʻz «{letter}» harfi bilan boshlanadi.")
     if ref.get("example") is not None and isinstance(ref.get("word"), int):
         w = words[int(ref["word"])]
-        return loc(f"Ключевое слово: {w['en']} — «{gloss(w, 'ru')}».",
-                   f"Kalit soʻz: {w['en']} — «{gloss(w, 'uz')}».")
+        w_ru, w_uz = glosses(w, locales)
+        return loc(f"Ключевое слово: {w['en']} — «{w_ru}».", f"Kalit soʻz: {w['en']} — «{w_uz}».")
     if ref.get("example") is not None:
-        ex = examples[int(ref["example"])]
-        return loc(f"Перевод начинается со слова «{(gloss(ex, 'ru').split() or ['?'])[0]}».",
-                   f"Tarjima «{(gloss(ex, 'uz').split() or ['?'])[0]}» soʻzi bilan boshlanadi.")
+        ex_ru, ex_uz = glosses(examples[int(ref["example"])], locales)
+        return loc(f"Перевод начинается со слова «{(ex_ru.split() or ['?'])[0]}».",
+                   f"Tarjima «{(ex_uz.split() or ['?'])[0]}» soʻzi bilan boshlanadi.")
     w = words[int(ref["word"])]
     return loc(f"Пример: {w.get('example_en') or w['en']}", f"Misol: {w.get('example_en') or w['en']}")
 

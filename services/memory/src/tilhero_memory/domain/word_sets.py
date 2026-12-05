@@ -19,6 +19,9 @@
 наборы, прогресс и «Учить» — по паре (`pair_id`, по умолчанию — пара проекции плана). Слово китайского: пиньинь слова и
 примера, разбиение примера (WordSetWord.pinyin, example_pinyin, example_tokens, §1.2) — в WordSetDetail и в карточке;
 «Учить» китайского — только задания с выбором.
+
+Спринт 11 (INTERNAL_API спринта 11 §5.2): слово узбекского ↔ карточка — по ключу uz_key (форма словаря catalog:
+`maʼno`, `oʻqimoq` — та же карточка, что из урока); «Учить» — с вводом (К4), «на слух» — только при голосе пары.
 """
 
 from __future__ import annotations
@@ -41,7 +44,7 @@ from tilhero_memory.domain.cards import CardsLimitReached, CardSpec, card_kind, 
 from tilhero_memory.domain.common import cards_limit, end_of_local_day, idempotency_reused, iso, lock_user
 from tilhero_memory.domain.context import Ctx
 from tilhero_memory.domain.learners import Profile
-from tilhero_memory.domain.normalize import normalize, split_alternatives
+from tilhero_memory.domain.normalize import card_key, split_alternatives
 from tilhero_memory.domain.views import dictionary_card, snapshot
 from tilhero_memory.models import Card, WordSetList, WordSetVersion
 
@@ -74,8 +77,9 @@ def real_now() -> datetime:
     return datetime.now(UTC)
 
 
-def word_key(en: str) -> str:
-    return normalize(en)[:200]
+def word_key(en: str, lang: str = pairs.EN) -> str:
+    """Ключ слова набора = ключ карточки пары (спринт 11: узбекский — uz_key, как форма словаря catalog)."""
+    return card_key(en, lang)[:200]
 
 
 # ---------------------------------------------------------------- кеш catalog
@@ -215,10 +219,10 @@ def _words(payload: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _progress(summary: dict[str, Any], words: list[dict[str, Any]], cards: dict[str, Card],
-              end: datetime) -> dict[str, Any]:
+              end: datetime, lang: str = pairs.EN) -> dict[str, Any]:
     counts = {"new": 0, "learning": 0, "due": 0, "known": 0}
     for w in words:
-        counts[word_status(cards.get(word_key(w["en"])), end)] += 1
+        counts[word_status(cards.get(word_key(w["en"], lang)), end)] += 1
     return {**summary, "total": len(words), **counts}
 
 
@@ -226,13 +230,18 @@ def _progress(summary: dict[str, Any], words: list[dict[str, Any]], cards: dict[
 class _View:
     prof: Profile
     end: datetime
+    pair: pairs.PairCtx  # спринт 11: изучаемый язык пары (ключ слова), голос и локали — для «Учить»
+
+    @property
+    def lang(self) -> str:
+        return self.pair.lang
 
 
 async def _view(ctx: Ctx, pair_hint: str | None) -> _View:
     async with ctx.rt.transaction() as db:
         await learners.ensure_not_deleted(db, ctx.user_id)
         prof = await learners.profile(db, ctx.learner, ctx.settings, pair_hint)
-    return _View(prof, end_of_local_day(ctx.now, prof.tz))
+    return _View(prof, end_of_local_day(ctx.now, prof.tz), await pairs.resolve(ctx.rt, prof.pair_id))
 
 
 async def list_sets(ctx: Ctx, *, category: str | None, level: str | None, pair_hint: str | None) -> dict[str, Any]:
@@ -241,10 +250,10 @@ async def list_sets(ctx: Ctx, *, category: str | None, level: str | None, pair_h
     summaries = [s for s in await published(ctx, v.prof)
                  if (category is None or s.get("category") == category) and (level is None or s.get("level") == level)]
     sets = await payloads(ctx, v.prof, summaries)
-    keys = [word_key(w["en"]) for p in sets.values() for w in _words(p)]
+    keys = [word_key(w["en"], v.lang) for p in sets.values() for w in _words(p)]
     async with ctx.rt.transaction() as db:
         cards = await cards_by_key(db, ctx.user_id, v.prof.pair_id, keys)
-    return {"items": [_progress(s, _words(sets[s["set_id"]]), cards, v.end) for s in summaries
+    return {"items": [_progress(s, _words(sets[s["set_id"]]), cards, v.end, v.lang) for s in summaries
                       if s["set_id"] in sets]}
 
 
@@ -254,10 +263,10 @@ async def detail(ctx: Ctx, set_id: str, pair_hint: str | None) -> dict[str, Any]
     summary, payload = await visible(ctx, v.prof, set_id)
     words = _words(payload)
     async with ctx.rt.transaction() as db:
-        cards = await cards_by_key(db, ctx.user_id, v.prof.pair_id, [word_key(w["en"]) for w in words])
+        cards = await cards_by_key(db, ctx.user_id, v.prof.pair_id, [word_key(w["en"], v.lang) for w in words])
     out_words = []
     for w in words:
-        card = cards.get(word_key(w["en"]))
+        card = cards.get(word_key(w["en"], v.lang))
         item = {
             "word_id": w["word_id"], "en": w["en"], "part_of_speech": w.get("part_of_speech"),
             "forms": list(w.get("forms") or []), "gloss": w["gloss"], "example_en": w.get("example_en"),
@@ -268,7 +277,7 @@ async def detail(ctx: Ctx, set_id: str, pair_hint: str | None) -> dict[str, Any]
             if w.get(name) is not None:
                 item[name] = w[name]
         out_words.append(item)
-    return {**_progress(summary, words, cards, v.end), "words": out_words}
+    return {**_progress(summary, words, cards, v.end, v.lang), "words": out_words}
 
 
 # ---------------------------------------------------------------- «Учить 5/10», «Знаю это»
@@ -297,10 +306,10 @@ def _spec(set_id: str, version: int, word: dict[str, Any], words: list[dict[str,
         example_en=str(example)[:200] if isinstance(example, str) and example.strip() else None,
         answers=split_alternatives(en),
         distractors=[_distractor(w, lang) for w in words
-                     if w is not word and word_key(w["en"]) != word_key(en)][:MAX_DISTRACTORS],
+                     if w is not word and word_key(w["en"], lang) != word_key(en, lang)][:MAX_DISTRACTORS],
         source={"kind": SOURCE_KIND, "key": set_id, "version": version, "word_id": str(word["word_id"]), "at": at},
         pinyin=_str(word.get("pinyin")) if zh_lang else None,
-        example_pinyin=_str(word.get("example_pinyin")) if zh_lang else None)
+        example_pinyin=_str(word.get("example_pinyin")) if zh_lang else None, lang=lang)
 
 
 async def learn(ctx: Ctx, set_id: str, batch: int, idem_key: str, pair_hint: str | None) -> tuple[int, dict[str, Any]]:
@@ -309,7 +318,7 @@ async def learn(ctx: Ctx, set_id: str, batch: int, idem_key: str, pair_hint: str
     summary, payload = await visible(ctx, v.prof, set_id)
     version = int(summary["version"])
     words = _words(payload)
-    lang = (await pairs.resolve(ctx.rt, v.prof.pair_id)).lang
+    lang = v.lang
     error: ApiError | None = None
     async with ctx.rt.transaction() as db:
         await lock_user(db, ctx.user_id)
@@ -322,8 +331,8 @@ async def learn(ctx: Ctx, set_id: str, batch: int, idem_key: str, pair_hint: str
         if active is not None:
             error = review_active(active.session_id)
         else:
-            cards = await cards_by_key(db, ctx.user_id, v.prof.pair_id, [word_key(w["en"]) for w in words])
-            fresh = [w for w in words if word_key(w["en"]) not in cards]
+            cards = await cards_by_key(db, ctx.user_id, v.prof.pair_id, [word_key(w["en"], lang) for w in words])
+            fresh = [w for w in words if word_key(w["en"], lang) not in cards]
             if not fresh:
                 error = nothing_new(sum(1 for c in cards.values() if word_status(c, v.end) == "due"))
             else:
@@ -343,7 +352,8 @@ async def learn(ctx: Ctx, set_id: str, batch: int, idem_key: str, pair_hint: str
                         except CardsLimitReached:
                             break
                         created.append(card)
-                    body = await review.create_learn_session(db, ctx, v.prof, created, set_id, idem_key, lang)
+                    body = await review.create_learn_session(db, ctx, v.prof, created, set_id, idem_key, lang,
+                                                             v.pair)
                     log.info("word set learn session started", extra={"cards": len(created)})
                     return 201, body
     assert error is not None
@@ -358,7 +368,7 @@ async def mark_known(ctx: Ctx, set_id: str, word_id: str, pair_hint: str | None)
     word = next((w for w in words if w.get("word_id") == word_id), None)
     if word is None:
         raise word_not_found()
-    lang = (await pairs.resolve(ctx.rt, v.prof.pair_id)).lang
+    lang = v.lang
     async with ctx.rt.transaction() as db:
         await lock_user(db, ctx.user_id)
         await learners.ensure_not_deleted(db, ctx.user_id)

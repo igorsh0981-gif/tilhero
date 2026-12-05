@@ -1,0 +1,328 @@
+[
+  {
+    "set_id": "uz-ws-a0-family",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Семья",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Первые слова о семье: родители, братья и сёстры, дети",
+      "uz": ""
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "family",
+    "level": "A0",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "family",
+    "order": 1,
+    "words": [
+      {
+        "word_id": "ota",
+        "en": "ota",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "отец",
+          "uz": ""
+        },
+        "example_en": "Otam ishda.",
+        "example_gloss": {
+          "ru": "Мой отец на работе.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ona",
+        "en": "ona",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "мать",
+          "uz": ""
+        },
+        "example_en": "Onam uyda.",
+        "example_gloss": {
+          "ru": "Моя мама дома.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ogil",
+        "en": "oʻgʻil",
+        "part_of_speech": "noun",
+        "forms": [
+          "oʻgʻli"
+        ],
+        "gloss": {
+          "ru": "сын",
+          "uz": ""
+        },
+        "example_en": "Uning oʻgʻli maktabda.",
+        "example_gloss": {
+          "ru": "Его сын в школе.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qiz",
+        "en": "qiz",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "дочь; девочка",
+          "uz": ""
+        },
+        "example_en": "Qizim besh yoshda.",
+        "example_gloss": {
+          "ru": "Моей дочери пять лет.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "aka",
+        "en": "aka",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "старший брат",
+          "uz": ""
+        },
+        "example_en": "Akam Toshkentda yashaydi.",
+        "example_gloss": {
+          "ru": "Мой старший брат живёт в Ташкенте.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "opa",
+        "en": "opa",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "старшая сестра",
+          "uz": ""
+        },
+        "example_en": "Opamning ismi Dilnoza.",
+        "example_gloss": {
+          "ru": "Мою старшую сестру зовут Дильноза.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "uka",
+        "en": "uka",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "младший брат",
+          "uz": ""
+        },
+        "example_en": "Ukam futbol oʻynaydi.",
+        "example_gloss": {
+          "ru": "Мой младший брат играет в футбол.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "singil",
+        "en": "singil",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "младшая сестра",
+          "uz": ""
+        },
+        "example_en": "Singlim maktabga boradi.",
+        "example_gloss": {
+          "ru": "Моя младшая сестра ходит в школу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "bobo",
+        "en": "bobo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "дедушка",
+          "uz": ""
+        },
+        "example_en": "Bobom bogʻda.",
+        "example_gloss": {
+          "ru": "Мой дедушка в саду.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "buvi",
+        "en": "buvi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "бабушка",
+          "uz": ""
+        },
+        "example_en": "Buvim osh pishirdi.",
+        "example_gloss": {
+          "ru": "Моя бабушка приготовила плов.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-a0-verbs",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Первые глаголы",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Глаголы на -moq: сказать, есть, читать, писать, прийти, пойти, видеть, пить",
+      "uz": ""
+    },
+    "category": "pos",
+    "part_of_speech": "verb",
+    "topic": null,
+    "level": "A0",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "verb",
+    "order": 2,
+    "words": [
+      {
+        "word_id": "demoq",
+        "en": "demoq",
+        "part_of_speech": "verb",
+        "forms": [
+          "dedi",
+          "deydi"
+        ],
+        "gloss": {
+          "ru": "сказать",
+          "uz": ""
+        },
+        "example_en": "U «salom» dedi.",
+        "example_gloss": {
+          "ru": "Он сказал «привет».",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yemoq",
+        "en": "yemoq",
+        "part_of_speech": "verb",
+        "forms": [
+          "yedi",
+          "yeydi"
+        ],
+        "gloss": {
+          "ru": "есть (кушать)",
+          "uz": ""
+        },
+        "example_en": "U olma yeydi.",
+        "example_gloss": {
+          "ru": "Он ест яблоко.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "oqimoq",
+        "en": "oʻqimoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "читать; учиться",
+          "uz": ""
+        },
+        "example_en": "Men kitob oʻqiyman.",
+        "example_gloss": {
+          "ru": "Я читаю книгу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yozmoq",
+        "en": "yozmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "писать",
+          "uz": ""
+        },
+        "example_en": "Aziz xat yozdi.",
+        "example_gloss": {
+          "ru": "Азиз написал письмо.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kelmoq",
+        "en": "kelmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "прийти",
+          "uz": ""
+        },
+        "example_en": "Malika uyga keldi.",
+        "example_gloss": {
+          "ru": "Малика пришла домой.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "bormoq",
+        "en": "bormoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "пойти, ехать",
+          "uz": ""
+        },
+        "example_en": "Biz bozorga boramiz.",
+        "example_gloss": {
+          "ru": "Мы идём на базар.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kormoq",
+        "en": "koʻrmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "видеть",
+          "uz": ""
+        },
+        "example_en": "Men togʻni koʻrdim.",
+        "example_gloss": {
+          "ru": "Я увидел гору.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ichmoq",
+        "en": "ichmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "пить",
+          "uz": ""
+        },
+        "example_en": "Siz choy ichasizmi?",
+        "example_gloss": {
+          "ru": "Вы пьёте чай?",
+          "uz": ""
+        }
+      }
+    ]
+  }
+]

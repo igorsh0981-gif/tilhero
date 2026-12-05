@@ -1,0 +1,428 @@
+[
+  {
+    "goals": [
+      "daily"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "start_node": "start",
+    "rubric_id": "r-roleplay",
+    "pair_id": "ru-uz",
+    "scenario_id": "uz-sc-a0-01-qoshni",
+    "title": {
+      "ru": "Новый сосед",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Вы переехали в новый дом. Поздоровайтесь с соседом Азизом, назовите себя и познакомьтесь с Маликой.",
+      "uz": ""
+    },
+    "characters": [
+      {
+        "id": "aziz",
+        "name": "Aziz",
+        "role": {
+          "ru": "Сосед",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      },
+      {
+        "id": "malika",
+        "name": "Malika",
+        "role": {
+          "ru": "Соседка",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "nodes": {
+      "start": {
+        "speaker": "aziz",
+        "line_en": "Assalomu alaykum! Yaxshimisiz?",
+        "gloss": {
+          "ru": "Здравствуйте! Как вы?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поздоровайтесь в ответ: Vaalaykum assalom!",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "greet_back",
+            "description": {
+              "ru": "Поздоровайтесь в ответ",
+              "uz": ""
+            },
+            "examples_en": [
+              "Vaalaykum assalom! Rahmat, yaxshi.",
+              "Vaalaykum assalom!"
+            ],
+            "to": "name"
+          },
+          {
+            "intent": "say_fine",
+            "description": {
+              "ru": "Скажите, что у вас всё хорошо",
+              "uz": ""
+            },
+            "examples_en": [
+              "Rahmat, yaxshi.",
+              "Yaxshi, rahmat!"
+            ],
+            "to": "name"
+          }
+        ],
+        "end": null
+      },
+      "name": {
+        "speaker": "aziz",
+        "line_en": "Mening ismim Aziz. Ismingiz nima?",
+        "gloss": {
+          "ru": "Меня зовут Азиз. Как вас зовут?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Назовите имя: Mening ismim …",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "say_name",
+            "description": {
+              "ru": "Назовите имя",
+              "uz": ""
+            },
+            "examples_en": [
+              "Mening ismim Jasur.",
+              "Ismim Nilufar."
+            ],
+            "to": "neighbor"
+          },
+          {
+            "intent": "name_only",
+            "description": {
+              "ru": "Назовите только имя",
+              "uz": ""
+            },
+            "examples_en": [
+              "Jasur.",
+              "Nilufar."
+            ],
+            "to": "neighbor"
+          }
+        ],
+        "end": null
+      },
+      "neighbor": {
+        "speaker": "malika",
+        "line_en": "Salom! Men Malikaman. Tanishganimdan xursandman!",
+        "gloss": {
+          "ru": "Привет! Я Малика. Рада знакомству!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте вежливо или попрощайтесь.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "pleased",
+            "description": {
+              "ru": "Скажите, что тоже рады",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men ham xursandman!",
+              "Men ham!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "bye",
+            "description": {
+              "ru": "Попрощайтесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Xayr, koʻrishguncha!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "aziz",
+        "line_en": "Xayr, koʻrishguncha!",
+        "gloss": {
+          "ru": "До свидания, до встречи!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы поздоровались с Азизом и познакомились с Маликой.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "malika",
+        "line_en": "Xayr!",
+        "gloss": {
+          "ru": "До свидания!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы представились, но не ответили Малике на знакомство.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Поздороваться, назвать имя, ответить новой знакомой",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a0.function.greet"
+    ]
+  },
+  {
+    "goals": [
+      "daily"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "start_node": "start",
+    "rubric_id": "r-roleplay",
+    "pair_id": "ru-uz",
+    "scenario_id": "uz-sc-a0-02-dokon",
+    "title": {
+      "ru": "В книжном магазине",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Вы в книжном магазине. Попросите книгу, ответьте продавщице и поблагодарите её.",
+      "uz": ""
+    },
+    "characters": [
+      {
+        "id": "dilnoza",
+        "name": "Dilnoza",
+        "role": {
+          "ru": "Продавщица",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "nodes": {
+      "start": {
+        "speaker": "dilnoza",
+        "line_en": "Salom! Sizga nima kerak?",
+        "gloss": {
+          "ru": "Здравствуйте! Что вам нужно?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, что вам нужна книга: Kitob kerak.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask_book",
+            "description": {
+              "ru": "Попросите книгу",
+              "uz": ""
+            },
+            "examples_en": [
+              "Menga kitob kerak.",
+              "Kitob kerak, iltimos."
+            ],
+            "to": "which"
+          },
+          {
+            "intent": "ask_two",
+            "description": {
+              "ru": "Попросите две книги",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ikkita kitob kerak."
+            ],
+            "to": "which"
+          }
+        ],
+        "end": null
+      },
+      "which": {
+        "speaker": "dilnoza",
+        "line_en": "Mana bu kitobmi?",
+        "gloss": {
+          "ru": "Вот эта книга?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте «да» или «нет»: Ha / Yoʻq.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Ответьте «да»",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, rahmat!",
+              "Ha, shu."
+            ],
+            "to": "pay"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Ответьте «нет»",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, kechirasiz.",
+              "Yoʻq, boshqasi."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "pay": {
+        "speaker": "dilnoza",
+        "line_en": "Oʻn ming soʻm.",
+        "gloss": {
+          "ru": "Десять тысяч сумов.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поблагодарите и попрощайтесь.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "thank",
+            "description": {
+              "ru": "Поблагодарите",
+              "uz": ""
+            },
+            "examples_en": [
+              "Mana, rahmat!",
+              "Rahmat, xayr!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "bye",
+            "description": {
+              "ru": "Просто попрощайтесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Xayr!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "dilnoza",
+        "line_en": "Rahmat! Xayr!",
+        "gloss": {
+          "ru": "Спасибо! До свидания!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы купили книгу и вежливо попрощались.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "dilnoza",
+        "line_en": "Mayli, xayr!",
+        "gloss": {
+          "ru": "Хорошо, до свидания!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы поговорили с продавщицей, но книгу не купили или не поблагодарили.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Попросить книгу, ответить «да» или «нет», поблагодарить",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a0.speaking.sounds"
+    ]
+  }
+]

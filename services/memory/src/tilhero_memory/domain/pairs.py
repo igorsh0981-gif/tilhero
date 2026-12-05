@@ -8,6 +8,11 @@ WORD_SETS_MAX_AGE_SECONDS, событие публикации курса пом
 
 Вызывается вне транзакций с блокировками (сетевой запрос к catalog); язык сессии «Повторения» запоминается в её
 статистике (`stats.lang`), язык задания — в его содержимом, поэтому ответ и подсказка catalog не трогают.
+
+Спринт 11 (INTERNAL_API спринта 11 §0, §3.6, §5.2): у пары ещё голос `voice` (server | device | null — рычаг «есть ли
+озвучка», К7) и локали контента `ui_locales` (К5: ru-uz — только ru). Поля необязательные: нет `voice` — английская
+пара server, остальные null; нет `ui_locales` (или справочник недоступен) — узбекский ["ru"], остальные ["ru", "uz"].
+Локаль контента сессии — локаль интерфейса, если она среди локалей пары, иначе первая локаль пары.
 """
 
 from __future__ import annotations
@@ -34,6 +39,20 @@ ROW_ID: Final = 1
 MAX_PAIRS: Final = 500
 EN: Final = "en"
 ZH: Final = "zh"
+UZ: Final = "uz"
+VOICES: Final = frozenset({"server", "device"})
+LOCALES: Final = ("ru", "uz")
+SERVER: Final = "server"
+
+
+def default_voice(lang: str) -> str | None:
+    """Голос пары без поля `voice` (catalog до спринта 11, справочник недоступен): английский — server, иначе null."""
+    return SERVER if lang == EN else None
+
+
+def default_locales(lang: str) -> tuple[str, ...]:
+    """Локали контента без поля `ui_locales`: узбекский — только ru (К5), остальные — ru и uz."""
+    return ("ru",) if lang == UZ else LOCALES
 
 
 @dataclass(frozen=True)
@@ -42,6 +61,9 @@ class PairInfo:
     target: str
     status: str
     course_id: str | None
+    # спринт 11 (§3.6): голос пары и локали контента
+    voice: str | None = None
+    ui_locales: tuple[str, ...] = LOCALES
 
     @property
     def available(self) -> bool:
@@ -56,6 +78,22 @@ def suffix_lang(pair_id: str) -> str:
     """Изучаемый язык по pair_id (`источник-изучаемый`, шаблон catalog) — запасной путь без справочника."""
     _, _, target = pair_id.partition("-")
     return target or EN
+
+
+def _voice(p: dict[str, Any], target: str) -> str | None:
+    """Терпимо к новым значениям: неизвестный голос — как null (без шагов «на слух», К7); справочник не теряется."""
+    if "voice" not in p:
+        return default_voice(target)
+    raw = p.get("voice")
+    return raw if isinstance(raw, str) and raw in VOICES else None
+
+
+def _ui_locales(p: dict[str, Any], target: str) -> tuple[str, ...]:
+    raw = p.get("ui_locales")
+    if not isinstance(raw, list):
+        return default_locales(target)
+    known = tuple(dict.fromkeys(x for x in raw[:10] if isinstance(x, str) and x in LOCALES))
+    return known or default_locales(target)
 
 
 def parse_pairs(data: Any) -> dict[str, PairInfo]:
@@ -73,7 +111,7 @@ def parse_pairs(data: Any) -> dict[str, PairInfo]:
             raise PairsInvalid("pairs: course_id")
         if not (isinstance(target, str) and 0 < len(target) <= 8):
             raise PairsInvalid("pairs: target")
-        out[pair_id] = PairInfo(pair_id, target, status, course_id)
+        out[pair_id] = PairInfo(pair_id, target, status, course_id, _voice(p, target), _ui_locales(p, target))
     return out
 
 
@@ -128,22 +166,47 @@ async def catalog_pairs(rt: Runtime) -> dict[str, PairInfo] | None:
 
 @dataclass(frozen=True)
 class PairCtx:
-    """Что memory нужно о паре: курс (наборы слов; None — наборов нет) и изучаемый язык (en | zh | …)."""
+    """Что memory нужно о паре: курс (наборы слов; None — наборов нет), изучаемый язык (en | zh | uz | …), голос пары
+    (спринт 11, К7) и локали контента (К5)."""
 
     pair_id: str
     course_id: str | None
     lang: str
+    voice: str | None = None
+    ui_locales: tuple[str, ...] = LOCALES
+
+    @classmethod
+    def fallback(cls, pair_id: str, course_id: str | None) -> PairCtx:
+        lang = suffix_lang(pair_id)
+        return cls(pair_id, course_id, lang, default_voice(lang), default_locales(lang))
 
     @property
-    def zh(self) -> bool:
-        return self.lang == ZH
+    def listen(self) -> bool:
+        """Задания «на слух» (listen_choice) в «Повторении» и «Учить»: английский — всегда; китайский — свой путь
+        спринта 10 (голос zh-CN); остальные языки (uz) — только при голосе пары server (К7, рычаг «Языки»)."""
+        return self.lang in (EN, ZH) or self.voice == SERVER
+
+    def content_locale(self, locale: str) -> str:
+        """Локаль текстов контента пары для ученика (§0): локаль интерфейса, если она среди локалей пары, иначе первая
+        локаль пары (ru-uz — всегда ru)."""
+        return locale if locale in self.ui_locales else (self.ui_locales[0] if self.ui_locales else "ru")
 
 
 async def resolve(rt: Runtime, pair_id: str) -> PairCtx:
     pairs = await catalog_pairs(rt)
     if pairs is None:
-        return PairCtx(pair_id, cast(Settings, rt.settings).pair_courses.get(pair_id), suffix_lang(pair_id))
+        return PairCtx.fallback(pair_id, cast(Settings, rt.settings).pair_courses.get(pair_id))
     info = pairs.get(pair_id)
     if info is None:
-        return PairCtx(pair_id, None, suffix_lang(pair_id))
-    return PairCtx(pair_id, info.course_id if info.available else None, info.target)
+        return PairCtx.fallback(pair_id, None)
+    return PairCtx(pair_id, info.course_id if info.available else None, info.target, info.voice, info.ui_locales)
+
+
+async def course_lang(rt: Runtime, course_id: str) -> str | None:
+    """Изучаемый язык курса (спринт 11: язык эталона произношения предложения урока): пара справочника с этим курсом;
+    справочника нет — PAIR_COURSES; не найден — None."""
+    pairs = await catalog_pairs(rt)
+    if pairs is not None:
+        return next((p.target for p in pairs.values() if p.course_id == course_id), None)
+    courses = cast(Settings, rt.settings).pair_courses
+    return next((suffix_lang(pid) for pid, cid in courses.items() if cid == course_id), None)

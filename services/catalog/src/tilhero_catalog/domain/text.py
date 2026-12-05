@@ -13,6 +13,12 @@
 поведение не меняется). Для `zh` пробелов между словами нет (К2): `form_key` — строка без пробелов и знаков
 («我叫……» → «我叫»), `contains` — подстрокой по ключам, `word_count` — число иероглифов, формы и леммы — без
 концевых китайских знаков (。！？，…) и пробелов. Разбиение предложения на слова — из контента (`tokens`), не здесь.
+
+Спринт 11 (узбекский, INTERNAL_API §3.4, §3.5): для `uz` нормализация — через общий модуль `tilhero_common.uz`
+(своих правил апострофов здесь нет): `normalize` — `uz_key` (канон апострофов по позиции, `ʻ ʼ` — не `'`), формы
+словаря — `uz_key` без многоточия-места и концевых , ; :; слова — буквы (с `ʻ ʼ`) и цифры, дефис внутри слова
+(`tez-tez` — одно слово); `contains` — точное совпадение слов подряд (слово с учётом аффиксов — `uz.contains_word`,
+только проверка контента и перевод по тапу); лемма для показа — `canon` (регистр сохраняется).
 """
 
 from __future__ import annotations
@@ -21,7 +27,9 @@ import re
 import unicodedata
 from typing import Final, Literal
 
-Lang = Literal["en", "zh"]
+from tilhero_common import uz as uz_text
+
+Lang = Literal["en", "zh", "uz"]
 
 APOSTROPHES: Final = str.maketrans({"’": "'", "‘": "'", "`": "'", "ʼ": "'"})
 _SPACES: Final = re.compile(r"\s+")
@@ -72,10 +80,18 @@ def _strip_zh_edges(text: str) -> str:
     return text
 
 
+def _uz_words(text: str) -> list[str]:
+    """Слова узбекского текста по ключу uz_key: буквы (с ʻ ʼ) и цифры, дефис внутри слова."""
+    return _HYPHEN_TOKEN.findall(uz_text.uz_key(text))
+
+
 def normalize(text: str, lang: Lang = "en") -> str:
-    """§1.6: NFC, нижний регистр, апострофы, пробелы, без концевых . ! ? … и кавычек по краям (zh — и 。！？)."""
+    """§1.6: NFC, нижний регистр, апострофы, пробелы, без концевых . ! ? … и кавычек по краям (zh — и 。！？;
+    uz — ключ uz_key)."""
     if lang == "zh":
         return _strip_zh_edges(_base(text))
+    if lang == "uz":
+        return uz_text.uz_key(text)
     return _strip_edges(_base(text), _TRAILING)
 
 
@@ -84,7 +100,7 @@ def normalize_form(text: str, lang: Lang = "en") -> str:
     «我叫»)."""
     if lang == "zh":
         return _strip_zh_edges(_SPACES.sub("", _ELLIPSIS.sub("", _base(text))))
-    out = _ELLIPSIS.sub(" ", _base(text))
+    out = _ELLIPSIS.sub(" ", uz_text.uz_key(text) if lang == "uz" else _base(text))
     return _strip_edges(_SPACES.sub(" ", out).strip(), _FORM_TRAILING)
 
 
@@ -99,9 +115,12 @@ def hyphen_tokens(text: str) -> list[str]:
 
 
 def form_key(text: str, lang: Lang = "en") -> str:
-    """Ключ формы: en — слова через пробел; zh — буквы и цифры без пробелов и знаков."""
+    """Ключ формы: en — слова через пробел; zh — буквы и цифры без пробелов и знаков; uz — слова ключа uz_key через
+    пробел (дефисное слово — одно)."""
     if lang == "zh":
         return "".join(ch for ch in _base(text) if ch.isalnum())
+    if lang == "uz":
+        return " ".join(_uz_words(text))
     return " ".join(tokens(text))
 
 
@@ -114,9 +133,11 @@ def has_hanzi(text: str) -> bool:
 
 
 def word_count(text: str, lang: Lang = "en") -> int:
-    """Число слов предложения (дефисное слово — одно: well-known); zh — число иероглифов."""
+    """Число слов предложения (дефисное слово — одно: well-known, tez-tez); zh — число иероглифов."""
     if lang == "zh":
         return hanzi_count(text)
+    if lang == "uz":
+        return len(_uz_words(text))
     return len(hyphen_tokens(text))
 
 
@@ -143,11 +164,12 @@ def forms_of(text: str, lang: Lang = "en") -> list[str]:
 
 def clean_lemma(text: str, lang: Lang = "en") -> str:
     """Лемма для показа: варианты без концевой . ! ? , через « / », пробелы схлопнуты, регистр сохранён (zh — и без
-    концевых 。！？，)."""
+    концевых 。！？，; uz — апострофы в каноне `canon`, а не `'`)."""
     trailing = _ZH_TRAILING if lang == "zh" else ".!?,;:"
     parts = []
     for alt in split_alternatives(text):
-        alt = _SPACES.sub(" ", unicodedata.normalize("NFC", alt).translate(APOSTROPHES)).strip()
+        clean = uz_text.canon(alt) if lang == "uz" else unicodedata.normalize("NFC", alt).translate(APOSTROPHES)
+        alt = _SPACES.sub(" ", clean).strip()
         while alt and alt[-1] in trailing:
             alt = alt[:-1].rstrip()
         if alt:
@@ -166,10 +188,13 @@ def _contains_seq(hay: list[str], needle: list[str]) -> bool:
 def contains(text: str, query: str, lang: Lang = "en") -> bool:
     """Запрос встречается в тексте подряд по границам слов (без учёта регистра и пунктуации): «meet you» в «Nice to
     meet you, Tom.» — да; «eet» — нет. Дефис разделяет слова: «check» и «check-in» оба находятся в «check-in».
-    zh — подстрокой без пробелов и знаков (К2): «学生» в «我是学生。» — да."""
+    zh — подстрокой без пробелов и знаков (К2): «学生» в «我是学生。» — да. uz — слова ключа uz_key подряд, точно
+    (`kitobni` в «Men kitobni oʻqidim.» — да, `kitob` — нет: с аффиксами — `uz.contains_word`)."""
     if lang == "zh":
         needle = form_key(query, "zh")
         return bool(needle) and needle in form_key(text, "zh")
+    if lang == "uz":
+        return _contains_seq(_uz_words(text), _uz_words(query))
     return _contains_seq(tokens(text), tokens(query))
 
 

@@ -69,7 +69,8 @@ async def leagues_history(request: Request, cursor: str | None = Query(default=N
     403: {"description": "BLOCKED | SOCIAL_RESTRICTED {until} | PARTNER_NOT_ALLOWED | FRIENDS_NOT_ALLOWED {reason}"},
     404: {"description": "MEMBER_NOT_FOUND"},
     409: {"description": "DUELS_LIMIT {limit} | DUEL_EXISTS {duel_id} | LEVELS_INCOMPATIBLE | DUELS_NOT_AVAILABLE "
-                         "{pair_id} (спринт 10: у пары нет дуэльных наборов — китайский)"},
+                         "{pair_id} (спринт 10–11: пара не в DUEL_PAIRS или в NO_DUEL_PAIRS — китайский, "
+                         "узбекский)"},
     422: {"description": "VALIDATION_ERROR (себе; pair_id — не активная пара плана) | IDEMPOTENCY_KEY_REUSED"},
     503: {"description": "UPSTREAM_UNAVAILABLE {service: social}"}})
 async def duel_challenge(body: DuelChallengeIn, request: Request,
@@ -79,14 +80,16 @@ async def duel_challenge(body: DuelChallengeIn, request: Request,
     """Вызов → DuelView (201; повтор ключа — 200 та же дуэль)."""
     k = idempotency_key(key)
     settings, t, me = settings_of(request), now(request), ref.user_id
-    if body.pair_id is not None and body.pair_id in settings.no_duel_pairs:
-        raise duels.duels_not_available(body.pair_id)  # спринт 10: до запросов к social
     body_hash = request_hash(body.model_dump())
     async with rt.transaction() as db:
         await learner_read(db, request, ref)
         prior = await duels.replay(db, me, k, body_hash)
         if prior is not None:
             return JSONResponse((await duels.learner_views(db, settings, me, [prior], t))[0], status_code=200)
+        # спринт 10–11: пара без дуэлей (не в DUEL_PAIRS или в NO_DUEL_PAIRS) — 409 до запросов к social; после
+        # проверки повтора ключа (тот же ключ с другим телом — по-прежнему 422 IDEMPOTENCY_KEY_REUSED)
+        if body.pair_id is not None and not settings.duels_available(body.pair_id):
+            raise duels.duels_not_available(body.pair_id)
         opponent = await members.resolve_local(db, settings, me, body.opponent_member_id)
     if opponent is None:
         opponent = await clients.member_user(rt, body.opponent_member_id)

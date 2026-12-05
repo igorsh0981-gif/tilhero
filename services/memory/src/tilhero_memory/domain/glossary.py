@@ -11,6 +11,10 @@
    китайского статьи нет → «перевода нет» без вызова ИИ.
 Кеш Redis `gloss:v1:<pair>:<key>` (TTL GLOSS_CACHE_TTL_SECONDS) сбрасывается событием catalog.glossary.changed.v1.
 Redis недоступен — без кеша (catalog отвечает сам).
+
+Спринт 11 (INTERNAL_API спринта 11 §3.5, Уточнение 3): узбекский — как китайский, только словарь курса catalog (поиск
+словоформы по основе — `kitobni` → `kitob` — делает catalog), без английского ИИ-переводчика. Ключ кеша и карточки — по
+языку пары (`uz_key`; язык ключа — по коду пары, без запроса справочника).
 """
 
 from __future__ import annotations
@@ -28,7 +32,7 @@ from tilhero_memory.domain import pairs
 from tilhero_memory.domain.common import local_date, word_not_in_content
 from tilhero_memory.domain.context import Ctx
 from tilhero_memory.domain.learners import Profile
-from tilhero_memory.domain.normalize import find_in_sentence, normalize
+from tilhero_memory.domain.normalize import card_key, find_in_sentence, normalize
 from tilhero_memory.settings import Settings
 
 log = logging.getLogger("tilhero.memory.glossary")
@@ -109,7 +113,8 @@ async def invalidate(rt: Runtime, settings: Settings, pair_id: str, forms: list[
     """catalog.glossary.changed.v1: сброс кеша по формам статьи (правка методиста видна сразу)."""
     if rt.redis is None or not forms:
         return 0
-    keys = [gloss_key(settings, pair_id, normalize(f)) for f in forms if normalize(f)]
+    lang = pairs.suffix_lang(pair_id)
+    keys = [gloss_key(settings, pair_id, card_key(f, lang)) for f in forms if card_key(f, lang)]
     try:
         return int(await rt.redis.delete(*keys)) if keys else 0
     except Exception as exc:
@@ -152,7 +157,8 @@ def _clean_output(out: dict[str, Any], text: str) -> dict[str, Any] | None:
 async def resolve(ctx: Ctx, prof: Profile, text: str, ref: dict[str, Any]) -> Resolved:
     """Статья для слова из контента (или None — «перевода нет»). Ошибки: 422 WORD_NOT_IN_CONTENT,
     404 CONTENT_NOT_FOUND, 503 CATALOG_UNAVAILABLE."""
-    key = normalize(text)
+    key_lang = pairs.suffix_lang(prof.pair_id)
+    key = card_key(text, key_lang)
     if not key or ref.get("kind") not in CONTENT_KINDS:
         raise word_not_in_content()
     s = ctx.settings
@@ -174,14 +180,14 @@ async def resolve(ctx: Ctx, prof: Profile, text: str, ref: dict[str, Any]) -> Re
         if entry is not None or blocked:
             await _cache_set(ctx.rt, g_key, {"entry": entry if usable(entry) else None, "blocked": blocked},
                              s.gloss_cache_ttl_seconds)
-    surface = (find_in_sentence(sentence, [text]) if sentence else None) or key
+    surface = (find_in_sentence(sentence, [text], key_lang) if sentence else None) or key
     if usable(entry):
         return Resolved(entry, sentence, note, surface)
     if blocked:
         return Resolved(None, sentence, note, surface)
     # спринт 10 (ревью бэкенда 🟢8, К13): перевод ИИ — только английский агент teaching_coach для пары с изучаемым
-    # английским; у китайского (и других языков без агента gloss_word) — только статья словаря catalog, иначе
-    # «перевода нет» (reason not_available)
+    # английским; у китайского и узбекского (и других языков без агента gloss_word) — только статья словаря catalog,
+    # иначе «перевода нет» (reason not_available)
     if (await pairs.resolve(ctx.rt, prof.pair_id)).lang != pairs.EN:
         return Resolved(None, sentence, note, surface)
     return Resolved(await _ai_gloss(ctx, prof, surface[:60], key, ref, sentence), sentence, note, surface)

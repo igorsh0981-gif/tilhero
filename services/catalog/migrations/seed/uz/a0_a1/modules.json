@@ -1,0 +1,86 @@
+[
+  {
+    "module_id": "uz-m0-alifbo",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Alifbo va tovushlar: алфавит и звуки",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "С нуля: шесть гласных и ударение, буквы oʻ, gʻ, q, x, h, сочетания sh, ch, ng, знак ʼ, первые слова и вежливые фразы",
+      "uz": ""
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "uz-l-a0-01-unlilar",
+      "uz-l-a0-02-o-g",
+      "uz-l-a0-03-q-x-h",
+      "uz-l-a0-04-sh-ch-ng",
+      "uz-l-a0-05-salom",
+      "uz-l-a0-06-ismim"
+    ]
+  },
+  {
+    "module_id": "uz-m1-tanishuv",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Tanishuv: знакомство",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Рассказать о себе, своей стране, профессии и семье, считать до ста и говорить о возрасте",
+      "uz": ""
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "uz-l-a1-01-talaba",
+      "uz-l-a1-02-qayerlik",
+      "uz-l-a1-03-kasb",
+      "uz-l-a1-04-oila",
+      "uz-l-a1-05-sonlar",
+      "uz-l-a1-06-yosh"
+    ]
+  },
+  {
+    "module_id": "uz-m2-kun",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Kun va joy: время и место",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Называть время и дни недели, говорить о планах, о местах в городе и дороге, о том, что у вас есть",
+      "uz": ""
+    },
+    "theme": "travel",
+    "lesson_ids": [
+      "uz-l-a1-07-soat",
+      "uz-l-a1-08-hafta",
+      "uz-l-a1-09-bugun",
+      "uz-l-a1-10-joylar",
+      "uz-l-a1-11-yol",
+      "uz-l-a1-12-bor"
+    ]
+  },
+  {
+    "module_id": "uz-m3-xarid",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Ovqat va xarid: еда и покупки",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Заказать еду, спросить цену и поторговаться, сказать, что вы хотите и что вам нравится",
+      "uz": ""
+    },
+    "theme": "food",
+    "lesson_ids": [
+      "uz-l-a1-13-ovqat",
+      "uz-l-a1-14-ichimlik",
+      "uz-l-a1-15-bozor",
+      "uz-l-a1-16-xohlamoq",
+      "uz-l-a1-17-yoqadi",
+      "uz-l-a1-18-choyxona"
+    ]
+  }
+]

@@ -157,12 +157,22 @@ NoteText = Annotated[Plain, Field(max_length=300)]
 
 
 class GlossIn(BaseModel):
-    """Перевод статьи (Localized): RU и UZ непустые, до 80 знаков."""
+    """Перевод статьи (Localized): RU и UZ непустые, до 80 знаков (перевод ИИ — ai-entries)."""
 
     model_config = _IN
 
     ru: GlossText
     uz: GlossText
+
+
+class StaffGlossIn(BaseModel):
+    """Перевод статьи от сотрудника (спринт 11, К5): RU непустой; UZ — по локалям контента пары (domain/glossary.py
+    `_gloss_issues`: пара с UZ — непустой, LOCALE_MISSING; ru-uz — пустой, LOCALE_NOT_ALLOWED), до 80 знаков."""
+
+    model_config = _IN
+
+    ru: GlossText
+    uz: Annotated[Plain, Field(max_length=80)]
 
 
 class ContentRefIn(BaseModel):
@@ -216,7 +226,7 @@ class GlossaryCreateIn(BaseModel):
     lemma: EnText
     forms: list[FormText] = Field(min_length=1, max_length=8)
     part_of_speech: PartOfSpeech | None = None
-    gloss: GlossIn
+    gloss: StaffGlossIn
     example_en: ExampleText | None = None
     reason: Annotated[Plain, Field(max_length=500)] | None = None
 
@@ -224,7 +234,7 @@ class GlossaryCreateIn(BaseModel):
 class OverrideIn(BaseModel):
     model_config = _IN
 
-    gloss: GlossIn
+    gloss: StaffGlossIn
     example_en: ExampleText | None = None
 
 
@@ -236,7 +246,7 @@ class GlossaryPatchIn(BaseModel):
     lemma: EnText | None = None
     forms: list[FormText] | None = Field(default=None, min_length=1, max_length=8)
     part_of_speech: PartOfSpeech | None = None
-    gloss: GlossIn | None = None
+    gloss: StaffGlossIn | None = None
     example_en: ExampleText | None = None
     override: OverrideIn | None = None
     reason: Annotated[Plain, Field(max_length=500)] | None = None
@@ -248,7 +258,7 @@ class GlossaryReviewIn(BaseModel):
     model_config = _IN
 
     decision: Literal["approve", "correct", "reject"]
-    gloss: GlossIn | None = None
+    gloss: StaffGlossIn | None = None
     note: NoteText | None = None
 
 

@@ -107,7 +107,9 @@ def test_english_seed_bodies_unchanged_by_sprint10_fields() -> None:
 
 def test_sprint10_types_match_content_ts() -> None:
     aliases = ts.type_aliases("content.ts")
-    assert set(get_args(content.Voice)) == aliases["Voice"] == {"en-GB", "en-US", "zh-CN", "zh-CN-m"}
+    # спринт 11 (контракт content.ts «Спринт 11»): + голоса узбекского uz-UZ, uz-UZ-m
+    assert set(get_args(content.Voice)) == aliases["Voice"] == {"en-GB", "en-US", "zh-CN", "zh-CN-m", "uz-UZ",
+                                                                "uz-UZ-m"}
     assert ts.literals(ts.fields("content.ts", "Language")["script"]) == {"Latn", "Cyrl", "Hans"}
     # чтение — только английский (без изменений)
     assert ts.literals(ts.fields("content.ts", "ReadingPayload")["voice"]) == {"en-GB", "en-US"}

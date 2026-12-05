@@ -291,6 +291,9 @@ async def test_teen_league_requires_guardian_consent(env: Env) -> None:
 
 async def test_duel_pair_from_server_and_sanctions(env: Env) -> None:
     a, b, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    # спринт 11 (Уточнение 8, решение координатора): дуэли — только по парам DUEL_PAIRS (по умолчанию ru-en); пара
+    # uz-en этого теста открывается настройкой, ожидания теста — прежние
+    env.settings.duel_pairs = ["ru-en", "uz-en"]
     await pair(env, a, b)
     await pair(env, a, c, "Alpha", "Charlie")
     await env.diag(b, "B2", pair="ru-en")

@@ -9,6 +9,9 @@ content.ts и сверяет поля и перечисления. Здесь �
 Спринт 10 (китайский, INTERNAL_API спринта 10 §1.2): новые поля — необязательные со значением по умолчанию None и
 **не записываются в тело, когда пусты** (`_Model` убирает их при сериализации): тела английского контента, их хеши и
 ответы API не меняются; старые тела без этих полей читаются как раньше.
+
+Спринт 11 (узбекский, INTERNAL_API §3.2): новых полей контента нет (К1) — поля `en` / `*_en` курса ru-uz — узбекская
+латиница в каноне апострофов; `Voice` += uz-UZ, uz-UZ-m; справочник пар — `PairDirectoryItem` (+ `voice`).
 """
 
 from __future__ import annotations
@@ -115,9 +118,13 @@ NonNeg = Annotated[int, Field(ge=0)]
 LIST_CAP: Final = 50
 TEXT_MAX: Final = 1000
 
-# спринт 10 (китайский): голоса, пиньинь, разбиение на слова (формат пиньиня и склейку проверяет validation, §1.3)
-Voice = Literal["en-GB", "en-US", "zh-CN", "zh-CN-m"]
+# спринт 10 (китайский): голоса, пиньинь, разбиение на слова (формат пиньиня и склейку проверяет validation, §1.3);
+# спринт 11 (узбекский, INTERNAL_API §3.2): + uz-UZ, uz-UZ-m (у модели с одним диктором оба звучат одним голосом)
+Voice = Literal["en-GB", "en-US", "zh-CN", "zh-CN-m", "uz-UZ", "uz-UZ-m"]
 VOICES: Final[tuple[str, ...]] = get_args(Voice)
+UzVoice = Literal["uz-UZ", "uz-UZ-m"]
+# спринт 11 (§0, §3.6): голос пары = languages[target].tts.provider; None — tts языка не задан (К7)
+PairVoice = Literal["server", "device"]
 PAIR_PATTERN: Final = r"^[a-z]{2,3}-[a-z]{2,3}$"
 PairId = Annotated[str, Field(pattern=PAIR_PATTERN)]
 TOKENS_CAP: Final = 30
@@ -197,6 +204,13 @@ class LanguagePair(_Model):
     release_at: Annotated[str, Field(max_length=40), AfterValidator(_iso_moment)] | None
     course_id: Id | None
     audiences: list[AudienceSegment] | None = Field(default=None, max_length=3)  # спринт 10; None — всем
+
+
+class PairDirectoryItem(LanguagePair):
+    """Спринт 11 (§3.6): строка справочника GET /internal/v1/pairs — пара + голос пары (`voice`: server | device |
+    null). `ui_locales` — локали ТЕКСТОВ КОНТЕНТА пары (К5): ru-en, ru-zh — ru, uz; ru-uz — только ru."""
+
+    voice: PairVoice | None = None
 
 
 # ------------------------------------------------------------------------------------- курс, навыки, модули, уроки
@@ -337,7 +351,7 @@ class ScenarioCharacter(_Model):
     id: Id
     name: Annotated[Text, Field(min_length=1, max_length=60)]
     role: Localized
-    voice: Voice  # спринт 10: + zh-CN, zh-CN-m
+    voice: Voice  # спринт 10: + zh-CN, zh-CN-m; спринт 11: + uz-UZ, uz-UZ-m
 
 
 class ScenarioTransition(_Model):

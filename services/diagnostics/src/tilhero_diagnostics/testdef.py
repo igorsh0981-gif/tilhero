@@ -11,6 +11,13 @@ audio_text_en|null, options[], answer: index | string[]}`. Ключ ответа
 `options_pinyin` (по одному на вариант) — пиньинь текстов на изучаемом языке (иероглифов): тоновые знаки без цифр
 (PINYIN_FORMAT), число слогов = числу иероглифов (PINYIN_MISMATCH). Ученику уходят, только если заданы (у английских
 тестов их нет — задание прежнее).
+
+Спринт 11 (тест узбекского dx-uz-adult, INTERNAL_API §4.3, К2, К5): у теста пары с целевым языком uz (по суффиксу
+`pair_id`, `ru-uz`) инструкция — только RU (`uz` — пустая строка, иначе LOCALE_NOT_ALLOWED); тексты на изучаемом языке
+(`prompt_en`, `passage_en`, `audio_text_en`) — узбекская латиница в каноне апострофов (UZ_SCRIPT — кириллица, иероглифы,
+чужие буквы; UZ_APOSTROPHE — не-канонический апостроф или ʻ не после o/g; правила — tilhero_common.uz); варианты —
+кириллица допустима (переводы), латинские — UZ_APOSTROPHE (слова порядка — и UZ_SCRIPT); поля пиньиня —
+PINYIN_UNEXPECTED. Английский и китайский тесты проверяются как раньше.
 """
 
 from __future__ import annotations
@@ -23,6 +30,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from tilhero_common.uz import apostrophe_issues, script_issue
 from tilhero_diagnostics import pinyin
 
 BANDS: tuple[str, ...] = ("A0", "A1", "A2", "B1", "B2")
@@ -57,6 +65,14 @@ MAX_PROMPT = 300
 MAX_INSTRUCTION = 300
 MAX_OPTION = 120
 MAX_ITEMS = 500
+# спринт 11: изучаемые языки с правилами письма (по суффиксу pair_id)
+UZ = "uz"
+PINYIN_FIELDS = ("prompt_pinyin", "passage_pinyin", "options_pinyin")
+
+
+def target_of(pair_id: Any) -> str:
+    """Изучаемый язык теста по паре (`ru-uz` → `uz`); не пара — пустая строка."""
+    return pair_id.rsplit("-", 1)[-1] if isinstance(pair_id, str) and PAIR_RE.match(pair_id) else ""
 
 
 class TestInvalid(Exception):
@@ -260,7 +276,54 @@ def _str_list(errs: _Errors, path: str, value: Any, *, max_items: int) -> tuple[
     return tuple(value)
 
 
-def _item(errs: _Errors, idx: int, raw: Any, config: TestConfig | None, kids: bool) -> Item | None:
+def _uz_text(errs: _Errors, path: str, value: str | None) -> None:
+    """Текст на узбекском (спринт 11): письмо и апострофы — общий модуль tilhero_common.uz."""
+    if value is None:
+        return
+    if script_issue(value) is not None:
+        errs.add(path, "UZ_SCRIPT", "Узбекский — латиница без кириллицы, иероглифов и чужих букв")
+    if apostrophe_issues(value).errors:
+        errs.add(path, "UZ_APOSTROPHE", "Апостроф — канон: oʻ gʻ — ʻ (U+02BB), тутук — ʼ (U+02BC)")
+
+
+def _uz_item(errs: _Errors, p: str, raw: dict[str, Any], typ: Any, texts: list[tuple[str, str | None]],
+             options: list[Any]) -> None:
+    """Правила теста пары uz (спринт 11, §4.3): тексты задания и латинские варианты — по tilhero_common.uz, пиньиня
+    нет. Инструкция проверяется отдельно (только RU)."""
+    for path, text in texts:
+        _uz_text(errs, f"{p}.{path}", text)
+    for j, o in enumerate(options):
+        if not isinstance(o, str):
+            continue
+        if typ == "order_words":  # слова порядка — изучаемый язык, не переводы
+            _uz_text(errs, f"{p}.options[{j}]", o)
+        elif not _CYRILLIC_RE.search(o) and apostrophe_issues(o).errors:
+            errs.add(f"{p}.options[{j}]", "UZ_APOSTROPHE", "Апостроф — канон: oʻ gʻ — ʻ (U+02BB), тутук — ʼ (U+02BC)")
+    for field in PINYIN_FIELDS:
+        if raw.get(field) is not None:
+            errs.add(f"{p}.{field}", "PINYIN_UNEXPECTED", "Пиньинь — только у теста китайского")
+
+
+def _instruction(errs: _Errors, p: str, instruction: dict[str, Any], kids: bool, target: str) -> None:
+    if target == UZ:  # спринт 11 (К5): тексты ученику пары ru-uz — только на русском
+        _text(errs, f"{p}.instruction.ru", instruction.get("ru"), max_len=MAX_INSTRUCTION)
+        if instruction.get("uz") != "":
+            errs.add(f"{p}.instruction.uz", "LOCALE_NOT_ALLOWED",
+                     "Для пары ru-uz инструкция — только на русском: перевод на узбекский выдаёт ответ (К5). "
+                     "Оставьте uz пустым")
+        return
+    for loc in ("ru", "uz"):
+        _text(errs, f"{p}.instruction.{loc}", instruction.get(loc), max_len=MAX_INSTRUCTION)
+    if isinstance(instruction.get("uz"), str) and _CYRILLIC_RE.search(instruction["uz"]):
+        errs.add(f"{p}.instruction.uz", "LOCALE_SCRIPT", "Узбекский — латиница")
+    if kids:
+        text = " ".join(str(v) for v in instruction.values()).lower()
+        if any(word in text for word in _KIDS_PRESSURE):
+            errs.add(f"{p}.instruction", "KIDS_PRESSURE", "Детский тест — без спешки и слов о провале")
+
+
+def _item(errs: _Errors, idx: int, raw: Any, config: TestConfig | None, kids: bool,
+          target: str = "") -> Item | None:
     p = f"items[{idx}]"
     if not isinstance(raw, dict):
         errs.add(p, "ITEM_INVALID", "Задание — объект")
@@ -289,14 +352,7 @@ def _item(errs: _Errors, idx: int, raw: Any, config: TestConfig | None, kids: bo
         errs.add(f"{p}.instruction", "LOCALE_MISSING", "Инструкция — {ru, uz}")
         instruction = {}
     else:
-        for loc in ("ru", "uz"):
-            _text(errs, f"{p}.instruction.{loc}", instruction.get(loc), max_len=MAX_INSTRUCTION)
-        if isinstance(instruction.get("uz"), str) and _CYRILLIC_RE.search(instruction["uz"]):
-            errs.add(f"{p}.instruction.uz", "LOCALE_SCRIPT", "Узбекский — латиница")
-        if kids:
-            text = " ".join(str(v) for v in instruction.values()).lower()
-            if any(word in text for word in _KIDS_PRESSURE):
-                errs.add(f"{p}.instruction", "KIDS_PRESSURE", "Детский тест — без спешки и слов о провале")
+        _instruction(errs, p, instruction, kids, target)
     prompt = _text(errs, f"{p}.prompt_en", raw.get("prompt_en"), max_len=MAX_PROMPT)
     passage = _text(errs, f"{p}.passage_en", raw.get("passage_en"), max_len=MAX_PASSAGE,
                     required=typ == "read_choice")
@@ -334,6 +390,9 @@ def _item(errs: _Errors, idx: int, raw: Any, config: TestConfig | None, kids: bo
             key = answer
         else:
             errs.add(f"{p}.answer", "ANSWER_INVALID", "Ключ — индекс варианта")
+    if target == UZ:
+        _uz_item(errs, p, raw, typ, [("prompt_en", prompt), ("passage_en", passage), ("audio_text_en", audio)],
+                 list(options or []))
     prompt_pin = _pinyin(errs, f"{p}.prompt_pinyin", raw.get("prompt_pinyin"), prompt)
     if raw.get("passage_pinyin") is not None and passage is None:
         errs.add(f"{p}.passage_pinyin", "PINYIN_UNEXPECTED", "Пиньинь текста — только у read_choice с текстом")
@@ -399,7 +458,7 @@ def validate(raw: Any) -> TestDef:
     else:
         seen: set[str] = set()
         for idx, raw_item in enumerate(raw_items):
-            item = _item(errs, idx, raw_item, config, audience == "kids")
+            item = _item(errs, idx, raw_item, config, audience == "kids", target_of(pair_id))
             if item is None:
                 continue
             if item.item_id in seen:

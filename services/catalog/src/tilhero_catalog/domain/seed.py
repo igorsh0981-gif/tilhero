@@ -18,6 +18,12 @@
 только модули, уже лежащие в сиде (порядок — как в course.json): так 0008 проходит и на частичном сиде (потоки
 контента сдают модули по очереди), а полноту — все модули course.json — проверяет тест `test_catalog_seed_zh.py`.
 Нет course.json или ни одного его модуля в сиде — публиковать нечего.
+
+Спринт 11 — сид узбекского (`seed/uz/`, миграция 0010, INTERNAL_API §3.7): общий загрузчик языка `load_lang_seed` /
+`lang_entries` (обобщение `load_zh_seed` / `zh_entries` — старые имена остаются: их импортирует 0008). Полноту сида
+языка (course.json, каталоги потоков с файлами modules, skills, lessons, scenarios, word_sets, все модули курса)
+проверяет `missing_seed_parts`: 0010 публикует пару ru-uz только по полному сиду. Проверка сида — с локалями контента
+пар (`pair_locales`, К5: ru-uz — только RU).
 """
 
 from __future__ import annotations
@@ -78,6 +84,9 @@ OnPublished = Callable[[str, str, int, dict[str, Any]], None]
 ZH_DIR: Final = "zh"
 ZH_COURSE_FILE: Final = "course.json"
 WORD_SET_FILES: Final = ("word_sets", "word_set")
+# спринт 11: сид языка — course.json и каталоги потоков с файлами (INTERNAL_API §3.7)
+LANG_COURSE_FILE: Final = ZH_COURSE_FILE
+STREAM_FILES: Final = ("modules", "skills", "lessons", "scenarios", "word_sets")
 
 
 class SeedInvalid(RuntimeError):
@@ -128,24 +137,30 @@ def load_word_sets(directory: Path) -> list[Entry]:
 
 
 @dataclass
-class ZhSeed:
-    """Сид китайского как лежит на диске: course.json (или None) и записи каталогов потоков."""
+class LangSeed:
+    """Сид языка как лежит на диске (`seed/<lang>/`): course.json (или None) и записи каталогов потоков."""
 
     course: dict[str, Any] | None = None
     entries: list[Entry] = field(default_factory=list)
     streams: list[str] = field(default_factory=list)
+    lang: str = ZH_DIR
+    present: bool = False  # каталог seed/<lang>/ есть
 
     def of_kind(self, kind: str) -> list[dict[str, Any]]:
         return [p for k, p in self.entries if k == kind]
 
 
-def load_zh_seed(seed_dir: Path) -> ZhSeed:
-    """`seed/zh/course.json` и все каталоги `seed/zh/*/` (модули, навыки, уроки, сценарии, наборы слов)."""
-    out = ZhSeed()
-    root = seed_dir / ZH_DIR
+ZhSeed = LangSeed  # имя спринта 10
+
+
+def load_lang_seed(seed_dir: Path, lang: str) -> LangSeed:
+    """`seed/<lang>/course.json` и все каталоги `seed/<lang>/*/` (модули, навыки, уроки, сценарии, наборы слов)."""
+    out = LangSeed(lang=lang)
+    root = seed_dir / lang
     if not root.is_dir():
         return out
-    course_path = root / ZH_COURSE_FILE
+    out.present = True
+    course_path = root / LANG_COURSE_FILE
     if course_path.is_file():
         data = json.loads(course_path.read_text(encoding="utf-8"))
         out.course = data[0] if isinstance(data, list) and len(data) == 1 else data
@@ -157,9 +172,9 @@ def load_zh_seed(seed_dir: Path) -> ZhSeed:
     return out
 
 
-def zh_entries(seed: ZhSeed) -> list[Entry]:
-    """Что публикует миграция 0008: записи каталогов и курс с модулями, которые есть в сиде (порядок course.json).
-    Нет course.json или ни одного его модуля — пусто."""
+def lang_entries(seed: LangSeed) -> list[Entry]:
+    """Что публикует миграция сида языка: записи каталогов и курс с модулями, которые есть в сиде (порядок
+    course.json). Нет course.json или ни одного его модуля — пусто."""
     if not isinstance(seed.course, dict):
         return []
     present = {str(p.get(KEY_FIELDS["module"])) for p in seed.of_kind("module")}
@@ -169,6 +184,36 @@ def zh_entries(seed: ZhSeed) -> list[Entry]:
         return []
     course["module_ids"] = module_ids
     return [*seed.entries, ("course", course)]
+
+
+def missing_seed_parts(seed_dir: Path, seed: LangSeed, streams: Iterable[str]) -> list[str]:
+    """Спринт 11 (§3.7): чего не хватает полному сиду языка — `<lang>/course.json`, файлы потоков
+    `<lang>/<поток>/{modules,skills,lessons,scenarios,word_sets}.json` (или каталог с тем же именем), модули
+    course.json, которых нет в сиде. Пусто — сид полный."""
+    root = seed_dir / seed.lang
+    problems: list[str] = []
+    if not (root / LANG_COURSE_FILE).is_file():
+        problems.append(f"нет файла {seed.lang}/{LANG_COURSE_FILE}")
+    for stream in streams:
+        for name in STREAM_FILES:
+            if not (root / stream / f"{name}.json").is_file() and not (root / stream / name).is_dir():
+                problems.append(f"нет файла {seed.lang}/{stream}/{name}.json")
+    if isinstance(seed.course, dict):
+        present = {str(p.get(KEY_FIELDS["module"])) for p in seed.of_kind("module")}
+        absent = [str(m) for m in seed.course.get("module_ids") or [] if m not in present]
+        if absent:
+            problems.append("модулей course.json нет в сиде: " + ", ".join(absent))
+    return problems
+
+
+def load_zh_seed(seed_dir: Path) -> LangSeed:
+    """Спринт 10: `seed/zh/` (миграция 0008)."""
+    return load_lang_seed(seed_dir, ZH_DIR)
+
+
+def zh_entries(seed: LangSeed) -> list[Entry]:
+    """Что публикует миграция 0008 (= `lang_entries`)."""
+    return lang_entries(seed)
 
 
 def load_readings(directory: Path) -> list[Entry]:
@@ -230,10 +275,12 @@ def _published_in_db(conn: Connection) -> dict[tuple[str, str], tuple[int, str, 
 
 def check_seed(entries: Iterable[Entry], *, published: dict[tuple[str, str], dict[str, Any]], pairs: set[str],
                blobs: set[str], today: date, external_sources: bool, pair_targets: dict[str, str] | None = None,
-               warnings: list[str] | None = None) -> list[Entry]:
+               warnings: list[str] | None = None,
+               pair_locales: dict[str, list[str]] | None = None) -> list[Entry]:
     """Нормализует и проверяет набор как опубликованный. Возвращает нормализованные записи или SeedInvalid.
-    `pair_targets` — изучаемый язык пар (нет — по коду пары); `warnings` — сюда дописываются предупреждения
-    (спринт 10: PINYIN_SUSPECT), они публикацию не блокируют."""
+    `pair_targets` — изучаемый язык пар (нет — по коду пары); `pair_locales` — локали контента пар (спринт 11, К5;
+    нет — uz: ru, остальные: ru, uz); `warnings` — сюда дописываются предупреждения (спринт 10: PINYIN_SUSPECT,
+    спринт 11: UZ_SCRIPT_SUSPECT, UZ_APOSTROPHE_SUSPECT), они публикацию не блокируют."""
     problems: list[str] = []
     normalized_entries: list[Entry] = []
     seen: set[tuple[str, str]] = set()
@@ -254,7 +301,8 @@ def check_seed(entries: Iterable[Entry], *, published: dict[tuple[str, str], dic
     view.update({(kind, str(p[KEY_FIELDS[kind]])): p for kind, p in normalized_entries})
     for kind, payload in normalized_entries:
         ctx = RefContext(mode="publish", today=today, external_sources=external_sources, existing=view,
-                         published=view, pairs=pairs, pair_targets=dict(pair_targets or {}), blobs=blobs,
+                         published=view, pairs=pairs, pair_targets=dict(pair_targets or {}),
+                         pair_locales=dict(pair_locales or {}), blobs=blobs,
                          locale_checks={"ru": "checked", "uz": "checked"},
                          rights_approved=True, test_run_ok=bool(run_test(payload, "")["ok"]) if kind == "scenario"
                          else False)
@@ -282,12 +330,13 @@ def apply_seed(conn: Connection, entries: list[Entry], *, today: date, external_
                on_published: OnPublished | None = None) -> dict[str, int]:
     """Проверяет и публикует сид. Возвращает число опубликованных и пропущенных (без изменений) записей."""
     in_db = _published_in_db(conn)
-    pair_rows = conn.execute(sa.text("SELECT pair_id, target FROM language_pairs")).all()
+    pair_rows = conn.execute(sa.text("SELECT pair_id, target, ui_locales FROM language_pairs")).all()
     pairs = {str(r.pair_id) for r in pair_rows}
     blobs = {str(b) for b in conn.execute(sa.text("SELECT blob_id FROM media_blobs")).scalars().all()}
     checked = check_seed(entries, published={ref: p for ref, (_, _, p) in in_db.items()}, pairs=pairs, blobs=blobs,
                          today=today, external_sources=external_sources,
-                         pair_targets={str(r.pair_id): str(r.target) for r in pair_rows})
+                         pair_targets={str(r.pair_id): str(r.target) for r in pair_rows},
+                         pair_locales={str(r.pair_id): [str(x) for x in r.ui_locales or []] for r in pair_rows})
     order = {k: i for i, k in enumerate(PUBLISH_ORDER)}
     published, skipped = 0, 0
     for kind, payload in sorted(checked, key=lambda e: (order[e[0]], str(e[1][KEY_FIELDS[e[0]]]))):

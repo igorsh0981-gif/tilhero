@@ -287,8 +287,9 @@ def _evaluator_context(req: EvaluationRequestIn, plan: Plan, hints: int, hinted_
         "turns": turns,
         "hint_usage": {"count": hints, "turn_ids": hinted_turns},
         "cefr_target": plan.level,
-        # спринт 10 (INTERNAL_API §6): китайский — ai-gateway выбирает independent_evaluator_zh; у английского поля нет
-        **({"target_language": "zh"} if req.target_language == "zh" else {}),
+        # спринт 10 (INTERNAL_API §6): китайский — ai-gateway выбирает independent_evaluator_zh; у английского поля нет;
+        # спринт 11 — "uz" (independent_evaluator_uz)
+        **({"target_language": req.target_language} if req.target_language != "en" else {}),
     }
 
 
@@ -330,7 +331,7 @@ def compute(req: EvaluationRequestIn, plan: Plan, ai: EvaluatorResult | None, *,
         if ai.status == "ok" and ai.output is not None:
             out = ai.output
             evaluator_meta = ai.meta
-            ai_errors = rules.verify_ai_errors(out.get("confirmed_errors"), learner_texts(req))
+            ai_errors = rules.verify_ai_errors(out.get("confirmed_errors"), learner_texts(req), req.target_language)
             confidence = out.get("confidence")
             human_review = bool(out.get("requires_human_review")) or (
                 confidence is not None and float(confidence) < min_confidence)

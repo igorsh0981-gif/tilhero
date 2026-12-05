@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from dx_testkit import always, up_to
@@ -14,6 +15,8 @@ from sqlalchemy.exc import DBAPIError
 from tilhero_common.messaging import make_envelope
 
 BASE = "/admin/v1/diagnostics"
+UZ_SEEDED = ["dx-uz-adult"] if (Path(__file__).resolve().parents[1] / "migrations" / "seed" / "uz"
+                                / "dx-uz-adult.v1.json").exists() else []
 
 
 async def add_draft(env, version: int = 2, *, mutate=None) -> None:
@@ -33,8 +36,9 @@ async def test_list_and_version_with_keys(env) -> None:
     r = await env.c.get(f"{BASE}/tests", headers=h)
     assert r.status_code == 200, r.text
     rows = {row["test_id"]: row for row in r.json()["items"]}
-    # спринт 10 (INTERNAL_API §2.4): + тест китайского пары ru-zh (миграция 0004)
-    assert set(rows) == {"dx-en-adult", "dx-en-kids", "dx-zh-adult"}
+    # спринт 10 (INTERNAL_API §2.4): + тест китайского пары ru-zh (миграция 0004); спринт 11 (§4.3): + тест узбекского
+    # ru-uz (миграция 0005 — когда банк потока U4 появится в migrations/seed/uz)
+    assert set(rows) == {"dx-en-adult", "dx-en-kids", "dx-zh-adult", *UZ_SEEDED}
     assert rows["dx-zh-adult"]["pair_id"] == "ru-zh" and rows["dx-zh-adult"]["audience"] == "adults"
     adult = rows["dx-en-adult"]
     assert adult["pair_id"] == "ru-en" and adult["audience"] == "adults" and adult["published_version"] == 1

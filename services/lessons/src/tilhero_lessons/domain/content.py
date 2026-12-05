@@ -7,6 +7,9 @@ content_versions: {"lesson"|"scenario"|"rubric"|"media_asset"|"reading": {"key",
 понимания; в ответах ученику их нет (render_* строят StepItem без answer).
 Спринт 10: у заданий пары с целевым языком zh — поля StepItem lang, prompt_pinyin, options_pinyin (пиньинь вариантов
 перемешан вместе с вариантами); «по порядку» — склейка без пробелов; голоса — zh-CN / zh-CN-m.
+Спринт 11: у заданий пары с целевым языком uz — `lang: "uz"` (полей пиньиня нет); ввод пропуска сравнивается по ключу
+`uz_key` (tilhero_common.uz: любой апостроф и регистр — верно, пропущенный апостроф — неверно); голоса — uz-UZ /
+uz-UZ-m; «по порядку» — через пробел, как у английского.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
+from tilhero_common.uz import uz_key
 from tilhero_lessons.catalog import CatalogGateway
 from tilhero_lessons.domain.common import Localized, answer_invalid, loc, seeded_order
 
@@ -115,6 +119,8 @@ def control_item_view(item: dict[str, Any], seed: str, lang: str = "en") -> dict
     нет пиньиня у какого-то варианта — null)."""
     options, order = _shown_order(seed, item["item_id"], item["type"], item.get("options") or [], item.get("answer"))
     view = item_view(item["item_id"], item["type"], item["instruction"], item.get("prompt_en"), options)
+    if lang == "uz":  # спринт 11: язык текста задания (пиньиня нет)
+        return {**view, "lang": "uz"}
     if lang != "zh":
         return view
     raw = item.get("options_pinyin")
@@ -131,8 +137,11 @@ def exercise_view(ex: dict[str, Any], seed: str) -> dict[str, Any]:
     return item_view(ex["exercise_id"], item_type, ex["instruction"], ex.get("prompt_en"), options)
 
 
-def normalize_gap(value: str) -> str:
-    """gap_fill: без регистра, лишних пробелов и концевой пунктуации (как в assessment)."""
+def normalize_gap(value: str, lang: str = "en") -> str:
+    """gap_fill: без регистра, лишних пробелов и концевой пунктуации (как в assessment). Узбекский (спринт 11) — ключ
+    `uz_key`: апострофы по позиции (' ‘ ’ ` ´ ʻ ʼ — одно и то же), регистр не важен; oʻn и on — разные слова."""
+    if lang == "uz":
+        return uz_key(value)
     v = _LEADING.sub("", _TRAILING.sub("", value.strip()))
     return " ".join(v.casefold().split())
 
@@ -160,8 +169,9 @@ def validate_answer(item_type: str, options: list[str], answer: Any, dont_know: 
     raise answer_invalid("answer")
 
 
-def grade_control_item(item: dict[str, Any], answer: Any) -> bool:
-    """Проверка по ключу опубликованной версии (только повторение — проверку без подсказок оценивает assessment)."""
+def grade_control_item(item: dict[str, Any], answer: Any, lang: str = "en") -> bool:
+    """Проверка по ключу опубликованной версии (только повторение — проверку без подсказок оценивает assessment).
+    lang (спринт 11) — сравнение пропуска узбекского по `uz_key`."""
     key = item.get("answer")
     if answer is None:
         return False
@@ -169,7 +179,7 @@ def grade_control_item(item: dict[str, Any], answer: Any) -> bool:
         return isinstance(key, int) and answer == key
     if item["type"] == "gap_fill":
         keys = key if isinstance(key, list) else [key]
-        return isinstance(answer, str) and normalize_gap(answer) in {normalize_gap(str(k)) for k in keys}
+        return isinstance(answer, str) and normalize_gap(answer, lang) in {normalize_gap(str(k), lang) for k in keys}
     if item["type"] == "order_words":
         return isinstance(key, list) and list(answer) == [str(k) for k in key]
     return False
@@ -302,8 +312,9 @@ def distance_to_end(scenario: dict[str, Any], start: str) -> int:
     return 0
 
 
-# голоса синтеза речи языка (спринт 10, К12): по очереди — свои для изучаемого языка
-VOICES: dict[str, tuple[str, str]] = {"en": ("en-GB", "en-US"), "zh": ("zh-CN", "zh-CN-m")}
+# голоса синтеза речи языка (спринт 10, К12): по очереди — свои для изучаемого языка; спринт 11 — узбекский (у модели с
+# одним диктором оба варианта звучат одним голосом, INTERNAL_API §3.2)
+VOICES: dict[str, tuple[str, str]] = {"en": ("en-GB", "en-US"), "zh": ("zh-CN", "zh-CN-m"), "uz": ("uz-UZ", "uz-UZ-m")}
 
 
 def voices(transcript: list[dict[str, Any]], lang: str = "en") -> dict[str, str]:

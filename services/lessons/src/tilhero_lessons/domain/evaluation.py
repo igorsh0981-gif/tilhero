@@ -68,7 +68,8 @@ def build_request(s: Session, steps: list[Step], turns: list[Turn]) -> dict[str,
         refs["reading"] = cv["reading"]
     return {
         "session_id": str(s.session_id), "user_id": str(s.user_id), "kind": s.kind, "pair_id": s.pair_id,
-        "audience": s.audience, "locale": s.locale,
+        # спринт 11 (К5): локаль контента пары — у ru-uz всегда ru (en, zh — локаль сессии, как раньше)
+        "audience": s.audience, "locale": flow.content_loc(s),
         "content_refs": refs,
         "answers": answers,
         "turns": [{"turn_id": t.turn_id, "speaker": t.speaker, "text": t.text, "mode": t.mode, "hinted": t.hinted,
@@ -80,8 +81,8 @@ def build_request(s: Session, steps: list[Step], turns: list[Turn]) -> dict[str,
         # оценивает); у классического урока поля нет (совместимость со старым assessment)
         **({"practice": practice} if practice else {}),
         # спринт 10 (INTERNAL_API §2.3): китайский — порядок слов склеивается без пробелов, оценщик — *_zh; у
-        # английского поля нет (тело запроса прежнее)
-        **({"target_language": "zh"} if flow.is_zh(s) else {}),
+        # английского поля нет (тело запроса прежнее); спринт 11 — "uz" (gap_fill по uz_key, оценщик *_uz)
+        **({"target_language": flow.lang(s)} if flow.lang(s) != "en" else {}),
     }
 
 

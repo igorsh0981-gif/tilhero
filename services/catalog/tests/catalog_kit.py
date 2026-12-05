@@ -27,6 +27,58 @@ SEED_DIR = Path(__file__).resolve().parent / "fixtures" / "seed"
 # потоков контента и фикстура тестов lessons/memory до готовности сида migrations/seed/zh
 ZH_SAMPLE_DIR = Path(__file__).resolve().parent / "fixtures" / "zh_sample"
 REAL_SEED_DIR = Path(__file__).resolve().parents[1] / "migrations" / "seed"
+# Спринт 11: образец узбекского контента (курс uz-core, модуль A0 из 2 уроков, 2 сценария, 2 набора слов) — эталон
+# формата §12.3 для потоков контента U1–U3 и фикстура тестов catalog до готовности сида migrations/seed/uz
+UZ_SAMPLE_DIR = Path(__file__).resolve().parent / "fixtures" / "uz_sample"
+UZ_STREAMS = ("a0_a1", "a2", "b1")
+UZ_STREAM_FILES = ("skills", "modules", "lessons", "scenarios", "word_sets")
+
+
+def _base_seed_dir(root: Path) -> None:
+    """Сид тестов + рубрики сида методистов (сценарии образцов ссылаются на r-roleplay)."""
+    root.mkdir(parents=True, exist_ok=True)
+    for item in SEED_DIR.iterdir():
+        if item.is_file():
+            shutil.copy(item, root / item.name)
+    rubrics = json.loads((SEED_DIR / "rubrics.json").read_text(encoding="utf-8"))
+    have = {r["rubric_id"] for r in rubrics}
+    rubrics += [r for r in json.loads((REAL_SEED_DIR / "rubrics.json").read_text(encoding="utf-8"))
+                if r["rubric_id"] not in have]
+    (root / "rubrics.json").write_text(json.dumps(rubrics, ensure_ascii=False), encoding="utf-8")
+
+
+def make_uz_seed_dir(root: Path, *, streams: tuple[str, ...] = UZ_STREAMS) -> Path:
+    """Сид тестов + узбекский образец как его читает миграция 0010 (полный сид): `uz/course.json`, образец — в
+    каталоге потока `uz/a0_a1/`, у остальных потоков из `streams` — пустые файлы (`[]`). Поток не из `streams` —
+    без каталога (неполный сид: 0010 падает)."""
+    _base_seed_dir(root)
+    uz = root / "uz"
+    uz.mkdir(parents=True)
+    shutil.copy(UZ_SAMPLE_DIR / "course.json", uz / "course.json")
+    for stream in streams:
+        (uz / stream).mkdir()
+        for name in UZ_STREAM_FILES:
+            target = uz / stream / f"{name}.json"
+            if stream == "a0_a1":
+                shutil.copy(UZ_SAMPLE_DIR / f"{name}.json", target)
+            else:
+                target.write_text("[]", encoding="utf-8")
+    return root
+
+
+def migration_seed_dir(tmp_path: Path) -> str | None:
+    """Сид методистов для миграций в тестах: настоящий каталог (None — по умолчанию). Пока потоки контента сдают
+    seed/uz по уровням (каталог есть, сид неполный — миграция 0010 падает, это проверяют test_catalog_seed_uz.py и
+    test_catalog_uz.py), английский и китайский сид проверяются на копии без seed/uz."""
+    from tilhero_catalog.domain.seed import load_lang_seed, missing_seed_parts
+
+    seed = load_lang_seed(REAL_SEED_DIR, "uz")
+    if not seed.present or not missing_seed_parts(REAL_SEED_DIR, seed, UZ_STREAMS):
+        return None
+    target = tmp_path / "seed_without_uz"
+    shutil.copytree(REAL_SEED_DIR, target, ignore=lambda d, names: ["uz"] if Path(d) == REAL_SEED_DIR else [],
+                    dirs_exist_ok=True)
+    return str(target)
 
 
 def make_zh_seed_dir(root: Path) -> Path:

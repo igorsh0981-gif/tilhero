@@ -108,11 +108,11 @@ def _not_modified(if_none_match: str | None, etag: str) -> bool:
 
 @router.get("/pairs")
 async def pairs(_: Principal = Depends(pairs_readers), rt: Runtime = Depends(get_runtime)) -> dict:
-    """{items: LanguagePair[]} — кроме archived; неопубликованные ученик видит «скоро». Спринт 10: с `audiences`
-    (null — всем); читает и memory (пара → курс, изучаемый язык)."""
+    """{items: PairDirectoryItem[]} — кроме archived; неопубликованные ученик видит «скоро». Спринт 10: с `audiences`
+    (null — всем); читает и memory (пара → курс, изучаемый язык). Спринт 11 (§3.6): с голосом пары `voice`
+    (server | device | null) и локалями контента `ui_locales` (ru-uz — ["ru"])."""
     async with rt.transaction() as session:
-        rows = await languages.list_pairs(session, include_archived=False)
-    return {"items": [languages.pair_view(r) for r in rows]}
+        return {"items": await languages.pair_directory(session)}
 
 
 @router.get("/courses/{course_id}/snapshot", responses={304: {"description": "If-None-Match совпал"},
