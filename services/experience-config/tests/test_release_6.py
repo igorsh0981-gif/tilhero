@@ -141,7 +141,8 @@ async def test_events_like_staff_publication(env) -> None:
                                                      n["published_at"].replace("Z", "+00:00")))
         assert_event_conforms(e)
     audits = [e for e in env.migration_events if e.event_type == AUDIT and e.payload["object_type"] == "release_note"
-              and not e.payload["after"]["slug"].startswith(("s7-", "s8-", "s9-", "s10-"))]  # релизы 7–10 — свои тесты
+              # релизы 7–11 — свои тесты
+              and not e.payload["after"]["slug"].startswith(("s7-", "s8-", "s9-", "s10-", "s11-"))]
     for e in audits:
         assert_event_conforms(e)
         assert (e.payload["actor_type"], e.payload["actor_id"], e.payload["actor_role"]) == (
@@ -186,18 +187,25 @@ async def test_learners_see_release_note_once_at_next_login(env) -> None:
         r = await env.for_me(user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age)
         assert r.status_code == 200, r.text
         body = r.json()
-        # с 18.11 вышли релизы 6.1, 7, 9 и 10 (заметки релиза 8 — черновики) — все заметки сегмента, новые первыми;
-        # заметка релиза 10 — только 14+ (детям китайский недоступен)
+        # с 18.11 вышли релизы 6.1, 7, 9, 10 и 11 (заметки релиза 8 — черновики) — все заметки сегмента, новые
+        # первыми; заметка релиза 10 и s11-uz — только 14+ (детям китайский и узбекский недоступны), проверка урока
+        # релиза 11 — у каждого сегмента своя. У 14+ заметок 6 — больше CLIENT_MAX_NOTES (5): заметка 6.1 придёт при
+        # следующем входе
         kids = "-kids" if age == "kids" else ""
-        s10 = [] if age == "kids" else ["s10-zh"]
+        new = ["s11-check-kids"] if kids else ["s11-uz", "s11-check", "s10-zh"]
+        want = [*new, f"s9-words{kids}", f"s7-social{kids}", f"s6-heroes{kids}"]
         assert body["mode"] == "updates", body
-        assert [x["slug"] for x in body["notes"]] == [*s10, f"s9-words{kids}", f"s7-social{kids}",
-                                                      f"s6-heroes{kids}"], body
-        n = body["notes"][-1]
-        ids = [x["release_note_id"] for x in body["notes"]]
-        assert (await env.seen(user, ids)).status_code == 204
+        got = [x["slug"] for x in body["notes"]]
+        assert got == want[:rn.CLIENT_MAX_NOTES], body
+        shown = list(body["notes"])
+        assert (await env.seen(user, [x["release_note_id"] for x in body["notes"]])).status_code == 204
+        if len(want) > rn.CLIENT_MAX_NOTES:
+            rest = (await env.for_me(user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age)).json()
+            assert [x["slug"] for x in rest["notes"]] == want[rn.CLIENT_MAX_NOTES:], rest
+            shown += rest["notes"]
+            assert (await env.seen(user, [x["release_note_id"] for x in rest["notes"]])).status_code == 204
         assert await ids_for_me(env, user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age) == ("none", [])
-        return n
+        return shown[-1]
 
     adult = await existing("ru", "adults")
     assert (adult["slug"], adult["illustration"]) == (ADULT, "s6-heroes")

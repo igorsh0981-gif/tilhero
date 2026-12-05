@@ -686,7 +686,9 @@ export type TargetLanguage = "en" | "zh" | "uz";
 //    оценщика — UzEvaluatorErrorCode;
 //  - safety_quality_gate для uz (проверки — после canon() полей изучаемого языка; это единственное изменение вывода):
 //    reply_en / example_en / correction — есть латинская буква, нет кириллицы и иероглифов; wrong_language — доля слов
-//    из списка английских служебных (the is are you and to of what this that do have please) > 0,25; объяснение —
+//    из списка английских служебных (the is are you and to of what this that do have please i am a my it) > 0,25 —
+//    копия: ai-gateway domain/safety.py EN_FUNCTION_WORDS (i am a my it — интеграция: «I am a doctor» не ловился;
+//    узбекское «it» — «собака», короткая «Bu it.» уйдёт в повтор с ограничениями — TECH_DEBT); объяснение —
 //    доля кириллицы ≥ 0,5 (как en); evidence с кириллицей — ошибка отбрасывается (`evidence_dropped`). Повтор с
 //    ограничениями — тексты правил для узбекского (CONSTRAINTS_UZ). Fake-провайдер стенда отвечает uz-текстом.
 // ---------------------------------------------------------------------------------------------------------------------

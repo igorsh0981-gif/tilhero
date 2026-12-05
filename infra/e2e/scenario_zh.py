@@ -93,9 +93,11 @@ RESTORE_FILE = s1.E2E_DIR / "zh-restore.json"
 # «Что нового» s10 (experience-config 0013): id — uuid5 сида experience-config
 SEED_NS = uuid.UUID("5a0c3e1d-7b2f-4c8e-9d61-711e7e000000")
 NOTE_ZH = str(uuid.uuid5(SEED_NS, "release_note:s10-zh"))
-# миграции спринта 10 (голова alembic каждого сервиса; новые миграции — только новые номера)
-HEADS = {"catalog": "0008", "diagnostics": "0004", "ai_gateway": "0010", "memory": "0003", "learning_plan": "0009",
-         "experience_config": "0013"}
+# миграции спринтов 10–11 (голова alembic каждого сервиса — актуальная; новые миграции — только новые номера): спринт 11
+# добавил catalog 0009–0010 (язык uz, сид uz-core), diagnostics 0005 (тест ru-uz), ai-gateway 0011 (агенты *_uz),
+# experience-config 0014 («Что нового» s11); memory, learning-plan и gamification — без новых миграций
+HEADS = {"catalog": "0010", "diagnostics": "0005", "ai_gateway": "0011", "memory": "0003", "learning_plan": "0009",
+         "gamification": "0005", "experience_config": "0014"}
 
 HAN = re.compile(r"[㐀-䶿一-鿿豈-﫿]")
 LATIN = re.compile(r"[A-Za-z]")
@@ -460,7 +462,7 @@ def s_stand(c: s2.Ctx) -> None:
         check(r.status_code == 200, f"{name} не ready: {r.status_code} {r.text[:200]}")
     # миграции спринта 10 применены (голова alembic каждой схемы)
     heads = {s: s1._psql(f"SELECT version_num FROM {s}.alembic_version") for s in HEADS}
-    check(heads == HEADS, f"миграции спринта 10: {heads} (ожидали {HEADS})")
+    check(heads == HEADS, f"миграции спринтов 10–11: {heads} (ожидали {HEADS})")
     # tts на стенде: fake-синтез и для zh-*, китайский включён (окружение процесса стенда)
     try:
         pid = int((s1.ROOT / ".dev" / "run" / "tts.pid").read_text().strip())

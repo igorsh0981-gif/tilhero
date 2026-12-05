@@ -128,10 +128,13 @@ export interface LessonStage {
   instructions: Localized;
 }
 
+/** Спринт 11 (uz): своих форм у ключевого слова урока нет — формы (чередования основы: oʻgʻil → oʻgʻli, yurak →
+ *  yuragi) берутся из `forms` того же слова (по uz_key) в наборах слов курса (WordSetWord.forms): ими пользуются
+ *  проверка «слово в примере» EXAMPLE_NO_WORD (К3, INTERNAL_API §3.4) и словарь курса. */
 export interface KeyWord {
   en: string; // слово или фраза ≤ 60
   gloss: Localized;
-  example_en: string; // ≤ 160
+  example_en: string; // ≤ 160; uz — содержит слово с учётом аффиксов и forms слова из наборов курса
   pinyin?: string | null; // спринт 10 (zh)
   example_pinyin?: string | null; // спринт 10 (zh)
   example_tokens?: string[] | null; // спринт 10 (zh): разбиение примера, ≤ 30

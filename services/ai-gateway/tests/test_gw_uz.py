@@ -193,6 +193,9 @@ def _cp_out(reply: str, intent: str = "order_tea") -> dict[str, Any]:
     ("Yaxshi, спасибо!", "A1", ["wrong_language"]),
     ("Sure, what do you want?", "A1", ["wrong_language"]),  # английские служебные слова > 0,25
     ("Yaxshi, please, koʻk choy.", "A1", []),  # одно слово из четырёх — не больше 0,25
+    ("I am a doctor.", "A1", ["wrong_language"]),  # i, am, a — в списке с интеграции спринта 11
+    ("My name is Aziz, it is nice.", "A1", ["wrong_language"]),
+    ("Mening itim bor, uning ismi Bobik.", "A1", []),  # «itim» — не «it»; узбекские слова на a/i — не служебные
     ("好的，谢谢！", "A1", ["wrong_language"]),
     ("123!", "A1", ["wrong_language"]),  # нет латинской буквы
     (" ".join(["choy"] * 26), "A2", ["too_many_words"]),

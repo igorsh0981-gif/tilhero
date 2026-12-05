@@ -319,6 +319,17 @@ def service_env(svc: Service, sec: Secrets, *, env: str, app_link: str, bot_user
                   "UZUM_ALLOWED_CIDRS=",
                   # ключи — только ссылки на общие переменные проекта (значения вводит владелец, не в репозиторий)
                   *(f"{name}=${{{{shared.{name}}}}}" for name in BILLING_SHARED_SECRETS)]
+    if svc.name == "tts":  # спринт 11 (INTERNAL_API §6, §14; DEPLOYMENT §17): узбекский выключен до выбора модели
+        # владельцем (К7). Постоянное хранилище озвучки — том Railway `/data/tts` у tts (services.md); движок — сервис
+        # синтеза потока V (TTS_UZ_ENGINE_URL и TTS_UZ_MODEL пусты — `uz: failed`, пока не выложен); остальные TTS_UZ_*
+        # — по умолчанию (services/tts/README.md), по замеру после выбора модели
+        lines += ["TTS_UZ_ENABLED=false", "TTS_UZ_ENGINE=remote", "TTS_UZ_ENGINE_URL=", "TTS_UZ_MODEL=",
+                  "TTS_UZ_STORE_DIR=/data/tts", "TTS_UZ_LIVE=true"]
+    if svc.name == "memory":  # спринт 11: голос заданий «на слух» узбекского (только при голосе пары server, К7)
+        lines.append("REVIEW_VOICE_UZ=uz-UZ")
+    if svc.name == "gamification":  # спринт 11: дуэли — только по парам из списка (ru-zh, ru-uz и будущие закрыты, К11);
+        # NO_DUEL_PAIRS (спринт 10) — аварийный рычаг поверх списка, по умолчанию пуст
+        lines += ['DUEL_PAIRS=["ru-en"]', "NO_DUEL_PAIRS=[]"]
     if svc.name == "notifications":
         lines.append("ADMIN_TEST_CHAT_IDS=")  # Telegram chat id тестовых чатов через запятую (тестовая отправка)
     if svc.name == "telegram-bot-gateway":
@@ -339,7 +350,9 @@ def services_table() -> str:
         rows.append(f"| {s.name} | `{s.dockerfile}` | {'да' if s.public else 'нет'} | "
                     f"{f'`{MIGRATE}`' if s.schema else '—'} | `{s.health}` |")
     infra = ("\nИнфраструктура: Postgres (шаблон Railway), Redis (шаблон Railway), nats (образ `nats:2.11-alpine`, "
-             "команда `-js -sd /data`, том `/data`). n8n — том `/home/node/.n8n`.\n"
+             "команда `-js -sd /data`, том `/data`). n8n — том `/home/node/.n8n`. tts — том `/data/tts` (спринт 11: "
+             "постоянное хранилище озвучки узбекского, `TTS_UZ_STORE_DIR`; без тома звук теряется при каждой "
+             "выкладке).\n"
              "Порядок: Postgres → `psql \"$DATABASE_PUBLIC_URL\" -f infra/db/bootstrap.sql` → `-f db-passwords.sql` → "
              "сервисы (Pre-Deploy применит миграции) → identity-consent раньше social (social требует поля согласия).\n"
              "Спринт 8: публичные домены payments-edge (URL колбэков в кабинетах Payme, Click, Uzum) и web-pay (сайт "

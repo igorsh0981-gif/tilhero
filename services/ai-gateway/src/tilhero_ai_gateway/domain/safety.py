@@ -135,9 +135,11 @@ CONSTRAINTS_UZ: Final[dict[str, str]] = {
                          "false.",
 }
 LANG_CONSTRAINTS: Final[dict[str, dict[str, str]]] = {"zh": CONSTRAINTS_ZH, "uz": CONSTRAINTS_UZ}
-# спринт 11 (INTERNAL_API §7): английские служебные слова — признак ответа по-английски вместо узбекского
+# спринт 11 (INTERNAL_API §7, packages/contracts/src/ai.ts): английские служебные слова — признак ответа по-английски
+# вместо узбекского; + i, am, a, my, it — «I am a doctor» без них не ловился (поток E). Узбекское «it» («собака»)
+# совпадает с английским: короткая реплика «Bu it.» даст долю 0,5 — повтор с ограничениями (TECH_DEBT)
 EN_FUNCTION_WORDS: Final = frozenset({"the", "is", "are", "you", "and", "to", "of", "what", "this", "that", "do",
-                                      "have", "please"})
+                                      "have", "please", "i", "am", "a", "my", "it"})
 EN_SHARE_MAX: Final = 0.25
 UZ_WORD_RE: Final = re.compile(r"[^\W\d_]+")
 
