@@ -23,7 +23,9 @@ unavailable/refused. 404 — агент не найден или не `llm`+`act
 Спринт 10 (INTERNAL_API §6, ai.ts «Спринт 10»): выбор агента по языку — `context.target_language: "zh"` у
 `conversation_partner`, `teaching_coach`, `independent_evaluator` → вызывается `<agent_id>_zh` (политика вызывающих,
 контекст, учёт и результат — его); прямой вызов `*_zh` — только с "zh", английского агента — только с "en" (422
-CONTEXT_INVALID). Отпечаток идемпотентности — по пути и телу запроса, как раньше.
+CONTEXT_INVALID). Отпечаток идемпотентности — по пути и телу запроса, как раньше. Спринт 11 (INTERNAL_API §7): так же
+`target_language: "uz"` → `<agent_id>_uz` (словарь агентов по языку `contracts.LANG_AGENTS`); прямой вызов `*_uz` —
+только с "uz", `explain_locale` коуча узбекского — только "ru" (422 CONTEXT_INVALID).
 
 Дедлайн вызывающего (`deadline_ms`, ревью R1-03) отсчитывается от приёма запроса. Повтор request_id ≤ 24 ч —
 сохранённый результат (Redis); дубль, пришедший во время первого вызова, ждёт его результат (опрос 200 мс, не дольше
@@ -139,7 +141,7 @@ async def invoke_agent(agent_id: str, body: InvokeIn, request: Request,
     audience = audience_of(principal, body.audience)
     deps = deps_of(request)
     rt = deps.rt
-    # спринт 10: агент вызова — по языку контекста (target_language zh → <agent_id>_zh)
+    # спринт 10 / 11: агент вызова — по языку контекста (target_language zh / uz → <agent_id>_zh / <agent_id>_uz)
     target = route_agent(agent_id[:64], body.context)
     async with rt.transaction() as s:
         agent = await s.get(AgentRow, agent_id[:64])

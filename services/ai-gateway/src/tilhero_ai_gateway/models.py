@@ -39,10 +39,11 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from tilhero_ai_gateway.domain.registry import AGENT_IDS
+from tilhero_ai_gateway.domain.registry import ALL_AGENT_IDS
 
 TS = DateTime(timezone=True)
-AGENT_IDS_SQL = ", ".join(f"'{a}'" for a in AGENT_IDS)
+# полный реестр (спринт 11: + агенты узбекского, миграция 0011) — CHECK после последней миграции
+AGENT_IDS_SQL = ", ".join(f"'{a}'" for a in ALL_AGENT_IDS)
 ID_SQL = "'^[a-z0-9][a-z0-9._-]{1,63}$'"
 HEX64_SQL = "'^[0-9a-f]{64}$'"
 # причины unavailable / refused (ai.ts AgentUnavailableReason | AgentRefusedReason; спринт 5: + not_configured;

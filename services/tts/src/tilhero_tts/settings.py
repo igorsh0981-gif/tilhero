@@ -1,5 +1,9 @@
 """Настройки tts. Голоса Piper, модель Kokoro v1.1-zh (спринт 10) и модель распознавания faster-whisper лежат в образе
-(`TTS_VOICES_DIR`, `TTS_ZH_MODEL_DIR`, `ASR_MODEL_DIR`; скачиваются при сборке Dockerfile)."""
+(`TTS_VOICES_DIR`, `TTS_ZH_MODEL_DIR`, `ASR_MODEL_DIR`; скачиваются при сборке Dockerfile).
+
+Спринт 11 (INTERNAL_API §6, уточнения 4–6): узбекский `uz-UZ`, `uz-UZ-m` — движок за интерфейсом
+(`tilhero_tts.uz`: удалённый сервис синтеза `TTS_UZ_ENGINE_URL`, fake для стенда и CI, адаптеры модели потока V),
+постоянное хранилище озвученного (`TTS_UZ_STORE_DIR`, том Railway), рычаги `TTS_UZ_ENABLED` и `TTS_UZ_LIVE`."""
 
 from __future__ import annotations
 
@@ -7,14 +11,20 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, model_validator
 
 from tilhero_common.settings import ServiceSettings
 
 # спринт 10 (К12, content.ts Voice): + китайский zh-CN (женский голос Kokoro), zh-CN-m (мужской)
-Variant = Literal["en-GB", "en-US", "zh-CN", "zh-CN-m"]
+# спринт 11 (content.ts UzVoice, уточнение 6): + узбекский uz-UZ, uz-UZ-m (у модели с одним диктором — один голос)
+Variant = Literal["en-GB", "en-US", "zh-CN", "zh-CN-m", "uz-UZ", "uz-UZ-m"]
 ZH_VARIANTS = frozenset({"zh-CN", "zh-CN-m"})
+UZ_VARIANTS = frozenset({"uz-UZ", "uz-UZ-m"})
 _KOKORO_VOICE = r"^z[fm]_[0-9]{3}$"
+# идентификаторы модели и голоса узбекского движка: попадают в ключ кеша и путь файла хранилища
+_UZ_ID = r"^([A-Za-z0-9][A-Za-z0-9._-]{0,63})?$"
+# голос узбекского по умолчанию движка (TTS_VOICE_UZ_UZ пуст) — в ключе кеша и пути хранилища
+UZ_DEFAULT_VOICE = "default"
 
 
 class Settings(ServiceSettings):
@@ -86,6 +96,39 @@ class Settings(ServiceSettings):
     # ожидание очереди + распознавание (ai-gateway ждёт попытку ≤ 12 с)
     asr_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
 
+    # Спринт 11 (INTERNAL_API §6, уточнения 4–6): узбекский. Аварийный рычаг сервиса: false — uz-* 503
+    # VOICE_UNAVAILABLE (английский и китайский работают); «есть ли озвучка» для уроков — languages.uz.tts в админке.
+    tts_uz_enabled: bool = False
+    # движок: remote — отдельный сервис синтеза (TTS_UZ_ENGINE_URL, рекомендация стенда V); fake — детерминированный
+    # звук без модели (стенд, CI; в stage/prod запрещён); иначе — имя адаптера модели tilhero_tts.uz.<engine> (поток V)
+    tts_uz_engine: str = Field(default="remote", pattern=r"^[a-z][a-z0-9_]{0,31}$")
+    tts_uz_engine_url: str | None = None
+    # идентификатор модели и её версии — в ключе кеша и пути хранилища: смена модели не отдаёт звук прежней.
+    # Обязателен для движка, кроме fake (пусто — голос uz: failed)
+    tts_uz_model: str = Field(default="", pattern=_UZ_ID)
+    # голоса движка для uz-UZ / uz-UZ-m; пусто — голос движка по умолчанию; uz-UZ-m пуст — тот же диктор, что uz-UZ
+    tts_voice_uz_uz: str = Field(default="", pattern=_UZ_ID)
+    tts_voice_uz_uz_m: str = Field(default="", pattern=_UZ_ID)
+    # скорость, передаваемая движку (> 1 — быстрее; движок без скорости её не учитывает)
+    tts_uz_speed_normal: float = Field(default=1.0, ge=0.5, le=2.0)
+    tts_uz_speed_slow: float = Field(default=0.85, ge=0.5, le=2.0)
+    # синтезов узбекского одновременно (своя очередь; живой синтез и прогрев делят её) и потоков адаптера в процессе
+    tts_uz_concurrency: int = Field(default=1, ge=1, le=8)
+    tts_uz_threads: int = Field(default=2, ge=1, le=16)
+    # живой синтез неподготовленного текста (реплики ИИ, правка контента до прогрева): false — только готовый звук,
+    # промах — 503 VOICE_NOT_PREPARED; не уложился в TTS_UZ_LIVE_TIMEOUT_SECONDS — тоже 503 VOICE_NOT_PREPARED, а
+    # досчитанный звук ложится в Redis (следующий тап играет сразу)
+    tts_uz_live: bool = True
+    tts_uz_live_timeout_seconds: float = Field(default=4.0, gt=0, le=60)
+    # прогрев (POST /internal/v1/speech/prepare): очередь + синтез без живого лимита; это же таймаут HTTP-вызова движка
+    tts_uz_prepare_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
+    # постоянное хранилище озвученного (уточнение 5: том Railway /data/tts; пусто — хранилища нет). Имена INTERNAL_API
+    # §6.2 (TTS_STORE_DIR, TTS_STORE_MAX_MB) принимаются тоже
+    tts_uz_store_dir: str | None = Field(default=None, validation_alias=AliasChoices(
+        "tts_uz_store_dir", "tts_store_dir"))
+    tts_uz_store_max_mb: int = Field(default=2048, ge=1, le=1_000_000, validation_alias=AliasChoices(
+        "tts_uz_store_max_mb", "tts_store_max_mb"))
+
     @model_validator(mode="after")
     def _engine_guard(self) -> Settings:
         if self.catalog_url is not None and not self.catalog_url.strip():
@@ -96,26 +139,54 @@ class Settings(ServiceSettings):
             raise ValueError("TTS_ENGINE=fake is not allowed in stage/prod")
         if self.is_secure_env and self.asr_engine == "fake":
             raise ValueError("ASR_ENGINE=fake is not allowed in stage/prod")
+        # спринт 11
+        if self.tts_uz_engine_url is not None and not self.tts_uz_engine_url.strip():
+            self.tts_uz_engine_url = None
+        if self.tts_uz_engine_url is not None and not self.tts_uz_engine_url.startswith(("http://", "https://")):
+            raise ValueError("TTS_UZ_ENGINE_URL must start with http:// or https://")
+        if self.tts_uz_store_dir is not None and not self.tts_uz_store_dir.strip():
+            self.tts_uz_store_dir = None
+        if self.is_secure_env and self.tts_uz_engine == "fake":
+            raise ValueError("TTS_UZ_ENGINE=fake is not allowed in stage/prod")
         return self
 
     @property
     def asr_model_path(self) -> Path:
         return Path(self.asr_model_dir) / self.asr_model
 
+    @property
+    def uz_model_id(self) -> str:
+        """Модель узбекского в ключе кеша и пути хранилища: TTS_UZ_MODEL; у fake без неё — «fake»."""
+        if self.tts_uz_model:
+            return self.tts_uz_model
+        return "fake" if self.tts_uz_engine == "fake" else ""
+
     def voice_for(self, variant: Variant) -> str:
+        """Голос варианта. Узбекский (спринт 11): пусто — голос движка по умолчанию; uz-UZ-m без своего голоса — тот
+        же диктор, что uz-UZ (ключ кеша — по фактическому голосу)."""
         if variant == "zh-CN":
             return self.tts_voice_zh_cn
         if variant == "zh-CN-m":
             return self.tts_voice_zh_cn_m
+        if variant == "uz-UZ":
+            return self.tts_voice_uz_uz
+        if variant == "uz-UZ-m":
+            return self.tts_voice_uz_uz_m or self.tts_voice_uz_uz
         return self.tts_voice_en_us if variant == "en-US" else self.tts_voice_en_gb
 
     def voice_key(self, variant: Variant) -> str:
         """Голос в ключе кеша MP3: английский — имя голоса Piper (как до спринта 10); китайский — модель и голос
-        («kokoro-v1.1-zh:zf_001»): смена модели (fp32 → int8) не отдаёт звук прежней модели из кеша."""
+        («kokoro-v1.1-zh:zf_001»): смена модели (fp32 → int8) не отдаёт звук прежней модели из кеша; узбекский
+        (спринт 11) — так же «модель:голос» («navoiy-v1:default»)."""
         voice = self.voice_for(variant)
         if variant in ZH_VARIANTS:
             return f"{self.tts_zh_model.removesuffix('.onnx')}:{voice}"
+        if variant in UZ_VARIANTS:
+            return f"{self.uz_model_id}:{voice or UZ_DEFAULT_VOICE}"
         return voice
+
+    def uz_speed(self, speed: str) -> float:
+        return self.tts_uz_speed_slow if speed == "slow" else self.tts_uz_speed_normal
 
 
 @lru_cache

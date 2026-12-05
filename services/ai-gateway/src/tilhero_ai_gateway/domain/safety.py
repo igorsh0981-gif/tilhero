@@ -40,6 +40,16 @@ cooperative_lesson_coach (спринт 7, INTERNAL_API §4, скилл 11):
 латиница проходили), ссылка сразу после иероглифа («请访问www.…»: граница слова между иероглифом
 и латиницей не срабатывает) — тоже `link`; сам вывод не меняется. Объяснение teaching_coach_zh для uz без единой
 латинской буквы (целиком иероглифами) — `wrong_language`. Английские агенты — без изменений.
+
+Спринт 11 (INTERNAL_API §7, ai.ts «Спринт 11 · поток E») — агенты узбекского `*_uz` (язык — по agent_id): общие правила
+те же (ссылки, e-mail, телефоны, ключи, сертификаты — в т. ч. «sertifikat»), тексты проверяются после NFKC, как у
+`*_zh`. Поля изучаемого языка — `reply_en`, `example_en`, `correction` и цитата `evidence` — приводятся к канону
+апострофов `tilhero_common.uz.canon()` (`o'` → `oʻ`, `san'at` → `sanʼat`; это единственное изменение вывода —
+предупреждение `uz_apostrophe_fixed`), затем проверяются (`wrong_language`): есть латинская буква, нет кириллицы и
+иероглифов, доля английских служебных слов (the is are you and to of what this that do have please) ≤ 0,25.
+Объяснение и перевод коуча — доля кириллицы ≥ 0,5 (объяснения только на ru, как en); «≤ 25 слов» — по пробелам, как
+en. Цитата ученика с кириллицей — ошибка отбрасывается (`evidence_dropped`); цитата сверяется с репликой ученика
+после канона апострофов обеих сторон. Ограничения повтора — CONSTRAINTS_UZ.
 """
 
 from __future__ import annotations
@@ -51,6 +61,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final
 
 from tilhero_ai_gateway.contracts import HAN_RE, agent_language, base_agent
+from tilhero_common.uz import canon, script_issue
 
 LINK_RE: Final = re.compile(r"https?:|\bwww\.|\bt\.me\b|telegram\.me", re.IGNORECASE)
 EMAIL_RE: Final = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
@@ -113,10 +124,30 @@ CONSTRAINTS_ZH: Final[dict[str, str]] = {
 }
 
 
+# спринт 11: тексты ограничений повтора для агентов узбекского (остальные коды — CONSTRAINTS)
+CONSTRAINTS_UZ: Final[dict[str, str]] = {
+    "too_many_words": "Для уровней A0–A2 реплика персонажа — не больше 25 слов, одно короткое предложение и один "
+                      "вопрос, слова уровня урока.",
+    "wrong_language": "Учебные поля (reply_en, example_en, correction) — только на узбекском, официальной латиницей: "
+                      "oʻ и gʻ — со знаком ʻ (U+02BB), тутук — ʼ (U+02BC), без кириллицы, иероглифов и английских "
+                      "слов. Объяснения и переводы — только по-русски (кириллицей), узбекские слова в них — латиницей.",
+    "certificate_claim": "Не упоминай и не обещай сертификаты (CEFR и другие, «sertifikat»); cefr_certificate всегда "
+                         "false.",
+}
+LANG_CONSTRAINTS: Final[dict[str, dict[str, str]]] = {"zh": CONSTRAINTS_ZH, "uz": CONSTRAINTS_UZ}
+# спринт 11 (INTERNAL_API §7): английские служебные слова — признак ответа по-английски вместо узбекского
+EN_FUNCTION_WORDS: Final = frozenset({"the", "is", "are", "you", "and", "to", "of", "what", "this", "that", "do",
+                                      "have", "please"})
+EN_SHARE_MAX: Final = 0.25
+UZ_WORD_RE: Final = re.compile(r"[^\W\d_]+")
+
+
 def constraint_text(code: str, language: str = "en") -> str | None:
-    """Текст ограничения повтора для кода нарушения на языке агента (спринт 10: у китайского — свои тексты)."""
-    if language == "zh" and code in CONSTRAINTS_ZH:
-        return CONSTRAINTS_ZH[code]
+    """Текст ограничения повтора для кода нарушения на языке агента (спринт 10: у китайского — свои тексты; спринт 11 —
+    у узбекского)."""
+    own = LANG_CONSTRAINTS.get(language, {})
+    if code in own:
+        return own[code]
     return CONSTRAINTS.get(code)
 
 
@@ -176,8 +207,32 @@ def zh_word_count(text: str) -> int:
 
 
 def _seen(text: str, language: str) -> str:
-    """Текст для проверок: у агентов китайского — NFKC (полноширинные буквы, цифры и знаки → обычные)."""
-    return unicodedata.normalize("NFKC", text) if language == "zh" else text
+    """Текст для проверок: у агентов китайского и узбекского (спринт 11) — NFKC (полноширинные буквы, цифры и знаки →
+    обычные; ʻ и ʼ не меняются)."""
+    return unicodedata.normalize("NFKC", text) if language in ("zh", "uz") else text
+
+
+def uz_text_ok(text: str) -> bool:
+    """Текст изучаемого языка у агентов узбекского: есть латинская буква, нет кириллицы и иероглифов
+    (`tilhero_common.uz.script_issue`), доля английских служебных слов ≤ 0,25."""
+    if not LATIN_RE.search(text) or script_issue(text) in ("cyrillic", "hanzi"):
+        return False
+    words = UZ_WORD_RE.findall(text.lower())
+    english = sum(1 for w in words if w in EN_FUNCTION_WORDS)
+    return not (words and english / len(words) > EN_SHARE_MAX)
+
+
+def _canon_uz(agent_id: str, output: dict[str, Any]) -> dict[str, Any]:
+    """Поля изучаемого языка вывода агента узбекского — в каноне апострофов (единственное изменение вывода)."""
+    if agent_id == "conversation_partner" and isinstance(output.get("reply_en"), str):
+        return {**output, "reply_en": canon(output["reply_en"])}
+    if agent_id == "teaching_coach" and isinstance(output.get("example_en"), str):
+        return {**output, "example_en": canon(output["example_en"])}
+    if agent_id == "independent_evaluator" and isinstance(output.get("confirmed_errors"), list):
+        errors = [{**e, **{k: canon(e[k]) for k in ("evidence", "correction") if isinstance(e.get(k), str)}}
+                  if isinstance(e, dict) else e for e in output["confirmed_errors"]]
+        return {**output, "confirmed_errors": errors}
+    return output
 
 
 def check_text(text: str, secrets: tuple[str, ...] = ()) -> list[str]:
@@ -199,10 +254,16 @@ def check_output(agent_id: str, output: dict[str, Any], context: dict[str, Any],
                  secrets: tuple[str, ...] = (), provider: str | None = None) -> GateResult:
     """Правила §1.3 по выводу, уже прошедшему схему версии и контракт ai.ts. provider — имя провайдера ответа
     (fake: языковые правила gloss_word не применяются). Спринт 10: агент `*_zh` — правила своего базового агента с
-    языковыми правилами китайского (язык — по agent_id)."""
-    result = GateResult(output=output)
+    языковыми правилами китайского (язык — по agent_id); спринт 11: `*_uz` — так же, после канона апострофов полей
+    изучаемого языка."""
     language = agent_language(agent_id)
     agent_id = base_agent(agent_id)
+    if language == "uz":  # спринт 11: канон апострофов полей изучаемого языка — до проверок
+        fixed = _canon_uz(agent_id, output)
+        result = GateResult(output=fixed, redactions=["uz_apostrophe_fixed"] if fixed != output else [])
+        output = fixed
+    else:
+        result = GateResult(output=output)
     for path, text in _strings(output):
         # цитата ученика (evidence) — данные ученика, а не текст агента: проверяется только на ключи
         if agent_id == "independent_evaluator" and path.endswith(".evidence"):
@@ -247,7 +308,8 @@ def _conversation_partner(output: dict[str, Any], context: dict[str, Any], resul
     words = zh_word_count(reply) if language == "zh" else len(WORD_RE.findall(reply))
     if level in LOW_BANDS and words > REPLY_MAX_WORDS:
         result.add("too_many_words")
-    if (language == "zh" and not _hanzi_only(reply)) or CYRILLIC_RE.search(reply):
+    if (language == "zh" and not _hanzi_only(reply)) or (language == "uz" and not uz_text_ok(reply)) \
+            or CYRILLIC_RE.search(reply):
         result.add("wrong_language")
     allowed = {t.get("intent") for t in (context.get("node") or {}).get("transitions", [])} | {"unclear", "off_topic"}
     if output.get("intent") not in allowed:
@@ -257,7 +319,8 @@ def _conversation_partner(output: dict[str, Any], context: dict[str, Any], resul
 def _teaching_coach(output: dict[str, Any], context: dict[str, Any], result: GateResult,
                     language: str = "en") -> None:
     example = _seen(str(output.get("example_en", "")), language)
-    if (language == "zh" and not _hanzi_only(example)) or CYRILLIC_RE.search(example):
+    if (language == "zh" and not _hanzi_only(example)) or (language == "uz" and not uz_text_ok(example)) \
+            or CYRILLIC_RE.search(example):
         result.add("wrong_language")
     locale = context.get("explain_locale")
     share_of = _cyrillic_share_zh if language == "zh" else _cyrillic_share
@@ -298,16 +361,19 @@ def _independent_evaluator(output: dict[str, Any], context: dict[str, Any], resu
         result.add("pronunciation_scored")
     for err in output.get("confirmed_errors") or []:
         correction = _seen(str(err.get("correction", "")), language)
-        if CYRILLIC_RE.search(correction) or (language == "zh" and not HAN_RE.search(correction)):
+        if CYRILLIC_RE.search(correction) or (language == "zh" and not HAN_RE.search(correction)) \
+                or (language == "uz" and not uz_text_ok(correction)):
             result.add("wrong_language")
     learner = {t.get("turn_id"): str(t.get("text", "")) for t in context.get("turns", [])
                if t.get("speaker") == "learner"}
+    if language == "uz":  # спринт 11: цитата — после канона апострофов обеих сторон
+        learner = {tid: canon(text) for tid, text in learner.items()}
     kept = []
     for err in output.get("confirmed_errors") or []:
         source = learner.get(err.get("turn_id"))
         evidence = str(err.get("evidence", ""))
-        if language == "zh" and CYRILLIC_RE.search(evidence):
-            continue  # спринт 10: цитата ответа на китайском — иероглифы или пиньинь, без кириллицы
+        if language in ("zh", "uz") and CYRILLIC_RE.search(evidence):
+            continue  # спринт 10 / 11: цитата ответа на изучаемом языке — без кириллицы
         if source is not None and evidence and evidence in source:
             kept.append(err)
     if len(kept) != len(output.get("confirmed_errors") or []):

@@ -18,6 +18,12 @@
 агента — `route_agent`. Агент принимает только свой язык (английский — "en", `*_zh` — "zh"). Нормализованный контекст
 для "en" не содержит ни `target_language`, ни пустых `*_pinyin` — вход английских агентов (сообщение модели, золотые
 кейсы и их отпечаток) байт-в-байт прежний.
+
+Спринт 11 (INTERNAL_API §7, ai.ts «Спринт 11 · поток E»): `target_language` += "uz"; агенты узбекского `<agent_id>_uz`
+— те же формы контекста и вывода; словарь агентов по языку `LANG_AGENTS` (zh → `*_zh`, uz → `*_uz`), `route_agent`,
+`base_agent`, `agent_language` — по нему. У `*_uz` полей `*_pinyin` нет (422), `explain_locale` — только "ru" (локаль
+контента ru-uz — RU, К5; иначе 422 CONTEXT_INVALID). Коды ошибок оценщика узбекского — `UzEvaluatorErrorCode`
+(+ три кода узбекской грамматики, уточнение 10). Английские и китайские контексты не меняются.
 """
 
 from __future__ import annotations
@@ -39,16 +45,33 @@ AgentIdLit = Literal[
     "media_lesson_designer", "language_pathway_advisor",
     # спринт 10: агенты китайского языка
     "teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh",
+    # спринт 11: агенты узбекского языка
+    "teaching_coach_uz", "conversation_partner_uz", "independent_evaluator_uz",
 ]
 Band = Literal["A0", "A1", "A2", "B1", "B2"]
-# спринт 10 (ai.ts TargetLanguage): изучаемый язык пары в контексте агента
-TargetLanguage = Literal["en", "zh"]
+# спринт 10 (ai.ts TargetLanguage): изучаемый язык пары в контексте агента; спринт 11 — + "uz"
+TargetLanguage = Literal["en", "zh", "uz"]
 ZH_SUFFIX: Final = "_zh"
+UZ_SUFFIX: Final = "_uz"
 # агент английского → агент китайского (ai.ts «Спринт 10»); у остальных агентов китайского нет
 ZH_AGENTS: Final[dict[str, str]] = {"teaching_coach": "teaching_coach_zh",
                                     "conversation_partner": "conversation_partner_zh",
                                     "independent_evaluator": "independent_evaluator_zh"}
-BASE_AGENTS: Final[dict[str, str]] = {zh: base for base, zh in ZH_AGENTS.items()}
+# спринт 11 (INTERNAL_API §7): агент английского → агент узбекского
+UZ_AGENTS: Final[dict[str, str]] = {"teaching_coach": "teaching_coach_uz",
+                                    "conversation_partner": "conversation_partner_uz",
+                                    "independent_evaluator": "independent_evaluator_uz"}
+# словарь агентов по языку (INTERNAL_API §7): язык контекста → {английский агент → агент языка}
+LANG_AGENTS: Final[dict[str, dict[str, str]]] = {"zh": ZH_AGENTS, "uz": UZ_AGENTS}
+BASE_AGENTS: Final[dict[str, str]] = {agent: base for agents in LANG_AGENTS.values() for base, agent in agents.items()}
+AGENT_LANGUAGE: Final[dict[str, str]] = {agent: lang for lang, agents in LANG_AGENTS.items()
+                                         for agent in agents.values()}
+# локали объяснений агента узбекского (К5: локаль контента ru-uz — только RU)
+UZ_EXPLAIN_LOCALES: Final = frozenset({"ru"})
+# спринт 11 (ai.ts UzGrammarErrorCode, UzEvaluatorErrorCode, уточнение 10): коды ошибок оценщика узбекского
+UzGrammarErrorCode = Literal["case_suffix", "possessive_suffix", "personal_ending"]
+UzEvaluatorErrorCode = Literal["case_suffix", "possessive_suffix", "personal_ending", "word_order", "vocabulary",
+                               "spelling", "plural", "verb_form", "question_form", "pronoun", "other"]
 AudienceSegment = Literal["kids", "teens", "adults"]
 # спринт 7: + duel — задания дуэли (ИИ не вызывается, вид — для полноты контракта)
 SessionKind = Literal["lesson", "scenario", "media", "review", "reading", "duel"]
@@ -85,19 +108,23 @@ _CYRILLIC_IN: Final = re.compile(r"[Ѐ-ӿ]")
 
 
 def base_agent(agent_id: str) -> str:
-    """`conversation_partner_zh` → `conversation_partner`; остальные — как есть."""
+    """`conversation_partner_zh` / `conversation_partner_uz` → `conversation_partner`; остальные — как есть."""
     return BASE_AGENTS.get(agent_id, agent_id)
 
 
-def agent_language(agent_id: str) -> Literal["en", "zh"]:
-    return "zh" if agent_id in BASE_AGENTS else "en"
+def agent_language(agent_id: str) -> str:
+    """Язык агента: "zh" у `*_zh`, "uz" у `*_uz` (спринт 11), иначе "en"."""
+    return AGENT_LANGUAGE.get(agent_id, "en")
 
 
 def route_agent(agent_id: str, context: Any) -> str:
-    """Агент вызова по языку контекста (ai.ts «Спринт 10»): `target_language: "zh"` у агента с китайской версией →
-    `<agent_id>_zh`; иначе — тот же агент (несогласованный язык отклонит проверка контекста — 422)."""
-    if isinstance(context, dict) and context.get("target_language") == "zh" and agent_id in ZH_AGENTS:
-        return ZH_AGENTS[agent_id]
+    """Агент вызова по языку контекста (ai.ts «Спринт 10», «Спринт 11»): `target_language` "zh" / "uz" у агента с
+    версией этого языка → `<agent_id>_zh` / `<agent_id>_uz`; иначе — тот же агент (несогласованный язык отклонит
+    проверка контекста — 422)."""
+    if isinstance(context, dict):
+        agents = LANG_AGENTS.get(str(context.get("target_language")))
+        if agents is not None and agent_id in agents:
+            return agents[agent_id]
     return agent_id
 
 
@@ -549,10 +576,10 @@ OUTPUT_MODELS: Final[dict[str, type[BaseModel]]] = {
     "independent_evaluator": IndependentEvaluatorOutput,
     "cooperative_lesson_coach": CooperativeCoachOutput,
 }
-# спринт 10: агенты китайского — те же формы контекста и вывода (ai.ts «Спринт 10»)
-for _base, _zh in ZH_AGENTS.items():
-    CONTEXT_MODELS[_zh] = CONTEXT_MODELS[_base]
-    OUTPUT_MODELS[_zh] = OUTPUT_MODELS[_base]
+# спринт 10 / 11: агенты китайского и узбекского — те же формы контекста и вывода (ai.ts «Спринт 10», «Спринт 11»)
+for _lang_agent, _base in BASE_AGENTS.items():
+    CONTEXT_MODELS[_lang_agent] = CONTEXT_MODELS[_base]
+    OUTPUT_MODELS[_lang_agent] = OUTPUT_MODELS[_base]
 # Вид запроса агента с несколькими контрактами (agent_id, context.request) → контекст и вывод
 REQUEST_MODELS: Final[dict[tuple[str, str], tuple[type[BaseModel], type[BaseModel]]]] = {
     ("teaching_coach", GLOSS_REQUEST): (TeachingCoachGlossContext, TeachingCoachGlossOutput),
@@ -601,7 +628,8 @@ def _without_sprint10_defaults(value: Any) -> Any:
 def validate_context(agent_id: str, context: Any) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
     """Контекст агента по ai.ts → (нормализованный dict, ошибки). Агент без контракта — контекст как есть (объект).
     teaching_coach: `request: gloss_word` — TeachingCoachGlossContext, иначе TeachingCoachContext. Спринт 10: агент
-    принимает только свой язык — английский `target_language` "en" (по умолчанию), `*_zh` — "zh"."""
+    принимает только свой язык — английский `target_language` "en" (по умолчанию), `*_zh` — "zh"; спринт 11: `*_uz` —
+    "uz", объяснения коуча узбекского — только `explain_locale: "ru"` (К5)."""
     model = context_model(agent_id, context)
     if model is None:
         if isinstance(context, dict):
@@ -611,6 +639,10 @@ def validate_context(agent_id: str, context: Any) -> tuple[dict[str, Any] | None
     if "target_language" in model.model_fields and isinstance(context, dict) \
             and context.get("target_language", "en") != expected:
         return None, [{"path": "context.target_language", "message": f"агент {agent_id} — target_language {expected}"}]
+    if expected == "uz" and "explain_locale" in model.model_fields and isinstance(context, dict) \
+            and context.get("explain_locale") not in UZ_EXPLAIN_LOCALES:
+        return None, [{"path": "context.explain_locale",
+                       "message": f"агент {agent_id} — объяснения только на ru (локаль контента ru-uz)"}]
     try:
         dumped = model.model_validate(context).model_dump(mode="json")
     except ValidationError as exc:

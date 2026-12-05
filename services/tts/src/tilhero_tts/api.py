@@ -11,6 +11,14 @@
 Ревью фронтенда M10-2: текст китайского контента с авторским пиньинем (tilhero_tts.hints, точное совпадение после
 нормализации) озвучивается по нему; ключ кеша такого текста — с версией подсказки (`…:<sha256>:py<digest>`), у
 остальных — прежний. `GET /health/voices` — состояние голосов (en, zh) и подсказок, без авторизации и без текстов.
+
+Спринт 11 (INTERNAL_API §6, уточнения 4–6): варианты `uz-UZ` / `uz-UZ-m` — узбекский (tilhero_tts.uz): текст —
+латиница (нормализация `canon()` общего модуля, нет кириллицы и иероглифов, иначе 422 TEXT_INVALID); порядок ответа —
+Redis → постоянное хранилище → живой синтез с лимитом (`X-TTS-Source: redis | store | live`); 503
+VOICE_UNAVAILABLE {variant} (выключен, движок не готов), VOICE_NOT_PREPARED {variant} (текст не озвучен заранее, живой
+синтез выключен или не уложился), SPEECH_UNAVAILABLE (сбой синтеза). `POST /internal/v1/speech/prepare` — прогрев
+(только uz-*, вызывающий — telegram-bff, им пользуется скрипт прогрева): синтез без живого лимита → хранилище и Redis.
+`/health/voices` += `uz` (ok | disabled | failed) и `uz_store` {state, files, bytes, model}. Пути en и zh не менялись.
 """
 
 from __future__ import annotations
@@ -19,7 +27,7 @@ import hashlib
 import logging
 import re
 import unicodedata
-from typing import Annotated, cast
+from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
@@ -27,11 +35,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
-from tilhero_common.errors import unavailable, unprocessable
+from tilhero_common.errors import ApiError, unavailable, unprocessable
 from tilhero_common.internal_auth import InternalAuth, Principal
 from tilhero_tts.hints import Hint, PinyinHints
-from tilhero_tts.settings import ZH_VARIANTS, Settings, Variant
+from tilhero_tts.settings import UZ_VARIANTS, ZH_VARIANTS, Settings, Variant
+from tilhero_tts.store import StoreFull, StoreUnavailable
 from tilhero_tts.synth import LanguageDisabled, Speed, Synthesizer, zh_state
+from tilhero_tts.uz import SpeechFailed, UzSpeech, VoiceNotPrepared, VoiceUnavailable, normalize_uz
 
 log = logging.getLogger("tilhero.tts.api")
 
@@ -57,9 +67,16 @@ class SpeechIn(BaseModel):
 
 def normalize(text: str, max_chars: int, variant: Variant = "en-GB") -> str:
     """Пробелы схлопываются, управляющие символы запрещены. Английский голос — нужна хотя бы одна латинская буква;
-    китайский (спринт 10) — хотя бы один иероглиф, без латиницы (и пиньиня) и кириллицы."""
+    китайский (спринт 10) — хотя бы один иероглиф, без латиницы (и пиньиня) и кириллицы; узбекский (спринт 11) —
+    канон апострофов, латинская буква, без кириллицы и иероглифов."""
     if any(unicodedata.category(ch) == "Cc" and ch not in "\n\t\r" for ch in text):
         raise unprocessable("TEXT_INVALID", "Недопустимые символы в тексте", {"field": "text"})
+    if variant in UZ_VARIANTS:  # спринт 11: латиница в каноне апострофов (tilhero_common.uz)
+        uz = normalize_uz(text, max_chars)
+        if uz is None:
+            raise unprocessable("TEXT_INVALID", "Текст для озвучки пуст, слишком длинный или не узбекская латиница",
+                                {"field": "text", "max_chars": max_chars})
+        return uz
     norm = _SPACES.sub(" ", text).strip()
     if variant in ZH_VARIANTS:
         if not norm or len(norm) > max_chars or not _HAN.search(norm) or _LATIN_ANY.search(norm) \
@@ -99,6 +116,8 @@ async def speech(body: SpeechIn, request: Request, _: Principal = Depends(bff_au
     synth = cast(Synthesizer, request.app.state.synth)
     cache = cast("Redis | None", request.app.state.audio_cache)
     text = normalize(body.text, settings.tts_max_text_chars, body.variant)
+    if body.variant in UZ_VARIANTS:
+        return await _speech_uz(uz_of(request), text, body.variant, body.speed, cache)
     voice = settings.voice_key(body.variant)
     hints = hints_of(request) if body.variant in ZH_VARIANTS else None
     hint = hints.lookup(text) if hints is not None else None
@@ -133,10 +152,90 @@ async def speech(body: SpeechIn, request: Request, _: Principal = Depends(bff_au
 @health_router.get("/health/voices")
 async def voices(request: Request) -> dict[str, object]:
     """Состояние голосов (ревью бэкенда спринта 10 🟡4): готовность сервиса — по английскому, китайский — здесь:
-    `zh` ok | disabled | failed; подсказки чтения (M10-2) — off | pending | ok | error, число и версия (без текстов)."""
+    `zh` ok | disabled | failed; подсказки чтения (M10-2) — off | pending | ok | error, число и версия (без текстов).
+    Спринт 11: `uz` ok | disabled | failed (у удалённого движка — ответ его сервиса), `uz_store` — постоянное
+    хранилище: state ok | off | error, файлы, байты, модель ключа (без текстов)."""
     synth = getattr(request.app.state, "synth", None)
     hints = hints_of(request)
+    uz = cast("UzSpeech | None", getattr(request.app.state, "uz", None))
     return {"en": "ok" if synth is not None and synth.voices_ready() else "down",
             "zh": zh_state(synth) if synth is not None else "down",
-            "zh_pinyin_hints": hints.status() if hints is not None else {"state": "off"}}
+            "zh_pinyin_hints": hints.status() if hints is not None else {"state": "off"},
+            "uz": await uz.state() if uz is not None else "down",
+            "uz_store": uz.store_status() if uz is not None else {"state": "off", "files": 0, "bytes": 0,
+                                                                   "model": ""}}
+
+
+# ---------------------------------------------------------------- спринт 11: узбекский
+
+
+UzVariant = Literal["uz-UZ", "uz-UZ-m"]
+
+
+class PrepareIn(BaseModel):
+    """POST /internal/v1/speech/prepare — прогрев: только узбекские варианты (иначе 422)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[str, Field(min_length=1, max_length=2000)]
+    variant: UzVariant
+    speed: Speed = "normal"
+
+
+def uz_of(request: Request) -> UzSpeech | None:
+    return cast("UzSpeech | None", getattr(request.app.state, "uz", None))
+
+
+def _uz_error(exc: Exception, variant: str) -> ApiError:
+    if isinstance(exc, VoiceNotPrepared):
+        return unavailable("VOICE_NOT_PREPARED", "Эта фраза ещё не озвучена", {"variant": variant})
+    if isinstance(exc, VoiceUnavailable):
+        return unavailable("VOICE_UNAVAILABLE", "Голос этого языка временно недоступен", {"variant": variant})
+    return unavailable("SPEECH_UNAVAILABLE", "Озвучка временно недоступна")
+
+
+async def _speech_uz(uz: UzSpeech | None, text: str, variant: Variant, speed: Speed,
+                     cache: Redis | None) -> Response:
+    if uz is None:
+        raise _uz_error(VoiceUnavailable("not started"), variant)
+    try:
+        result = await uz.speak(text, variant, speed, cache)
+    except (VoiceNotPrepared, VoiceUnavailable, SpeechFailed) as exc:
+        log.info("speech", extra={"chars": len(text), "cache": "miss", "voice": variant,
+                                  "result": type(exc).__name__})
+        raise _uz_error(exc, variant) from exc
+    log.info("speech", extra={"chars": len(text), "cache": result.cache, "voice": uz.settings.voice_key(variant),
+                              "source": result.source, "bytes": len(result.audio)})
+    headers = {**_headers(result.cache, variant), "X-TTS-Source": result.source}
+    return Response(content=result.audio, media_type="audio/mpeg", headers=headers)
+
+
+@router.post("/speech/prepare",
+             responses={200: {"description": "{stored: true, cache: hit | miss, ms}"},
+                        422: {"description": "TEXT_INVALID"},
+                        503: {"description": "VOICE_UNAVAILABLE | STORE_UNAVAILABLE | SPEECH_UNAVAILABLE"},
+                        507: {"description": "STORE_FULL"}})
+async def speech_prepare(body: PrepareIn, request: Request, _: Principal = Depends(bff_auth)) -> dict[str, object]:
+    """Прогрев (спринт 11, INTERNAL_API §6.2): синтез без живого лимита (TTS_UZ_PREPARE_TIMEOUT_SECONDS) → постоянное
+    хранилище и Redis. Повтор безопасен: уже озвученное — hit без синтеза."""
+    settings = cast(Settings, request.app.state.runtime.settings)
+    cache = cast("Redis | None", request.app.state.audio_cache)
+    text = normalize(body.text, settings.tts_max_text_chars, body.variant)
+    uz = uz_of(request)
+    if uz is None:
+        raise _uz_error(VoiceUnavailable("not started"), body.variant)
+    try:
+        result = await uz.prepare(text, body.variant, body.speed, cache)
+    except StoreFull as exc:
+        raise ApiError(507, "STORE_FULL", "Хранилище озвучки переполнено (TTS_UZ_STORE_MAX_MB)") from exc
+    except StoreUnavailable as exc:
+        raise unavailable("STORE_UNAVAILABLE", "Хранилище озвучки недоступно (TTS_UZ_STORE_DIR)") from exc
+    except (VoiceUnavailable, SpeechFailed) as exc:
+        raise _uz_error(exc, body.variant) from exc
+    except OSError as exc:  # том недоступен посреди записи
+        log.warning("tts store write failed", extra={"error_type": type(exc).__name__})
+        raise unavailable("STORE_UNAVAILABLE", "Хранилище озвучки недоступно (TTS_UZ_STORE_DIR)") from exc
+    log.info("speech prepare", extra={"chars": len(text), "voice": settings.voice_key(body.variant),
+                                      "cache": result["cache"], "ms": result["ms"]})
+    return result
 

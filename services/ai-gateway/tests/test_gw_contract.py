@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from tilhero_ai_gateway import contracts
 from tilhero_ai_gateway.api.internal import InvokeIn
-from tilhero_ai_gateway.domain.registry import AGENT_IDS
+from tilhero_ai_gateway.domain.registry import ALL_AGENT_IDS
 from tilhero_ai_gateway.domain.wav import make_wav
 from tilhero_ai_gateway.models import REASONS_SQL
 
@@ -99,7 +99,7 @@ def test_invoke_request_matches_ai_ts() -> None:
 
 def test_enums_match_ai_ts() -> None:
     aliases = ts.type_aliases("ai.ts")
-    assert set(AGENT_IDS) == aliases["AgentId"] == set(get_args(contracts.AgentIdLit))
+    assert set(ALL_AGENT_IDS) == aliases["AgentId"] == set(get_args(contracts.AgentIdLit))
     for name in ("RubricCriterionCode", "SessionKind", "AgentImplementation", "AgentVersionStatus",
                  "AgentUnavailableReason", "AgentRefusedReason", "DegradationLevel", "DegradationMode",
                  "DegradationReason"):

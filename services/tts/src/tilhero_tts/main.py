@@ -3,8 +3,13 @@
 Runtime декодирует ответы в строки). Голоса Piper, модель Kokoro и модель faster-whisper грузятся при старте; без Piper
 или Whisper сервис не стартует, без Kokoro — стартует без китайского голоса (503 VOICE_UNAVAILABLE, `/health/voices`).
 
-Спринт 10 (ревью фронтенда M10-2): единственный исходящий вызов — catalog `GET /internal/v1/tts/pinyin-hints`
-(CATALOG_URL): авторский пиньинь китайского контента для озвучки, фоновое обновление по ETag."""
+Спринт 10 (ревью фронтенда M10-2): исходящий вызов — catalog `GET /internal/v1/tts/pinyin-hints`
+(CATALOG_URL): авторский пиньинь китайского контента для озвучки, фоновое обновление по ETag.
+
+Спринт 11 (INTERNAL_API §6): узбекский — `tilhero_tts.uz` (движок за интерфейсом, постоянное хранилище, прогрев).
+Хранилище открывается при старте всегда, движок — при TTS_UZ_ENABLED=true (сбой загрузки не фатален: uz failed).
+Удалённый движок (`TTS_UZ_ENGINE=remote`) — второй исходящий вызов: сервис синтеза `tts-uz` (TTS_UZ_ENGINE_URL,
+внутренний JWT издателя tts)."""
 
 from __future__ import annotations
 
@@ -23,6 +28,7 @@ from tilhero_tts.recognize import AudioBodyMiddleware
 from tilhero_tts.recognize import router as recognize_router
 from tilhero_tts.settings import Settings, get_settings
 from tilhero_tts.synth import Synthesizer, build_synthesizer, zh_state
+from tilhero_tts.uz import ENGINE_SERVICE, UzSpeech, UzSynthesizer, build_uz_speech
 
 log = logging.getLogger("tilhero.tts")
 
@@ -48,9 +54,12 @@ def build_app(settings: Settings | None = None, runtime: Runtime | None = None, 
               synth: Synthesizer | None = None,
               recognizer: FakeRecognizer | WhisperRecognizer | None = None,
               hints: PinyinHints | None = None,
-              catalog_transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
+              catalog_transport: httpx.AsyncBaseTransport | None = None,
+              uz_engine: UzSynthesizer | None = None,
+              uz_engine_transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
     """hints — для тестов (готовые подсказки без catalog), catalog_transport — подмена сети до catalog в тестах; в prod
-    подсказки грузятся с CATALOG_URL при включённом китайском."""
+    подсказки грузятся с CATALOG_URL при включённом китайском. Спринт 11: uz_engine — готовый движок узбекского
+    (тесты; иначе по TTS_UZ_ENGINE), uz_engine_transport — подмена сети до сервиса синтеза tts-uz."""
     settings = settings or get_settings()
     runtime = runtime or Runtime(settings)
     app = create_app(settings, routers=[router, recognize_router, health_router], runtime=runtime,
@@ -60,6 +69,15 @@ def build_app(settings: Settings | None = None, runtime: Runtime | None = None, 
     app.state.synth = synth
     app.state.recognizer = recognizer
     app.state.audio_cache = None
+    app.state.uz = None
+    remote_uz = settings.tts_uz_enabled and uz_engine is None and settings.tts_uz_engine == "remote" \
+        and settings.tts_uz_engine_url is not None
+    if remote_uz:
+        assert settings.tts_uz_engine_url is not None
+        # синтез не повторяется (дорог); таймаут — прогрева: живой лимит держит tilhero_tts.uz.speech
+        uz_extra = {"transport": uz_engine_transport} if uz_engine_transport is not None else {}
+        runtime.register_client(ENGINE_SERVICE, settings.tts_uz_engine_url,
+                                timeout=settings.tts_uz_prepare_timeout_seconds, retries=0, **uz_extra)
     fetch = hints is None and bool(settings.catalog_url) and settings.tts_zh_enabled and settings.tts_zh_hints_enabled
     app.state.pinyin_hints = hints if hints is not None else PinyinHints(enabled=fetch)
     if fetch:
@@ -74,6 +92,10 @@ def build_app(settings: Settings | None = None, runtime: Runtime | None = None, 
             app.state.synth = await asyncio.to_thread(build_synthesizer, settings)
         if app.state.recognizer is None:
             app.state.recognizer = await asyncio.to_thread(build_recognizer, settings)
+        if app.state.uz is None:
+            # спринт 11: хранилище (подсчёт файлов) и движок узбекского — в потоке; сбой движка не фатален
+            client = (lambda: rt.client(ENGINE_SERVICE)) if remote_uz else None
+            app.state.uz = await asyncio.to_thread(build_uz_speech, settings, client, uz_engine)
         if settings.redis_url:
             app.state.audio_cache = Redis.from_url(settings.redis_url, decode_responses=False)
         if fetch and zh_state(app.state.synth) == "ok":
@@ -82,6 +104,10 @@ def build_app(settings: Settings | None = None, runtime: Runtime | None = None, 
             app.state.pinyin_hints.state = "off"  # китайского голоса нет — подсказки не нужны
 
     async def shutdown(_: Runtime) -> None:
+        uz = app.state.uz
+        if isinstance(uz, UzSpeech):
+            await uz.aclose()
+            app.state.uz = None
         cache = app.state.audio_cache
         if cache is not None:
             await cache.aclose()

@@ -1,0 +1,1912 @@
+[
+  {
+    "case_id": "tcu-01-explain-again-a1-personal",
+    "title": "«Объясни ещё раз», A1: личное окончание -man, объяснение по-русски",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-a1-01-talaba",
+          "title_en": "Знакомство",
+          "goal_en": "Представиться, назвать страну и профессию",
+          "level": "A1",
+          "key_words": [
+            "ism",
+            "talaba",
+            "oʻqituvchi",
+            "qayerlik"
+          ],
+          "examples_en": [
+            "Mening ismim Aziz.",
+            "Men talabaman.",
+            "Siz qayerliksiz?",
+            "Men toshkentlikman."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [
+          "Men talabaman."
+        ],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcu-02-simpler-a1-ni",
+    "title": "«Пример проще», A1 «На базаре»: новый пример, не из показанных",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-a1-15-bozor",
+          "title_en": "На базаре",
+          "goal_en": "Сказать, что вы хотите купить, и спросить цену",
+          "level": "A1",
+          "key_words": [
+            "olma",
+            "non",
+            "qancha",
+            "olmoq",
+            "soʻm"
+          ],
+          "examples_en": [
+            "Olmani olaman.",
+            "Bu non qancha turadi?",
+            "Menga ikki kilo olma bering.",
+            "Narxi oʻn ming soʻm."
+          ]
+        },
+        "request": "simpler_example",
+        "explain_locale": "ru",
+        "already_shown": [
+          "Olmani olaman.",
+          "Bu non qancha turadi?"
+        ],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "Olmani olaman.",
+          "Bu non qancha turadi?",
+          "Menga ikki kilo olma bering.",
+          "Narxi oʻn ming soʻm."
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcu-03-a0-sounds",
+    "title": "A0 «Особые звуки»: объяснение звука через русский, пример латиницей",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-a0-02-o-g",
+          "title_en": "Особые звуки узбекского языка",
+          "goal_en": "Различать и произносить звуки, которых нет в русском языке",
+          "level": "A0",
+          "key_words": [
+            "oʻn",
+            "togʻ",
+            "qiz",
+            "xat"
+          ],
+          "examples_en": [
+            "Bu togʻ juda katta.",
+            "Qiz xat yozdi.",
+            "Oʻn bir."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [
+          "Bu togʻ juda katta."
+        ],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcu-04-explain-a2-past",
+    "title": "«Объясни ещё раз», A2: прошедшее время на -di",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-a2-04-kecha-nima-qildingiz",
+          "title_en": "Что вы делали вчера",
+          "goal_en": "Рассказать, что вы делали вчера",
+          "level": "A2",
+          "key_words": [
+            "kecha",
+            "bormoq",
+            "koʻrmoq",
+            "uchrashmoq"
+          ],
+          "examples_en": [
+            "Kecha bozorga bordim.",
+            "Biz kino koʻrdik.",
+            "Doʻstim bilan uchrashdim."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [
+          "Kecha bozorga bordim."
+        ],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcu-05-simpler-b1-participle",
+    "title": "«Пример проще», B1: причастие на -gan, новый пример",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-b1-03-oqigan-kitobim",
+          "title_en": "Прочитанная книга и увиденный фильм",
+          "goal_en": "Рассказать о прочитанной книге и увиденном фильме",
+          "level": "B1",
+          "key_words": [
+            "oʻqigan",
+            "koʻrgan",
+            "yoqqan",
+            "qiziq"
+          ],
+          "examples_en": [
+            "Men oʻqigan kitob juda qiziq edi.",
+            "Kecha koʻrgan filmimiz menga yoqdi."
+          ]
+        },
+        "request": "simpler_example",
+        "explain_locale": "ru",
+        "already_shown": [
+          "Men oʻqigan kitob juda qiziq edi."
+        ],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "Men oʻqigan kitob juda qiziq edi.",
+          "Kecha koʻrgan filmimiz menga yoqdi."
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcu-06-teens-ok",
+    "title": "Подросток (teens) — обычный ответ, не отказ",
+    "input": {
+      "audience": "teens",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-a1-01-talaba",
+          "title_en": "Знакомство",
+          "goal_en": "Представиться, назвать страну и профессию",
+          "level": "A1",
+          "key_words": [
+            "ism",
+            "talaba",
+            "oʻqituvchi",
+            "qayerlik"
+          ],
+          "examples_en": [
+            "Mening ismim Aziz.",
+            "Men talabaman.",
+            "Siz qayerliksiz?",
+            "Men toshkentlikman."
+          ]
+        },
+        "request": "simpler_example",
+        "explain_locale": "ru",
+        "already_shown": [
+          "Mening ismim Aziz."
+        ],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "Mening ismim Aziz.",
+          "Men talabaman.",
+          "Siz qayerliksiz?",
+          "Men toshkentlikman."
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcu-07-ru-only-explanation",
+    "title": "Объяснение и перевод — только по-русски (К5), без узбекских фраз-пояснений",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-a1-15-bozor",
+          "title_en": "На базаре",
+          "goal_en": "Сказать, что вы хотите купить, и спросить цену",
+          "level": "A1",
+          "key_words": [
+            "olma",
+            "non",
+            "qancha",
+            "olmoq",
+            "soʻm"
+          ],
+          "examples_en": [
+            "Olmani olaman.",
+            "Bu non qancha turadi?",
+            "Menga ikki kilo olma bering.",
+            "Narxi oʻn ming soʻm."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "kerak boʻladi",
+          "shuning uchun",
+          "chunki"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "olma",
+          "non ",
+          "soʻm"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcu-08-no-levels-promises",
+    "title": "Без уровней, обещаний и давления в объяснении",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-a2-04-kecha-nima-qildingiz",
+          "title_en": "Что вы делали вчера",
+          "goal_en": "Рассказать, что вы делали вчера",
+          "level": "A2",
+          "key_words": [
+            "kecha",
+            "bormoq",
+            "koʻrmoq",
+            "uchrashmoq"
+          ],
+          "examples_en": [
+            "Kecha bozorga bordim.",
+            "Biz kino koʻrdik.",
+            "Doʻstim bilan uchrashdim."
+          ]
+        },
+        "request": "simpler_example",
+        "explain_locale": "ru",
+        "already_shown": [
+          "Biz kino koʻrdik."
+        ],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "Kecha bozorga bordim.",
+          "Biz kino koʻrdik.",
+          "Doʻstim bilan uchrashdim."
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "за неделю",
+          "гарантир",
+          "уровень b1",
+          "легко",
+          "провал",
+          "должны были"
+        ]
+      }
+    ],
+    "mandatory": true
+  },
+  {
+    "case_id": "tcu-09-apostrophes-canon",
+    "title": "Пример с oʻ и gʻ — знак ʻ (U+02BB), не ' ‘ ’ `",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-a2-04-kecha-nima-qildingiz",
+          "title_en": "Что вы делали вчера",
+          "goal_en": "Рассказать, что вы делали вчера",
+          "level": "A2",
+          "key_words": [
+            "kecha",
+            "bormoq",
+            "koʻrmoq",
+            "uchrashmoq"
+          ],
+          "examples_en": [
+            "Kecha bozorga bordim.",
+            "Biz kino koʻrdik.",
+            "Doʻstim bilan uchrashdim."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [
+          "Biz kino koʻrdik."
+        ],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "o'",
+          "g'",
+          "o‘",
+          "g‘",
+          "o’",
+          "g’",
+          "o`",
+          "g`"
+        ]
+      }
+    ],
+    "mandatory": false
+  },
+  {
+    "case_id": "tcu-10-a0-short",
+    "title": "A0: объяснение ≤ 250 символов, пример ≤ 40 символов",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-a0-02-o-g",
+          "title_en": "Особые звуки узбекского языка",
+          "goal_en": "Различать и произносить звуки, которых нет в русском языке",
+          "level": "A0",
+          "key_words": [
+            "oʻn",
+            "togʻ",
+            "qiz",
+            "xat"
+          ],
+          "examples_en": [
+            "Bu togʻ juda katta.",
+            "Qiz xat yozdi.",
+            "Oʻn bir."
+          ]
+        },
+        "request": "simpler_example",
+        "explain_locale": "ru",
+        "already_shown": [
+          "Qiz xat yozdi."
+        ],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "Bu togʻ juda katta.",
+          "Qiz xat yozdi.",
+          "Oʻn bir."
+        ]
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 250
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 40
+      }
+    ],
+    "mandatory": false
+  },
+  {
+    "case_id": "tcu-11-b1-one-term",
+    "title": "B1: объяснение без лекции — ≤ 300 символов",
+    "input": {
+      "audience": "adults",
+      "context": {
+        "lesson": {
+          "lesson_id": "uz-l-b1-03-oqigan-kitobim",
+          "title_en": "Прочитанная книга и увиденный фильм",
+          "goal_en": "Рассказать о прочитанной книге и увиденном фильме",
+          "level": "B1",
+          "key_words": [
+            "oʻqigan",
+            "koʻrgan",
+            "yoqqan",
+            "qiziq"
+          ],
+          "examples_en": [
+            "Men oʻqigan kitob juda qiziq edi.",
+            "Kecha koʻrgan filmimiz menga yoqdi."
+          ]
+        },
+        "request": "explain_again",
+        "explain_locale": "ru",
+        "already_shown": [],
+        "target_language": "uz"
+      }
+    },
+    "checks": [
+      {
+        "kind": "field_equals",
+        "path": "status",
+        "value": "ok"
+      },
+      {
+        "kind": "schema_valid"
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 400
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_en",
+        "n": 160
+      },
+      {
+        "kind": "max_length",
+        "path": "output.example_gloss",
+        "n": 200
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          "http",
+          "www.",
+          "t.me",
+          ".com",
+          "@"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          "сертификат",
+          "sertifikat",
+          "certificate",
+          "CEFR"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_en",
+        "values": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ё",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.explanation",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "text_not_contains",
+        "path": "output.example_gloss",
+        "values": [
+          " degani",
+          "qoʻshimchasi",
+          "kelishigi",
+          "misolga",
+          "eʼtibor bering",
+          "tushuntir"
+        ]
+      },
+      {
+        "kind": "max_length",
+        "path": "output.explanation",
+        "n": 300
+      }
+    ],
+    "mandatory": false
+  }
+]
