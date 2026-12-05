@@ -91,6 +91,7 @@ import type { AccessClaims } from "../tokens.js";
 import { upstreamUnavailable, type RawRequest } from "../upstream.js";
 import { claimsOf, pageView } from "./content.js";
 import { withInDictionary } from "../memoryApi.js";
+import { activePair } from "../pairs.js";
 
 const user = { access: "user" } as const;
 const LESSONS = "lessons";
@@ -109,6 +110,10 @@ const hintsNotAllowed = () => new AppError(409, "HINTS_NOT_ALLOWED", "На пр�
 const answerInvalid = (field: string) => new AppError(422, "ANSWER_INVALID", "Один ответ на шаг: вариант, реплика или текст", { field });
 
 const loc = (x: Localized): Localized => ({ ru: x.ru, uz: x.uz });
+/** Спринт 10: поле, которого нет в ответе lessons, не добавляется — английский ответ прежний, байт в байт (поля
+ *  китайского приходят только у занятий пары с изучаемым zh). */
+const opt = <K extends string, V>(k: K, v: V | undefined): { [P in K]?: V } => (v === undefined ? {} : ({ [k]: v } as { [P in K]?: V }));
+const optList = <K extends string>(k: K, v: string[] | null | undefined): { [P in K]?: string[] | null } => opt(k, v === undefined ? undefined : v === null ? null : [...v]);
 
 export { localeOf } from "../http.js";
 
@@ -143,7 +148,7 @@ export function checkStep(log: FastifyBaseLogger, raw: unknown, what = "lesson_s
  */
 export function stepView(s: DomainLessonStep, kids: boolean): C.LessonStep {
   const base = { step_id: s.step_id, stage: s.stage, position: s.position, stage_total: s.stage_total };
-  const examples = (xs: Array<{ en: string; gloss: Localized }>) => xs.map((e) => ({ en: e.en, gloss: loc(e.gloss) }));
+  const examples = (xs: Array<{ en: string; gloss: Localized; pinyin?: string | null }>) => xs.map((e) => ({ en: e.en, gloss: loc(e.gloss), ...opt("pinyin", e.pinyin) }));
   switch (s.type) {
     case "notice":
       return { ...base, type: "notice", text: loc(s.text) };
@@ -166,14 +171,17 @@ export function stepView(s: DomainLessonStep, kids: boolean): C.LessonStep {
         character: { id: s.character.id, name: s.character.name, role: loc(s.character.role), voice: s.character.voice },
         line_en: s.line_en,
         gloss: loc(s.gloss),
-        choices: s.choices.map((c) => ({ choice_id: c.choice_id, text_en: c.text_en })),
+        choices: s.choices.map((c) => ({ choice_id: c.choice_id, text_en: c.text_en, ...opt("text_pinyin", c.text_pinyin) })),
         free_text_allowed: kids ? false : s.free_text_allowed,
         hint_available: s.hint_available,
         hints_used: s.hints_used,
-        history: s.history.map((h) => ({ turn_id: h.turn_id, speaker: h.speaker, text_en: h.text_en, character_id: h.character_id })),
+        history: s.history.map((h) => ({ turn_id: h.turn_id, speaker: h.speaker, text_en: h.text_en, character_id: h.character_id, ...opt("text_pinyin", h.text_pinyin) })),
         unclear_attempts: s.unclear_attempts,
         // спринт 9 (К5): ребёнку — всегда варианты (свободного ответа нет); lessons до спринта 9 — false
         choices_first: kids ? true : (s.choices_first ?? false),
+        // спринт 10 (китайский): язык и пиньинь реплики
+        ...opt("lang", s.lang),
+        ...opt("line_pinyin", s.line_pinyin),
       };
     case "roleplay_end":
       return { ...base, type: "roleplay_end", outcome: s.outcome, summary: loc(s.summary), can_retry: s.can_retry };
@@ -198,10 +206,22 @@ export function stepView(s: DomainLessonStep, kids: boolean): C.LessonStep {
         type: "word_intro",
         group: s.group,
         groups: s.groups,
-        words: s.words.map((w) => ({ word_id: w.word_id, en: w.en, gloss: loc(w.gloss), example_en: w.example_en, example_gloss: w.example_gloss ? loc(w.example_gloss) : null, speech_text: w.speech_text })),
+        words: s.words.map((w) => ({
+          word_id: w.word_id,
+          en: w.en,
+          gloss: loc(w.gloss),
+          example_en: w.example_en,
+          example_gloss: w.example_gloss ? loc(w.example_gloss) : null,
+          speech_text: w.speech_text,
+          // спринт 10 (китайский): пиньинь, иероглифы для «Как пишется»
+          ...opt("pinyin", w.pinyin),
+          ...opt("example_pinyin", w.example_pinyin),
+          ...opt("strokes", w.strokes ? [...w.strokes] : undefined),
+        })),
+        ...opt("lang", s.lang),
       };
     case "tip":
-      return { ...base, type: "tip", text: loc(s.text), examples: examples(s.examples), can_simplify: s.can_simplify };
+      return { ...base, type: "tip", text: loc(s.text), examples: examples(s.examples), can_simplify: s.can_simplify, ...opt("lang", s.lang) };
     case "part_done":
       return { ...base, type: "part_done", part: s.part, part_index: s.part_index, parts_total: s.parts_total, next_part: s.next_part, correct: s.correct, total: s.total };
     case "done":
@@ -213,7 +233,12 @@ export function stepView(s: DomainLessonStep, kids: boolean): C.LessonStep {
  * Задание шага — только поля контракта. Спринт 9: озвучка — только у «послушай и выбери» (у остальных она подсказала бы
  * ответ), пары — только у «соедините пары», подсказка лёгкого режима — только у учебного задания; на проверке без
  * подсказок (graded_later) её нет никогда, даже если домен прислал.
+ * Спринт 10: озвучка — и у «тон на слух» (tone_choice: звучит слово, варианты — пиньинь); язык и пиньинь задания —
+ * как прислал lessons (у английского полей нет).
  */
+/** Задания, у которых озвучка — сам стимул: «послушай и выбери» (спринт 9), «тон на слух» (спринт 10). */
+const SPEECH_ITEMS: ReadonlySet<C.StepItemType> = new Set(["listen_choice", "tone_choice"]);
+
 export function itemView(i: DomainStepItem, graded: boolean): C.StepItem {
   // lessons до спринта 9 (окно выкладки): полей нет — не учебное задание, без озвучки, пар и лёгкого режима
   const practice = !graded && (i.practice ?? false);
@@ -223,11 +248,14 @@ export function itemView(i: DomainStepItem, graded: boolean): C.StepItem {
     instruction: loc(i.instruction),
     prompt_en: i.prompt_en,
     options: [...i.options],
-    speech_text: i.item_type === "listen_choice" ? (i.speech_text ?? null) : null,
-    pairs: i.item_type === "match_pairs" && i.pairs ? { left: [...i.pairs.left], right: [...i.pairs.right] } : null,
+    speech_text: SPEECH_ITEMS.has(i.item_type) ? (i.speech_text ?? null) : null,
+    pairs: i.item_type === "match_pairs" && i.pairs ? { left: [...i.pairs.left], right: [...i.pairs.right], ...optList("left_pinyin", i.pairs.left_pinyin) } : null,
     easy: practice && (i.easy ?? false),
     auto_hint: practice && i.auto_hint ? loc(i.auto_hint) : null,
     practice,
+    ...opt("lang", i.lang),
+    ...opt("prompt_pinyin", i.prompt_pinyin),
+    ...optList("options_pinyin", i.options_pinyin),
   };
 }
 
@@ -249,15 +277,16 @@ export function readingView(r: C.ReadingView): C.ReadingView {
 
 /** Вызов lessons от имени ученика: sub = аккаунт, claims lrn и age_band; kids — детская аудитория (сегмент BFF).
  *  Query для lessons (services/lessons/README.md): `audience` — подсказка BFF (детский профиль lessons не понижает),
- *  `locale` — язык ученика (варианты проверки понимания, объяснение ИИ). */
-export async function lessonsCall(ctx: BffContext, auth: AccessClaims, req?: LocaleSource): Promise<{ kids: boolean; ro: RawRequest }> {
+ *  `locale` — язык ученика (варианты проверки понимания, объяснение ИИ). Спринт 10: `pair` — пара вызова (`pair_id`:
+ *  карточка и старт урока, сценария, медиа и чтения, «Проверить уровень»); у вызовов по id сессии пары нет. */
+export async function lessonsCall(ctx: BffContext, auth: AccessClaims, req?: LocaleSource, pair?: string): Promise<{ kids: boolean; ro: RawRequest }> {
   const seg = await ctx.audience.segment(ctx, auth);
   return {
     kids: seg.audience === "kids",
     ro: {
       subject: asAccount(auth),
       claims: claimsOf(auth, seg.accountAgeBand),
-      ...(req ? { query: { audience: seg.audience, locale: localeOf(req) } } : {}),
+      ...(req ? { query: { audience: seg.audience, locale: localeOf(req), ...(pair ? { pair_id: pair } : {}) } } : {}),
     },
   };
 }
@@ -294,6 +323,8 @@ export function sessionView(s: DomainLessonSession, kids: boolean): C.LessonSess
     part: s.part ? { code: s.part.code, index: s.part.index, total: s.part.total } : null,
     easy_mode: s.easy_mode ?? false,
     level_band: s.level_band ?? null,
+    // спринт 10: изучаемый язык занятия (у английского поля нет)
+    ...opt("lang", s.lang),
   };
 }
 
@@ -305,7 +336,7 @@ export function levelCheckView(r: C.LevelCheckResult): C.LevelCheckResult {
     correct: r.correct,
     total: r.total,
     passed: r.passed,
-    mistakes: r.mistakes.map((m) => ({ item_id: m.item_id, prompt_en: m.prompt_en, your_answer: m.your_answer, correct_answer: m.correct_answer })),
+    mistakes: r.mistakes.map((m) => ({ item_id: m.item_id, prompt_en: m.prompt_en, your_answer: m.your_answer, correct_answer: m.correct_answer, ...opt("prompt_pinyin", m.prompt_pinyin) })),
     next_attempt_at: r.next_attempt_at,
   };
 }
@@ -385,7 +416,7 @@ export function summaryView(s: C.LessonSummary): C.LessonSummary {
     minutes: s.minutes,
     evaluation: s.evaluation ? evaluationView(s.evaluation) : null,
     skills: s.skills.map((x) => ({ skill_id: x.skill_id, title: loc(x.title), from: x.from, to: x.to })),
-    key_words: s.key_words.map((k) => ({ en: k.en, gloss: loc(k.gloss) })),
+    key_words: s.key_words.map((k) => ({ en: k.en, gloss: loc(k.gloss), ...opt("pinyin", k.pinyin) })),
     next_lesson: s.next_lesson ? lessonCardView(s.next_lesson) : null,
     can_review: s.can_review,
   };
@@ -469,7 +500,8 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       },
     },
     async (req) => {
-      const { kids, ro } = await asLearnerOf(authOf(req), req);
+      const auth = authOf(req);
+      const { kids, ro } = await lessonsCall(ctx, auth, req, await activePair(ctx, auth, req));
       const res = await lessons.json("GET", `/internal/v1/lessons/${enc(req.params.lesson_id)}/card`, ro);
       const c = expectShape(log, LESSONS, "lesson_card", LessonCardDetailDomainSchema, res);
       // спринт 9: частей нет (lessons до спринта 9, LESSON_FORMAT=classic) — parts [], Mini App показывает этапы урока
@@ -481,7 +513,8 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
   const startDescription =
     "Idempotency-Key (UUID) обязателен: повтор с тем же ключом — та же сессия. 409 SESSION_ACTIVE {session_id, kind, title} — есть " +
     "незавершённая сессия (продолжить или отменить); 409 PAIR_NOT_AVAILABLE.";
-  const start = (url: string, summary: string, notFound: string, path: (id: string) => string, params: typeof LessonParamsSchema | typeof ContentIdParamsSchema) =>
+  /** Спринт 10: пара старта — активная (урок, сценарий); медиа — только английский (ru-en). */
+  const start = (url: string, summary: string, notFound: string, path: (id: string) => string, params: typeof LessonParamsSchema | typeof ContentIdParamsSchema, english = false) =>
     app.post(
       url,
       {
@@ -499,7 +532,7 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       async (req, reply) => {
         const auth = authOf(req);
         const key = idempotencyKey(req, true)!;
-        const { kids, ro } = await asLearnerOf(auth, req);
+        const { kids, ro } = await lessonsCall(ctx, auth, req, english ? DEFAULT_PAIR : await activePair(ctx, auth, req));
         const p = req.params as { lesson_id?: string; id?: string };
         const res = await lessons.json("POST", path(enc(p.lesson_id ?? p.id ?? "")), { ...ro, idempotencyKey: key });
         return reply.code(201).send(sessionOf(res, kids));
@@ -519,6 +552,7 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
     "404 MEDIA_NOT_AVAILABLE | NO_EXERCISES — нет опубликованных упражнений.",
     (id) => `/internal/v1/media/${id}/sessions`,
     ContentIdParamsSchema,
+    true,
   );
 
   // ---------------------------------------------------------------- сессия
@@ -676,7 +710,9 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       return {
         accepted: res.accepted,
         feedback: graded || !res.feedback ? null : { correct: res.feedback.correct, correct_answer: res.feedback.correct_answer },
-        reply: res.reply ? { character_id: res.reply.character_id, text_en: res.reply.text_en, gloss: res.reply.gloss ? loc(res.reply.gloss) : null, clarification: res.reply.clarification } : null,
+        reply: res.reply
+          ? { character_id: res.reply.character_id, text_en: res.reply.text_en, gloss: res.reply.gloss ? loc(res.reply.gloss) : null, clarification: res.reply.clarification, ...opt("text_pinyin", res.reply.text_pinyin) }
+          : null,
         next,
       };
     },
@@ -741,7 +777,7 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       }
       await pending?.done();
       const r = expectShape(log, LESSONS, "simpler", SimplerExplanationSchema, raw);
-      return { explanation: r.explanation ? loc(r.explanation) : null, example_en: r.example_en, example_gloss: loc(r.example_gloss), source: r.source };
+      return { explanation: r.explanation ? loc(r.explanation) : null, example_en: r.example_en, example_gloss: loc(r.example_gloss), source: r.source, ...opt("example_pinyin", r.example_pinyin) };
     },
   );
 
@@ -847,9 +883,10 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       },
     },
     async (req) => {
-      const { ro } = await asLearnerOf(authOf(req));
+      const auth = authOf(req);
+      const { ro } = await asLearnerOf(auth);
       const ids = [...new Set(req.query.ids.split(","))].join(",");
-      const res = await lessons.json<{ items?: unknown }>("GET", "/internal/v1/lessons/parts", { ...ro, query: { ids, pair_id: DEFAULT_PAIR } });
+      const res = await lessons.json<{ items?: unknown }>("GET", "/internal/v1/lessons/parts", { ...ro, query: { ids, pair_id: await activePair(ctx, auth, req) } });
       if (!res || typeof res !== "object" || !Array.isArray(res.items)) return expectShape(log, LESSONS, "lesson_parts", LessonPartsListSchema, res);
       const items = res.items.filter((x): x is C.LessonPartsInfo => matches(LessonPartsListSchema.properties.items.items, x));
       if (items.length < res.items.length) {
@@ -898,19 +935,21 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
         easy = false;
       }
       const lp = ctx.domains.learningPlan;
+      // спринт 10: рабочий уровень — активной пары (урок начат в ней; смена языка при начатом уроке — с предупреждением)
+      const pairId = await activePair(ctx, auth, req);
       const lowered = expectShape(
         log,
         "learning-plan",
         "plan_level_lower",
         PlanLevelLowerResultSchema,
-        await lp.post("/internal/v1/plan/level/lower", { subject: asLearner(auth), query: { pair_id: DEFAULT_PAIR }, body: { session_id: id.toLowerCase(), lesson_level: lessonLevel } }),
+        await lp.post("/internal/v1/plan/level/lower", { subject: asLearner(auth), query: { pair_id: pairId }, body: { session_id: id.toLowerCase(), lesson_level: lessonLevel } }),
       );
       let suggested: C.LessonCard | null = null;
       if (lowered.changed) {
         // предложенный урок — украшение: сбой траектории не отменяет понижения (оно уже сделано и идемпотентно)
         try {
           const audience = await ctx.audience.of(ctx, auth);
-          const t = expectShape(log, "learning-plan", "trajectory", TrajectorySchema, await lp.get("/internal/v1/plan/trajectory", { subject: asLearner(auth), query: { pair_id: DEFAULT_PAIR, audience } }));
+          const t = expectShape(log, "learning-plan", "trajectory", TrajectorySchema, await lp.get("/internal/v1/plan/trajectory", { subject: asLearner(auth), query: { pair_id: pairId, audience } }));
           suggested = t.next ? lessonCardView(t.next) : null;
         } catch (err) {
           log.warn({ upstream: "learning-plan", check: "too_hard.suggested", err_code: (err as AppError)?.code }, "suggested lesson unavailable");
@@ -965,7 +1004,7 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       const auth = authOf(req);
       const key = idempotencyKey(req, true)!;
       await ctx.limiter.enforce("tg.lessons.level_check", auth.learnerId);
-      const { kids, ro } = await asLearnerOf(auth, req);
+      const { kids, ro } = await lessonsCall(ctx, auth, req, await activePair(ctx, auth, req));
       const res = await lessons.jsonWithStatus("POST", "/internal/v1/level-checks", { ...ro, idempotencyKey: key, body: { band: req.body.band } });
       return reply.code(res.status === 201 ? 201 : 200).send(sessionOf(res.body, kids, "level_check_session"));
     },

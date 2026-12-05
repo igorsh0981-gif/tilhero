@@ -11,6 +11,8 @@ import { Btn, cx, ErrorLine, Pill, Seg, Skeleton } from "../../ui/kit";
 import { showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { ComplaintSheet, MemberAvatar, PickMemberSheet, SocialError, useSocialAction } from "./parts";
+import { EnglishOnly } from "../../ui/zh";
+import { useStudy } from "../../state/study";
 
 /**
  * Duels (APP-SOC-07, AT-75): an asynchronous challenge to a friend (14+) or a member of the family (children — only the
@@ -81,6 +83,8 @@ export function DuelsScreen() {
   const list = useLoad(() => bff.duels(tab), [tab, session.learner.learner_id]);
   const [pick, setPick] = useState(false);
   const challenge = useChallenge();
+  // sprint 10: no duel sets for Chinese — the duels of English stay visible, a new one — only in English
+  const study = useStudy();
   const items = list.data?.items ?? [];
   return (
     <>
@@ -91,10 +95,14 @@ export function DuelsScreen() {
             <Icon name="target" size={20} />
             <p className="sub ink">{kid ? t("du.rulesKid") : t("du.rules")}</p>
           </div>
-          <Btn onClick={() => setPick(true)} data-testid="duel-new">
-            <Icon name="plus" size={18} />
-            {t("du.new")}
-          </Btn>
+          {study.features.duels ? (
+            <Btn onClick={() => setPick(true)} data-testid="duel-new">
+              <Icon name="plus" size={18} />
+              {t("du.new")}
+            </Btn>
+          ) : (
+            <EnglishOnly testId="duel-en-only" />
+          )}
           <ErrorLine text={challenge.error} />
           <Seg label={t("du.title")} value={tab} onChange={setTab} options={[{ value: "active", label: t("du.active") }, { value: "finished", label: t("du.finished") }]} testId="duel-tabs" />
           {!list.data ? (

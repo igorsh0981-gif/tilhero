@@ -13,6 +13,10 @@ import { Btn, Chip, cx, ErrorLine, Pill, Seg, Skeleton } from "../../ui/kit";
 import { showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { SpeakButton } from "./parts";
+import { StrokesButton } from "../lessons/StrokesButton";
+import { Tl } from "../../ui/zh";
+import { hanChars, hasHan, targetOfText, voiceOf } from "../../domain/zh";
+import { useStudy } from "../../state/study";
 
 /** Filters survive opening a set and coming back — per learner. */
 const memory: { learner: string | null; cat: WordSetCategory; level: Band | null } = { learner: null, cat: "pos", level: null };
@@ -27,6 +31,7 @@ const STATUS_TONE: Record<WordSetWordStatus, "ok" | "warn" | "mute" | undefined>
 export function WordSetsSection({ focus }: { focus: boolean }) {
   const { bff, nav, session } = useApp();
   const { t, l } = useI18n();
+  const study = useStudy();
   const me = session.learner.learner_id;
   if (memory.learner !== me) Object.assign(memory, { learner: me, cat: "pos", level: null });
   const [cat, setCatState] = useState<WordSetCategory>(memory.cat);
@@ -63,7 +68,7 @@ export function WordSetsSection({ focus }: { focus: boolean }) {
           <div className="chips x" role="group" aria-label={t("ws.level")} data-testid="ws-levels">
             <Chip on={level === null} label={t("ws.levelAll")} onClick={() => setLevel(null)} />
             {levels.map((b) => (
-              <Chip key={b} on={level === b} label={b} onClick={() => setLevel(level === b ? null : b)} />
+              <Chip key={b} on={level === b} label={study.level(b)} onClick={() => setLevel(level === b ? null : b)} />
             ))}
           </div>
         ) : null}
@@ -90,12 +95,13 @@ export function WordSetsSection({ focus }: { focus: boolean }) {
 
 function SetCard({ s, title, onOpen }: { s: WordSetProgress; title: string; onOpen: () => void }) {
   const { t, tp } = useI18n();
+  const study = useStudy();
   const p = setProgress(s);
   return (
     <button type="button" className="card ws-card" onClick={onOpen} data-testid={`ws-${s.set_id}`}>
       <span className="ws-ic" aria-hidden="true">{SET_ICON[s.icon] ?? "📘"}</span>
       <b className="ws-title">{title}</b>
-      <span className="sub small">{s.level} · {t("ws.wordsN", { n: s.total, w: tp("ws.wordsWord", s.total) })}</span>
+      <span className="sub small">{study.level(s.level)} · {t("ws.wordsN", { n: s.total, w: tp("ws.wordsWord", s.total) })}</span>
       <span className="prog ok ws-prog" role="img" aria-label={t("ws.progressAria", { k: s.known, n: s.total })}>
         <span style={{ width: `${p.pct}%` }} />
       </span>
@@ -113,6 +119,7 @@ function SetCard({ s, title, onOpen }: { s: WordSetProgress; title: string; onOp
 export function WordSetScreen({ id }: { id: string }) {
   const { bff, nav, session } = useApp();
   const { t, l, fmt } = useI18n();
+  const study = useStudy();
   const kid = session.learner.kind === "child";
   const set = useLoad(() => bff.wordSet(id), [id, session.learner.learner_id]);
   const s = set.data;
@@ -188,7 +195,7 @@ export function WordSetScreen({ id }: { id: string }) {
               <span className="ws-ic big" aria-hidden="true">{SET_ICON[s.icon] ?? "📘"}</span>
               <p className="sub">{l(s.description)}</p>
               <div className="pills" data-testid="ws-counts">
-                <Pill tone="mute">{s.level}</Pill>
+                <Pill tone="mute">{study.level(s.level)}</Pill>
                 {/* ✓ only when something is known (F9-10: no tick on «знаю 0 из 8») */}
                 <Pill tone={s.known > 0 ? "ok" : "mute"}>{s.known > 0 ? <Icon name="check" size={14} stroke={3} /> : null}{t("ws.progress", { k: s.known, n: s.total })}</Pill>
                 {s.new ? <Pill tone="mute">{t("ws.newN", { n: s.new })}</Pill> : null}
@@ -200,10 +207,15 @@ export function WordSetScreen({ id }: { id: string }) {
                 {s.words.map((w) => (
                   <li className="row ws-word" key={w.word_id} data-testid={`ws-word-${w.word_id}`} data-status={w.status}>
                     <span className="t">
-                      <b lang="en">{w.en}</b>
+                      {/* sprint 10: Chinese — characters with pinyin (by the switch), «Как пишется» */}
+                      <b className={hasHan(w.en) ? "ws-hz" : undefined}>
+                        <Tl text={w.en} target={targetOfText(w.en)} pinyin={w.pinyin} />
+                      </b>
                       {w.forms.length ? <small lang="en">{t("ws.forms", { f: w.forms.join(", ") })}</small> : null}
                       <span>{l(w.gloss)}</span>
-                      <small lang="en" className="ws-ex">{w.example_en}</small>
+                      <small className="ws-ex">
+                        <Tl text={w.example_en} target={targetOfText(w.example_en)} pinyin={w.example_pinyin} />
+                      </small>
                       <span className="pills">
                         <Pill tone={STATUS_TONE[w.status]}>{t(`ws.status.${w.status}` as MessageKey)}</Pill>
                         {canMarkKnown(w.status) ? (
@@ -213,7 +225,10 @@ export function WordSetScreen({ id }: { id: string }) {
                         ) : null}
                       </span>
                     </span>
-                    <SpeakButton text={w.en} kid={kid} label={t("mc.listen")} ariaLabel={t("mc.listenWord", { w: w.en })} testId={`ws-speak-${w.word_id}`} className={cx("ws-speak")} />
+                    <span className="stack tight ws-acts">
+                      <SpeakButton text={w.en} voice={voiceOf(targetOfText(w.en))} kid={kid} label={t("mc.listen")} ariaLabel={t("mc.listenWord", { w: w.en })} testId={`ws-speak-${w.word_id}`} className={cx("ws-speak")} />
+                      {hasHan(w.en) ? <StrokesButton word={w.en} pinyin={w.pinyin ?? null} chars={hanChars(w.en)} testId={`ws-strokes-${w.word_id}`} /> : null}
+                    </span>
                   </li>
                 ))}
               </ul>

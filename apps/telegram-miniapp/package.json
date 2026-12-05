@@ -11,22 +11,25 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "e2e": "playwright test",
-    "size": "node ../../infra/scripts/bundle-budget.mjs dist --initial-gzip-kb 185"
+    "size": "node ../../infra/scripts/bundle-budget.mjs dist --initial-gzip-kb 185",
+    "hanzi-data": "node scripts/hanzi-data.mjs"
   },
   "dependencies": {
+    "hanzi-writer": "3.7.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@tilhero/contracts": "0.1.0",
-    "@tilhero/ui-tokens": "0.1.0",
     "@playwright/test": "1.56.0",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.0",
+    "@tilhero/contracts": "0.1.0",
+    "@tilhero/ui-tokens": "0.1.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.7.0",
+    "hanzi-writer-data": "2.0.1",
     "jsdom": "^25.0.1",
     "typescript": "~5.9.3",
     "vite": "^6.4.0",

@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { newIdempotencyKey } from "../../api/client";
 import { teenWithoutConsent } from "../../domain/people";
 import { legacyExpired, memberLabel, referralPct, referralSteps, referralTone, rejectReason } from "../../domain/social";
-import { useI18n, type MessageKey } from "../../i18n";
+import { byTarget, useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { shareToTelegram } from "../../tg";
@@ -13,6 +13,7 @@ import { showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { useSocialConsentGate } from "../profile/SocialConsent";
 import { SocialError, useSocialAction } from "./parts";
+import { useStudy } from "../../state/study";
 
 type TP = (k: MessageKey, n: number) => string;
 
@@ -35,6 +36,7 @@ const OPEN: ReadonlySet<ReferralView["status"]> = new Set(["invited", "diagnosti
 export function ReferralsScreen() {
   const { bff, nav, session } = useApp();
   const { t, tp } = useI18n();
+  const study = useStudy();
   const kid = session.learner.kind === "child";
   const teenLocked = teenWithoutConsent(session);
   const res = useLoad(() => (kid ? Promise.resolve(null) : bff.referrals()), [session.learner.learner_id]);
@@ -76,7 +78,7 @@ export function ReferralsScreen() {
                   <>
                     <p className="ref-url" lang="en" data-testid="ref-url">{link.link.replace(/^https:\/\//, "")}</p>
                     <div className="soc-actions">
-                      <Btn onClick={() => shareToTelegram(link.link, t("ref.shareText"))} data-testid="ref-share">
+                      <Btn onClick={() => shareToTelegram(link.link, t(byTarget("ref.shareText", study.target)))} data-testid="ref-share">
                         <Icon name="share" size={18} />
                         {t("ref.share")}
                       </Btn>

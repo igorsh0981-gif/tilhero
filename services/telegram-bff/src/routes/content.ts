@@ -10,10 +10,15 @@
  *
  * Права на медиа: BFF ничего не скачивает и не открывает по ссылке ученика — ссылка заявки только передаётся
  * контент-менеджеру; аудио отдаётся только из catalog (авторские файлы ≤ 3 МБ) после проверки прав в catalog.
+ *
+ * Спринт 10 (INTERNAL_API §7, К5, К6): «Мои языки» — пары справочника по аудитории ученика с активной парой плана;
+ * смена языка — PUT /v1/languages/active (learning-plan PATCH плана с ?audience=; незавершённое занятие другой пары —
+ * 409 SESSION_ACTIVE с его данными). Траектория, «Все уроки», рабочий уровень, карта навыков и сценарии — по активной
+ * паре (?pair_id= маршрута важнее); медиатека — только английский (у другой пары список пуст).
  */
 import { createHash } from "node:crypto";
 import { Type, type TSchema } from "@fastify/type-provider-typebox";
-import type { MediaRequest, MyLanguages, SkillMap } from "@tilhero/contracts/bff";
+import type { ActivePairResult, ActivePairSessionActive, LearningPlan, MediaRequest, MyLanguages, SkillMap } from "@tilhero/contracts/bff";
 import { AppError } from "@tilhero/ts-common";
 import { asAccount, asLearner, loadMe } from "../account.js";
 import { expectShape, matches } from "../check.js";
@@ -21,7 +26,13 @@ import type { AudioEntry } from "../content.js";
 import type { BffContext } from "../context.js";
 import type { IdentityMe } from "../views.js";
 import { BEARER, authOf, errorResponses, idempotencyKey, type App } from "../http.js";
+import { activePair, fullFeatures, pairInfo, pairOf, planPair, rememberPair } from "../pairs.js";
 import {
+  ActivePairRequestSchema,
+  ActivePairResultSchema,
+  ActiveReviewSessionDomainSchema,
+  CourseTreeDomainSchema,
+  LessonSessionDomainSchema,
   AudioBytesSchema,
   AudioHeadersSchema,
   ContentIdParamsSchema,
@@ -48,6 +59,9 @@ import {
 } from "../schemas.js";
 import type { AccessClaims } from "../tokens.js";
 import { catalogUnavailable, upstreamUnavailable } from "../upstream.js";
+import { lessonsCall } from "./lessons.js";
+import { planView } from "./plan.js";
+import { memoryCall } from "../memoryApi.js";
 
 const user = { access: "user" } as const;
 const enc = encodeURIComponent;
@@ -133,25 +147,119 @@ export function contentRoutes(app: App, ctx: BffContext): void {
   const { diagnostics, learningPlan, catalogRaw } = ctx.domains;
   const log = ctx.log;
 
-  // ---------------------------------------------------------------- языки (APP-LANG-01/02, AT-31)
+  // ---------------------------------------------------------------- языки (APP-LANG-01/02, AT-31; спринт 10 — AT-116, AT-117)
   app.get(
     "/v1/languages",
     {
       config: user,
       schema: {
         tags: ["languages"],
-        summary: "Мои языки: активная пара ru-en и остальные пары справочника («скоро», запустить нельзя)",
+        summary: "Мои языки: пары справочника для аудитории ученика, активная пара плана; неопубликованные — «скоро»",
+        description:
+          "Спринт 10: active_pair_id — пара плана (по умолчанию ru-en); пары, закрытые для аудитории ученика (детям — ru-zh), не " +
+          "показываются; available — опубликована, есть курс; level_labels — подписи уровней курса; features — что есть у пары " +
+          "(у ru-zh нет дуэлей, уроков вдвоём, медиатеки, чтения и проверки произношения).",
         security: BEARER,
         response: { 200: MyLanguagesSchema, ...errorResponses(401, 423) },
       },
     },
-    async (): Promise<MyLanguages> => {
-      const rows = await ctx.pairs.get();
-      const pairs = rows
-        .filter((p) => p.status !== "archived")
-        .map((p) => ({ pair_id: p.pair_id, source: p.source, target: p.target, title: p.title, status: p.status, available: p.status === "published" && !!p.course_id }))
-        .sort((a, b) => (a.pair_id === DEFAULT_PAIR ? -1 : b.pair_id === DEFAULT_PAIR ? 1 : Number(b.available) - Number(a.available) || a.pair_id.localeCompare(b.pair_id)));
-      return { active_pair_id: DEFAULT_PAIR, pairs };
+    async (req): Promise<MyLanguages> => {
+      const auth = authOf(req);
+      const [rows, audience, active] = await Promise.all([ctx.pairs.get(), ctx.audience.of(ctx, auth), activePair(ctx, auth, req)]);
+      const visible = rows.filter((p) => p.status !== "archived" && (!p.audiences || p.audiences.includes(audience)));
+      const pairs = await Promise.all(
+        visible.map(async (p) => {
+          const available = p.status === "published" && !!p.course_id;
+          const full = fullFeatures(p.target);
+          // подписи уровней — украшение: снимка нет (catalog недоступен) — коды полос
+          const level_labels = available && p.course_id ? await ctx.snapshots.levelLabels(p.course_id).catch(() => null) : null;
+          return {
+            pair_id: p.pair_id,
+            source: p.source,
+            target: p.target,
+            title: p.title,
+            status: p.status,
+            available,
+            level_labels,
+            features: { duels: full, pair_lessons: full, media: full, reading: full, pronunciation: full },
+          };
+        }),
+      );
+      pairs.sort((a, b) => (a.pair_id === DEFAULT_PAIR ? -1 : b.pair_id === DEFAULT_PAIR ? 1 : Number(b.available) - Number(a.available) || a.pair_id.localeCompare(b.pair_id)));
+      return { active_pair_id: active, pairs };
+    },
+  );
+
+  /** Незавершённое занятие другой пары (урок — lessons, повторение — memory) — или null. Сбой домена — проверку
+   *  пропускаем (правило «одно занятие» lessons и memory всё равно действует), 4xx (удаление) — как есть. */
+  const sessionOfOtherPair = async (auth: AccessClaims, req: Parameters<typeof lessonsCall>[2] & object, current: string, next: string): Promise<ActivePairSessionActive | null> => {
+    const soft = (err: unknown, upstream: string) => {
+      if (err instanceof AppError && err.status < 500) throw err;
+      log.warn({ upstream, check: "languages.active.session", err_code: (err as AppError)?.code }, "active session check skipped");
+      return null;
+    };
+    const [cur, nxt] = await Promise.all([pairInfo(ctx, current), pairInfo(ctx, next)]);
+    const lesson = await (async () => {
+      try {
+        const { ro } = await lessonsCall(ctx, auth);
+        const res = expectShape(log, "lessons", "active_session", Type.Object({ session: Type.Union([LessonSessionDomainSchema, Type.Null()]) }), await ctx.domains.lessons.json("GET", "/internal/v1/sessions/active", ro));
+        return res.session;
+      } catch (err) {
+        return soft(err, "lessons");
+      }
+    })();
+    if (lesson) {
+      // язык занятия — по lang (нет поля — английский); пара — активная, если язык её, иначе пара этого языка
+      const target = lesson.lang ?? "en";
+      if (target !== nxt.target) {
+        const rows = await ctx.pairs.get().catch(() => []);
+        const pairId = target === cur.target ? current : (rows.find((p) => p.target === target)?.pair_id ?? `ru-${target}`);
+        return { session_id: lesson.session_id, source: "lesson", kind: lesson.kind, title: { ru: lesson.title.ru, uz: lesson.title.uz }, pair_id: pairId };
+      }
+    }
+    try {
+      const { ro } = await memoryCall(ctx, auth, req, current);
+      const res = expectShape(log, "memory", "active_review_session", ActiveReviewSessionDomainSchema, await ctx.domains.memory.json("GET", "/internal/v1/review-sessions/active", ro));
+      const r = res.session;
+      // сессия повторения одна на все пары (memory до спринта 10 — без pair_id: пара — текущая)
+      if (r && (r.pair_id ?? current) !== next) return { session_id: r.session_id, source: "review", kind: r.mode ?? "review", title: null, pair_id: r.pair_id ?? current };
+    } catch (err) {
+      return soft(err, "memory");
+    }
+    return null;
+  };
+
+  app.put(
+    "/v1/languages/active",
+    {
+      config: user,
+      schema: {
+        tags: ["languages"],
+        summary: "Учить этот язык: сменить активную пару (план, уровень, уроки, словарь и повторения — свои у каждой пары)",
+        description:
+          "Тело {pair_id}. learning-plan PATCH плана {course_pair} (?audience= — сегмент ученика). Та же пара — 200 без изменений. " +
+          "409 PAIR_NOT_AVAILABLE {pair_id} — пара не опубликована, без курса или не для аудитории ученика; 409 SESSION_ACTIVE " +
+          "{session_id, source: lesson | review, kind, title, pair_id} — незавершённое занятие другой пары (закончить или отменить, " +
+          "затем повторить); 422 VALIDATION_ERROR. 429 RATE_LIMITED (tg.languages.active, 20 в час на ученика).",
+        security: BEARER,
+        body: ActivePairRequestSchema,
+        response: { 200: ActivePairResultSchema, ...errorResponses(401, 409, 410, 423) },
+      },
+    },
+    async (req): Promise<ActivePairResult> => {
+      const auth = authOf(req);
+      await ctx.limiter.enforce("tg.languages.active", auth.learnerId);
+      const next = req.body.pair_id;
+      const current = await activePair(ctx, auth, req);
+      if (next !== current) {
+        const busy = await sessionOfOtherPair(auth, req, current, next);
+        if (busy) throw new AppError(409, "SESSION_ACTIVE", "Сначала закончите или отмените начатое занятие", { ...busy });
+      }
+      const audience = await ctx.audience.of(ctx, auth);
+      const plan = await learningPlan.patch<LearningPlan>("/internal/v1/me/plan", { subject: asLearner(auth), query: { audience }, body: { course_pair: next } });
+      const pair = planPair(plan);
+      await rememberPair(ctx, auth.learnerId, pair);
+      return { active_pair_id: pair, plan: planView(plan, auth.learnerId) };
     },
   );
 
@@ -178,7 +286,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
         "diagnostics",
         "skill_map",
         SkillMapDomainSchema,
-        await diagnostics.get("/internal/v1/skills/map", { subject: asLearner(auth), query: { pair_id: req.query.pair_id ?? DEFAULT_PAIR } }),
+        await diagnostics.get("/internal/v1/skills/map", { subject: asLearner(auth), query: { pair_id: await pairOf(ctx, auth, req) } }),
       );
       const meta = await ctx.snapshots.skills(res.course_id);
       const skills: SkillMap["skills"] = [];
@@ -230,7 +338,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
       const audience = await ctx.audience.of(ctx, auth);
       const res = await learningPlan.get("/internal/v1/plan/trajectory", {
         subject: asLearner(auth),
-        query: { pair_id: req.query.pair_id ?? DEFAULT_PAIR, audience },
+        query: { pair_id: await pairOf(ctx, auth, req), audience },
       });
       return expectShape(log, "learning-plan", "trajectory", TrajectorySchema, res);
     },
@@ -255,8 +363,11 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     async (req) => {
       const auth = authOf(req);
       const audience = await ctx.audience.of(ctx, auth);
-      const res = await learningPlan.get("/internal/v1/plan/course", { subject: asLearner(auth), query: { pair_id: req.query.pair_id ?? DEFAULT_PAIR, audience } });
-      return expectShape(log, "learning-plan", "course_tree", CourseTreeSchema, res);
+      const res = await learningPlan.get("/internal/v1/plan/course", { subject: asLearner(auth), query: { pair_id: await pairOf(ctx, auth, req), audience } });
+      const tree = expectShape(log, "learning-plan", "course_tree", CourseTreeDomainSchema, res);
+      // спринт 10: подписи уровней курса — из снимка catalog (украшение: снимка нет — коды полос)
+      const level_labels = await ctx.snapshots.levelLabels(tree.course_id).catch(() => null);
+      return { ...tree, level_labels };
     },
   );
 
@@ -282,7 +393,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
       const audience = await ctx.audience.of(ctx, auth);
       const res = await learningPlan.put("/internal/v1/plan/level", {
         subject: asLearner(auth),
-        query: { pair_id: req.query.pair_id ?? DEFAULT_PAIR, audience },
+        query: { pair_id: await pairOf(ctx, auth, req), audience },
         body: { band: req.body.band, source: "learner" },
       });
       return expectShape(log, "learning-plan", "trajectory", TrajectorySchema, res);
@@ -306,9 +417,10 @@ export function contentRoutes(app: App, ctx: BffContext): void {
       const auth = authOf(req);
       const { audience, ro } = await asLearnerOfCatalog(ctx, auth);
       const q = req.query;
+      // спринт 10: сценарии практики — активной пары
       const res = await catalogRaw.json("GET", "/internal/v1/scenarios", {
         ...ro,
-        query: { audience, goal: q.goal, level: q.level, topic: q.topic, limit: q.limit ?? 20, cursor: q.cursor },
+        query: { audience, goal: q.goal, level: q.level, topic: q.topic, limit: q.limit ?? 20, cursor: q.cursor, pair_id: await activePair(ctx, auth, req) },
       });
       return pageView(ctx, "catalog", "scenarios", ScenarioCardSchema, res);
     },
@@ -330,7 +442,7 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     async (req) => {
       const auth = authOf(req);
       const { audience, ro } = await asLearnerOfCatalog(ctx, auth);
-      const res = await catalogRaw.json("GET", `/internal/v1/scenarios/${enc(req.params.id)}`, { ...ro, query: { audience } });
+      const res = await catalogRaw.json("GET", `/internal/v1/scenarios/${enc(req.params.id)}`, { ...ro, query: { audience, pair_id: await activePair(ctx, auth, req) } });
       return expectShape(log, "catalog", "scenario", ScenarioDetailSchema, res);
     },
   );
@@ -350,6 +462,8 @@ export function contentRoutes(app: App, ctx: BffContext): void {
     },
     async (req) => {
       const auth = authOf(req);
+      // спринт 10: медиатека — только английский; у пары с другим изучаемым языком список пуст
+      if (!fullFeatures((await pairInfo(ctx, await activePair(ctx, auth, req))).target)) return { items: [], next_cursor: null };
       const { audience, ro } = await asLearnerOfCatalog(ctx, auth);
       const q = req.query;
       const res = await catalogRaw.json("GET", "/internal/v1/media", {

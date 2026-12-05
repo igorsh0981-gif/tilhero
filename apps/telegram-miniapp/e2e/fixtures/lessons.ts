@@ -103,6 +103,8 @@ interface ItemDef {
   hint?: Localized;
   /** sprint 9: a practice item of a short lesson (correctness at once) and what it carries */
   practice?: { speech_text?: string; pairs?: { left: string[]; right: string[] } };
+  /** sprint 10: an item of Chinese — the pinyin of the prompt, of the options, of the left words of the pairs */
+  zh?: { prompt_pinyin?: string | null; options_pinyin?: string[] | null; left_pinyin?: string[] };
 }
 interface Node {
   speaker: string;
@@ -111,11 +113,13 @@ interface Node {
   clarify: string;
   hint: Localized;
   /** choice → next node or end */
-  to: Array<{ id: string; text: string; next: string; words: string[] }>;
+  to: Array<{ id: string; text: string; next: string; words: string[]; py?: string }>;
+  /** sprint 10: the pinyin of the line (Chinese) */
+  py?: string;
 }
 interface Graph {
   scenario_id: string;
-  character: { id: string; name: string; role: Localized; voice: "en-GB" | "en-US" };
+  character: { id: string; name: string; role: Localized; voice: "en-GB" | "en-US" | "zh-CN" | "zh-CN-m" };
   start: string;
   nodes: Record<string, Node>;
   ends: Record<string, { outcome: "success" | "alt_success" | "fail"; line: string; gloss: Localized; summary: Localized }>;
@@ -131,8 +135,8 @@ type Def =
   /** sprint 5: the text of a reading session (then the questions — items of the stage "questions", graded later) */
   | { kind: "reading"; reading: ReadingView }
   /** sprint 9: the steps of a short lesson */
-  | { kind: "word_intro"; words: Array<{ word_id: string; en: string; gloss: Localized; example_en: string; example_gloss: Localized | null }> }
-  | { kind: "tip"; text: Localized; examples: Array<{ en: string; gloss: Localized }> }
+  | { kind: "word_intro"; words: Array<{ word_id: string; en: string; gloss: Localized; example_en: string; example_gloss: Localized | null; pinyin?: string; example_pinyin?: string; strokes?: string[] }> }
+  | { kind: "tip"; text: Localized; examples: Array<{ en: string; gloss: Localized; pinyin?: string }> }
   | { kind: "part_done"; part: LessonPart; index: number; next: LessonPart | null }
   | { kind: "done" };
 
@@ -369,6 +373,77 @@ function microPlan(): Def[] {
   ];
 }
 
+/* ---------------------------------------------------------------- sprint 10: a short lesson of Chinese */
+
+/** Sprint 10: the short lesson of Chinese (pair ru-zh, course zh-core, A0 «Пиньинь и тоны»). */
+export const ZH_LESSON = "zh-l-a0-01-tones";
+export const ZH_LABELS = { A0: L("Пиньинь и тоны", "Pinyin va tonlar"), A1: L("HSK 1", "HSK 1"), A2: L("HSK 2", "HSK 2"), B1: L("HSK 3", "HSK 3") };
+const ZH_GRAPH: Graph = {
+  scenario_id: "zh-sc-a0-01-hello",
+  character: { id: "wang", name: "王方", role: L("Новый знакомый", "Yangi tanish"), voice: "zh-CN" },
+  start: "n1",
+  nodes: {
+    n1: {
+      speaker: "wang",
+      line: "你好！你叫什么名字？",
+      py: "nǐ hǎo! nǐ jiào shénme míngzi?",
+      gloss: L("Привет! Как тебя зовут?", "Salom! Isming nima?"),
+      clarify: "对不起，请再说一遍。",
+      hint: L("Представьтесь: 我叫…", "Oʻzingizni tanishtiring: 我叫…"),
+      to: [
+        { id: "c-name", text: "你好！我叫阿齐兹。", py: "nǐ hǎo! wǒ jiào Āqízī.", next: "end_ok", words: ["我叫"] },
+        { id: "c-bye", text: "再见！", py: "zàijiàn!", next: "end_alt", words: ["再见"] },
+      ],
+    },
+  },
+  ends: {
+    end_ok: { outcome: "success", line: "很高兴认识你！", gloss: L("Рад знакомству!", "Tanishganimdan xursandman!"), summary: L("Вы поздоровались и назвали своё имя.", "Salomlashdingiz va ismingizni aytdingiz.") },
+    end_alt: { outcome: "alt_success", line: "再见！", gloss: L("До свидания!", "Xayr!"), summary: L("Вы попрощались.", "Xayrlashdingiz.") },
+    end_fail: { outcome: "fail", line: "对不起。", gloss: L("Извините.", "Kechirasiz."), summary: L("Попробуем ещё раз.", "Yana urinib koʻramiz.") },
+  },
+};
+const ZH_WORDS = [
+  { word_id: "zh-kw-1", en: "你好", pinyin: "nǐ hǎo", gloss: L("здравствуй, привет", "salom"), example_en: "你好，王方！", example_pinyin: "nǐ hǎo, Wáng Fāng!", example_gloss: L("Привет, Ван Фан!", "Salom, Van Fan!"), strokes: ["你", "好"] },
+  { word_id: "zh-kw-2", en: "谢谢", pinyin: "xièxie", gloss: L("спасибо", "rahmat"), example_en: "谢谢你！", example_pinyin: "xièxie nǐ!", example_gloss: L("Спасибо тебе!", "Senga rahmat!"), strokes: ["谢"] },
+  { word_id: "zh-kw-3", en: "再见", pinyin: "zàijiàn", gloss: L("до свидания", "xayr"), example_en: "老师，再见！", example_pinyin: "lǎoshī, zàijiàn!", example_gloss: L("До свидания, учитель!", "Xayr, ustoz!"), strokes: ["再", "见"] },
+];
+const ZH_ITEMS = {
+  tc: { item_id: "tc-ma", item_type: "tone_choice", instruction: L("Послушайте и выберите тон", "Tinglang va tonni tanlang"), prompt_en: "妈", options: ["mā", "má", "mǎ", "mà"], key: 0, right: "mā", hint: L("Помните: 1-й тон — ровный и высокий.", "Eslang: 1-ton — tekis va baland."), practice: { speech_text: "妈" }, zh: { prompt_pinyin: null, options_pinyin: null } },
+  pc: { item_id: "pc-xiexie", item_type: "pinyin_choice", instruction: L("Как читается?", "Qanday oʻqiladi?"), prompt_en: "谢谢", options: ["xiéxie", "xièxie", "zàijiàn", "nǐ hǎo"], key: 1, right: "xièxie", hint: L("Начинается на «xi…».", "«xi…» bilan boshlanadi."), practice: {}, zh: { prompt_pinyin: null, options_pinyin: null } },
+  hc: { item_id: "hc-zaijian", item_type: "hanzi_choice", instruction: L("Выберите иероглифы: «до свидания»", "Iyerogliflarni tanlang: «xayr»"), prompt_en: "", options: ["你好", "再见", "谢谢"], key: 1, right: "再见", hint: L("Пиньинь: zàijiàn", "Pinyin: zàijiàn"), practice: {}, zh: { prompt_pinyin: "zàijiàn", options_pinyin: null } },
+  mc: { item_id: "mc-nihao", item_type: "meaning_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: "你好", options: ["спасибо", "привет", "до свидания"], key: 1, right: "привет", hint: L("Так здороваются.", "Shunday salomlashiladi."), practice: {}, zh: { prompt_pinyin: "nǐ hǎo", options_pinyin: null } },
+  lc: { item_id: "lc-xiexie", item_type: "listen_choice", instruction: L("Послушайте и выберите слово", "Tinglang va soʻzni tanlang"), prompt_en: "", options: ["再见", "谢谢", "你好"], key: 1, right: "谢谢", hint: L("Перевод: «спасибо».", "Tarjimasi: «rahmat»."), practice: { speech_text: "谢谢" }, zh: { prompt_pinyin: null, options_pinyin: ["zàijiàn", "xièxie", "nǐ hǎo"] } },
+  mp: { item_id: "mp-zh", item_type: "match_pairs", instruction: L("Соедините пары", "Juftlarni toping"), prompt_en: "", options: [], key: [[0, 1], [1, 2], [2, 0]], right: "你好 — привет; 谢谢 — спасибо; 再见 — до свидания", hint: L("你好 — привет.", "你好 — salom."), practice: { pairs: { left: ["你好", "谢谢", "再见"], right: ["до свидания", "привет", "спасибо"] } }, zh: { left_pinyin: ["nǐ hǎo", "xièxie", "zàijiàn"] } },
+  as: { item_id: "as-zh", item_type: "assemble", instruction: L("Соберите фразу: «Как тебя зовут?»", "Iborani tuzing: «Isming nima?»"), prompt_en: "", options: ["什么", "你", "名字", "叫"], key: ["你", "叫", "什么", "名字"], right: "你叫什么名字？", hint: L("Первый слог: nǐ", "Birinchi boʻgʻin: nǐ"), practice: {}, zh: { prompt_pinyin: null, options_pinyin: ["shénme", "nǐ", "míngzi", "jiào"] } },
+  gf: { item_id: "gf-zh", item_type: "gap_fill", instruction: L("Вставьте слово: «Я — студент.»", "Soʻzni qoʻying: «Men talabaman.»"), prompt_en: "我___学生。", options: ["是", "叫", "好"], key: "是", right: "是", hint: L("Первый слог: shì", "Birinchi boʻgʻin: shì"), practice: {}, zh: { prompt_pinyin: "wǒ ___ xuésheng.", options_pinyin: ["shì", "jiào", "hǎo"] } },
+  check: { item_id: "c-zh-1", item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: "谢谢", options: ["спасибо", "привет", "пока"], key: 0, right: "спасибо", zh: { prompt_pinyin: "xièxie", options_pinyin: null } },
+} satisfies Record<string, ItemDef>;
+
+function zhPlan(): Def[] {
+  return [
+    { kind: "word_intro", words: ZH_WORDS },
+    { kind: "item", stage: "words", item: ZH_ITEMS.tc, graded: false },
+    { kind: "item", stage: "words", item: ZH_ITEMS.pc, graded: false },
+    { kind: "item", stage: "words", item: ZH_ITEMS.hc, graded: false },
+    { kind: "item", stage: "words", item: ZH_ITEMS.mc, graded: false },
+    { kind: "item", stage: "words", item: ZH_ITEMS.lc, graded: false },
+    { kind: "item", stage: "words", item: ZH_ITEMS.mp, graded: false },
+    { kind: "part_done", part: "words", index: 1, next: "phrases" },
+    { kind: "tip", text: L("Вопрос «как зовут?»: 你叫什么名字？ — порядок слов как в ответе 我叫…", "«Isming nima?» savoli: 你叫什么名字？ — soʻzlar tartibi javobdagidek: 我叫…"), examples: [{ en: "我叫王方。", pinyin: "wǒ jiào Wáng Fāng.", gloss: L("Меня зовут Ван Фан.", "Mening ismim Van Fan.") }] },
+    { kind: "item", stage: "phrases", item: ZH_ITEMS.as, graded: false },
+    { kind: "item", stage: "phrases", item: ZH_ITEMS.gf, graded: false },
+    { kind: "part_done", part: "phrases", index: 2, next: "dialogue" },
+    { kind: "roleplay", graph: ZH_GRAPH },
+    { kind: "roleplay_end" },
+    { kind: "item", stage: "assessment", item: ZH_ITEMS.check, graded: true },
+    { kind: "done" },
+  ];
+}
+const ZH_COURSE: typeof COURSE_EN = [
+  { band: "A0", modules: [{ module_id: "zh-m0-pinyin", title: L("Пиньинь и тоны", "Pinyin va tonlar"), lessons: [ZH_LESSON] }] },
+  { band: "A1", modules: [{ module_id: "zh-m1-meet", title: L("Знакомство", "Tanishuv"), lessons: ["zh-l-a1-01-name"] }] },
+];
+
 /** «Проверить уровень»: 5 closed items without hints (graded later). */
 function levelPlan(band: Band): Def[] {
   const mk = (n: number, en: string, ru: string[], key: number): ItemDef => ({ item_id: `lc-${band}-${n}`, item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: en, options: ru, key, right: ru[key]! });
@@ -383,12 +458,15 @@ function levelPlan(band: Band): Def[] {
 }
 
 /** The course of the mock by levels → modules → lessons (sprint 9, «Все уроки»). A child sees A0 only. */
-const COURSE: Array<{ band: Band; modules: Array<{ module_id: string; title: Localized; lessons: string[] }> }> = [
+const COURSE_EN: Array<{ band: Band; modules: Array<{ module_id: string; title: Localized; lessons: string[] }> }> = [
   { band: "A0", modules: [{ module_id: "m0-start", title: L("Первые шаги", "Birinchi qadamlar"), lessons: ["l-a0-01-letters", MICRO_LESSON] }] },
   { band: "A1", modules: [{ module_id: "m-a1-02", title: L("В городе", "Shaharda"), lessons: ["l-a1-03-cafe", "l-a1-04-shop", "l-a1-05-way"] }] },
   { band: "A2", modules: [{ module_id: "m-a2-01", title: L("Путешествия", "Sayohatlar"), lessons: ["l-a2-01-travel"] }] },
 ];
 const BANDS9: readonly Band[] = ["A0", "A1", "A2", "B1", "B2"];
+const COURSE = COURSE_EN;
+/** Sprint 10: the course of the active pair. */
+const courseOf = (pair: string) => (pair === "ru-zh" ? ZH_COURSE : COURSE_EN);
 
 /* ---------------------------------------------------------------- engine */
 
@@ -495,7 +573,11 @@ export class MockLessons {
               ? { title: L("В аэропорту", "Aeroportda"), goal: L("Пройти регистрацию", "Roʻyxatdan oʻtish"), level: "A2" as const, skill: L("Путешествия", "Sayohatlar"), skill_id: "en.func.travel", scenario_id: null }
               : ["l-a1-04-shop", "l-a1-05-way", "l-opt-small-talk", "l-opt-airport"].includes(id) && !kids
                 ? { title: L(`Урок ${id}`, `Dars ${id}`), goal: L("Цель урока", "Dars maqsadi"), level: "A1" as const, skill: L("Навык", "Koʻnikma"), skill_id: "en.x", scenario_id: null }
-                : null;
+                : id === ZH_LESSON && !kids
+                  ? { title: L("Тоны и первые слова", "Tonlar va birinchi soʻzlar"), goal: L("Поздороваться и представиться по-китайски", "Xitoycha salomlashish va tanishtirish"), level: "A0" as const, skill: L("Тоны", "Tonlar"), skill_id: "zh.a0.pron.tones", scenario_id: ZH_GRAPH.scenario_id }
+                  : id === "zh-l-a1-01-name" && !kids
+                    ? { title: L("Как тебя зовут?", "Isming nima?"), goal: L("Спросить имя", "Ismni soʻrash"), level: "A1" as const, skill: L("Знакомство", "Tanishuv"), skill_id: "zh.a1.func.name", scenario_id: null }
+                    : null;
     if (!meta) return null;
     const active = [...this.runs.values()].find((r) => r.owner === owner && isOpenSt(r.view.status) && r.view.lesson_id === id);
     return {
@@ -541,8 +623,9 @@ export class MockLessons {
     const paywalled = !kids && (kind === "lesson" || kind === "scenario");
     const locked = paywalled ? (this.sc.aiLocked ?? null) : null;
     const full = !kids && !this.sc.aiDegraded && !locked;
-    const micro = kind === "lesson" && ref.lesson_id === MICRO_LESSON;
-    const p = plan ?? (micro ? microPlan() : kind === "lesson" ? lessonPlan(kids, full) : kind === "scenario" ? [{ kind: "roleplay" as const, graph: kids ? ZOO : CAFE }, { kind: "roleplay_end" as const }, { kind: "done" as const }] : MEDIA_PLAN);
+    const zh = kind === "lesson" && ref.lesson_id === ZH_LESSON;
+    const micro = kind === "lesson" && (ref.lesson_id === MICRO_LESSON || zh);
+    const p = plan ?? (zh ? zhPlan() : micro ? microPlan() : kind === "lesson" ? lessonPlan(kids, full) : kind === "scenario" ? [{ kind: "roleplay" as const, graph: kids ? ZOO : CAFE }, { kind: "roleplay_end" as const }, { kind: "done" as const }] : MEDIA_PLAN);
     const stageTypes: SessionStage[] =
       micro
         ? ["words", "phrases", "roleplay", "assessment", "summary"]
@@ -594,6 +677,8 @@ export class MockLessons {
       part: micro ? { code: "words", index: 1, total: 3 } : null,
       easy_mode: false,
       level_band: kind === "level_check" ? (ref.band ?? "A1") : null,
+      // sprint 10: an occupation of Chinese
+      ...(zh ? { lang: "zh" as const } : {}),
     };
     const level = ref.lesson_id ? (this.card(ref.lesson_id, kids, owner)?.level ?? "A1") : "A1";
     const r: Run = { view, owner, kids, plan: p, pi: 0, emitted: [], results: new Map(), answers: new Map(), rp: null, hinted: new Set(), simplerAt: 0, openText: null, summary: null, level };
@@ -638,10 +723,10 @@ export class MockLessons {
         };
         break;
       case "word_intro":
-        step = { ...base, type: "word_intro", group: 1, groups: 1, words: d.words.map((w) => ({ ...w, speech_text: w.en })) };
+        step = { ...base, type: "word_intro", group: 1, groups: 1, words: d.words.map((w) => ({ ...w, speech_text: w.en })), ...(r.view.lang ? { lang: r.view.lang } : {}) };
         break;
       case "tip":
-        step = { ...base, type: "tip", text: d.text, examples: d.examples, can_simplify: true };
+        step = { ...base, type: "tip", text: d.text, examples: d.examples, can_simplify: true, ...(r.view.lang ? { lang: r.view.lang } : {}) };
         break;
       case "part_done": {
         const items = [...r.answers.values()].filter((a) => a.stage === (d.part === "words" ? "words" : "phrases"));
@@ -664,7 +749,7 @@ export class MockLessons {
           character: g.character,
           line_en: n.line,
           gloss: n.gloss,
-          choices: n.to.map((c) => ({ choice_id: c.id, text_en: c.text })),
+          choices: n.to.map((c) => ({ choice_id: c.id, text_en: c.text, ...(c.py ? { text_pinyin: c.py } : {}) })),
           free_text_allowed: free && r.rp.unclear < 2 && !r.tooHard,
           hint_available: true,
           hints_used: r.rp.hints,
@@ -672,6 +757,8 @@ export class MockLessons {
           unclear_attempts: r.rp.unclear,
           // sprint 9 (К5): a short lesson of A0–A1, a child, «Слишком сложно» — the replies first
           choices_first: r.view.format === "micro" || r.kids || !!r.tooHard,
+          // sprint 10: Chinese — the language and the pinyin of the line
+          ...(r.view.lang ? { lang: r.view.lang, line_pinyin: n.py ?? null } : {}),
         };
         break;
       }
@@ -739,11 +826,19 @@ export class MockLessons {
       prompt_en: it.prompt_en,
       options,
       ...ITEM9,
-      speech_text: practice && it.item_type === "listen_choice" ? (it.practice?.speech_text ?? null) : null,
-      pairs: practice && it.practice?.pairs ? { left: [...it.practice.pairs.left], right: [...it.practice.pairs.right] } : null,
+      speech_text: practice && (it.item_type === "listen_choice" || it.item_type === "tone_choice") ? (it.practice?.speech_text ?? null) : null,
+      pairs: practice && it.practice?.pairs ? { left: [...it.practice.pairs.left], right: [...it.practice.pairs.right], ...(it.zh?.left_pinyin ? { left_pinyin: [...it.zh.left_pinyin] } : {}) } : null,
       easy,
       auto_hint: easy ? (it.hint ?? null) : null,
       practice,
+      // sprint 10: an item of Chinese
+      ...(it.zh
+        ? {
+            lang: "zh" as const,
+            prompt_pinyin: it.zh.prompt_pinyin ?? null,
+            options_pinyin: it.zh.options_pinyin ? options.map((o) => it.zh!.options_pinyin![it.options.indexOf(o)] ?? "") : null,
+          }
+        : {}),
     };
   }
 
@@ -1103,6 +1198,11 @@ export class MockLessons {
   /* ---------- sprint 9 ---------- */
   levelResults = new Map<string, LevelCheckResult>();
 
+  /** Sprint 10: the unfinished session of the learner (PUT /v1/languages/active — 409 SESSION_ACTIVE of another pair). */
+  openRun(owner: string): LessonSession | null {
+    return [...this.runs.values()].find((r) => r.owner === owner && isOpenSt(r.view.status) && r.view.kind !== "duel")?.view ?? null;
+  }
+
   /** The working level of the learner (the placement test: A1 for an adult, A0 for a child). */
   band(owner: string, kids: boolean): Band {
     return this.working.get(owner) ?? (kids ? "A0" : "A1");
@@ -1116,13 +1216,13 @@ export class MockLessons {
   }
 
   /** «Все уроки»: levels → modules → lessons of the audience with the status. */
-  tree(owner: string, kids: boolean): CourseTree {
+  tree(owner: string, kids: boolean, pair = "ru-en"): CourseTree {
     const band = this.working.get(owner) ?? null;
     const cur = this.band(owner, kids);
     const covered = this.covered.get(owner) ?? new Set<Band>();
     const done = new Map(this.completed(owner).map((c) => [c.lesson_id, c.passed]));
     let nextGiven = false;
-    const levels = COURSE.filter((l) => !kids || l.band === "A0").map((l) => {
+    const levels = courseOf(pair).filter((l) => !kids || l.band === "A0").map((l) => {
       const below = BANDS9.indexOf(l.band) < BANDS9.indexOf(cur);
       const isCovered = below || covered.has(l.band);
       const at = this.checkedAt.get(`${owner}:${l.band}`);
@@ -1148,13 +1248,15 @@ export class MockLessons {
         })),
       };
     });
-    return { pair_id: "ru-en", course_id: "en-core", working_band: band, working_source: band ? "learner" : null, levels };
+    return pair === "ru-zh"
+      ? { pair_id: "ru-zh", course_id: "zh-core", working_band: band ?? "A0", working_source: band ? "learner" : "onboarding", levels, level_labels: ZH_LABELS }
+      : { pair_id: "ru-en", course_id: "en-core", working_band: band, working_source: band ? "learner" : null, levels, level_labels: null };
   }
 
   /** The first lesson of a level for this learner (the «suggested» lesson, the next of the plan). */
-  private firstOf(band: Band, owner: string, kids: boolean, skipPassed = false): LessonCard | null {
+  private firstOf(band: Band, owner: string, kids: boolean, skipPassed = false, pair = "ru-en"): LessonCard | null {
     const passed = new Set(skipPassed ? this.completed(owner).filter((c) => c.passed).map((c) => c.lesson_id) : []);
-    const ids = COURSE.find((l) => l.band === band)?.modules.flatMap((m) => m.lessons) ?? [];
+    const ids = courseOf(pair).find((l) => l.band === band)?.modules.flatMap((m) => m.lessons) ?? [];
     for (const id of ids) {
       const c = passed.has(id) ? null : this.plainCard(id, kids, owner);
       if (c) return c;
@@ -1162,11 +1264,12 @@ export class MockLessons {
     return null;
   }
 
-  private trajectoryOf(owner: string, kids: boolean): Trajectory {
-    const next = this.firstOf(this.band(owner, kids), owner, kids, true);
+  /** Sprint 10: the plan of Chinese starts at A0 «Пиньинь и тоны» (a new pair without a placement test). */
+  trajectoryOf(owner: string, kids: boolean, pair = "ru-en"): Trajectory {
+    const next = pair === "ru-zh" ? this.firstOf(this.working.get(`${owner}:zh`) ?? "A0", owner, kids, true, pair) : this.firstOf(this.band(owner, kids), owner, kids, true);
     return {
-      pair_id: "ru-en",
-      course_id: "en-core",
+      pair_id: pair,
+      course_id: pair === "ru-zh" ? "zh-core" : "en-core",
       revision: 9,
       basis: { diagnostic_result_id: null, goal: null, computed_at: new Date().toISOString() },
       next: next ? { ...next, reason_codes: ["working_level_learner"], explanation: L("Начинаем с выбранного уровня", "Tanlangan darajadan boshlaymiz") } : null,
@@ -1237,13 +1340,15 @@ export class MockLessons {
   }
 
   /** Sprint 9 routes: the parts of the cards, the course tree, the working level, «Проверить уровень». */
-  private handle9(method: string, path: string, q: URLSearchParams, b: Record<string, unknown>, idemKey: string | undefined, owner: string, kids: boolean): Res | null {
+  private handle9(method: string, path: string, q: URLSearchParams, b: Record<string, unknown>, idemKey: string | undefined, owner: string, kids: boolean, pair = "ru-en"): Res | null {
     const key = `${method} ${path}`;
+    // sprint 10: the plan and «Все уроки» of Chinese
+    if (pair === "ru-zh" && key === "GET /v1/plan/trajectory") return ok(this.trajectoryOf(owner, kids, pair));
     if (key === "GET /v1/lessons/parts") {
       const ids = (q.get("ids") ?? "").split(",").filter(Boolean);
       return ok({ items: ids.flatMap((id) => (this.card(id, kids, owner) ? [{ lesson_id: id, version: 3, format: "micro" as const, parts: PARTS3 }] : [])) });
     }
-    if (key === "GET /v1/plan/course") return ok(this.tree(owner, kids));
+    if (key === "GET /v1/plan/course") return ok(this.tree(owner, kids, pair));
     // the working level set by the learner (or lowered by «Слишком сложно»): learning-plan recomputes the plan from it
     if (key === "GET /v1/plan/trajectory" && this.working.has(owner)) return ok(this.trajectoryOf(owner, kids));
     if (key === "PUT /v1/plan/level") {
@@ -1278,12 +1383,12 @@ export class MockLessons {
    * A sprint 4 call → its answer, or null when the path is not a sprint 4 route. `owner` — the active learner,
    * `kids` — the child profile.
    */
-  handle(method: string, path: string, q: URLSearchParams, b: Record<string, unknown>, headers: Record<string, string>, ctx: { owner: string; kids: boolean }): Res | null {
+  handle(method: string, path: string, q: URLSearchParams, b: Record<string, unknown>, headers: Record<string, string>, ctx: { owner: string; kids: boolean; pair?: string }): Res | null {
     const key = `${method} ${path}`;
     const { owner, kids } = ctx;
     const idemKey = headers["idempotency-key"];
     // ---- sprint 9 (before the card: /v1/lessons/parts is not a lesson) ----
-    const s9 = this.handle9(method, path, q, b, idemKey, owner, kids);
+    const s9 = this.handle9(method, path, q, b, idemKey, owner, kids, ctx.pair);
     if (s9) return s9;
     let m = /^\/v1\/lessons\/([a-z0-9._-]+)$/.exec(path);
     if (m && method === "GET") {

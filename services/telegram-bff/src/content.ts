@@ -122,13 +122,21 @@ export class PairsCache {
 
 export type SnapshotSkills = Static<typeof CourseSnapshotSkillsSchema>;
 type SkillMeta = SnapshotSkills["skills"][number];
+/** Спринт 10: подписи полос уровня курса (null — у курса их нет: показываются коды полос). */
+export type LevelLabels = NonNullable<SnapshotSkills["level_labels"]>;
+interface SnapshotEntry {
+  etag: string | null;
+  skills: Map<string, SkillMeta>;
+  labels: LevelLabels | null;
+  at: number;
+}
 
 /** Верхняя граница размера снимка курса (JSON): защита памяти BFF. */
 const SNAPSHOT_MAX_BYTES = 4 * 1024 * 1024;
 
 export class SnapshotCache {
-  private readonly entries = new Map<string, { etag: string | null; skills: Map<string, SkillMeta>; at: number }>();
-  private readonly inflight = new Map<string, Promise<Map<string, SkillMeta> | null>>();
+  private readonly entries = new Map<string, SnapshotEntry>();
+  private readonly inflight = new Map<string, Promise<SnapshotEntry | null>>();
   constructor(
     private readonly raw: RawClient,
     private readonly revalidateMs: number,
@@ -137,8 +145,17 @@ export class SnapshotCache {
 
   /** Навыки опубликованного курса по skill_id; null — снимка нет (catalog недоступен и кеша нет). */
   async skills(courseId: string): Promise<Map<string, SkillMeta> | null> {
+    return (await this.entry(courseId))?.skills ?? null;
+  }
+
+  /** Спринт 10: подписи полос уровня курса (zh-core — «HSK 1» …); null — подписей нет или снимка нет. */
+  async levelLabels(courseId: string): Promise<LevelLabels | null> {
+    return (await this.entry(courseId))?.labels ?? null;
+  }
+
+  private async entry(courseId: string): Promise<SnapshotEntry | null> {
     const e = this.entries.get(courseId);
-    if (e && Date.now() - e.at < this.revalidateMs) return e.skills;
+    if (e && Date.now() - e.at < this.revalidateMs) return e;
     let p = this.inflight.get(courseId);
     if (!p) {
       p = this.load(courseId).finally(() => this.inflight.delete(courseId));
@@ -147,21 +164,22 @@ export class SnapshotCache {
     return p;
   }
 
-  private async load(courseId: string): Promise<Map<string, SkillMeta> | null> {
+  private async load(courseId: string): Promise<SnapshotEntry | null> {
     const e = this.entries.get(courseId);
     try {
       const resp = await this.raw.get(`/internal/v1/courses/${enc(courseId)}/snapshot`, { headers: e?.etag ? { "if-none-match": e.etag } : {} });
       if (resp.status === 304 && e) {
         e.at = Date.now();
-        return e.skills;
+        return e;
       }
       if (resp.status !== 200) throw new Error(`status ${resp.status}`);
       const text = await resp.text();
       if (text.length > SNAPSHOT_MAX_BYTES) throw new Error("snapshot too large");
       const body = expectShape(this.log, "catalog", "course_snapshot", CourseSnapshotSkillsSchema, JSON.parse(text));
       const skills = new Map(body.skills.map((s) => [s.skill_id, s]));
-      this.entries.set(courseId, { etag: resp.headers.get("etag"), skills, at: Date.now() });
-      return skills;
+      const next: SnapshotEntry = { etag: resp.headers.get("etag"), skills, labels: labelsOf(body.level_labels), at: Date.now() };
+      this.entries.set(courseId, next);
+      return next;
     } catch (err) {
       if (!(err instanceof AppError)) {
         this.log.warn({ upstream: "catalog", check: "course_snapshot", upstream_code: "UPSTREAM_BAD_RESPONSE" }, "course snapshot unavailable");
@@ -171,9 +189,21 @@ export class SnapshotCache {
         this.entries.delete(courseId);
         return null;
       }
-      return e?.skills ?? null;
+      return e ?? null;
     }
   }
+}
+
+const LABEL_BANDS = ["A0", "A1", "A2", "B1", "B2"] as const;
+/** Подписи полос — только поля контракта (без лишних ключей catalog); пусто — null. */
+function labelsOf(raw: SnapshotSkills["level_labels"]): LevelLabels | null {
+  if (!raw) return null;
+  const out: LevelLabels = {};
+  for (const b of LABEL_BANDS) {
+    const v = raw[b];
+    if (v) out[b] = { ru: v.ru, uz: v.uz };
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 export interface AudioEntry {

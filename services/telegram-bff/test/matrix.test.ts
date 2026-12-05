@@ -115,6 +115,8 @@ const SAMPLES: Record<string, Sample> = {
   "get /v1/support/categories": {},
   // спринт 3
   "get /v1/languages": {},
+  // спринт 10: смена активной пары
+  "put /v1/languages/active": { payload: { pair_id: "ru-zh" } },
   "get /v1/diagnostics/state": {},
   "post /v1/diagnostics/sessions": { payload: {}, idem: true },
   "get /v1/diagnostics/sessions/{id}/next": {},

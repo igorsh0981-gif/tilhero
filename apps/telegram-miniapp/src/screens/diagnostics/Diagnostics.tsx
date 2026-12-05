@@ -6,6 +6,7 @@ import { canResume, progressOf } from "../../domain/diagnostics";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useAction, useLoad } from "../../state/hooks";
+import { useStudy } from "../../state/study";
 import { confirmPopup, haptic } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, ErrorLine, HERO, Hero, Margin, NoBreakHyphens, Skeleton } from "../../ui/kit";
@@ -24,8 +25,10 @@ type Mode = { k: "auto" } | { k: "intro" } | { k: "run"; session: DiagnosticSess
 export function Diagnostics() {
   const { bff, nav, session } = useApp();
   const { t, fmt } = useI18n();
+  const study = useStudy();
   const kid = session.learner.kind === "child";
-  const state = useLoad(() => bff.diagnosticsState(), [session.learner.learner_id]);
+  // sprint 10: the test of the active pair (the BFF takes the pair from the plan)
+  const state = useLoad(() => bff.diagnosticsState(), [session.learner.learner_id, study.pairId]);
   const [mode, setMode] = useState<Mode>({ k: "auto" });
   const startKey = useRef<string | null>(null);
   const [tooSoon, setTooSoon] = useState<{ date: string; reason: unknown } | null>(null);
@@ -34,7 +37,7 @@ export function Diagnostics() {
     setTooSoon(null);
     startKey.current ??= newIdempotencyKey();
     try {
-      const s = await bff.startDiagnostic(startKey.current);
+      const s = await bff.startDiagnostic(startKey.current, study.pairId);
       startKey.current = null;
       haptic.impact("medium");
       setMode({ k: "run", session: s });

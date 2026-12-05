@@ -7,7 +7,8 @@ import type { AgeBand, ConsentState, GuardianConsent } from "@tilhero/contracts/
  * The list of steps is fixed when onboarding starts (so «Шаг N из M» does not jump) and depends only on the choices
  * made in it; steps whose result is already stored on the server (age, child profile) cannot be revisited.
  */
-export type ObStep = "lang" | "who" | "child" | "teen" | "consent" | "goal" | "level" | "when" | "minutes";
+/** pair — sprint 10: «Какой язык учим?» (more than one pair for the learner's audience; children — never). */
+export type ObStep = "lang" | "who" | "child" | "teen" | "consent" | "pair" | "goal" | "level" | "when" | "minutes";
 export type Who = "self" | "child";
 
 export interface ObStart {
@@ -20,6 +21,8 @@ export interface ObStart {
 export interface ObChoices {
   who: Who | null;
   age: AgeBand | null;
+  /** sprint 10: the learner (not a child) can choose between more than one language */
+  multiPair?: boolean;
 }
 
 export function obSteps(start: ObStart, ch: ObChoices): ObStep[] {
@@ -30,6 +33,7 @@ export function obSteps(start: ObStart, ch: ObChoices): ObStep[] {
     else if (ch.who === "self" && ch.age === "14-17") s.push("teen");
   }
   if (start.firstRun || !start.consentOk) s.push("consent");
+  if (ch.multiPair && ch.who !== "child") s.push("pair");
   s.push("goal", "level", "when", "minutes");
   return s;
 }

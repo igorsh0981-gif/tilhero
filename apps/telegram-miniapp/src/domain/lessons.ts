@@ -116,6 +116,8 @@ export interface Bubble {
   characterId: string | null;
   clarification?: boolean;
   pending?: boolean;
+  /** sprint 10: the pinyin of the line (Chinese; the learner's own text and an AI answer — none) */
+  pinyin?: string | null;
 }
 
 function tailAfterLearner(list: readonly Bubble[]): readonly Bubble[] {
@@ -131,26 +133,28 @@ function tailAfterLearner(list: readonly Bubble[]): readonly Bubble[] {
  */
 export function chatBubbles(step: RoleplayStep, local: readonly Bubble[], reply: Reply | null): Bubble[] {
   const out: Bubble[] = step.history.length
-    ? step.history.map((h) => ({ id: h.turn_id, who: h.speaker, text: h.text_en, gloss: null, characterId: h.character_id }))
+    ? step.history.map((h) => ({ id: h.turn_id, who: h.speaker, text: h.text_en, gloss: null, characterId: h.character_id, pinyin: h.text_pinyin ?? null }))
     : local.map((b) => ({ ...b }));
   const said = (text: string) => tailAfterLearner(out).find((b) => b.who === "character" && b.text === text);
   if (reply) {
     const b = said(reply.text_en);
     if (b) {
       b.gloss ??= reply.gloss;
+      b.pinyin ??= reply.text_pinyin ?? null;
       if (reply.clarification) b.clarification = true;
-    } else out.push({ id: `reply-${out.length}`, who: "character", text: reply.text_en, gloss: reply.gloss, characterId: reply.character_id, clarification: reply.clarification });
+    } else out.push({ id: `reply-${out.length}`, who: "character", text: reply.text_en, gloss: reply.gloss, characterId: reply.character_id, clarification: reply.clarification, pinyin: reply.text_pinyin ?? null });
   }
   // the translation of the node line goes to that line wherever it was said (also before a clarification)
   for (let i = out.length - 1; i >= 0; i--) {
     const b = out[i]!;
     if (b.who === "character" && b.text === step.line_en) {
       b.gloss ??= step.gloss;
+      b.pinyin ??= step.line_pinyin ?? null;
       break;
     }
   }
   if (!reply?.clarification && !said(step.line_en)) {
-    out.push({ id: `line-${step.node_id}-${out.length}`, who: "character", text: step.line_en, gloss: step.gloss, characterId: step.character.id });
+    out.push({ id: `line-${step.node_id}-${out.length}`, who: "character", text: step.line_en, gloss: step.gloss, characterId: step.character.id, pinyin: step.line_pinyin ?? null });
   }
   return out;
 }

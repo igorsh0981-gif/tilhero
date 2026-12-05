@@ -50,6 +50,54 @@ const W = (word_id: string, en: string, ru: string, uz: string, ex: string, pos:
   example_en: ex,
   example_gloss: L(`Пример: ${ru}`, `Misol: ${uz}`),
 });
+/** Sprint 10: a word set of HSK 1 (pair ru-zh) — characters, pinyin, the example split into words. */
+const ZW = (word_id: string, en: string, pinyin: string, ru: string, uz: string, ex: string, exPy: string, tokens: string[], pos: WordSetWord["part_of_speech"] = "phrase"): WordSetWord => ({
+  word_id,
+  en,
+  pinyin,
+  part_of_speech: pos,
+  forms: [],
+  gloss: L(ru, uz),
+  example_en: ex,
+  example_pinyin: exPy,
+  example_tokens: tokens,
+  example_gloss: L(`Пример: ${ru}`, `Misol: ${uz}`),
+});
+export const ZH_WORD_SETS: SetDef[] = [
+  {
+    set_id: "zh-ws-hsk1-greetings",
+    version: 1,
+    title: L("Приветствия", "Salomlashish"),
+    description: L("Первые слова: здравствуйте, спасибо, до свидания.", "Birinchi soʻzlar: salom, rahmat, xayr."),
+    category: "topic",
+    part_of_speech: null,
+    topic: "small_talk",
+    level: "A1",
+    audience: ["teens", "adults"],
+    icon: "family",
+    order: 1,
+    words: [
+      ZW("nihao", "你好", "nǐ hǎo", "здравствуй", "salom", "你好，王方！", "nǐ hǎo, Wáng Fāng!", ["你好", "，", "王方", "！"]),
+      ZW("xiexie", "谢谢", "xièxie", "спасибо", "rahmat", "谢谢你！", "xièxie nǐ!", ["谢谢", "你", "！"]),
+      ZW("zaijian", "再见", "zàijiàn", "до свидания", "xayr", "老师，再见！", "lǎoshī, zàijiàn!", ["老师", "，", "再见", "！"]),
+      ZW("laoshi", "老师", "lǎoshī", "учитель", "ustoz", "她是老师。", "tā shì lǎoshī.", ["她", "是", "老师", "。"], "noun"),
+    ],
+  },
+  {
+    set_id: "zh-ws-hsk1-numbers",
+    version: 1,
+    title: L("Числа", "Sonlar"),
+    description: L("Один, два, три — считаем по-китайски.", "Bir, ikki, uch — xitoycha sanaymiz."),
+    category: "topic",
+    part_of_speech: null,
+    topic: "numbers",
+    level: "A1",
+    audience: ["teens", "adults"],
+    icon: "numbers",
+    order: 2,
+    words: [ZW("yi", "一", "yī", "один", "bir", "一个人。", "yí gè rén.", ["一", "个", "人", "。"], "other"), ZW("er", "二", "èr", "два", "ikki", "二月。", "èryuè.", ["二月", "。"], "other")],
+  },
+];
 export const WORD_SETS: SetDef[] = [
   {
     set_id: "ws-verbs-a0",
@@ -135,6 +183,8 @@ export interface MemoryScenario {
 export interface MemoryCtx {
   owner: string;
   kid: boolean;
+  /** sprint 10: the active pair (ru-en by default): the word sets and the tasks of Chinese */
+  pair?: string;
   /** «ru» | «uz» from Accept-Language: the translations among the options */
   lang: "ru" | "uz";
   account: { age_band: AgeBand | null; guardian_consent: GuardianConsent };
@@ -175,6 +225,8 @@ interface CardRec {
 
 /** One task of the mock queue: what the learner sees + the key (kept here, never sent). */
 interface TaskDef {
+  /** sprint 10: a task of Chinese — the pinyin of the options (or []) */
+  zh?: { options_pinyin: string[] };
   type: ReviewTask["type"];
   card_id: string | null;
   prompt: Partial<ReviewTask["prompt"]>;
@@ -586,7 +638,8 @@ export class MockMemory {
       answer_kind: t.answer_kind,
       hints: [...t.hints],
       hints_used: [...t.hints_used],
-      voice: "en-GB",
+      voice: t.zh ? "zh-CN" : "en-GB",
+      ...(t.zh ? { lang: "zh" as const, options_pinyin: [...t.zh.options_pinyin], prompt: { ...blank, pinyin: null, example_pinyin: null, ...t.prompt } } : {}),
     };
   }
 
@@ -687,7 +740,8 @@ export class MockMemory {
 
   /* ---------------------------------------------------------------- sprint 9: word sets */
 
-  private setsFor(kid: boolean): SetDef[] {
+  private setsFor(kid: boolean, pair = "ru-en"): SetDef[] {
+    if (pair === "ru-zh") return kid ? [] : ZH_WORD_SETS;
     return WORD_SETS.filter((x) => !this.hiddenSets.has(x.set_id) && (kid ? x.audience.includes("kids") : x.audience.includes("adults")));
   }
 
@@ -713,11 +767,11 @@ export class MockMemory {
     if (method === "GET" && path === "/v1/memory/word-sets") {
       const cat = q.get("category");
       const level = q.get("level");
-      return ok({ items: this.setsFor(ctx.kid).filter((x) => (!cat || x.category === cat) && (!level || x.level === level)).map((x) => this.progress(owner, x)) });
+      return ok({ items: this.setsFor(ctx.kid, ctx.pair).filter((x) => (!cat || x.category === cat) && (!level || x.level === level)).map((x) => this.progress(owner, x)) });
     }
     const m = /^\/v1\/memory\/word-sets\/([a-z0-9._-]+)(?:\/(learn|words\/([a-z0-9._-]+)\/known))?$/.exec(path);
     if (!m) return fail(404, "NOT_FOUND");
-    const set = this.setsFor(ctx.kid).find((x) => x.set_id === m[1]);
+    const set = this.setsFor(ctx.kid, ctx.pair).find((x) => x.set_id === m[1]);
     if (!set) return fail(404, "WORD_SET_NOT_FOUND");
     if (method === "GET" && !m[2]) {
       const detail: WordSetDetail = { ...this.progress(owner, set), words: set.words.map((w) => ({ ...w, ...this.wordStatus(owner, set, w) })) };
@@ -752,6 +806,18 @@ export class MockMemory {
         this.setCards.set(`${owner}:${set.set_id}:${w.word_id}`, c.card_id);
         const opts = [w.gloss, ...others.filter((g) => g.ru !== w.gloss.ru).slice(0, ctx.kid ? 2 : 3)];
         const enOpts = [w.en, ...set.words.filter((x) => x.en !== w.en).slice(0, 3).map((x) => x.en)];
+        if (ctx.pair === "ru-zh") {
+          // sprint 10 (К8): Chinese — only choices: the introduction, the meaning, the characters, the pinyin
+          const zh = set.words.filter((x) => x.en !== w.en).slice(0, 2);
+          const pyOf = (x: WordSetWord) => x.pinyin ?? "";
+          const hz = [w, ...zh];
+          const py = [pyOf(w), ...zh.map(pyOf)].sort();
+          tasks.push(this.run({ zh: { options_pinyin: [] }, type: "intro", card_id: c.card_id, prompt: { text_en: w.en, pinyin: w.pinyin ?? null, gloss: w.gloss, example_en: w.example_en, example_pinyin: w.example_pinyin ?? null }, options: [], tiles: [], answer_kind: "none", hints: [], key: "", right: "" }));
+          tasks.push(this.run({ zh: { options_pinyin: [] }, type: "meaning_choice", card_id: c.card_id, prompt: { text_en: w.en, pinyin: w.pinyin ?? null }, options: (lang) => opts.map((g) => g[lang]), tiles: [], answer_kind: "choice", hints: ["reveal"], key: 0, right: w.gloss.ru }));
+          tasks.push(this.run({ zh: { options_pinyin: [] }, type: "hanzi_choice", card_id: c.card_id, prompt: { gloss: w.gloss, pinyin: w.pinyin ?? null }, options: hz.map((x) => x.en), tiles: [], answer_kind: "choice", hints: ["reveal"], key: 0, right: w.en }));
+          tasks.push(this.run({ zh: { options_pinyin: [] }, type: "pinyin_choice", card_id: c.card_id, prompt: { text_en: w.en }, options: py, tiles: [], answer_kind: "choice", hints: ["reveal"], key: py.indexOf(pyOf(w)), right: pyOf(w) }));
+          continue;
+        }
         tasks.push(this.run({ type: "intro", card_id: c.card_id, prompt: { text_en: w.en, gloss: w.gloss, example_en: w.example_en }, options: [], tiles: [], answer_kind: "none", hints: [], key: "", right: "" }));
         tasks.push(this.run({ type: "meaning_choice", card_id: c.card_id, prompt: { text_en: w.en }, options: (lang) => opts.map((g) => g[lang]), tiles: [], answer_kind: "choice", hints: ["reveal"], key: 0, right: w.gloss.ru }));
         tasks.push(this.run({ type: "listen_choice", card_id: c.card_id, prompt: { speech_text: w.en }, options: enOpts, tiles: [], answer_kind: "choice", hints: ["reveal"], key: 0, right: w.en }));
@@ -761,7 +827,7 @@ export class MockMemory {
         kid: ctx.kid,
         tasks,
         summary: null,
-        view: { session_id: this.id("5e5510e0"), status: "active", total_tasks: tasks.length, done_tasks: 0, cards: fresh.length, new_cards: fresh.length, checks: 0, started_at: iso(Date.now()), finished_at: null, minutes: 0, mode: "learn", word_set_id: set.set_id },
+        view: { session_id: this.id("5e5510e0"), status: "active", total_tasks: tasks.length, done_tasks: 0, cards: fresh.length, new_cards: fresh.length, checks: 0, started_at: iso(Date.now()), finished_at: null, minutes: 0, mode: "learn", word_set_id: set.set_id, ...(ctx.pair === "ru-zh" ? { pair_id: "ru-zh" } : {}) },
       };
       this.sessions.set(s.view.session_id, s);
       this.idem.set(ik, s.view.session_id);

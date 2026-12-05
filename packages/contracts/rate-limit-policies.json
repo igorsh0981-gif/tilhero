@@ -289,6 +289,17 @@
       "description": "Смена рабочего уровня в «Все уроки» (PUT /v1/plan/level) — на ученика в час (спринт 9)"
     },
     {
+      "policy": "tg.languages.active",
+      "service": "telegram-bff",
+      "subject": "user",
+      "limit": 20,
+      "window_s": 3600,
+      "burst": null,
+      "fail": "open",
+      "env": null,
+      "description": "Смена изучаемого языка в «Мои языки» и шапке «Уроков» (PUT /v1/languages/active) — на ученика в час (спринт 10)"
+    },
+    {
       "policy": "web.auth_ip",
       "service": "telegram-bff",
       "subject": "ip",

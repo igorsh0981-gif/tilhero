@@ -12,6 +12,8 @@ import { Btn, ErrorLine, NoBreakHyphens, Pill, RadioOpts, Skeleton } from "../..
 import { Sheet, showToast } from "../../ui/overlays";
 import { useStartSession } from "./startSession";
 import { useParts } from "./useParts";
+import { useStudy } from "../../state/study";
+import { levelLabel } from "../../domain/zh";
 
 export { useParts } from "./useParts";
 
@@ -25,10 +27,13 @@ export { useParts } from "./useParts";
 export function AllLessons({ onLevelChanged }: { onLevelChanged: () => void }) {
   const { bff, nav, session } = useApp();
   const { t, l, fmt } = useI18n();
+  const study = useStudy();
   const me = session.learner.learner_id;
   const [version, setVersion] = useState(0);
-  const tree = useLoad(() => bff.courseTree(), [me, version]);
+  const tree = useLoad(() => bff.courseTree(), [me, version, study.pairId]);
   const d = tree.data;
+  // sprint 10: the labels of the levels of the course (HSK 1 …) — from the tree, else from «Мои языки»
+  const lvl = (b: Band) => levelLabel(b, d?.level_labels ?? study.labels, l);
   const ids = useMemo(() => cardIds((d?.levels ?? []).flatMap((x) => x.modules.flatMap((m) => m.lessons))), [d]);
   const parts = useParts(ids);
   const [pick, setPick] = useState(false);
@@ -51,7 +56,7 @@ export function AllLessons({ onLevelChanged }: { onLevelChanged: () => void }) {
       <div className="pad">
         <div className="card stack tight al-level" data-testid="al-level">
           <div className="hrow between">
-            <b className="h3" data-testid="al-level-band">{d.working_band ? t("al.level", { band: d.working_band }) : t("al.levelNone")}</b>
+            <b className="h3" data-testid="al-level-band">{d.working_band ? t("al.level", { band: lvl(d.working_band) }) : t("al.levelNone")}</b>
             <Btn variant="link" onClick={() => setPick(true)} data-testid="al-change">{t("al.change")}</Btn>
           </div>
           <p className="sub small">{t("al.levelNote")}</p>
@@ -59,7 +64,7 @@ export function AllLessons({ onLevelChanged }: { onLevelChanged: () => void }) {
       </div>
       {d.levels.length === 0 ? <div className="pad"><p className="sub" data-testid="al-empty">{t("al.empty")}</p></div> : null}
       {d.levels.map((lv) => (
-        <LevelSection key={lv.band} level={lv} parts={parts} onCheck={() => setCheck(lv.band)} onOpen={(id) => nav.push({ name: "lessonCard", id })} fmtDate={fmt.dateTime} t={t} l={l} />
+        <LevelSection key={lv.band} level={lv} parts={parts} onCheck={() => setCheck(lv.band)} onOpen={(id) => nav.push({ name: "lessonCard", id })} fmtDate={fmt.dateTime} t={t} l={l} lvl={lvl} />
       ))}
       {pick ? (
         <LevelPicker
@@ -67,7 +72,7 @@ export function AllLessons({ onLevelChanged }: { onLevelChanged: () => void }) {
           onClose={() => setPick(false)}
           onSaved={(band) => {
             setPick(false);
-            showToast(t("al.pick.saved", { band }));
+            showToast(t("al.pick.saved", { band: lvl(band) }));
             haptic.notify("success");
             setVersion((v) => v + 1);
             onLevelChanged();
@@ -87,19 +92,20 @@ function LevelSection(props: {
   fmtDate: (iso: string) => string;
   t: (k: MessageKey, v?: Record<string, string | number>) => string;
   l: (x: { ru: string; uz: string } | null | undefined) => string;
+  lvl: (b: Band) => string;
 }) {
-  const { level: lv, parts, t, l } = props;
+  const { level: lv, parts, t, l, lvl } = props;
   const chk = levelCheckState(lv);
   return (
     <section className="pad stack tight" aria-labelledby={`al-h-${lv.band}`} data-testid={`al-level-${lv.band}`}>
       <div className="hrow between al-lvl-head">
-        <h2 className="sec" id={`al-h-${lv.band}`}>{t("al.levelTitle", { band: lv.band, name: t(`band.${lv.band}` as MessageKey) })}</h2>
+        <h2 className="sec" id={`al-h-${lv.band}`}>{t("al.levelTitle", { band: lvl(lv.band), name: t(`band.${lv.band}` as MessageKey) })}</h2>
         {lv.covered ? <Pill tone="ok"><Icon name="check" size={14} stroke={3} />{t("al.covered")}</Pill> : null}
       </div>
       {chk.kind === "available" ? (
         <Btn variant="secondary" onClick={props.onCheck} data-testid={`al-check-${lv.band}`}>
           <Icon name="target" size={18} />
-          {t("lv.checkBand", { band: lv.band })}
+          {t("lv.checkBand", { band: lvl(lv.band) })}
         </Btn>
       ) : chk.kind === "wait" ? (
         <p className="sub small" data-testid={`al-check-wait-${lv.band}`}>
@@ -138,7 +144,9 @@ function LevelSection(props: {
 /** «Изменить» — the working level: pick a band, read what happens, save. */
 function LevelPicker({ tree, onClose, onSaved }: { tree: CourseTree; onClose: () => void; onSaved: (b: Band) => void }) {
   const { bff } = useApp();
-  const { t, fmt } = useI18n();
+  const { t, fmt, l } = useI18n();
+  const study = useStudy();
+  const lvl = (b: Band) => levelLabel(b, tree.level_labels ?? study.labels, l);
   const [band, setBand] = useState<Band | null>(tree.working_band);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -162,9 +170,9 @@ function LevelPicker({ tree, onClose, onSaved }: { tree: CourseTree; onClose: ()
         label={t("al.pick.title")}
         value={band}
         onChange={setBand}
-        options={levelChoices(tree).map((b) => ({ value: b, title: `${b} — ${t(`band.${b}` as MessageKey)}`, testId: `al-pick-${b}` }))}
+        options={levelChoices(tree).map((b) => ({ value: b, title: `${lvl(b)} — ${t(`band.${b}` as MessageKey)}`, testId: `al-pick-${b}` }))}
       />
-      {band && band !== tree.working_band ? <p className="sub ink" role="status" data-testid="al-pick-confirm">{t("al.pick.confirm", { band })}</p> : null}
+      {band && band !== tree.working_band ? <p className="sub ink" role="status" data-testid="al-pick-confirm">{t("al.pick.confirm", { band: lvl(band) })}</p> : null}
       <ErrorLine text={error} />
       <Btn busy={busy} disabled={!band || band === tree.working_band} onClick={() => void save()} data-testid="al-pick-save">{t("al.pick.save")}</Btn>
     </Sheet>
@@ -174,12 +182,13 @@ function LevelPicker({ tree, onClose, onSaved }: { tree: CourseTree; onClose: ()
 /** «Проверить уровень»: what it is, then the session in the player; a second attempt the same day — when it is possible. */
 function LevelCheckSheet({ band, onClose, onTooSoon }: { band: Band; onClose: () => void; onTooSoon: () => void }) {
   const { t, fmt } = useI18n();
+  const study = useStudy();
   const { start, sheet } = useStartSession();
   const e = start.errorObj;
   const tooSoon = e instanceof ApiError && e.code === "LEVEL_CHECK_TOO_SOON" && typeof e.details.next_attempt_at === "string" ? e.details.next_attempt_at : null;
   return (
     <>
-      <Sheet title={t("lv.intro.title", { band })} onClose={onClose} testId="lv-intro">
+      <Sheet title={t("lv.intro.title", { band: study.level(band) })} onClose={onClose} testId="lv-intro">
         <p className="sub ink">{t("lv.intro.text")}</p>
         {tooSoon ? (
           <p className="sub ink" role="status" data-testid="lv-too-soon">{t("lv.tooSoon", { date: fmt.dateTime(tooSoon) })}</p>

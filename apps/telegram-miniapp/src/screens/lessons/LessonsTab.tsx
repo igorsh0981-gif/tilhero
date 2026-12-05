@@ -11,6 +11,8 @@ import { Btn, ErrorLine, Margin, NavRow, NoBreakHyphens, Pill, Seg, Skeleton } f
 import { ReasonPills, Stages } from "../plan/PlanScreen";
 import { ActiveCard } from "./ActiveCard";
 import { AllLessons, useParts } from "./AllLessons";
+import { useStudy } from "../../state/study";
+import { LanguageHead } from "../profile/languageSwitch";
 
 type LessonsView = "plan" | "all";
 /** The view survives opening a lesson and coming back (the tab root unmounts under a pushed screen) — per learner. */
@@ -32,6 +34,7 @@ function PartsLine({ info }: { info: LessonPartsInfo }) {
 export function LessonsTab() {
   const { bff, nav, session, plan } = useApp();
   const { t, l, fmt } = useI18n();
+  const study = useStudy();
   const me = session.learner.learner_id;
   if (memory.learner !== me) Object.assign(memory, { learner: me, view: "plan" });
   // a route «Все уроки» («Что нового», a notification) opens the tab in that mode — once: the learner's own choice after it
@@ -42,7 +45,7 @@ export function LessonsTab() {
     if (nav.section === "all_lessons") setViewState((memory.view = "all"));
   }, [nav.section]);
   const [planVersion, setPlanVersion] = useState(0);
-  const active = useLoad(() => bff.activeSession(true), [me]);
+  const active = useLoad(() => bff.activeSession(true), [me, study.pairId]);
   const tr = useLoad(() => bff.trajectory(true), [me, plan?.version, planVersion]);
   const d = tr.data;
   const lists = d ? planLists(d) : null;
@@ -56,6 +59,8 @@ export function LessonsTab() {
         <ActiveCard session={active.data?.session ?? null} />
 
         <div className="pad">
+          {/* sprint 10: the studied language — «中 Китайский ▾» when more than one is available */}
+          <LanguageHead />
           <Seg
             label={t("al.view")}
             value={view}
@@ -85,7 +90,7 @@ export function LessonsTab() {
             {d.next ? (
               <Margin note={t("home.next.note")} tilt>
                 <section className="card lift stack tight" aria-labelledby="ls-next" data-testid="ls-next">
-                  <div className="cap" id="ls-next">{t("ls.next.cap", { level: d.next.level, n: minutes(d.next) })}</div>
+                  <div className="cap" id="ls-next">{t("ls.next.cap", { level: study.level(d.next.level), n: minutes(d.next) })}</div>
                   <h2 className="h2"><NoBreakHyphens text={l(d.next.title)} /></h2>
                   <p className="sub">{l(d.next.explanation)}</p>
                   <ReasonPills codes={d.next.reason_codes} />
@@ -108,7 +113,7 @@ export function LessonsTab() {
                     <NavRow
                       key={c.lesson_id}
                       title={l(c.title)}
-                      note={`${t("plan.meta", { level: c.level, n: minutes(c) })}${c.reason_codes.includes("repeat") ? ` · ${t("plan.reason.repeat")}` : ""}`}
+                      note={`${t("plan.meta", { level: study.level(c.level), n: minutes(c) })}${c.reason_codes.includes("repeat") ? ` · ${t("plan.reason.repeat")}` : ""}`}
                       onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })}
                       testId={`ls-lesson-${c.lesson_id}`}
                     />
@@ -121,7 +126,7 @@ export function LessonsTab() {
                 <h2 className="sec" id="ls-opt">{t("ls.optional")}</h2>
                 <div className="list">
                   {lists!.optional.map((c) => (
-                    <NavRow key={c.lesson_id} title={l(c.title)} note={t("plan.meta", { level: c.level, n: minutes(c) })} onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })} testId={`ls-lesson-${c.lesson_id}`} />
+                    <NavRow key={c.lesson_id} title={l(c.title)} note={t("plan.meta", { level: study.level(c.level), n: minutes(c) })} onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })} testId={`ls-lesson-${c.lesson_id}`} />
                   ))}
                 </div>
               </section>
@@ -136,7 +141,7 @@ export function LessonsTab() {
                       <button type="button" key={c.lesson_id} className="row ls-row" onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })} data-testid={`ls-done-${c.lesson_id}`}>
                         <span className="t">
                           <b>{l(c.title)}</b>
-                          <span>{fmt.date(c.completed_at)} · {t("plan.meta", { level: c.level, n: minutes(c) })}</span>
+                          <span>{fmt.date(c.completed_at)} · {t("plan.meta", { level: study.level(c.level), n: minutes(c) })}</span>
                         </span>
                         <span className={mark === "passed" ? "v ok" : mark === "again" ? "v again" : "v"}>
                           {mark === "passed" ? <Icon name="check" size={14} stroke={3} /> : mark === "again" ? <span aria-hidden="true">↺</span> : null}

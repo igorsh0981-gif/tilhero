@@ -83,6 +83,9 @@ export interface Scenario {
   speech?: { mode?: "ok" | "down"; delayMs?: number };
   /** sprint 5: dictionary, «Повторение дня», reading, pronunciation */
   memory?: MemoryScenario;
+  /** sprint 10: Chinese (ru-zh) is published for teens and adults; zhActive — the plan studies it already */
+  zh?: boolean;
+  zhActive?: boolean;
   /** with `child` / `withChild`: the parent has switched on the voice recording of the child profile */
   childVoice?: boolean;
   /** the account (18+) has a child profile but stays in its own (the parent's view of «Семья») */
@@ -198,6 +201,9 @@ export class MockBff {
     this.grants = sc.grants ? sc.grants.map((g) => ({ ...g })) : [];
     this.settings[F.ACCOUNT_ID] = F.settings(onboarded ? { categories: { reminders: true, missed: true, social: true, support: true, product: true, game: true } } : {});
     this.plans[F.ACCOUNT_ID] = onboarded ? F.onboardedPlan(F.ACCOUNT_ID) : F.plan(F.ACCOUNT_ID, { ui_lang: sc.locale ?? "ru" });
+    // sprint 10: the plan already studies Chinese
+    this.zh = !!sc.zh || !!sc.zhActive;
+    if (sc.zhActive) this.plans[F.ACCOUNT_ID] = { ...this.plans[F.ACCOUNT_ID]!, course_pair: "ru-zh" };
     this.notes = sc.notes ?? [F.WELCOME, F.UPDATE_1, F.UPDATE_2];
     this.seen[F.ACCOUNT_ID] = new Set(sc.seen ?? (onboarded ? [F.WELCOME.id] : []));
     this.inboxItems = sc.inbox ?? (onboarded ? F.inbox() : []);
@@ -253,6 +259,14 @@ export class MockBff {
   }
   plan(): LearningPlan {
     return this.plans[this.active]!;
+  }
+  /** sprint 10: Chinese is published (Scenario.zh); PUT /v1/languages/active calls */
+  zh = false;
+  languageSwitches = 0;
+  /** A pair the active learner can study: ru-en always; ru-zh — published, not for a child (audiences teens, adults). */
+  pairOpen(pair: string): boolean {
+    if (pair === "ru-en") return true;
+    return pair === "ru-zh" && this.zh && this.learner().kind !== "child" && (this.account.age_band === "14-17" || this.account.age_band === "18+");
   }
   calls(method: string, path: string | RegExp): Recorded[] {
     return this.requests.filter((r) => r.method === method && (typeof path === "string" ? r.path === path : path.test(r.path)));
@@ -527,6 +541,23 @@ export class MockBff {
 
     // ---- plan ----
     if (key === "GET /v1/plan") return this.ok(route, this.plan());
+    // ---- sprint 10: the switch of the studied language ----
+    if (key === "PUT /v1/languages/active") {
+      this.languageSwitches += 1;
+      const pair = String(b.pair_id ?? "");
+      if (!/^[a-z]{2,3}-[a-z]{2,3}$/.test(pair)) return this.err(route, 422, "VALIDATION_ERROR", { in: "body", field: "pair_id" });
+      if (!this.pairOpen(pair)) return this.err(route, 409, "PAIR_NOT_AVAILABLE", { pair_id: pair });
+      const p = this.plan();
+      if (pair !== p.course_pair) {
+        const open = this.lessons.openRun(this.active);
+        const target = (x: string) => x.split("-")[1];
+        if (open && (open.lang ?? "en") !== target(pair)) {
+          return this.err(route, 409, "SESSION_ACTIVE", { session_id: open.session_id, source: "lesson", kind: open.kind, title: open.title, pair_id: p.course_pair });
+        }
+        this.plans[this.active] = { ...p, course_pair: pair, version: p.version + 1, updated_at: new Date().toISOString() };
+      }
+      return this.ok(route, { active_pair_id: pair, plan: this.plan() });
+    }
     if (key === "PATCH /v1/plan") {
       const p = this.plan();
       const ifMatch = headers["if-match"];
@@ -539,7 +570,8 @@ export class MockBff {
       const patch = b as PlanPatch;
       if (patch.schedule?.days && (!patch.schedule.days.length || patch.schedule.days.some((d) => d < 1 || d > 7))) return this.err(route, 422, "PLAN_INVALID", { field: "days", reason: "invalid" });
       if (patch.schedule?.duration_min && ![10, 15, 20, 30].includes(patch.schedule.duration_min)) return this.err(route, 422, "PLAN_INVALID", { field: "duration_min", reason: "invalid" });
-      if ((patch as Record<string, unknown>).course_pair) return this.err(route, 422, "VALIDATION_ERROR");
+      // sprint 10: the active pair (onboarding «Какой язык учим?»): open for the audience — else 409 PAIR_NOT_AVAILABLE
+      if (patch.course_pair !== undefined && !this.pairOpen(patch.course_pair)) return this.err(route, 409, "PAIR_NOT_AVAILABLE", { pair_id: patch.course_pair });
       if (patch.topics && patch.topics.length > 5) return this.err(route, 422, "PLAN_INVALID", { field: "topics", reason: "too_many" });
       if (patch.topics && patch.topics.some((t) => !F.TOPICS.some((x) => x.code === t))) return this.err(route, 422, "PLAN_INVALID", { field: "topics", reason: "unknown_topic" });
       this.plans[this.active] = {
@@ -549,6 +581,7 @@ export class MockBff {
         ...(patch.topics ? { topics: [...patch.topics] } : {}),
         ...(patch.ui_lang ? { ui_lang: patch.ui_lang } : {}),
         ...(patch.explain_lang ? { explain_lang: patch.explain_lang } : {}),
+        ...(patch.course_pair ? { course_pair: patch.course_pair } : {}),
         schedule: { ...p.schedule, ...(patch.schedule ?? {}) },
         version: p.version + 1,
         updated_at: new Date().toISOString(),
@@ -705,7 +738,10 @@ export class MockBff {
       const sp = this.sc.speech ?? {};
       if (sp.delayMs) await new Promise((r) => setTimeout(r, sp.delayMs));
       if (sp.mode === "down") return this.err(route, 503, "SPEECH_UNAVAILABLE", { service: "tts" });
-      if (typeof b.text !== "string" || !/[A-Za-z]/.test(b.text) || (b.variant !== "en-GB" && b.variant !== "en-US")) return this.err(route, 422, "TEXT_INVALID", { field: "text" });
+      // sprint 10 (tts): zh-CN / zh-CN-m — characters only (Latin, pinyin or Cyrillic → 422 TEXT_INVALID)
+      const zhVoice = b.variant === "zh-CN" || b.variant === "zh-CN-m";
+      const textOk = typeof b.text === "string" && (zhVoice ? /[\u3400-\u9fff]/.test(b.text) && !/[A-Za-z\u00c0-\u024f\u0400-\u04ff]/.test(b.text) : /[A-Za-z]/.test(b.text));
+      if (!textOk || (b.variant !== "en-GB" && b.variant !== "en-US" && !zhVoice)) return this.err(route, 422, "TEXT_INVALID", { field: "text" });
       return route.fulfill({ status: 200, contentType: "audio/mpeg", body: SPEECH_MP3, headers: { "cache-control": "private, max-age=86400" } });
     }
 
@@ -760,6 +796,7 @@ export class MockBff {
     const lang = (headers["accept-language"] ?? "ru").startsWith("uz") ? "uz" : "ru";
     const s5 = this.memory.handle(method, path, url.searchParams, b, headers, {
       owner: this.active,
+      pair: this.plan().course_pair,
       kid: this.learner().kind === "child",
       lang,
       account: { age_band: this.account.age_band, guardian_consent: this.account.guardian_consent },
@@ -786,7 +823,7 @@ export class MockBff {
     }
 
     // ---- sprint 4 ----
-    const s4 = this.lessons.handle(method, path, url.searchParams, b, headers, { owner: this.active, kids: this.learner().kind === "child" });
+    const s4 = this.lessons.handle(method, path, url.searchParams, b, headers, { owner: this.active, kids: this.learner().kind === "child", pair: this.plan().course_pair });
     if (s4) {
       // dynamic keys: "POST /v1/sessions/*/steps/*" drops the first answer to any step after handling it
       const pattern = key.replace(/[0-9a-f-]{36}/g, "*").replace(/\/s\d+(?=$|\/)/, "/*");
@@ -806,7 +843,7 @@ export class MockBff {
     }
 
     // ---- sprint 3 ----
-    const s3 = this.content.handle(method, path, url.searchParams, b, headers, { kid: this.learner().kind === "child", goal: this.plan().goal, idem: this.idem, completed: this.lessons.completed(this.active) }, (status, out, code, details, raw) => {
+    const s3 = this.content.handle(method, path, url.searchParams, b, headers, { kid: this.learner().kind === "child", goal: this.plan().goal, idem: this.idem, completed: this.lessons.completed(this.active), zh: this.zh && this.pairOpen("ru-zh"), pair: this.plan().course_pair }, (status, out, code, details, raw) => {
       if (raw) return route.fulfill({ status, contentType: raw.contentType, body: raw.body, headers: { etag: '"e2e-audio"', "cache-control": "private, max-age=3600" } });
       if (code) return this.err(route, status, code, details ?? {});
       return this.ok(route, out, status);

@@ -6,6 +6,7 @@ import { Icon } from "../../ui/Icon";
 import { Btn, cx, ErrorLine, Skeleton } from "../../ui/kit";
 import { Bar } from "../../ui/shell";
 import { useStartSession } from "../lessons/startSession";
+import { langOfText } from "../../domain/zh";
 
 const OUTCOME_MARK = { success: "✓", alt_success: "☆", fail: "↺" } as const;
 
@@ -54,8 +55,8 @@ export function ScenarioScreen({ id }: { id: string }) {
             <section className="stack tight" aria-labelledby="sc-open">
               <h2 className="sec" id="sc-open">{t("sc.opening")}</h2>
               <div className="card stack tight" data-testid="sc-opening">
-                <span className="cap" lang="en">{d.opening.speaker}</span>
-                <p className="line-en" lang="en">{d.opening.line_en}</p>
+                <span className="cap" lang={langOfText(d.opening.line_en) === "zh-Hans" ? undefined : "en"}>{d.opening.speaker}</span>
+                <p className="line-en" lang={langOfText(d.opening.line_en)}>{d.opening.line_en}</p>
                 {gloss ? <p className="gloss" data-testid="sc-gloss">{l(d.opening.gloss)}</p> : null}
                 <Btn variant="link" onClick={() => setGloss(!gloss)} aria-expanded={gloss} data-testid="sc-translate">
                   {gloss ? t("sc.hideTranslate") : t("sc.translate")}
@@ -67,7 +68,7 @@ export function ScenarioScreen({ id }: { id: string }) {
                   <li className="row" key={i}>
                     <span className="t">
                       <b>{l(r.description)}</b>
-                      {r.example_en ? <span lang="en">«{r.example_en}»</span> : null}
+                      {r.example_en ? <span lang={langOfText(r.example_en)}>«{r.example_en}»</span> : null}
                     </span>
                   </li>
                 ))}

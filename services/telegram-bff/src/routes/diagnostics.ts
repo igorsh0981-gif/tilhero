@@ -16,11 +16,11 @@ import { asLearner } from "../account.js";
 import { expectShape } from "../check.js";
 import type { BffContext } from "../context.js";
 import { upstreamUnavailable } from "../upstream.js";
+import { activePair, pairOf } from "../pairs.js";
 import { BEARER, authOf, errorResponses, idempotencyKey, type App } from "../http.js";
 import {
   AnswerRequestSchema,
   AnswerResultSchema,
-  DEFAULT_PAIR,
   DiagnosticDoneSchema,
   DiagnosticItemSchema,
   DiagnosticNextSchema,
@@ -52,6 +52,10 @@ export function itemView(i: DiagnosticItem): DiagnosticItem {
     audio_text_en: i.audio_text_en ?? null,
     options: [...i.options],
     position: i.position,
+    // спринт 10 (тест ru-zh): пиньинь — только если diagnostics его прислал (у английских тестов полей нет)
+    ...(i.prompt_pinyin !== undefined ? { prompt_pinyin: i.prompt_pinyin } : {}),
+    ...(i.passage_pinyin !== undefined ? { passage_pinyin: i.passage_pinyin } : {}),
+    ...(i.options_pinyin !== undefined ? { options_pinyin: i.options_pinyin === null ? null : [...i.options_pinyin] } : {}),
   };
 }
 
@@ -92,7 +96,8 @@ export function diagnosticsRoutes(app: App, ctx: BffContext): void {
     async (req) => {
       const auth = authOf(req);
       const audience = await ctx.audience.of(ctx, auth);
-      const res = await dx.get("/internal/v1/diagnostics/state", { subject: asLearner(auth), query: { pair_id: req.query.pair_id ?? DEFAULT_PAIR, audience } });
+      // спринт 10: ?pair_id= или активная пара плана
+      const res = await dx.get("/internal/v1/diagnostics/state", { subject: asLearner(auth), query: { pair_id: await pairOf(ctx, auth, req), audience } });
       const st = expectShape(log, SVC, "diagnostic_state", DiagnosticStateDomainSchema, res);
       return { ...st, next_allowed_reason: st.next_allowed_reason ?? null, last_result: st.last_result ? resultView(log, st.last_result) : null };
     },
@@ -122,7 +127,7 @@ export function diagnosticsRoutes(app: App, ctx: BffContext): void {
       const res = await dx.post("/internal/v1/diagnostics/sessions", {
         subject: asLearner(auth),
         query: { audience },
-        body: { pair_id: req.body?.pair_id ?? DEFAULT_PAIR },
+        body: { pair_id: req.body?.pair_id ?? (await activePair(ctx, auth, req)) },
         idempotencyKey: key,
       });
       return reply.code(201).send(expectShape(log, SVC, "diagnostic_session", DiagnosticSessionSchema, res));
@@ -270,7 +275,7 @@ export function diagnosticsRoutes(app: App, ctx: BffContext): void {
       const auth = authOf(req);
       const res = await dx.get("/internal/v1/diagnostics/results", {
         subject: asLearner(auth),
-        query: { pair_id: req.query.pair_id ?? DEFAULT_PAIR, limit: 50 },
+        query: { pair_id: await pairOf(ctx, auth, req), limit: 50 },
       });
       const list = expectShape(log, SVC, "diagnostic_results", DiagnosticResultsSchema, res);
       return { items: list.items.map((r) => resultView(log, r)) };

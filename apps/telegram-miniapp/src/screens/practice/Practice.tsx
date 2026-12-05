@@ -9,6 +9,8 @@ import { Icon, type IconName } from "../../ui/Icon";
 import { Btn, Chip, ErrorLine, NavRow, Pill, Seg, Skeleton } from "../../ui/kit";
 import { Bar } from "../../ui/shell";
 import { ReadingList } from "../reading/ReadingScreen";
+import { useStudy } from "../../state/study";
+import { EnglishOnly } from "../../ui/zh";
 
 const GOALS: readonly GoalCode[] = ["work", "career", "travel", "daily", "study", "exam"];
 const LEVELS: readonly Band[] = ["A0", "A1", "A2", "B1", "B2"];
@@ -67,6 +69,7 @@ export function usePaged<T>(load: (cursor: string | null) => Promise<Page<T>>, k
 export function Practice({ tab: initial }: { tab?: PracticeTab }) {
   const { nav } = useApp();
   const { t } = useI18n();
+  const study = useStudy();
   const [tab, setTabState] = useState<PracticeTab>(initial ?? memory.tab);
   const setTab = (x: PracticeTab) => {
     memory.tab = x;
@@ -96,7 +99,16 @@ export function Practice({ tab: initial }: { tab?: PracticeTab }) {
               testId="pr-tabs"
             />
           </div>
-          {tab === "scenarios" ? <Scenarios /> : tab === "media" ? <Media /> : <ReadingList />}
+          {/* sprint 10: media and reading are English only — for another studied language the notice instead */}
+          {tab === "scenarios" ? (
+            <Scenarios />
+          ) : tab === "media" ? (
+            study.features.media ? <Media /> : <div className="pad"><EnglishOnly testId="media-en-only" /></div>
+          ) : study.features.reading ? (
+            <ReadingList />
+          ) : (
+            <div className="pad"><EnglishOnly testId="reading-en-only" /></div>
+          )}
         </div>
       </main>
     </>
@@ -105,13 +117,14 @@ export function Practice({ tab: initial }: { tab?: PracticeTab }) {
 
 export function LevelFilter({ value, onChange, id }: { value: Band | null; onChange: (b: Band | null) => void; id: string }) {
   const { t } = useI18n();
+  const study = useStudy();
   return (
     <div className="stack tight">
       <p className="lb" id={`${id}-l`}>{t("pr.filterLevel")}</p>
       <div className="chips x" role="group" aria-labelledby={`${id}-l`} data-testid={id}>
         <Chip on={value === null} label={t("pr.all")} onClick={() => onChange(null)} />
         {LEVELS.map((b) => (
-          <Chip key={b} on={value === b} label={b} ariaLabel={`${b} — ${t(`band.${b}` as MessageKey)}`} onClick={() => onChange(value === b ? null : b)} />
+          <Chip key={b} on={value === b} label={study.level(b)} ariaLabel={`${study.level(b)} — ${t(`band.${b}` as MessageKey)}`} onClick={() => onChange(value === b ? null : b)} />
         ))}
       </div>
     </div>

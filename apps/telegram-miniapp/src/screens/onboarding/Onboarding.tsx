@@ -6,7 +6,10 @@ import { heroesForOnboarding, type HeroesResponse } from "../../domain/game";
 import { agesFor, consentIsCurrent, nextStep, obSteps, optionalAllowed, prevStep, stepForMissing, type ObStart, type ObStep, type Who } from "../../domain/onboarding";
 import { children, isChildBand } from "../../domain/people";
 import { DEFAULT_SCHEDULE, scheduleProblem } from "../../domain/schedule";
-import { useI18n, type Lang, type MessageKey } from "../../i18n";
+import { byTarget, useI18n, type Lang, type MessageKey } from "../../i18n";
+import { availablePairs } from "../../domain/zh";
+import { useStudy } from "../../state/study";
+import { langGlyph, langName } from "../profile/languageSwitch";
 import { useApp } from "../../state/app";
 import { useAction, useLoad } from "../../state/hooks";
 import { keyForDraft, type DraftKey } from "../../state/idempotency";
@@ -42,7 +45,15 @@ export function Onboarding({ onFinished }: { onFinished: (plan: LearningPlan) =>
   const [who, setWho] = useState<Who | null>(null);
   const [age, setAge] = useState<AgeBand | null>(null);
   const [child, setChild] = useState<ChildDraft>({ name: "", adult: false });
-  const steps = useMemo(() => obSteps(start, { who, age }), [start, who, age]);
+  // sprint 10: «Какой язык учим?» — when more than one pair is open for the learner's audience (known once the age is
+  // stored: before it the BFF answers for the strictest audience); children never see it (AT-116)
+  const { langs, reloadLangs } = app;
+  const ageBand = session.account.age_band;
+  useEffect(() => {
+    if (ageBand != null) void reloadLangs();
+  }, [ageBand, session.learner.learner_id, reloadLangs]);
+  const multiPair = session.learner.kind !== "child" && availablePairs(langs).length > 1;
+  const steps = useMemo(() => obSteps(start, { who, age, multiPair }), [start, who, age, multiPair]);
   const [step, setStep] = useState<ObStep>(() => steps[0]!);
   const [done, setDone] = useState<LearningPlan | null>(null);
   // sprint 6: after the plan — the hero (skippable); the chosen one is shown on the done step
@@ -105,6 +116,8 @@ export function Onboarding({ onFinished }: { onFinished: (plan: LearningPlan) =>
       return <TeenStep frame={frame} onNext={() => go(nextStep(steps, "teen"))} />;
     case "consent":
       return <ConsentStep frame={frame} who={who} childAge={age} childName={child.name.trim()} onNext={() => go(nextStep(steps, "consent"))} />;
+    case "pair":
+      return <PairStep frame={frame} onNext={() => go(nextStep(steps, "pair"))} />;
     case "goal":
       return <GoalStep frame={frame} kid={kid} value={goal} onChange={setGoal} onNext={() => go(nextStep(steps, "goal"))} />;
     case "level":
@@ -507,10 +520,55 @@ function ConsentStep({ frame, who, childAge, childName, onNext }: { frame: Frame
   );
 }
 
+/* ---------------------------------------------------------------- sprint 10: «Какой язык учим?» */
+function PairStep({ frame, onNext }: { frame: FrameProps; onNext: () => void }) {
+  const { bff, setPlan, plan, langs, reloadLangs } = useApp();
+  const { t, l } = useI18n();
+  const pairs = availablePairs(langs);
+  const [pick, setPick] = useState<string | null>(plan?.course_pair ?? null);
+  const save = useAction(async () => {
+    if (pick && pick !== plan?.course_pair) {
+      setPlan(await bff.patchPlan({ course_pair: pick }));
+      void reloadLangs();
+    }
+    onNext();
+  });
+  return (
+    <ObFrame
+      id="pair"
+      {...frame}
+      error={save.error}
+      foot={
+        <Btn busy={save.busy} disabled={!pick} onClick={() => void save.run()} data-testid="ob-next">
+          {t("c.continue")}
+        </Btn>
+      }
+    >
+      <h1 className="h1">{t("ob.lang.title")}</h1>
+      <p className="sub">{t("ob.lang.text")}</p>
+      <div className="opts" role="radiogroup" aria-label={t("ob.lang.title")}>
+        {pairs.map((p) => (
+          <Opt
+            key={p.pair_id}
+            radio
+            on={pick === p.pair_id}
+            title={langName(t, p, l)}
+            note={t(p.target === "zh" ? "ob.lang.zh.note" : "ob.lang.en.note")}
+            onClick={() => setPick(p.pair_id)}
+            aside={<span className="glyph ob-glyph" aria-hidden="true" lang={p.target === "zh" ? "zh-Hans" : undefined}>{langGlyph(t, p.target)}</span>}
+            testId={`ob-pair-${p.pair_id}`}
+          />
+        ))}
+      </div>
+    </ObFrame>
+  );
+}
+
 /* ---------------------------------------------------------------- goal */
 function GoalStep({ frame, kid, value, onChange, onNext }: { frame: FrameProps; kid: boolean; value: Goal | null; onChange: (g: Goal) => void; onNext: () => void }) {
   const { bff, setPlan } = useApp();
   const { t } = useI18n();
+  const study = useStudy();
   const dir = useLoad(() => bff.goals(), []);
   const items = useGoalItems(dir.data?.items);
   const save = useAction(async () => {
@@ -528,12 +586,12 @@ function GoalStep({ frame, kid, value, onChange, onNext }: { frame: FrameProps; 
         </Btn>
       }
     >
-      <h1 className="h1">{kid ? t("ob.goal.titleChild") : t("ob.goal.title")}</h1>
+      <h1 className="h1">{kid ? t("ob.goal.titleChild") : t(byTarget("ob.goal.title", study.target))}</h1>
       <p className="sub">{t("ob.goal.text")}</p>
-      <GoalPicker items={items} value={value} onChange={onChange} label={kid ? t("ob.goal.titleChild") : t("ob.goal.title")} />
+      <GoalPicker items={items} value={value} onChange={onChange} label={kid ? t("ob.goal.titleChild") : t(byTarget("ob.goal.title", study.target))} />
       <div className="stack tight">
         <p className="sec">{t("ob.goal.explain")}</p>
-        <Opt on title="Русский" note={t("ob.goal.course")} onClick={() => undefined} />
+        <Opt on title="Русский" note={t(byTarget("ob.goal.course", study.target))} onClick={() => undefined} />
         <Opt on={false} disabled title="Oʻzbekcha" note={t("ob.goal.uzSoon")} onClick={() => undefined} aside={<Pill tone="mute">{t("c.soon")}</Pill>} />
       </div>
     </ObFrame>
@@ -544,6 +602,7 @@ function GoalStep({ frame, kid, value, onChange, onNext }: { frame: FrameProps; 
 function LevelStep({ frame, kid, value, onChange, onNext }: { frame: FrameProps; kid: boolean; value: LevelSelf | null; onChange: (l: LevelSelf) => void; onNext: () => void }) {
   const { bff, setPlan } = useApp();
   const { t } = useI18n();
+  const study = useStudy();
   const save = useAction(async () => {
     setPlan(await bff.patchPlan({ level_self: value! }));
     onNext();
@@ -559,8 +618,8 @@ function LevelStep({ frame, kid, value, onChange, onNext }: { frame: FrameProps;
         </Btn>
       }
     >
-      <h1 className="h1">{kid ? t("ob.level.titleChild") : t("ob.level.title")}</h1>
-      <LevelPicker value={value} onChange={onChange} label={kid ? t("ob.level.titleChild") : t("ob.level.title")} />
+      <h1 className="h1">{kid ? t("ob.level.titleChild") : t(byTarget("ob.level.title", study.target))}</h1>
+      <LevelPicker value={value} onChange={onChange} label={kid ? t("ob.level.titleChild") : t(byTarget("ob.level.title", study.target))} />
       <p className="sub">{t("ob.level.note")}</p>
     </ObFrame>
   );

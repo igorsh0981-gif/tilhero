@@ -51,7 +51,8 @@ describe("обзор и вызов memory от имени ученика", () =>
     const call = h.fake.callsTo("memory", "GET", "/internal/v1/overview")[0]!;
     expect(call.subject).toBe(s.userId);
     expect(call.claims).toMatchObject({ iss: "telegram-bff", aud: "memory", lrn: s.userId, age_band: "18+" });
-    expect(call.query).toEqual({ audience: "adults", locale: "uz" });
+    // спринт 10: словарь и повторение — по активной паре (pair_id из плана)
+    expect(call.query).toEqual({ audience: "adults", locale: "uz", pair_id: "ru-en" });
   });
 
   it("детский профиль: lrn — ребёнок, age_band — полоса ребёнка (10–13 — ввод), audience kids; sub — аккаунт", async () => {

@@ -6,6 +6,7 @@ import { ruMemory } from "./ru.memory";
 import { ruSocial } from "./ru.social";
 import { ruBilling } from "./ru.billing";
 import { ruWords } from "./ru.words";
+import { ruZh } from "./ru.zh";
 
 export const ru = {
   ...ruContent,
@@ -15,6 +16,7 @@ export const ru = {
   ...ruSocial,
   ...ruBilling,
   ...ruWords,
+  ...ruZh,
   // ---- common ----
   "c.continue": "Продолжить",
   "c.back": "Назад",

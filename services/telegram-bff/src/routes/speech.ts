@@ -10,6 +10,9 @@
  *  - 503 SPEECH_UNAVAILABLE {service: "tts"} — TTS_URL не задан, tts недоступен / таймаут / 5xx / любой другой ответ:
  *    Mini App откатывается на синтез устройства, если на нём есть английский голос.
  * Текст фразы в лог не пишется (redact `req.body.text`, ключ `text` вычищается из любого объекта лога).
+ *
+ * Спринт 10 (INTERNAL_API §5, §7, К12): голоса китайского zh-CN (женский) и zh-CN-m (мужской) — текст с иероглифами,
+ * без латиницы (и пиньиня) и кириллицы, как проверяет tts; «есть латиница» — только для en-*.
  */
 import { AppError } from "@tilhero/ts-common";
 import type { SpeechRequest } from "@tilhero/contracts/bff";
@@ -24,18 +27,26 @@ export const SPEECH_MAX_CHARS = 400;
 /** Управляющие символы (Cc), кроме табуляции и переводов строки — те схлопываются в пробел (как в tts). */
 const CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
 const LATIN_RE = /[A-Za-z]/;
+/** Спринт 10 — как в tts (api.py): иероглифы CJK, латиница с диакритикой (пиньинь), кириллица. */
+const HAN_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+const LATIN_ANY_RE = /[A-Za-z\u00c0-\u024f\u1e00-\u1eff]/;
+const CYRILLIC_RE = /[\u0400-\u04ff]/;
+/** Голоса китайского (текст — иероглифы). */
+export const ZH_VARIANTS: ReadonlySet<string> = new Set(["zh-CN", "zh-CN-m"]);
 
 export const textInvalid = (field = "text") =>
   new AppError(422, "TEXT_INVALID", "Текст для озвучки пуст, слишком длинный или не английский", { field });
 export const speechUnavailable = () => new AppError(503, "SPEECH_UNAVAILABLE", "Озвучка временно недоступна", { service: "tts" });
 
-/** Нормализация текста как в tts: пробелы схлопываются, края обрезаются. null — текст не годится для озвучки. */
-export function normalizeSpeechText(raw: string): string | null {
+/** Нормализация текста как в tts: пробелы схлопываются, края обрезаются. null — текст не годится для озвучки.
+ *  variant (спринт 10): zh-* — нужен иероглиф, без латиницы и кириллицы; en-* — нужна латинская буква. */
+export function normalizeSpeechText(raw: string, variant = "en-GB"): string | null {
   if (CONTROL_RE.test(raw)) return null;
   const text = raw.replace(/\s+/g, " ").trim();
   const chars = [...text].length;
-  if (chars < 1 || chars > SPEECH_MAX_CHARS || !LATIN_RE.test(text)) return null;
-  return text;
+  if (chars < 1 || chars > SPEECH_MAX_CHARS) return null;
+  if (ZH_VARIANTS.has(variant)) return HAN_RE.test(text) && !LATIN_ANY_RE.test(text) && !CYRILLIC_RE.test(text) ? text : null;
+  return LATIN_RE.test(text) ? text : null;
 }
 
 /** Любая ошибка схемы тела (нет поля, лишнее поле, чужой голос или скорость) — 422 TEXT_INVALID {field}. */
@@ -51,10 +62,11 @@ export function speechRoutes(app: App, ctx: BffContext): void {
       schemaErrorFormatter: speechSchemaErrors,
       schema: {
         tags: ["speech"],
-        summary: "Озвучка английской фразы контента: MP3 из tts (аудирование, «Прослушать», медиа без файла)",
+        summary: "Озвучка фразы контента: MP3 из tts (аудирование, «Прослушать», медиа без файла; спринт 10 — и китайский)",
         description:
           "Ответ — audio/mpeg (MP3, моно), Cache-Control: private, max-age=86400. 422 TEXT_INVALID {field} — текст пуст, " +
-          "длиннее 400 знаков, с управляющими символами или без латиницы; неизвестный variant / speed. 429 RATE_LIMITED " +
+          "длиннее 400 знаков, с управляющими символами или без латиницы (zh-CN / zh-CN-m — без иероглифов, с латиницей или " +
+          "кириллицей); неизвестный variant / speed. 429 RATE_LIMITED " +
           "(tg.speech, 120 за 10 минут на аккаунт). 503 SPEECH_UNAVAILABLE {service: tts} — озвучка недоступна " +
           "(Mini App откатывается на синтез речи устройства).",
         security: BEARER,
@@ -64,7 +76,7 @@ export function speechRoutes(app: App, ctx: BffContext): void {
     },
     async (req, reply) => {
       const auth = authOf(req);
-      const text = normalizeSpeechText(req.body.text);
+      const text = normalizeSpeechText(req.body.text, req.body.variant);
       if (text === null) throw textInvalid();
       const body: Required<SpeechRequest> = { text, variant: req.body.variant, speed: req.body.speed ?? "normal" };
 

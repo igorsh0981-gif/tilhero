@@ -16,7 +16,9 @@
  */
 import type * as C from "@tilhero/contracts/bff";
 import type { Static, TSchema } from "@fastify/type-provider-typebox";
+import { AppError } from "@tilhero/ts-common";
 import type { BffContext } from "../context.js";
+import { activePair, fullFeatures, pairInfo } from "../pairs.js";
 import { BEARER, authOf, errorResponses, idempotencyKey, schemaErrors, type App } from "../http.js";
 import {
   CursorOnlyQuerySchema,
@@ -192,7 +194,8 @@ export function leaguesRoutes(app: App, ctx: BffContext): void {
         description:
           "Idempotency-Key (UUID) обязателен: повтор — тот же ответ. pair_id по умолчанию — активная пара. 409 DUELS_LIMIT (≤ 3 " +
           "активных вызова) | DUEL_EXISTS {duel_id} | LEVELS_INCOMPATIBLE; 403 BLOCKED | SOCIAL_RESTRICTED {until} | PARTNER_NOT_ALLOWED " +
-          "| FRIENDS_NOT_ALLOWED {reason}; 404 MEMBER_NOT_FOUND; себе — 422 VALIDATION_ERROR. Лимит tg.duel.write.",
+          "| FRIENDS_NOT_ALLOWED {reason}; 404 MEMBER_NOT_FOUND; себе — 422 VALIDATION_ERROR. Лимит tg.duel.write. Спринт 10: пара без " +
+          "дуэлей (ru-zh; features.duels = false) — 409 DUELS_NOT_AVAILABLE {pair_id} (до вызова gamification).",
         security: BEARER,
         headers: IdempotencyHeadersSchema,
         body: DuelChallengeRequestSchema,
@@ -202,8 +205,12 @@ export function leaguesRoutes(app: App, ctx: BffContext): void {
     async (req, reply) => {
       const key = idempotencyKey(req, true)!;
       const b = req.body;
-      const res = await callWithStatus(authOf(req), DUEL_WRITE, "POST", "/internal/v1/game/duels", {
-        body: { opponent_member_id: b.opponent_member_id, ...(b.pair_id !== undefined ? { pair_id: b.pair_id } : {}) },
+      const auth = authOf(req);
+      // спринт 10: pair_id по умолчанию — активная пара плана; дуэли — только у пар с дуэльными наборами (английский)
+      const pairId = b.pair_id ?? (await activePair(ctx, auth, req));
+      if (!fullFeatures((await pairInfo(ctx, pairId)).target)) throw new AppError(409, "DUELS_NOT_AVAILABLE", "Дуэли на этом языке пока недоступны", { pair_id: pairId });
+      const res = await callWithStatus(auth, DUEL_WRITE, "POST", "/internal/v1/game/duels", {
+        body: { opponent_member_id: b.opponent_member_id, pair_id: pairId },
         idempotencyKey: key,
       });
       return reply.code(createdStatus(res.status)).send(duelOf(res.body));

@@ -66,7 +66,8 @@ export class FakePlan9 {
     }
     if (!["kids", "teens", "adults"].includes(r.query.audience ?? "")) return err(422, "VALIDATION_ERROR", { field: "audience" });
     const kids = r.query.audience === "kids";
-    const tree: C.CourseTree & { user_id: string } = {
+    // ответ learning-plan — без подписей уровней (их добавляет BFF из снимка курса, спринт 10)
+    const tree: Omit<C.CourseTree, "level_labels"> & { user_id: string } = {
       pair_id: "ru-en",
       course_id: "en-core",
       working_band: this.levels.get(me) ?? null,

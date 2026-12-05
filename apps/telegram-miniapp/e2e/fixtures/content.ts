@@ -29,6 +29,8 @@ export interface ContentScenario {
 }
 
 const L = (ru: string, uz: string) => ({ ru, uz });
+/** Sprint 10: the labels of the levels of zh-core. */
+export const ZH_LEVEL_LABELS = { A0: L("Пиньинь и тоны", "Pinyin va tonlar"), A1: L("HSK 1", "HSK 1"), A2: L("HSK 2", "HSK 2"), B1: L("HSK 3", "HSK 3") };
 const DAY = 24 * 3600_000;
 
 export const DX_ITEMS: DiagnosticItem[] = [
@@ -327,14 +329,22 @@ export class MockContent {
     },
   ];
 
-  languages(): MyLanguages {
+  /** Sprint 10: ru-zh — for teens and adults (children never see it), when the scenario publishes it; the active pair —
+   *  of the plan. */
+  languages(o: { zh?: boolean; kid?: boolean; active?: string } = {}): MyLanguages {
+    const full = { duels: true, pair_lessons: true, media: true, reading: true, pronunciation: true };
+    const none = { duels: false, pair_lessons: false, media: false, reading: false, pronunciation: false };
+    const soon = { level_labels: null, features: none };
     return {
-      active_pair_id: "ru-en",
+      active_pair_id: o.active ?? "ru-en",
       pairs: [
-        { pair_id: "ru-en", source: "ru", target: "en", title: L("Английский (объяснения на русском)", "Ingliz tili (rus tilida tushuntirish)"), status: "published", available: true },
-        { pair_id: "ru-uz", source: "ru", target: "uz", title: L("Узбекский (объяснения на русском)", "Oʻzbek tili (rus tilida tushuntirish)"), status: "development", available: false },
-        { pair_id: "ru-kk", source: "ru", target: "kk", title: L("Казахский (объяснения на русском)", "Qozoq tili (rus tilida tushuntirish)"), status: "planned", available: false },
-        { pair_id: "en-uz", source: "en", target: "uz", title: L("Узбекский (объяснения на английском)", "Oʻzbek tili (ingliz tilida tushuntirish)"), status: "planned", available: false },
+        { pair_id: "ru-en", source: "ru", target: "en", title: L("Английский (объяснения на русском)", "Ingliz tili (rus tilida tushuntirish)"), status: "published", available: true, level_labels: null, features: full },
+        ...(o.zh && !o.kid
+          ? [{ pair_id: "ru-zh", source: "ru", target: "zh", title: L("Китайский (объяснения на русском)", "Xitoy tili (izohlar rus tilida)"), status: "published" as const, available: true, level_labels: ZH_LEVEL_LABELS, features: none }]
+          : []),
+        { pair_id: "ru-uz", source: "ru", target: "uz", title: L("Узбекский (объяснения на русском)", "Oʻzbek tili (rus tilida tushuntirish)"), status: "development", available: false, ...soon },
+        { pair_id: "ru-kk", source: "ru", target: "kk", title: L("Казахский (объяснения на русском)", "Qozoq tili (rus tilida tushuntirish)"), status: "planned", available: false, ...soon },
+        { pair_id: "en-uz", source: "en", target: "uz", title: L("Узбекский (объяснения на английском)", "Oʻzbek tili (ingliz tilida tushuntirish)"), status: "planned", available: false, ...soon },
       ],
     };
   }
@@ -348,12 +358,12 @@ export class MockContent {
     q: URLSearchParams,
     b: Record<string, unknown>,
     headers: Record<string, string>,
-    ctx: { kid: boolean; goal: string | null; idem: Map<string, unknown>; completed?: Trajectory["completed"] },
+    ctx: { kid: boolean; goal: string | null; idem: Map<string, unknown>; completed?: Trajectory["completed"]; zh?: boolean; pair?: string },
     res: (status: number, body?: unknown, code?: string, details?: Record<string, unknown>, raw?: { contentType: string; body: Buffer }) => Promise<void>,
   ): Promise<void> | false {
     const key = `${method} ${path}`;
     const audience: AudienceSegment = ctx.kid ? "kids" : "adults";
-    if (key === "GET /v1/languages") return res(200, this.languages());
+    if (key === "GET /v1/languages") return res(200, this.languages({ zh: ctx.zh, kid: ctx.kid, active: ctx.pair }));
     if (key === "GET /v1/diagnostics/state") return res(200, { ...this.state(), audience: ctx.kid ? "kids" : "adults" });
     if (key === "POST /v1/diagnostics/sessions") {
       const k = `dx:${headers["idempotency-key"]}`;

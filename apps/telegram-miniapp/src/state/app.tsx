@@ -1,4 +1,4 @@
-import type { DeletionResponse, ExperienceConfig, LearningPlan, Profile, SessionResponse } from "@tilhero/contracts/bff";
+import type { DeletionResponse, ExperienceConfig, LearningPlan, MyLanguages, Profile, SessionResponse } from "@tilhero/contracts/bff";
 import { createContext, useContext } from "react";
 import type { Bff } from "../api/bff";
 import type { Nav } from "./nav";
@@ -17,6 +17,10 @@ export interface AppCtx {
   plan: LearningPlan | null;
   setPlan(p: LearningPlan): void;
   reloadPlan(): Promise<LearningPlan | null>;
+  /** sprint 10: «Мои языки» (GET /v1/languages) — the studied language of the active pair, level labels, features;
+   *  null until loaded (the target then comes from plan.course_pair) */
+  langs: MyLanguages | null;
+  reloadLangs(): Promise<MyLanguages | null>;
   config: ExperienceConfig;
   nav: Nav;
   unread: number;

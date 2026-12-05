@@ -461,7 +461,7 @@ function Shell({ server, kid, children, stack }: { server: ReturnType<typeof fak
   navRef = nav;
   const ctx: AppCtx = {
     bff: server.bff, session: appSession(!!kid), applySession: async () => undefined, syncProfile: () => undefined, patchSession: () => undefined,
-    plan, setPlan, reloadPlan: async () => plan, config: FALLBACK_CONFIG, nav, unread: 0, setUnread: () => undefined, refreshUnread: () => undefined,
+    plan, setPlan, reloadPlan: async () => plan, langs: null, reloadLangs: async () => null, config: FALLBACK_CONFIG, nav, unread: 0, setUnread: () => undefined, refreshUnread: () => undefined,
     openLink: () => undefined, endSession: () => undefined, deviceTz: "Asia/Tashkent", online: true,
   };
   const top = nav.top;

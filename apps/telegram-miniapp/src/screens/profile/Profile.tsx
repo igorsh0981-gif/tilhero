@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { children, initialOf, teenWithoutConsent } from "../../domain/people";
 import { flag } from "../../config/experience";
 import { env } from "../../env";
-import { useI18n, type MessageKey } from "../../i18n";
+import { byTarget, useI18n, type MessageKey } from "../../i18n";
+import { availablePairs } from "../../domain/zh";
 import { useApp, usePlan } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { Icon } from "../../ui/Icon";
@@ -14,14 +15,16 @@ import { HomeScreenRow } from "../homescreen/HomeScreen";
 import { PinResetPending } from "../lock/PinFlows";
 import { daysText } from "../schedule/parts";
 import { useSwitchToParent } from "./switching";
+import { useStudy } from "../../state/study";
 
 /** Profile (prototype «Профиль»): course with the goal and level, schedule, notifications, language, theme, the home
  *  screen icon (Bot API 8.0), family, parent consent, news, support, data and deletion. A child profile shows only its
  *  learning settings and the way back to the parent. */
 export function Profile() {
-  const { bff, session, syncProfile, nav, config } = useApp();
+  const { bff, session, syncProfile, nav, config, langs } = useApp();
   const plan = usePlan();
   const { t, tp, l, lang, fmt } = useI18n();
+  const study = useStudy();
   const profile = useLoad(() => bff.profile(), [session.learner.learner_id]);
   const dx = useLoad(() => bff.diagnosticsState(true), [session.learner.learner_id]);
   useEffect(() => {
@@ -84,17 +87,22 @@ export function Profile() {
         <div className="pad">
           <p className="sec mb8">{t("profile.course")}</p>
           <div className="list">
-            <div className="row">
-              <span className="t">
-                <b>{t("profile.pair")}</b>
-                <span>{t("profile.pairNote")}</span>
-              </span>
-              <Pill tone="ok">{t("profile.active")}</Pill>
-            </div>
+            {/* sprint 10: the studied language of the active pair; more than one available — «Мои языки» */}
+            {availablePairs(langs).length > 1 ? (
+              <NavRow title={t(byTarget("profile.pair", study.target))} note={t("profile.pairNote")} onClick={() => nav.push({ name: "languages" })} testId="row-course-pair" />
+            ) : (
+              <div className="row" data-testid="row-course-pair">
+                <span className="t">
+                  <b>{t(byTarget("profile.pair", study.target))}</b>
+                  <span>{t("profile.pairNote")}</span>
+                </span>
+                <Pill tone="ok">{t("profile.active")}</Pill>
+              </div>
+            )}
             <NavRow title={t("profile.goal")} note={direction} onClick={() => nav.push({ name: "goal" })} testId="row-goal" />
             <NavRow
               title={t("profile.diagnostics")}
-              value={dx.data ? (dx.data.status === "completed" ? (dx.data.last_result?.provisional_level ? t("profile.dxDone", { band: dx.data.last_result.provisional_level }) : t("profile.dxDoneNone")) : t("profile.dxNone")) : ""}
+              value={dx.data ? (dx.data.status === "completed" ? (dx.data.last_result?.provisional_level ? t("profile.dxDone", { band: study.level(dx.data.last_result.provisional_level) }) : t("profile.dxDoneNone")) : t("profile.dxNone")) : ""}
               icon="target"
               onClick={() => nav.push({ name: "diagnostics" })}
               testId="row-diagnostics"

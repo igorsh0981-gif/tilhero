@@ -10,6 +10,8 @@ import { ListState, usePaged } from "../practice/Practice";
 import { KindPill, Strength } from "./parts";
 import { ReviewCard } from "./ReviewCard";
 import { WordSetsSection } from "./WordSets";
+import { Tl } from "../../ui/zh";
+import { langOfText, targetOfText } from "../../domain/zh";
 
 export type DictView = "all" | "word" | "phrase" | "error";
 const STATUSES: readonly CardStatus[] = ["new", "learning", "review", "known"];
@@ -132,7 +134,9 @@ function CardList(props: { kind: "word" | "phrase" | null; status: CardStatus | 
               <li key={c.card_id}>
                 <button type="button" className="row dict-row" onClick={() => nav.push({ name: "card", id: c.card_id })} data-testid={`dict-card-${c.card_id}`}>
                   <span className="t">
-                    <b lang="en">{c.text_en}</b>
+                    <b>
+                      <Tl text={c.text_en} target={targetOfText(c.text_en)} pinyin={c.pinyin} />
+                    </b>
                     <span>{l(c.gloss)}</span>
                     <span className="pills">
                       {!props.kind ? <KindPill kind={c.kind} /> : null}
@@ -187,7 +191,7 @@ function ErrorJournal() {
               <li key={e.card_id}>
                 <button type="button" className="row dict-row" onClick={() => nav.push({ name: "card", id: e.card_id })} data-testid={`err-${e.card_id}`}>
                   <span className="t">
-                    <b lang="en">{e.correction}</b>
+                    <b lang={langOfText(e.correction)}>{e.correction}</b>
                     <span>{l(e.explanation)}</span>
                     <span className="pills">
                       <Pill tone={SEVERITY_TONE[e.severity]}>{t(`mem.sev.${e.severity}` as MessageKey)}</Pill>

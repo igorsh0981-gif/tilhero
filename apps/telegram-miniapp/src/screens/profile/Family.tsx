@@ -2,7 +2,7 @@ import type { AgeBand, GuardianConsentGrant, Invite, InviteKind, LearnerSummary 
 import { useRef, useState } from "react";
 import { flag } from "../../config/experience";
 import { children, initialOf, invitePermissions, teenWithoutConsent } from "../../domain/people";
-import { useI18n, type MessageKey } from "../../i18n";
+import { byTarget, useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useAction, useLoad } from "../../state/hooks";
 import { keyForDraft, type DraftKey } from "../../state/idempotency";
@@ -16,6 +16,7 @@ import { PinOffer } from "./ParentCode";
 import { useSocialConsentGate } from "./SocialConsent";
 import { useSwitchToChild } from "./switching";
 import { ChildVoiceToggle } from "./VoiceConsent";
+import { useStudy } from "../../state/study";
 
 const STATUS_TONE: Record<Invite["status"], "ok" | "mute" | "warn" | undefined> = { active: undefined, accepted: "ok", revoked: "mute", expired: "mute" };
 
@@ -28,6 +29,7 @@ const STATUS_TONE: Record<Invite["status"], "ok" | "mute" | "warn" | undefined> 
 export function Family() {
   const { bff, session, nav, patchSession, config } = useApp();
   const { t, fmt } = useI18n();
+  const study = useStudy();
   const invitesOn = flag(config, "family_invites");
   const perms = invitePermissions(session);
   const family = useLoad(() => bff.family(), []);
@@ -49,7 +51,7 @@ export function Family() {
     }
     inviteKey.current = null;
     invites.setData({ items: [inv, ...(invites.data?.items ?? []).filter((i) => i.invite_id !== inv.invite_id)], next_cursor: invites.data?.next_cursor ?? null });
-    shareToTelegram(inv.link, t(`inv.shareText.${kind}` as MessageKey));
+    shareToTelegram(inv.link, t(byTarget(`inv.shareText.${kind}` as MessageKey, study.target)));
   });
   const revoke = useAction(async (inv: Invite) => {
     const ok = await confirmPopup({ title: t("inv.revokeQ"), message: t("inv.revokeText"), ok: t("inv.revoke"), cancel: t("c.cancel"), destructive: true });
@@ -171,7 +173,7 @@ export function Family() {
                     </span>
                     {inv.status === "active" ? (
                       <span className="stack tight">
-                        <Btn variant="link" onClick={() => shareToTelegram(inv.link, t(`inv.shareText.${inv.kind}` as MessageKey))} aria-label={t("inv.shareAria")}>
+                        <Btn variant="link" onClick={() => shareToTelegram(inv.link, t(byTarget(`inv.shareText.${inv.kind}` as MessageKey, study.target)))} aria-label={t("inv.shareAria")}>
                           <Icon name="share" size={18} />
                         </Btn>
                         <Btn variant="link" busy={revoke.busy} onClick={() => void revoke.run(inv)} data-testid="invite-revoke">

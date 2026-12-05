@@ -8,13 +8,16 @@ import { Icon } from "../../ui/Icon";
 import { Btn, Margin, NoBreakHyphens, Pill, Skeleton } from "../../ui/kit";
 import { Bar } from "../../ui/shell";
 import { isCatalogUnavailable } from "../skills/SkillMap";
+import { useStudy } from "../../state/study";
 
 export function ReasonPills({ codes }: { codes: readonly ReasonCode[] }) {
   const { t } = useI18n();
-  if (!codes.length) return null;
+  // a code of a newer server without its text yet is not shown (never the key itself)
+  const known = codes.filter((c) => t(`plan.reason.${c}` as MessageKey) !== `plan.reason.${c}`);
+  if (!known.length) return null;
   return (
     <div className="pills" data-testid="reasons">
-      {codes.map((c) => (
+      {known.map((c) => (
         <Pill key={c} tone={c === "weak_area" || c === "prerequisite_missing" ? "warn" : c === "repeat" ? "mute" : undefined}>
           {t(`plan.reason.${c}` as MessageKey)}
         </Pill>
@@ -46,11 +49,12 @@ export function Stages({ card }: { card: Pick<LessonCard, "stages" | "duration_m
 
 export function LessonCardView({ card, reasons, n, onOpen }: { card: LessonCard; reasons?: readonly ReasonCode[]; n?: number; onOpen?: () => void }) {
   const { t, l } = useI18n();
+  const study = useStudy();
   return (
     <Margin note={n != null ? String(n) : undefined} tone="b">
       <article className="card stack tight" data-testid={`lesson-${card.lesson_id}`} aria-label={l(card.title)}>
         <div className="cap">
-          {t("plan.meta", { level: card.level, n: card.duration_min })} · {t(`plan.kind.${card.kind}` as MessageKey)}
+          {t("plan.meta", { level: study.level(card.level), n: card.duration_min })} · {t(`plan.kind.${card.kind}` as MessageKey)}
         </div>
         <h3 className="h3">{l(card.title)}</h3>
         <p className="sub">{l(card.goal)}</p>

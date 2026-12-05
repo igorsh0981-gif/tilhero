@@ -8,6 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { Btn, ErrorLine, Margin, NoBreakHyphens, Skeleton } from "../../ui/kit";
 import { Bar } from "../../ui/shell";
 import { useStartSession } from "./startSession";
+import { useStudy } from "../../state/study";
 
 /**
  * The lesson card (APP-LESS-01, AT-39): topic, goal, level, duration, skill, the five stages with their minutes and
@@ -20,6 +21,7 @@ import { useStartSession } from "./startSession";
 export function LessonCardScreen({ id, replaces }: { id: string; replaces?: string }) {
   const { bff, nav, session } = useApp();
   const { t, l } = useI18n();
+  const study = useStudy();
   const kid = session.learner.kind === "child";
   const card = useLoad(() => bff.lessonCard(id), [id, session.learner.learner_id]);
   const { start, sheet, open } = useStartSession();
@@ -43,14 +45,14 @@ export function LessonCardScreen({ id, replaces }: { id: string; replaces?: stri
         ) : c ? (
           <div className="stack loose">
             <div className="pad stack tight">
-              <div className="cap">{t("lc.cap", { level: c.level, n: minutes })}</div>
+              <div className="cap">{t("lc.cap", { level: study.level(c.level), n: minutes })}</div>
               <h1 className="h1"><NoBreakHyphens text={l(c.title)} /></h1>
             </div>
             <div className="pad">
               <div className="card lc-kv" data-testid="lc-facts">
                 <div className="kv"><span>{t("lc.goal")}</span><span>{l(c.goal)}</span></div>
                 <div className="kv"><span>{t("lc.skill")}</span><span>{l(c.primary_skill.title)}</span></div>
-                <div className="kv"><span>{t("lc.level")}</span><span>{c.level} — {t(`band.${c.level}` as MessageKey)}</span></div>
+                <div className="kv"><span>{t("lc.level")}</span><span>{study.level(c.level)} — {t(`band.${c.level}` as MessageKey)}</span></div>
                 <div className="kv"><span>{t("lc.duration")}</span><span>{t("c.minutesN", { n: minutes })}</span></div>
                 <div className="kv" data-testid="lc-format"><span>{t("lc.format")}</span><span>{format}</span></div>
                 {c.key_words_count ? <div className="kv"><span>{t("lc.words")}</span><span>{t("lc.wordsN", { n: c.key_words_count })}</span></div> : null}

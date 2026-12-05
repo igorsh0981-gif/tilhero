@@ -66,8 +66,13 @@ export function practiceKind(item: Pick<StepItem, "item_type" | "options">): Pra
   switch (item.item_type) {
     case "meaning_choice":
     case "en_choice":
+    // sprint 10 (Chinese): reading a character (pinyin options), the characters by the translation
+    case "pinyin_choice":
+    case "hanzi_choice":
       return "choice";
     case "listen_choice":
+    // sprint 10: the tone by ear — the word plays, the options are pinyin with different tones
+    case "tone_choice":
       return "listen";
     case "match_pairs":
       return "pairs";

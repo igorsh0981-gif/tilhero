@@ -160,7 +160,7 @@ function Shell({ kid, bff, children }: { kid: boolean; bff: ReturnType<typeof cr
     patchSession: () => undefined,
     plan,
     setPlan,
-    reloadPlan: async () => plan,
+    reloadPlan: async () => plan, langs: null, reloadLangs: async () => null,
     config: FALLBACK_CONFIG,
     nav,
     unread: 0,

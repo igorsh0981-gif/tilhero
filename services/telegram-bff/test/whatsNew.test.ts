@@ -42,14 +42,16 @@ describe("каталог release-notes.json", () => {
     // релиз 6.1: иллюстрации — формат ключа тот же, что пропускает BFF; каждый ключ каталога ему соответствует
     expect(ILLUSTRATION_PATTERN).toBe(cat.limits.illustration_pattern);
     // спринт 7: заставка «Что нового» — взрослая и детская иллюстрации; спринт 8 — подписка за Stars (14+ и 6–13)
-    // спринт 9 — короткие уроки и наборы слов (14+ и 6–13)
-    expect(cat.illustrations.map((i) => i.key)).toEqual(["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids", "s9-words", "s9-words-kids"]);
+    // спринт 9 — короткие уроки и наборы слов (14+ и 6–13); спринт 10 — китайский (только 14+, детской заметки нет — К17)
+    expect(cat.illustrations.map((i) => i.key)).toEqual(["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids", "s9-words", "s9-words-kids", "s10-zh"]);
     for (const i of cat.illustrations) expect(new RegExp(ILLUSTRATION_PATTERN).test(i.key), i.key).toBe(true);
     expect(NOTE_ROUTES).toEqual(expect.arrayContaining(["heroes", "shop", "badges", "game_history", "game_settings", "dictionary", "reading"]));
     expect(NOTE_ROUTES).toEqual(expect.arrayContaining(["friends", "leagues", "duels", "referrals"]));
     expect(NOTE_ROUTES).toEqual(expect.arrayContaining(["subscription", "til_shop"]));
     // спринт 9: переходы заметки s9 — «Все уроки» и «Наборы слов»
     expect(NOTE_ROUTES).toEqual(expect.arrayContaining(["all_lessons", "word_sets"]));
+    // спринт 10: переходы заметки s10 — «Мои языки», «Уроки», «Наборы слов»
+    expect(NOTE_ROUTES).toEqual(expect.arrayContaining(["languages", "lessons", "word_sets"]));
   });
 
   it("возраст → сегмент: 6-9, 10-13 → kids; 14-17 → teens; 18+ и не выбран → adults", () => {

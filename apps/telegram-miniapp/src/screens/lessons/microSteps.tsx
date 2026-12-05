@@ -1,12 +1,17 @@
 import type { LessonPart, LessonStep, StepItem } from "@tilhero/contracts/bff";
 import { useEffect, useRef, useState } from "react";
 import { pairOfLeft, pairOfRight, pairsCorrection, PARTS, pairsTap, type PairsState } from "../../domain/micro";
-import { useI18n, type MessageKey } from "../../i18n";
+import { byTarget, useI18n, type MessageKey } from "../../i18n";
 import { haptic, playSpeech, stopSpeech } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, HERO, Hero } from "../../ui/kit";
 import { SpeakButton } from "../memory/parts";
-import { StepFrame, type StepProps } from "./steps";
+import { SLOT, StepFrame, WithText, type StepProps } from "./steps";
+import { textLangOf, type Target } from "../../domain/zh";
+import type { Voice } from "@tilhero/contracts/content";
+import { PinyinSwitch, Tl } from "../../ui/zh";
+import { hanChars, targetOf, voiceOf } from "../../domain/zh";
+import { StrokesButton } from "./StrokesButton";
 
 /**
  * Steps of a short lesson (sprint 9, bff.ts «Спринт 9 · поток C»): the introduction of a group of words (a big word,
@@ -22,6 +27,8 @@ export const partName = (t: (k: MessageKey) => string, p: LessonPart): string =>
 /* ---------------------------------------------------------------- word introduction */
 export function WordIntroView({ api, step, kid, top, error }: StepProps<Extract<LessonStep, { type: "word_intro" }>>) {
   const { t, l } = useI18n();
+  // sprint 10: Chinese — the characters with pinyin (by the switch), the voice zh-CN, «Как пишется»
+  const zt = targetOf(step.lang);
   return (
     <StepFrame
       top={top}
@@ -30,20 +37,30 @@ export function WordIntroView({ api, step, kid, top, error }: StepProps<Extract<
       foot={<Btn busy={api.st.phase === "sending"} disabled={busy(api) && api.st.phase !== "sending"} onClick={() => void api.answer({})} data-testid="pl-next">{t("mc.intro.next")}</Btn>}
     >
       <div className="stack tight">
-        <span className="cap">{step.groups > 1 ? t("mc.intro.cap", { n: step.group, m: step.groups }) : t("mc.intro.capOne")}</span>
+        <div className="hrow between">
+          <span className="cap">{step.groups > 1 ? t("mc.intro.cap", { n: step.group, m: step.groups }) : t("mc.intro.capOne")}</span>
+          {zt === "zh" ? <PinyinSwitch compact /> : null}
+        </div>
         <p className="sub small">{t("mc.intro.note")}</p>
       </div>
       <ul className="wi-list" data-testid="pl-words">
         {step.words.map((w) => (
           <li className="card wi-word" key={w.word_id} data-testid={`pl-word-${w.word_id}`}>
             <div className="wi-head">
-              <b className="wi-en" lang="en">{w.en}</b>
-              <SpeakButton text={w.speech_text} kid={kid} label={t("mc.listen")} ariaLabel={t("mc.listenWord", { w: w.en })} testId={`pl-speak-${w.word_id}`} />
+              <b className="wi-en">
+                <Tl text={w.en} target={zt} pinyin={w.pinyin} testId={`pl-word-text-${w.word_id}`} />
+              </b>
+              <span className="hrow">
+                <SpeakButton text={w.speech_text} voice={voiceOf(zt)} kid={kid} label={t("mc.listen")} ariaLabel={t("mc.listenWord", { w: w.en })} testId={`pl-speak-${w.word_id}`} />
+                {zt === "zh" ? (
+                  <StrokesButton word={w.en} pinyin={w.pinyin ?? null} chars={w.strokes?.length ? w.strokes : hanChars(w.en)} testId={`pl-strokes-${w.word_id}`} />
+                ) : null}
+              </span>
             </div>
             <span className="wi-gloss">{l(w.gloss)}</span>
             {w.example_en ? (
               <span className="wi-ex">
-                <span lang="en">{w.example_en}</span>
+                <Tl text={w.example_en} target={zt} pinyin={w.example_pinyin} />
                 {w.example_gloss ? <span className="sub small">{l(w.example_gloss)}</span> : null}
               </span>
             ) : null}
@@ -57,6 +74,7 @@ export function WordIntroView({ api, step, kid, top, error }: StepProps<Extract<
 /* ---------------------------------------------------------------- tip of the part «Фразы» */
 export function TipView({ api, step, top, error }: StepProps<Extract<LessonStep, { type: "tip" }>>) {
   const { t, l } = useI18n();
+  const zt = targetOf(step.lang);
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   const simpler = async () => {
@@ -104,7 +122,9 @@ export function TipView({ api, step, top, error }: StepProps<Extract<LessonStep,
                 onClick={() => setOpen((s) => (s.has(i) ? new Set([...s].filter((x) => x !== i)) : new Set([...s, i])))}
                 data-testid={`pl-ex-${i}`}
               >
-                <span className="en" lang="en">{e.en}</span>
+                <span className="en">
+                  <Tl text={e.en} target={zt} pinyin={e.pinyin} />
+                </span>
                 {open.has(i) ? <span className="gloss">{l(e.gloss)}</span> : null}
               </button>
             ))}
@@ -115,7 +135,9 @@ export function TipView({ api, step, top, error }: StepProps<Extract<LessonStep,
         <div className="card pen simpler" key={i} data-testid="pl-simpler-card">
           <span className="cap">{t("pl.ex.simplerTitle")} · {t(`pl.ex.source.${s.source}` as MessageKey)}</span>
           {s.explanation ? <p className="sub ink">{l(s.explanation)}</p> : null}
-          <b lang="en">{s.example_en}</b>
+          <b>
+            <Tl text={s.example_en} target={zt} pinyin={s.example_pinyin} />
+          </b>
           <span className="sub">{l(s.example_gloss)}</span>
         </div>
       ))}
@@ -168,19 +190,19 @@ export function PartDoneView({ api, step, kid, top, error, onLater }: StepProps<
 
 /* ---------------------------------------------------------------- «Послушай и выбери» */
 /** Plays the word once when the item shows (no tap needed where the browser allows it), then by the big button. */
-export function ListenPrompt({ text, kid }: { text: string; kid: boolean }) {
+export function ListenPrompt({ text, kid, voice = "en-GB" }: { text: string; kid: boolean; voice?: Voice }) {
   const { t } = useI18n();
   const played = useRef(false);
   useEffect(() => {
     if (played.current || !text) return;
     played.current = true;
     // autoplay may be refused (iOS without a gesture): the button stays
-    void playSpeech(text, "en-GB", { speed: kid ? "slow" : "normal" }).catch(() => undefined);
+    void playSpeech(text, voice, { speed: kid ? "slow" : "normal" }).catch(() => undefined);
     return () => stopSpeech();
-  }, [text, kid]);
+  }, [text, kid, voice]);
   return (
     <div className="listen" data-testid="pl-listen">
-      <SpeakButton big text={text} kid={kid} label={t("mc.listen.again")} testId="pl-listen-again" />
+      <SpeakButton big text={text} voice={voice} kid={kid} label={t("mc.listen.again")} testId="pl-listen-again" />
       <span className="sub small">{t("mc.listen.again")}</span>
     </div>
   );
@@ -194,9 +216,13 @@ export function PairsBoard(props: {
   locked: boolean;
   /** after the check: the wrong pairs (from the right pairs of the feedback) */
   checked: { correct: boolean; correct_answer: string | null } | null;
+  /** sprint 10: Chinese — characters with the pinyin of `left_pinyin` (by the switch; the easy mode — always) */
+  target?: Target;
+  easy?: boolean;
 }) {
   const { t } = useI18n();
   const { pairs, state, locked, checked } = props;
+  const zt = props.target ?? "en";
   const wrong = checked && !checked.correct ? pairsCorrection(checked.correct_answer, pairs.left) : new Map<number, string>();
   const num = (l: number) => state.pairs.findIndex((p) => p[0] === l) + 1;
   const tap = (side: "left" | "right", i: number) => {
@@ -207,7 +233,7 @@ export function PairsBoard(props: {
     <div className="stack tight">
       <p className="sub small">{t("mc.pairs.note")}</p>
       <div className="pairs" data-testid="pl-pairs">
-        <div className="pairs-col" role="group" aria-label={t("mc.pairs.left")} lang="en">
+        <div className="pairs-col" role="group" aria-label={t(byTarget("mc.pairs.left", zt))} lang={textLangOf(zt)}>
           {pairs.left.map((w, i) => {
             const p = pairOfLeft(state, i);
             const bad = wrong.has(i);
@@ -222,7 +248,7 @@ export function PairsBoard(props: {
                 data-testid={`pl-pair-l-${i}`}
               >
                 {p ? <span className="pair-n" aria-label={t("mc.pairs.pair", { n: num(i) })}>{num(i)}</span> : null}
-                <span>{w}</span>
+                {zt === "zh" ? <Tl text={w} target="zh" pinyin={pairs.left_pinyin?.[i] ?? null} easy={props.easy} /> : <span>{w}</span>}
                 {bad ? <span className="pair-mark">✗ <span className="sr">{t("mc.pairs.wrong")}</span></span> : null}
               </button>
             );
@@ -256,7 +282,13 @@ export function PairsBoard(props: {
         <ul className="list" data-testid="pl-pairs-right">
           {[...wrong.entries()].map(([i, g]) => (
             <li className="row" key={i}>
-              <span className="t"><b lang="en">{t("mc.pairs.rightIs", { en: pairs.left[i] ?? "", gloss: g })}</b></span>
+              <span className="t">
+                <b>
+                  <WithText template={t("mc.pairs.rightIs", { en: SLOT, gloss: g })}>
+                    <span lang={textLangOf(zt)}>{pairs.left[i] ?? ""}</span>
+                  </WithText>
+                </b>
+              </span>
             </li>
           ))}
         </ul>

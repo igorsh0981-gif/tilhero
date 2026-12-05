@@ -12,6 +12,8 @@ import { StateChip } from "../skills/SkillMap";
 import { useStartSession } from "./startSession";
 import { canRate } from "../../domain/micro";
 import { RateLesson } from "./TooHard";
+import { Tl } from "../../ui/zh";
+import { langOfText, targetOfText } from "../../domain/zh";
 
 /** The evaluation as it is now: after an appeal or a QA re-evaluation the newer record replaces the old one. */
 async function actualEvaluation(read: (id: string) => Promise<EvaluationView>, id: string): Promise<{ shown: EvaluationView; original: EvaluationView; corrected: boolean }> {
@@ -146,10 +148,10 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
                         {x.evidence.trim() ? (
                           <>
                             <span className="sub small">{t("sm.yours")}</span>
-                            <span className="was" lang="en">{x.evidence}</span>
+                            <span className="was" lang={langOfText(x.evidence)}>{x.evidence}</span>
                           </>
                         ) : null}
-                        {x.correction.trim() ? <span className="now" lang="en">{t("sm.better", { text: x.correction })}</span> : null}
+                        {x.correction.trim() ? <span className="now" lang={langOfText(x.correction)}>{t("sm.better", { text: x.correction })}</span> : null}
                       </div>
                     )}
                   </Margin>
@@ -163,14 +165,14 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
                 {wrongItems(e).length ? (
                   wrongItems(e).map((i) => (
                     <div className="card stack tight" key={i.item_id} data-testid={`sm-item-${i.item_id}`}>
-                      <b lang="en">{i.prompt_en}</b>
+                      <b lang={langOfText(i.prompt_en)}>{i.prompt_en}</b>
                       <dl className="ans">
                         <dt>{t("sm.yourAnswer")}</dt>
-                        <dd lang="en">{i.your_answer ?? t("sm.noAnswer")}{i.hinted ? ` · ${t("sm.hinted")}` : ""}</dd>
+                        <dd lang={i.your_answer ? langOfText(i.your_answer) : undefined}>{i.your_answer ?? t("sm.noAnswer")}{i.hinted ? ` · ${t("sm.hinted")}` : ""}</dd>
                         {i.correct_answer ? (
                           <>
                             <dt>{t("sm.rightAnswer")}</dt>
-                            <dd lang="en">{i.correct_answer}</dd>
+                            <dd lang={langOfText(i.correct_answer)}>{i.correct_answer}</dd>
                           </>
                         ) : null}
                       </dl>
@@ -215,7 +217,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
                 <ul className="list" data-testid="sm-words">
                   {s.key_words.map((k) => (
                     <li className="row" key={k.en}>
-                      <span className="t"><b lang="en">{k.en}</b><span>{l(k.gloss)}</span></span>
+                      <span className="t"><b><Tl text={k.en} target={targetOfText(k.en)} pinyin={k.pinyin} /></b><span>{l(k.gloss)}</span></span>
                     </li>
                   ))}
                 </ul>

@@ -39,7 +39,11 @@ describe("GET /v1/languages (AT-31)", () => {
     const body = res.json();
     expect(body.active_pair_id).toBe("ru-en");
     expect(body.pairs.map((p: { pair_id: string }) => p.pair_id)).toEqual(["ru-en", "en-kk", "ru-uz"]);
-    expect(body.pairs[0]).toEqual({ pair_id: "ru-en", source: "ru", target: "en", title: { ru: "Английский (объяснения на русском)", uz: "Английский (объяснения на русском) (uz)" }, status: "published", available: true });
+    // спринт 10 (bff.ts «Спринт 10 · поток F»): + level_labels (у en-core подписей нет — null) и features (у английского — всё)
+    expect(body.pairs[0]).toEqual({
+      pair_id: "ru-en", source: "ru", target: "en", title: { ru: "Английский (объяснения на русском)", uz: "Английский (объяснения на русском) (uz)" }, status: "published", available: true,
+      level_labels: null, features: { duels: true, pair_lessons: true, media: true, reading: true, pronunciation: true },
+    });
     expect(body.pairs.filter((p: { available: boolean }) => p.available)).toHaveLength(1);
     await get("/v1/languages");
     expect(h.fake.content.pairsCalls).toBe(1);
@@ -190,7 +194,8 @@ describe("сценарии (AT-37, AT-38)", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().items.map((x: { scenario_id: string }) => x.scenario_id)).toEqual(["sc-travel-hotel"]);
     const call = h.fake.callsTo("catalog", "GET", "/internal/v1/scenarios")[0]!;
-    expect(call.query).toEqual({ audience: "adults", goal: "travel", level: "A1", limit: "20" });
+    // спринт 10: сценарии практики — активной пары (pair_id из плана)
+    expect(call.query).toEqual({ audience: "adults", goal: "travel", level: "A1", limit: "20", pair_id: "ru-en" });
     const all = (await get("/v1/scenarios")).json().items;
     expect(all).toHaveLength(2);
     expect(JSON.stringify(all)).not.toContain("secret graph");
