@@ -1,28 +1,38 @@
-# Navoiy (CosyVoice2) на CPU: подмножество requirements.txt CosyVoice @074ca6dc (те же версии), без обучения и GPU —
-# без deepspeed, tensorrt, onnxruntime-gpu, gradio, fastapi, lightning, modelscope и wetext (нормализация текста — своя
-# и uztts модели; wetext при старте скачивает FST из ModelScope). torch/torchaudio — отдельным шагом из CPU-индекса
-# PyTorch; openai-whisper — без зависимостей (иначе тянет triton), pyworld — собирается из исходников (только обучение).
-numpy==1.26.4
+# Navoiy (CosyVoice2) на CPU: requirements.txt CosyVoice @074ca6dc целиком и в тех же версиях, кроме GPU, сервинга и
+# обучения. Исключены: deepspeed, tensorrt-cu12*, onnxruntime-gpu (→ onnxruntime той же версии), fastapi, fastapi-cli,
+# uvicorn, gradio, grpcio, grpcio-tools, pydantic (веб-сервер CosyVoice), tensorboard (только cosyvoice.utils.train_utils).
+# torch/torchaudio 2.3.1 — отдельным шагом из CPU-индекса PyTorch; openai-whisper — без зависимостей (иначе тянет
+# triton, он только для GPU), его зависимости ниже; pyworld — собирается из исходников отдельным шагом (Dockerfile).
+# hydra-core, lightning, rich, gdown, wget, matplotlib импортирует matcha.utils (путь cosyvoice.flow.flow_matching →
+# matcha.models.components.flow_matching), без них yaml модели не загружается.
 conformer==0.3.2
 diffusers==0.29.0
+gdown==5.1.0
+hydra-core==1.3.2
 HyperPyYAML==1.2.3
 inflect==7.3.1
 librosa==0.10.2
+lightning==2.2.4
 matplotlib==3.7.5
+modelscope==1.20.0
+networkx==3.1
+numpy==1.26.4
 omegaconf==2.3.0
+onnx==1.16.0
 onnxruntime==1.18.0
+protobuf==4.25
 pyarrow==18.1.0
+rich==13.7.1
 soundfile==0.12.1
 transformers==4.51.3
-einops
-regex
-scipy
-tqdm
-pyyaml
-# openai-whisper==20231117 без зависимостей: его собственные
+x-transformers==2.11.24
+wetext==0.0.4
+wget==3.2
+# зависимости openai-whisper==20231117 (сам — без зависимостей, см. Dockerfile)
 numba==0.60.0
 more-itertools
 tiktoken
+tqdm
 # стенд
 huggingface_hub>=0.30,<1.0
 lameenc>=1.7

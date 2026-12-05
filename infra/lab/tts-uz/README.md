@@ -73,7 +73,8 @@
 Build-arg (менять без нужды не надо): ревизии весов `NAVOIY_REVISION`, `COSYVOICE2_REVISION`,
 `CHATTERBOX_BASE_REVISION`, `CHATTERBOX_UZ_REVISION`, `SPEECHT5_UZ_REVISION`, `SPEECHT5_HIFIGAN_REVISION` (пока `main`),
 `XVECTORS_REVISION`; код — `COSYVOICE_COMMIT`, `CHATTERBOX_TOOLKIT_COMMIT`; `TORCH_INDEX_URL` (CPU-индекс PyTorch);
-`LAB_FETCH_STRICT=1` — валить сборку при сбое скачивания.
+`LAB_FETCH_STRICT=1` — валить сборку при сбое скачивания; `LAB_SELFCHECK_DEEP=0` — без загрузки модели при сборке
+(Navoiy; глубокая проверка добавляет к сборке ≈ 2–5 мин и ≈ 4–6 ГБ памяти сборщика).
 
 ## Что смотреть в логах
 
@@ -85,8 +86,12 @@ Build-arg (менять без нужды не надо): ревизии вес�
 - Navoiy: в лог печатаются `requirements.txt`, `inference.py` и `emotions_40h.json` из репозитория модели — по ним
   видно, как авторы вызывают CosyVoice (если режим стенда разойдётся с их скриптом — `NAVOIY_MODE=cli`).
 - Chatterbox: `adapter_config.json`, `docs/ADAPTER_RECONSTRUCTION.md`, `scripts/uz_normalize.py` адаптера.
-- `SELFCHECK <кандидат>: ok {...}` — импорты, версии, файлы на месте. `ОШИБКИ` — сборка не падает, но кандидат
-  упадёт при старте с той же причиной.
+- `SELFCHECK <кандидат>: ok {...}` — импорты, версии, файлы на месте; `SELFCHECK <кандидат> ошибка: …` — по строке
+  на ошибку (сборка не падает, но кандидат упадёт при старте с той же причиной). У Navoiy проверка полная:
+  импорт всех модулей `cosyvoice` и `matcha` пути инференса (`walked_modules`), каждая ссылка `!new:`/`!name:` из
+  `cosyvoice2.yaml` модели — тем же `pydoc.locate`, что у hyperpyyaml (`yaml.references`), и при
+  `LAB_SELFCHECK_DEEP=1` (по умолчанию) — загрузка модели и синтез «Salom, doʻstim.» тем же кодом, что на стенде
+  (`deep: load_seconds, synth_seconds, audio_seconds, peak_rss_mb`). `deep: …` в ошибках — модель не заработает.
 
 **Работа** (Railway logs сервиса; строки `LAB {...}` — JSON):
 - `[lab] старт: кандидаты [...], окружение {...}` — сколько ядер видно, квота cgroup, потоки, лимит памяти.

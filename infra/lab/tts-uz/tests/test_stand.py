@@ -141,3 +141,24 @@ def test_reference_from_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
     monkeypatch.setenv("NAVOIY_REF_URL", "http://example.com/voice.wav")
     with pytest.raises(ValueError, match="https"):
         reference_from_env("NAVOIY")
+
+
+def test_selfcheck_yaml_and_deep(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from lab import selfcheck
+
+    conf = tmp_path / "model.yaml"
+    conf.write_text("a: !new:collections.OrderedDict\nb: !name:json.dumps\nc: !new:nowhere_module_x.Thing\n")
+    used, refs, errors = selfcheck.yaml_references([tmp_path / "missing.yaml", conf])
+    assert used == conf and refs == ["collections.OrderedDict", "json.dumps", "nowhere_module_x.Thing"]
+    assert errors == ["yaml nowhere_module_x.Thing: не найдено"]
+    count, walk_errors = selfcheck.walk_modules(("lab",), ("lab.runners",))
+    assert count >= 8 and walk_errors == []
+    monkeypatch.setenv("LAB_TONE_LOAD_SECONDS", "0")
+    monkeypatch.setenv("LAB_TONE_RTF", "0")
+    monkeypatch.delenv("LAB_TONE_FAIL", raising=False)
+    report = selfcheck.check("tone", with_deep=True)
+    assert report["errors"] == [] and report["deep"]["audio_seconds"] > 0.2
+    monkeypatch.setenv("LAB_TONE_FAIL", "load")
+    report = selfcheck.check("tone", with_deep=True)
+    assert report["errors"] and report["errors"][0].startswith("deep: RuntimeError")
+    assert selfcheck.main(["--deep", "tone"]) == 1

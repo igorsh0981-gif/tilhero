@@ -16,7 +16,7 @@
 | Лицензия кода и весов | **Apache-2.0** (LICENSE и NOTICE в репозитории; база и код CosyVoice — Apache-2.0) | **MIT** (адаптер и база); инструментарий дообучения — Apache-2.0 | **MIT** |
 | Данные обучения | в карточке не указаны (рядом — `aisha-org/uzbek-tts-corpus-v1`, `uzbek-emotion-tts`, лицензии не указаны); по имени чекпоинта ≈ 600 ч | ≈ 111 ч, 108 745 фраз: USC `murodbek/uzbek-speech-corpus` (CC-BY-4.0), Common Voice uz (CC0), «islomov YouTube-derived» (Apache-2.0 со слов автора) | «unknown dataset» |
 | Веса на диске | 2,0 ГБ чекпоинт + база без `llm.pt` ≈ 2,1 ГБ | 2,1 ГБ T3 + 1,1 ГБ S3Gen + 0,4 ГБ адаптер | 0,58 ГБ + 0,05 ГБ вокодер |
-| Зависимости | torch 2.3.1, transformers 4.51, onnxruntime, openai-whisper (мел-спектр), код CosyVoice + Matcha-TTS | torch 2.6, transformers 4.46, peft 0.17, chatterbox-tts 0.1.2 (s3tokenizer, perth) | torch, transformers, sentencepiece |
+| Зависимости | requirements CosyVoice без GPU: torch 2.3.1, transformers 4.51, onnxruntime, openai-whisper (мел-спектр), hydra-core и lightning (их импортирует Matcha-TTS), код CosyVoice + Matcha-TTS | torch 2.6, transformers 4.46, peft 0.17, chatterbox-tts 0.1.2 (s3tokenizer, perth) | torch, transformers, sentencepiece |
 | Память (оценка) | 4–6 ГБ | 4–5 ГБ | ≈ 1 ГБ |
 | Скорость на CPU | не опубликована (карточка: задержка не оценивалась, скрипт — CUDA); LLM авторегрессивна (25 токенов/с звука) + flow matching 10 шагов — ждём RTF > 1 на 2 vCPU | не опубликована («runs on CPU»); T3 авторегрессивна + S3Gen flow matching — ждём RTF ≈ 1–3 на 2 vCPU | малая модель — ждём RTF ≪ 1 |
 | Качество (заявлено) | метрик нет, только демо | метрик нет; слепое прослушивание автора, 70 образцов | 2000 шагов, валидационная потеря росла (0,431 → 0,457) |
