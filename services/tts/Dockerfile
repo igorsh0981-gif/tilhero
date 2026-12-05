@@ -60,16 +60,17 @@ RUN set -eu; \
 # fp32) и .int8.onnx (114 МБ, 0,874) — build-arg KOKORO_MODEL (и TTS_ZH_MODEL — его же имя в рантайме). Голоса — все
 # 100 дикторов в voices-v1.1-zh.bin (53 МБ): смена голоса — переменной TTS_VOICE_ZH_CN / TTS_VOICE_ZH_CN_M без сборки.
 # SHA-256 — build-arg KOKORO_SHA256_MODEL / KOKORO_SHA256_VOICES: заданы — сверяются (несовпадение — сборка падает);
-# не заданы — sha256sum печатается в лог сборки («KOKORO_SHA256 not pinned …»), суммы закрепляются здесь следующим
-# коммитом (со стенда разработки GitHub Releases недоступен — как суммы модели распознавания 20.11.2026). Файл
-# kokoro-v1.1-zh.onnx в релизе уже заменяли (файл от 1.03.2025 → переэкспорт) — суммы обязательны к закреплению.
+# не заданы — sha256sum печатается в лог сборки («KOKORO_SHA256 not pinned …»). Суммы ниже закреплены 05.12.2026 по
+# логу первой сборки в Railway (kokoro-v1.1-zh.onnx 325 506 167 байт, voices-v1.1-zh.bin 53 815 880 байт). Файл
+# kokoro-v1.1-zh.onnx в релизе уже заменяли (файл от 1.03.2025 → переэкспорт) — поэтому суммы обязательны. Сумма модели —
+# для fp32 kokoro-v1.1-zh.onnx: другой KOKORO_MODEL (например .int8.onnx) — только вместе с его KOKORO_SHA256_MODEL.
 FROM debian:bookworm-slim AS kokoro
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 ARG KOKORO_RELEASE=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1
 ARG KOKORO_MODEL=kokoro-v1.1-zh.onnx
-ARG KOKORO_SHA256_MODEL=
-ARG KOKORO_SHA256_VOICES=
+ARG KOKORO_SHA256_MODEL=859f9ded9f53be16c24857cdab3254a45da53c3afd5ba6ef134c7de3f822e326
+ARG KOKORO_SHA256_VOICES=14cb6186c99e4f6016871405f62046c5df863ae27465cbdc4ee08be7dd703acd
 WORKDIR /kokoro
 RUN set -eu; \
     fetch() { curl -fsSL --retry 3 -o "$1" "$KOKORO_RELEASE/$1"; \
