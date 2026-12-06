@@ -20,7 +20,7 @@ export const uzZh: Record<keyof typeof ruZh, string> = {
   "zh.strokes.aria": "Chiziqlar tartibi animatsiyasi: {w}",
   "zh.rv.hanzi.instr": "Qanday yozilishini tanlang",
   "zh.rv.pinyin.instr": "Qanday oʻqiladi? Pinyinni tanlang",
-  "zh.langs.text": "Ingliz va xitoy tillarini navbatma-navbat oʻrganing. Har bir tilning oʻz rejasi, darajasi, darslari, lugʻati va takrorlashlari bor. Seriya, tillar, qahramonlar va obuna — umumiy.",
+  "zh.langs.text": "Ingliz va xitoy tillarini navbatma-navbat oʻrganing. Har bir tilning oʻz rejasi, darajasi, darslari, lugʻati va takrorlashlari bor. Seriya, tillar balansi, qahramonlar va obuna — umumiy.",
   "zh.langs.learn": "Oʻrganish",
   "zh.langs.learning": "Hozir oʻrganyapman",
   "zh.langs.switched": "Endi oʻrganamiz: {lang}",

@@ -28,6 +28,8 @@ export const uzWords: Record<keyof typeof ruWords, string> = {
   "mc.choice.meaning": "Bu nimani anglatadi?",
   "mc.listen.instr": "Tinglang va soʻzni tanlang",
   "mc.listen.again": "Yana tinglash",
+  // sprint 11 (F11-1): Uzbek cannot sound now — the phrase of «на слух» as text
+  "mc.listen.noVoice": "Ovoz hozir mavjud emas — oʻqing va uni variantlar orasidan toping:",
   "mc.pairs.left": "Inglizcha",
   "mc.pairs.right": "Tarjima",
   "mc.pairs.note": "Soʻzni, keyin uning tarjimasini bosing. Juftni olib tashlash uchun uni yana bosing.",

@@ -11,7 +11,7 @@ import { OKINA, TUTUK } from "@tilhero/contracts/uz";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MockContent } from "../e2e/fixtures/content";
 import { MockLessons, UZ_LESSON } from "../e2e/fixtures/lessons";
 import { MockMemory, compareTypedUz } from "../e2e/fixtures/memory";
@@ -31,16 +31,18 @@ import { reviewOptionsLang } from "../src/screens/memory/ReviewPlayer";
 import { SpeakButton } from "../src/screens/memory/parts";
 import { AppProvider, type AppCtx } from "../src/state/app";
 import { useNav } from "../src/state/nav";
-import { quietSpeechFailure, resetSpeechModes, speechModeOf, uzPairVoice } from "../src/state/speechMode";
+import { PROBE_FIRST_MS, quietSpeechFailure, resetSpeechModes, speechFailureOf, speechModeOf, uzPairVoice } from "../src/state/speechMode";
 import { courseBands } from "../src/state/study";
 import { deviceLangOf, isUzVariant, pickUzbekVoice, pickVoice } from "../src/tg/speech";
-import { createSpeechPlayer, SpeechUnavailableError, type AudioLike } from "../src/tg/tts";
+import { AudioPlaybackError, createSpeechPlayer, setSpeechSource, SpeechUnavailableError, type AudioLike } from "../src/tg/tts";
+import { ListenPrompt } from "../src/screens/lessons/microSteps";
 import { fallbackLang, Lc } from "../src/ui/lc";
 import { PopupHost, ToastHost } from "../src/ui/overlays";
 import { insertAt, notLatin, UZ_KEYS, UzKeys } from "../src/ui/uz";
 
 const ME = "6f1c2b3a-1111-4a2b-9c3d-000000000011";
 const RU = (ru: string) => ({ ru, uz: "" });
+const CYR_RE = /[Ѐ-ӿ]/;
 
 beforeEach(() => {
   resetSpeechModes();
@@ -286,6 +288,165 @@ describe("the voice of Uzbek (К7, AT-136)", () => {
       </I18nProvider>,
     );
     expect(screen.getByTestId("sp-uz")).toBeInTheDocument();
+  });
+});
+
+/* ================================================================ F11-1: Uzbek that cannot sound */
+
+describe("F11-1: a failure of the Uzbek voice — per phrase, back after a pause, «на слух» as text", () => {
+  const uzServer = () => ({ langs: new MockContent().languages({ uz: { voice: "server" } }) }) as unknown as AppCtx;
+  const notPrepared = () => new SpeechUnavailableError(undefined, new ApiError(503, "VOICE_NOT_PREPARED", "x", { variant: "uz-UZ" }));
+  const voiceOff = () => new SpeechUnavailableError(undefined, new ApiError(503, "VOICE_UNAVAILABLE", "x", { variant: "uz-UZ" }));
+  beforeAll(() => {
+    // jsdom has no media playback: the shared audio element of the app (the player runs as is and creates it here)
+    // stays quiet in the next suites of this file too (restoreMocks would bring jsdom's «not implemented» back)
+    HTMLMediaElement.prototype.play = () => Promise.resolve();
+    HTMLMediaElement.prototype.pause = () => undefined;
+  });
+  beforeEach(() => {
+    // jsdom: no object URLs
+    vi.stubGlobal("URL", Object.assign(Object.create(URL), URL, { createObjectURL: () => "blob:uz", revokeObjectURL: () => undefined }));
+  });
+  afterEach(() => {
+    setSpeechSource(null);
+  });
+  const speak = (texts: string[]) => (
+    <I18nProvider initial="ru">
+      <AppProvider value={uzServer()}>
+        {texts.map((x) => (
+          <SpeakButton key={x} text={x} voice="uz-UZ" testId={`sp-${x}`} />
+        ))}
+      </AppProvider>
+    </I18nProvider>
+  );
+
+  it("what a failure means: VOICE_NOT_PREPARED — one phrase; the voice off, the BFF, the network — the voice; the file did not start — nothing", () => {
+    expect(speechFailureOf(notPrepared())).toBe("phrase");
+    expect(speechFailureOf(new ApiError(503, "VOICE_NOT_PREPARED", "x"))).toBe("phrase");
+    expect(speechFailureOf(voiceOff())).toBe("language");
+    expect(speechFailureOf(new SpeechUnavailableError(undefined, new ApiError(503, "SPEECH_UNAVAILABLE", "x", { service: "tts" })))).toBe("language");
+    expect(speechFailureOf(new SpeechUnavailableError(undefined, new ApiError(0, "NETWORK", "x")))).toBe("language");
+    expect(speechFailureOf(new SpeechUnavailableError())).toBe("language");
+    expect(speechFailureOf(new SpeechUnavailableError(undefined, new AudioPlaybackError()))).toBe("again");
+    // autoplay refused without a gesture (iOS): nothing is marked, the caller may say «недоступно» as for English
+    expect(quietSpeechFailure("uz-UZ", new SpeechUnavailableError(undefined, new AudioPlaybackError()), "salom")).toBe(false);
+  });
+
+  it("a 503 of the voice (VOICE_UNAVAILABLE, VOICE_NOT_PREPARED) is not «Нет связи»: the BFF answers, one voice is off", async () => {
+    const seen: boolean[] = [];
+    for (const code of ["VOICE_UNAVAILABLE", "VOICE_NOT_PREPARED", "UPSTREAM_GONE"]) {
+      const fetchImpl = (async () =>
+        new Response(JSON.stringify({ code, message: "x", trace_id: "t", details: { variant: "uz-UZ" } }), { status: 503, headers: { "content-type": "application/json" } })) as typeof fetch;
+      const client = new ApiClient({ baseUrl: "", fetchImpl, storage: null, timezone: () => "Asia/Tashkent", hooks: { onConnectivity: (ok) => void seen.push(ok) } });
+      await expect(client.blob("/v1/speech", { body: { text: "salom", variant: "uz-UZ", speed: "normal" } }, "POST")).rejects.toMatchObject({ status: 503, code });
+    }
+    // an unknown 503 — still the banner (as before)
+    expect(seen).toEqual([true, true, false]);
+  });
+
+  it("the player keeps the reason: 503 VOICE_NOT_PREPARED and no device voice → SpeechUnavailableError with the ApiError", async () => {
+    const audio: AudioLike = { src: "", play: () => Promise.resolve(), pause: () => undefined, addEventListener: () => undefined, removeEventListener: () => undefined };
+    const player = createSpeechPlayer({
+      createAudio: () => audio,
+      createObjectURL: () => "blob:x",
+      revokeObjectURL: () => undefined,
+      device: { voice: async () => null, speak: async () => false, stop: () => undefined },
+    });
+    player.setSource(async () => {
+      throw new ApiError(503, "VOICE_NOT_PREPARED", "x", { variant: "uz-UZ" });
+    });
+    const e: unknown = await player.playSpeech("rahmat", "uz-UZ").then(() => null, (x: unknown) => x);
+    expect(e).toBeInstanceOf(SpeechUnavailableError);
+    expect((e as SpeechUnavailableError).reason).toMatchObject({ status: 503, code: "VOICE_NOT_PREPARED" });
+    expect(speechFailureOf(e)).toBe("phrase");
+  });
+
+  it("VOICE_NOT_PREPARED of one phrase hides only its button; the other phrases keep theirs", async () => {
+    render(speak(["salom", "rahmat"]));
+    expect(screen.getByTestId("sp-salom")).toBeInTheDocument();
+    act(() => {
+      expect(quietSpeechFailure("uz-UZ", notPrepared(), "rahmat")).toBe(true);
+    });
+    await waitFor(() => expect(screen.queryByTestId("sp-rahmat")).toBeNull());
+    expect(screen.getByTestId("sp-salom")).toBeInTheDocument();
+  });
+
+  it("the voice off: the buttons go — not until the restart: after the pause one quiet probe, the pause doubles; the server answers — they come back", async () => {
+    let now = 1_000_000;
+    resetSpeechModes(() => now);
+    const source = vi.fn(async (_req: unknown, _o: { quiet: boolean }): Promise<Blob> => {
+      throw new ApiError(503, "VOICE_UNAVAILABLE", "x", { variant: "uz-UZ" });
+    });
+    setSpeechSource(source);
+    const { rerender } = render(<div key="a">{speak(["salom"])}</div>);
+    await act(async () => undefined); // the prefetch of the button (the server mode)
+    act(() => {
+      expect(quietSpeechFailure("uz-UZ", voiceOff(), "salom")).toBe(true);
+    });
+    await waitFor(() => expect(screen.queryByTestId("sp-salom")).toBeNull());
+    source.mockClear();
+    // the next screen within the pause: no request
+    rerender(<div key="b">{speak(["salom", "yoʻq"])}</div>);
+    await act(async () => undefined);
+    expect(screen.queryByTestId("sp-yoʻq")).toBeNull();
+    expect(source).not.toHaveBeenCalled();
+    // the pause is over, the voice is still off: one quiet probe per phrase, the buttons stay hidden
+    now += PROBE_FIRST_MS;
+    rerender(<div key="c">{speak(["salom"])}</div>);
+    await waitFor(() => expect(source).toHaveBeenCalledTimes(1));
+    expect(source.mock.calls[0]![1]).toEqual({ quiet: true });
+    await act(async () => undefined);
+    expect(screen.queryByTestId("sp-salom")).toBeNull();
+    // the pause doubled: a minute later — no probe yet
+    now += PROBE_FIRST_MS;
+    rerender(<div key="d">{speak(["salom"])}</div>);
+    await act(async () => undefined);
+    expect(source).toHaveBeenCalledTimes(1);
+    // the voice is back: the probe brings the buttons back (the sound is in the cache — the tap plays at once)
+    now += PROBE_FIRST_MS;
+    source.mockImplementation(async () => new Blob(["mp3"], { type: "audio/mpeg" }));
+    rerender(<div key="e">{speak(["salom", "rahmat"])}</div>);
+    expect(await screen.findByTestId("sp-salom")).toBeInTheDocument();
+    expect(await screen.findByTestId("sp-rahmat")).toBeInTheDocument();
+  });
+
+  it("a step «на слух» when the voice fails mid-lesson and the device has none: the phrase as text with a note — not «Послушать ещё раз» without a button", async () => {
+    setSpeechSource(async () => {
+      throw new ApiError(503, "VOICE_UNAVAILABLE", "x", { variant: "uz-UZ" });
+    });
+    render(
+      <I18nProvider initial="ru">
+        <AppProvider value={uzServer()}>
+          <ListenPrompt text="salom" kid={false} voice="uz-UZ" target="uz" />
+        </AppProvider>
+      </I18nProvider>,
+    );
+    // the autoplay asks the server (503), the device has no Uzbek voice → the text
+    const box = await screen.findByTestId("pl-listen-text");
+    expect(box).toHaveAttribute("role", "note");
+    expect(box).toHaveTextContent("Озвучка сейчас недоступна");
+    expect(within(box).getByTestId("pl-listen-text-phrase")).toHaveTextContent("salom");
+    expect(within(box).getByTestId("pl-listen-text-phrase")).toHaveAttribute("lang", "uz-Latn");
+    expect(screen.queryByTestId("pl-listen-again")).toBeNull();
+    expect(screen.queryByText("Послушать ещё раз")).toBeNull();
+  });
+
+  it("a step «на слух» of a phrase that is not prepared (the voice works): the text for it alone; Uzbek UI — the note in Uzbek", async () => {
+    act(() => {
+      quietSpeechFailure("uz-UZ", notPrepared(), "salom");
+    });
+    render(
+      <I18nProvider initial="uz">
+        <AppProvider value={uzServer()}>
+          <ListenPrompt text="salom" kid={false} voice="uz-UZ" target="uz" />
+          <SpeakButton text="rahmat" voice="uz-UZ" testId="sp-rahmat" />
+        </AppProvider>
+      </I18nProvider>,
+    );
+    const box = await screen.findByTestId("pl-listen-text");
+    expect(box).toHaveTextContent(translate("uz", "mc.listen.noVoice"));
+    expect(box).not.toHaveTextContent(CYR_RE);
+    expect(screen.getByTestId("sp-rahmat")).toBeInTheDocument();
   });
 });
 

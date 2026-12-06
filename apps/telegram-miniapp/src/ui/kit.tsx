@@ -182,12 +182,12 @@ export function ToggleRow(props: { title: string; note?: string; checked: boolea
 }
 
 /** Navigation row (list): title, optional value, chevron. */
-export function NavRow(props: { title: string; note?: string; value?: string; onClick: () => void; icon?: IconName; testId?: string; badge?: ReactNode }) {
+export function NavRow(props: { title: string; note?: string; value?: string; onClick: () => void; icon?: IconName; testId?: string; badge?: ReactNode; titleLang?: string }) {
   return (
     <button type="button" className="row" onClick={props.onClick} data-testid={props.testId}>
       {props.icon ? <span className="nic"><Icon name={props.icon} size={20} /></span> : null}
       <span className="t">
-        <b>{props.title}</b>
+        <b lang={props.titleLang}>{props.title}</b>
         {props.note ? <span>{props.note}</span> : null}
       </span>
       {props.badge}

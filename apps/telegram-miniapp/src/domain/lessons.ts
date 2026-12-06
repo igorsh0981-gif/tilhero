@@ -388,6 +388,8 @@ export const scoreWord = (s: 0 | 1 | 2 | 3 | null): ScoreWord => (s === null ? "
 export const ERROR_TYPES = [
   "missing_be", "third_person_s", "wrong_tense", "verb_form", "article", "preposition", "plural", "word_order", "question_form",
   "pronoun", "vocabulary", "gap_fill", "line_order", "wrong_choice", "grammar", "other",
+  // sprint 11: the evaluator of Uzbek (UzEvaluatorErrorCode) — and «spelling» of a check item (review F11-4)
+  "spelling", "case_suffix", "possessive_suffix", "personal_ending",
 ] as const;
 export type ErrorType = (typeof ERROR_TYPES)[number];
 export const errorType = (code: string): ErrorType => ((ERROR_TYPES as readonly string[]).includes(code) ? (code as ErrorType) : "other");

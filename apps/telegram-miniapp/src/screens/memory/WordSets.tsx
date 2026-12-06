@@ -10,6 +10,7 @@ import { useLoad } from "../../state/hooks";
 import { haptic } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, Chip, cx, ErrorLine, Pill, Seg, Skeleton } from "../../ui/kit";
+import { fallbackLang } from "../../ui/lc";
 import { showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { SpeakButton } from "./parts";
@@ -30,7 +31,7 @@ const STATUS_TONE: Record<WordSetWordStatus, "ok" | "warn" | "mute" | undefined>
  */
 export function WordSetsSection({ focus }: { focus: boolean }) {
   const { bff, nav, session } = useApp();
-  const { t, l } = useI18n();
+  const { t, l, lang } = useI18n();
   const study = useStudy();
   const me = session.learner.learner_id;
   if (memory.learner !== me) Object.assign(memory, { learner: me, cat: "pos", level: null });
@@ -85,7 +86,7 @@ export function WordSetsSection({ focus }: { focus: boolean }) {
       ) : (
         <div className="pad ws-grid" data-testid="ws-list">
           {shown.map((s) => (
-            <SetCard key={s.set_id} s={s} title={l(s.title)} onOpen={() => nav.push({ name: "wordSet", id: s.set_id })} />
+            <SetCard key={s.set_id} s={s} title={l(s.title)} titleLang={fallbackLang(lang, s.title)} onOpen={() => nav.push({ name: "wordSet", id: s.set_id })} />
           ))}
         </div>
       )}
@@ -93,14 +94,14 @@ export function WordSetsSection({ focus }: { focus: boolean }) {
   );
 }
 
-function SetCard({ s, title, onOpen }: { s: WordSetProgress; title: string; onOpen: () => void }) {
+function SetCard({ s, title, titleLang, onOpen }: { s: WordSetProgress; title: string; titleLang?: string; onOpen: () => void }) {
   const { t, tp } = useI18n();
   const study = useStudy();
   const p = setProgress(s);
   return (
     <button type="button" className="card ws-card" onClick={onOpen} data-testid={`ws-${s.set_id}`}>
       <span className="ws-ic" aria-hidden="true">{SET_ICON[s.icon] ?? "📘"}</span>
-      <b className="ws-title">{title}</b>
+      <b className="ws-title" lang={titleLang}>{title}</b>
       <span className="sub small">{study.level(s.level)} · {t("ws.wordsN", { n: s.total, w: tp("ws.wordsWord", s.total) })}</span>
       <span className="prog ok ws-prog" role="img" aria-label={t("ws.progressAria", { k: s.known, n: s.total })}>
         <span style={{ width: `${p.pct}%` }} />
@@ -118,7 +119,7 @@ function SetCard({ s, title, onOpen }: { s: WordSetProgress; title: string; onOp
  */
 export function WordSetScreen({ id }: { id: string }) {
   const { bff, nav, session } = useApp();
-  const { t, l, fmt } = useI18n();
+  const { t, l, fmt, lang } = useI18n();
   const study = useStudy();
   const kid = session.learner.kind === "child";
   const set = useLoad(() => bff.wordSet(id), [id, session.learner.learner_id]);
@@ -193,7 +194,7 @@ export function WordSetScreen({ id }: { id: string }) {
           <div className="stack loose">
             <div className="pad stack tight ws-head">
               <span className="ws-ic big" aria-hidden="true">{SET_ICON[s.icon] ?? "📘"}</span>
-              <p className="sub">{l(s.description)}</p>
+              <p className="sub" lang={fallbackLang(lang, s.description)}>{l(s.description)}</p>
               <div className="pills" data-testid="ws-counts">
                 <Pill tone="mute">{study.level(s.level)}</Pill>
                 {/* ✓ only when something is known (F9-10: no tick on «знаю 0 из 8») */}
@@ -212,7 +213,7 @@ export function WordSetScreen({ id }: { id: string }) {
                         <Tl text={w.en} target={targetOfText(w.en, study.target)} pinyin={w.pinyin} />
                       </b>
                       {w.forms.length ? <small lang="en">{t("ws.forms", { f: w.forms.join(", ") })}</small> : null}
-                      <span>{l(w.gloss)}</span>
+                      <span lang={fallbackLang(lang, w.gloss)}>{l(w.gloss)}</span>
                       <small className="ws-ex">
                         <Tl text={w.example_en} target={targetOfText(w.example_en, study.target)} pinyin={w.example_pinyin} />
                       </small>

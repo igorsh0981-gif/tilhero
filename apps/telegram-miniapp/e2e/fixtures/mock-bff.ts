@@ -81,8 +81,9 @@ export interface Scenario {
   lateResponseOnce?: Record<string, [number, string]>;
   /** release 4.1, POST /v1/speech: ok (default) — a small MP3; down — 503 SPEECH_UNAVAILABLE; delayMs — answer later;
    *  sprint 11: notPrepared — uz-* answer 503 VOICE_NOT_PREPARED (TTS_UZ_LIVE=false, the phrase is not prepared);
-   *  voiceOff — uz-* answer 503 VOICE_UNAVAILABLE (TTS_UZ_ENABLED=false while the pair says server) */
-  speech?: { mode?: "ok" | "down" | "notPrepared" | "voiceOff"; delayMs?: number };
+   *  voiceOff — uz-* answer 503 VOICE_UNAVAILABLE (TTS_UZ_ENABLED=false while the pair says server);
+   *  notPreparedTexts — only these uz texts answer 503 VOICE_NOT_PREPARED (review F11-1: one phrase, not the voice) */
+  speech?: { mode?: "ok" | "down" | "notPrepared" | "voiceOff"; delayMs?: number; notPreparedTexts?: string[] };
   /** sprint 5: dictionary, «Повторение дня», reading, pronunciation */
   memory?: MemoryScenario;
   /** sprint 10: Chinese (ru-zh) is published for teens and adults; zhActive — the plan studies it already */
@@ -764,7 +765,7 @@ export class MockBff {
         (zhVoice ? /[\u3400-\u9fff]/.test(b.text) && !/[A-Za-z\u00c0-\u024f\u0400-\u04ff]/.test(b.text) : uzVoice ? /[A-Za-z]/.test(b.text) && !/[\u0400-\u052f\u3400-\u9fff]/.test(b.text) : /[A-Za-z]/.test(b.text));
       if (!textOk || (b.variant !== "en-GB" && b.variant !== "en-US" && !zhVoice && !uzVoice)) return this.err(route, 422, "TEXT_INVALID", { field: "text" });
       if (uzVoice && (this.uz?.voice !== "server" || sp.mode === "voiceOff")) return this.err(route, 503, "VOICE_UNAVAILABLE", { variant: b.variant });
-      if (uzVoice && sp.mode === "notPrepared") return this.err(route, 503, "VOICE_NOT_PREPARED", { variant: b.variant });
+      if (uzVoice && (sp.mode === "notPrepared" || sp.notPreparedTexts?.includes(String(b.text)))) return this.err(route, 503, "VOICE_NOT_PREPARED", { variant: b.variant });
       return route.fulfill({ status: 200, contentType: "audio/mpeg", body: SPEECH_MP3, headers: { "cache-control": "private, max-age=86400" } });
     }
 

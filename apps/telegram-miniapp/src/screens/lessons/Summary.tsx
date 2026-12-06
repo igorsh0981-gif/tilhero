@@ -14,7 +14,7 @@ import { canRate } from "../../domain/micro";
 import { RateLesson } from "./TooHard";
 import { Tl } from "../../ui/zh";
 import { langOfText, targetOfText } from "../../domain/zh";
-import { Lc } from "../../ui/lc";
+import { fallbackLang, Lc } from "../../ui/lc";
 import { useStudy } from "../../state/study";
 import { isFixSummary, otherErrors } from "../../domain/check";
 import { CheckBlock } from "./CheckBlock";
@@ -44,7 +44,7 @@ async function actualEvaluation(read: (id: string) => Promise<EvaluationView>, i
 export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = false }: { sessionId: string; initial?: LessonSummary; /** just finished in the player */ fresh?: boolean }) {
   const study = useStudy();
   const { bff, nav, session } = useApp();
-  const { t, l } = useI18n();
+  const { t, l, lang } = useI18n();
   const kid = session.learner.kind === "child";
   // the summary passed by the player is shown at once; «Проверить оценку» re-requests it (evaluation null — later)
   const [fresh, setFresh] = useState(0);
@@ -254,7 +254,7 @@ export function LessonSummaryScreen({ sessionId, initial, fresh: justFinished = 
               <Margin>
                 <section className="card lift stack tight" aria-labelledby="sm-next" data-testid="sm-next">
                   <div className="cap" id="sm-next">{t("sm.next")} · {t("plan.meta", { level: s.next_lesson.level, n: s.next_lesson.duration_min })}</div>
-                  <h2 className="h2"><NoBreakHyphens text={l(s.next_lesson.title)} /></h2>
+                  <h2 className="h2" lang={fallbackLang(lang, s.next_lesson.title)}><NoBreakHyphens text={l(s.next_lesson.title)} /></h2>
                   <p className="sub"><Lc v={s.next_lesson.goal} /></p>
                   <Btn variant="secondary" onClick={() => nav.replace({ name: "lessonCard", id: s.next_lesson!.lesson_id })} data-testid="sm-next-open">
                     {t("sm.nextOpen")}

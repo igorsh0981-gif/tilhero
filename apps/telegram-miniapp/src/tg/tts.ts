@@ -38,9 +38,13 @@ export interface PlayOptions {
 
 /** Neither the server speech nor an English device voice: the caller says «недоступно». */
 export class SpeechUnavailableError extends Error {
-  constructor(message = "speech unavailable") {
+  /** sprint 11 (F11-1): why the server did not sound before the device fallback failed too — the ApiError of the BFF
+   *  (503 VOICE_NOT_PREPARED of one phrase vs the voice off), AudioPlaybackError (the file came, did not start) */
+  readonly reason: unknown;
+  constructor(message = "speech unavailable", reason?: unknown) {
     super(message);
     this.name = "SpeechUnavailableError";
+    this.reason = reason;
   }
 }
 
@@ -250,9 +254,9 @@ export function createSpeechPlayer(deps: SpeechDeps) {
         try {
           const ok = await plan.fallback(start, live);
           if (!live()) return;
-          done(ok || started ? undefined : new SpeechUnavailableError());
+          done(ok || started ? undefined : new SpeechUnavailableError(undefined, err));
         } catch {
-          if (live()) done(new SpeechUnavailableError());
+          if (live()) done(new SpeechUnavailableError(undefined, err));
         }
       };
 

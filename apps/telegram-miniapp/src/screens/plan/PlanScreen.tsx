@@ -6,6 +6,7 @@ import { useApp, usePlan } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { Icon } from "../../ui/Icon";
 import { Btn, Margin, NoBreakHyphens, Pill, Skeleton } from "../../ui/kit";
+import { fallbackLang } from "../../ui/lc";
 import { Bar } from "../../ui/shell";
 import { isCatalogUnavailable } from "../skills/SkillMap";
 import { useStudy } from "../../state/study";
@@ -48,7 +49,7 @@ export function Stages({ card }: { card: Pick<LessonCard, "stages" | "duration_m
 }
 
 export function LessonCardView({ card, reasons, n, onOpen }: { card: LessonCard; reasons?: readonly ReasonCode[]; n?: number; onOpen?: () => void }) {
-  const { t, l } = useI18n();
+  const { t, l, lang } = useI18n();
   const study = useStudy();
   return (
     <Margin note={n != null ? String(n) : undefined} tone="b">
@@ -56,8 +57,8 @@ export function LessonCardView({ card, reasons, n, onOpen }: { card: LessonCard;
         <div className="cap">
           {t("plan.meta", { level: study.level(card.level), n: card.duration_min })} · {t(`plan.kind.${card.kind}` as MessageKey)}
         </div>
-        <h3 className="h3">{l(card.title)}</h3>
-        <p className="sub">{l(card.goal)}</p>
+        <h3 className="h3" lang={fallbackLang(lang, card.title)}>{l(card.title)}</h3>
+        <p className="sub" lang={fallbackLang(lang, card.goal)}>{l(card.goal)}</p>
         <Stages card={card} />
         {reasons ? <ReasonPills codes={reasons} /> : null}
         {onOpen ? (
@@ -79,7 +80,7 @@ export function LessonCardView({ card, reasons, n, onOpen }: { card: LessonCard;
 export function PlanScreen() {
   const { bff, nav } = useApp();
   const plan = usePlan();
-  const { t, tp, l, fmt } = useI18n();
+  const { t, tp, l, fmt, lang } = useI18n();
   const tr = useLoad(() => bff.trajectory(), [plan.version, plan.goal, plan.learner_id]);
   const d = tr.data;
 
@@ -129,9 +130,9 @@ export function PlanScreen() {
                     <div className="cap" id="plan-next">
                       {t("plan.next")} · {t("plan.meta", { level: d.next.level, n: d.next.duration_min })}
                     </div>
-                    <h2 className="h2"><NoBreakHyphens text={l(d.next.title)} /></h2>
-                    <p className="sub ink">{l(d.next.goal)}</p>
-                    <p className="sub" data-testid="plan-explanation">{l(d.next.explanation)}</p>
+                    <h2 className="h2" lang={fallbackLang(lang, d.next.title)}><NoBreakHyphens text={l(d.next.title)} /></h2>
+                    <p className="sub ink" lang={fallbackLang(lang, d.next.goal)}>{l(d.next.goal)}</p>
+                    <p className="sub" lang={fallbackLang(lang, d.next.explanation)} data-testid="plan-explanation">{l(d.next.explanation)}</p>
                     <ReasonPills codes={d.next.reason_codes} />
                     <Stages card={d.next} />
                     <Btn disabled={!d.lessons_available} onClick={() => nav.push({ name: "lessonCard", id: d.next!.lesson_id })} data-testid="plan-start">
@@ -177,7 +178,7 @@ export function PlanScreen() {
                       return (
                         <div className="row ls-row" key={c.lesson_id}>
                           <span className="t">
-                            <b>{l(c.title)}</b>
+                            <b lang={fallbackLang(lang, c.title)}>{l(c.title)}</b>
                             <span>{fmt.date(c.completed_at)}</span>
                           </span>
                           <span className={mark === "passed" ? "v ok" : mark === "again" ? "v again" : "v"}>

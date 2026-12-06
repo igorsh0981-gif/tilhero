@@ -4,6 +4,7 @@ import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, ErrorLine, Skeleton } from "../../ui/kit";
+import { Lc } from "../../ui/lc";
 import { Bar } from "../../ui/shell";
 import { useStartSession } from "../lessons/startSession";
 import { langOfText, targetOfText } from "../../domain/zh";
@@ -51,7 +52,7 @@ export function ScenarioScreen({ id }: { id: string }) {
                 {d.characters.map((c, i) => (
                   <li key={i} className="hrow">
                     <span className="av s" aria-hidden="true" lang={langOfText(c.name, study.target)}>{c.name.charAt(0)}</span>
-                    <span><b lang={langOfText(c.name, study.target)}>{c.name}</b> — <span className="sub">{l(c.role)}</span></span>
+                    <span><b lang={langOfText(c.name, study.target)}>{c.name}</b> — <span className="sub"><Lc v={c.role} /></span></span>
                   </li>
                 ))}
               </ul>

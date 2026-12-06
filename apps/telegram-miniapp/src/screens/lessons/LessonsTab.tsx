@@ -13,7 +13,7 @@ import { ActiveCard } from "./ActiveCard";
 import { AllLessons, useParts } from "./AllLessons";
 import { useStudy } from "../../state/study";
 import { LanguageHead } from "../profile/languageSwitch";
-import { Lc } from "../../ui/lc";
+import { fallbackLang, Lc } from "../../ui/lc";
 
 type LessonsView = "plan" | "all";
 /** The view survives opening a lesson and coming back (the tab root unmounts under a pushed screen) — per learner. */
@@ -34,7 +34,7 @@ function PartsLine({ info }: { info: LessonPartsInfo }) {
  */
 export function LessonsTab() {
   const { bff, nav, session, plan } = useApp();
-  const { t, l, fmt } = useI18n();
+  const { t, l, fmt, lang } = useI18n();
   const study = useStudy();
   const me = session.learner.learner_id;
   if (memory.learner !== me) Object.assign(memory, { learner: me, view: "plan" });
@@ -92,7 +92,7 @@ export function LessonsTab() {
               <Margin note={t("home.next.note")} tilt>
                 <section className="card lift stack tight" aria-labelledby="ls-next" data-testid="ls-next">
                   <div className="cap" id="ls-next">{t("ls.next.cap", { level: study.level(d.next.level), n: minutes(d.next) })}</div>
-                  <h2 className="h2"><NoBreakHyphens text={l(d.next.title)} /></h2>
+                  <h2 className="h2" lang={fallbackLang(lang, d.next.title)}><NoBreakHyphens text={l(d.next.title)} /></h2>
                   <p className="sub"><Lc v={d.next.explanation} /></p>
                   <ReasonPills codes={d.next.reason_codes} />
                   {parts.get(d.next.lesson_id) ? <PartsLine info={parts.get(d.next.lesson_id)!} /> : <Stages card={d.next} />}
@@ -114,6 +114,7 @@ export function LessonsTab() {
                     <NavRow
                       key={c.lesson_id}
                       title={l(c.title)}
+                      titleLang={fallbackLang(lang, c.title)}
                       note={`${t("plan.meta", { level: study.level(c.level), n: minutes(c) })}${c.reason_codes.includes("repeat") ? ` · ${t("plan.reason.repeat")}` : ""}`}
                       onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })}
                       testId={`ls-lesson-${c.lesson_id}`}
@@ -127,7 +128,7 @@ export function LessonsTab() {
                 <h2 className="sec" id="ls-opt">{t("ls.optional")}</h2>
                 <div className="list">
                   {lists!.optional.map((c) => (
-                    <NavRow key={c.lesson_id} title={l(c.title)} note={t("plan.meta", { level: study.level(c.level), n: minutes(c) })} onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })} testId={`ls-lesson-${c.lesson_id}`} />
+                    <NavRow key={c.lesson_id} title={l(c.title)} titleLang={fallbackLang(lang, c.title)} note={t("plan.meta", { level: study.level(c.level), n: minutes(c) })} onClick={() => nav.push({ name: "lessonCard", id: c.lesson_id })} testId={`ls-lesson-${c.lesson_id}`} />
                   ))}
                 </div>
               </section>

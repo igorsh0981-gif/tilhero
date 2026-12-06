@@ -29,6 +29,13 @@ async function choose(page: Page, type: string, opt: number) {
   await page.getByTestId("pl-answer").click();
 }
 
+/** Review M11-1: the option by its text — the right one is not always the first (the server shuffles the options). */
+async function chooseText(page: Page, type: string, text: string) {
+  await expect(page.getByTestId(`pl-item-${type}`)).toBeVisible();
+  await page.getByTestId(/^pl-opt-\d+$/).filter({ hasText: text }).click();
+  await page.getByTestId("pl-answer").click();
+}
+
 async function toTab(page: Page, tab: "lessons" | "home") {
   const bar = page.getByTestId(`tab-${tab}`);
   const back = page.getByTestId("bar-back").first();
@@ -129,8 +136,14 @@ test.describe("спринт 11 · «Проверка урока»", () => {
     await expect(trans.getByTestId("sm-check-yours")).toHaveAttribute("lang", "ru");
     await expect(trans.getByTestId("sm-check-right")).toHaveText("Можно мне воды?");
     await expect(trans.getByTestId("sm-check-type")).toHaveText("неверный вариант");
-    // «Правило урока»: folded, opens with the text of the explanation
-    const rule = gap.getByTestId("sm-check-rule");
+    // «Верный ответ», not «Верно» under the mark «неверно» (F11-7)
+    await expect(gap.locator("dt").nth(1)).toHaveText("Верный ответ");
+    // «Правило урока»: one under the list (F11-7), folded, opens with the text of the explanation; a touch target of
+    // 44 px (F11-2)
+    await expect(gap.getByTestId("sm-check-rule")).toHaveCount(0);
+    await expect(page.getByTestId("sm-check-rule")).toHaveCount(1);
+    const rule = page.getByTestId("sm-check-rule");
+    expect((await rule.locator("summary").boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(rule).not.toHaveAttribute("open", "");
     await rule.getByText("Правило урока").click();
     await expect(rule).toHaveAttribute("open", "");
@@ -181,7 +194,7 @@ test.describe("спринт 11 · «Проверка урока»", () => {
     await expect(page.getByTestId("sm-check-type")).toHaveCount(0);
     await expect(block).not.toContainText("Тип ошибки");
     await expect(block).toContainText("Попробуй эти задания ещё раз");
-    await expect(row.getByTestId("sm-check-rule")).toBeVisible();
+    await expect(page.getByTestId("sm-check-rule")).toBeVisible();
     await page.getByTestId("sm-fix").click();
     await choose(page, "single_choice", 0);
     await expect(page.getByTestId("pl-feedback")).toBeVisible();
@@ -218,7 +231,9 @@ test.describe("спринт 11 · «Проверка урока»", () => {
     await page.getByTestId("pl-next").click(); // the pause
     await page.getByTestId("rp-choice-c-name").click();
     await page.getByTestId("pl-next").click();
-    await choose(page, "single_choice", 1);
+    // the options as sent — the right one («привет») is second (M11-1); «спасибо» — wrong
+    await expect(page.getByTestId("pl-opt-0")).toHaveText(/спасибо/);
+    await chooseText(page, "single_choice", "спасибо");
     await page.getByTestId("pl-gap-input").fill("yoq");
     await page.getByTestId("pl-answer").click();
     await page.getByTestId("pl-finish").click();
@@ -231,12 +246,14 @@ test.describe("спринт 11 · «Проверка урока»", () => {
     await expect(typed.getByTestId("sm-check-yours")).toHaveText("yoq");
     await expect(typed.getByTestId("sm-check-right")).toHaveText("yoʻq");
     await expect(typed.getByTestId("sm-check-right")).toHaveAttribute("lang", "uz-Latn");
-    await expect(typed.getByTestId("sm-check-type")).toHaveText("пропущенное слово");
-    await typed.getByTestId("sm-check-rule").getByText("Правило урока").click();
-    await expect(typed.getByTestId("sm-check-rule")).toContainText("Mening ismim");
+    await expect(typed.getByTestId("sm-check-type")).toHaveText("слово в пропуске");
+    // Uzbek in the hand of the teacher: the body face (Caveat has no ʻ — F11-3)
+    expect(await typed.getByTestId("sm-check-right").evaluate((el) => getComputedStyle(el).fontFamily)).not.toMatch(/Caveat/);
+    await page.getByTestId("sm-check-rule").getByText("Правило урока").click();
+    await expect(page.getByTestId("sm-check-rule")).toContainText("Mening ismim");
     // «Исправить ошибки» in Uzbek: the typed gap with the keys oʻ gʻ ʼ, any apostrophe is right
     await page.getByTestId("sm-fix").click();
-    await choose(page, "single_choice", 0);
+    await chooseText(page, "single_choice", "привет");
     await page.getByTestId("pl-next").click();
     await expect(page.getByTestId("pl-uz-keys")).toBeVisible();
     await page.getByTestId("pl-gap-input").fill("yo'q");
@@ -262,13 +279,16 @@ test.describe("спринт 11 · «Проверка урока» — снимк
         await page.getByTestId("ls-history").getByRole("button").first().click();
         const block = page.getByTestId("sm-check");
         await expect(block).toBeVisible();
-        await expect(page.getByTestId("sm-check-score")).toHaveText(lang === "ru" ? "1 из 2" : "2 tadan 1 ta");
+        await expect(page.getByTestId("sm-check-score")).toHaveText(lang === "ru" ? "1 из 2" : "2 tadan 1 tasi");
         if (lang === "uz") {
           // the interface is Uzbek: no Cyrillic outside the content (the content of ru-en has its UZ texts)
           const ui = await block.evaluate((el) => Array.from(el.querySelectorAll("h2, dt, summary, .pill, button")).map((x) => x.textContent ?? "").join(" | "));
           expect(ui).not.toMatch(CYRILLIC);
         }
-        await page.getByTestId("sm-check-a-gap").getByTestId("sm-check-rule").locator("summary").click();
+        const summary = page.getByTestId("sm-check-rule").locator("summary");
+        // «Правило урока» — 44 px to tap (F11-2), drawn as before (32 px of text line)
+        expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await summary.click();
         // no horizontal scroll at 360 px; the action is a touch target ≥ 44 px
         const wide = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".scroll, .check-list")).filter((el) => el.scrollWidth > el.clientWidth + 1).length);
         expect(wide).toBe(0);
@@ -278,7 +298,16 @@ test.describe("спринт 11 · «Проверка урока» — снимк
         await page.evaluate(() => document.querySelector('[data-testid="sm-check"]')?.scrollIntoView({ block: "start" }));
         await settle(page);
         await page.screenshot({ path: `${SHOTS}/check_${lang}_${scheme}.png` });
-        await page.getByTestId("sm-fix").scrollIntoViewIfNeeded();
+        // T11-1: the summary of «Исправить ошибки» after the pass — «Исправлено 1 из 1» (not a copy of the shot above)
+        await page.getByTestId("sm-fix").click();
+        await page.getByTestId("pl-gap-input").fill("like");
+        await page.getByTestId("pl-answer").click();
+        await expect(page.getByTestId("pl-feedback")).toBeVisible();
+        await page.getByTestId("pl-next").click();
+        await page.getByTestId("pl-finish").click();
+        await expect(page.getByTestId("sm-check")).toHaveAttribute("data-mode", "fix");
+        await expect(page.getByTestId("sm-task")).toHaveText(lang === "ru" ? "Исправлено 1 из 1" : "1 tadan 1 tasi tuzatildi");
+        await expect(page.getByTestId("sm-check-score")).toHaveText(lang === "ru" ? "1 из 1" : "1 tadan 1 tasi");
         await settle(page);
         await page.screenshot({ path: `${SHOTS}/check_fix_${lang}_${scheme}.png` });
       });

@@ -5,14 +5,14 @@ import { byTarget, useI18n, type MessageKey } from "../../i18n";
 import { haptic, playSpeech, stopSpeech } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, HERO, Hero } from "../../ui/kit";
-import { SpeakButton } from "../memory/parts";
+import { ListenAsText, ListenWait, SpeakButton, useListenView } from "../memory/parts";
 import { SLOT, StepFrame, WithText, type StepProps } from "./steps";
 import { textLangOf, type Target } from "../../domain/zh";
 import type { Voice } from "@tilhero/contracts/content";
 import { PinyinSwitch, Tl } from "../../ui/zh";
 import { hanChars, targetOf, voiceOf } from "../../domain/zh";
 import { StrokesButton } from "./StrokesButton";
-import { quietSpeechFailure, useSpeechMode } from "../../state/speechMode";
+import { quietSpeechFailure } from "../../state/speechMode";
 import { Lc } from "../../ui/lc";
 
 /**
@@ -191,19 +191,34 @@ export function PartDoneView({ api, step, kid, top, error, onLater }: StepProps<
 }
 
 /* ---------------------------------------------------------------- «Послушай и выбери» */
-/** Plays the word once when the item shows (no tap needed where the browser allows it), then by the big button. */
-export function ListenPrompt({ text, kid, voice = "en-GB" }: { text: string; kid: boolean; voice?: Voice }) {
+/** Plays the word once when the item shows (no tap needed where the browser allows it), then by the big button.
+ *  Sprint 11 (F11-1): Uzbek that cannot sound now (the server voice failed, the phrase is not prepared, no device
+ *  voice) — the phrase as text with a note, never «Послушать ещё раз» without a button. */
+export function ListenPrompt({ text, kid, voice = "en-GB", target = "en" }: { text: string; kid: boolean; voice?: Voice; target?: Target }) {
   const { t } = useI18n();
   const played = useRef(false);
   // sprint 11 (К7): Uzbek without the server voice — the device voice (no step «на слух» comes from lessons then)
-  const mode = useSpeechMode(voice);
+  const { view, mode } = useListenView(voice, text);
   useEffect(() => {
     if (played.current || !text || mode === "checking" || mode === "none") return;
     played.current = true;
+    let settled = false;
     // autoplay may be refused (iOS without a gesture): the button stays
-    void playSpeech(text, voice, { speed: kid ? "slow" : "normal", deviceOnly: mode === "device" }).catch((e: unknown) => void quietSpeechFailure(voice, e));
-    return () => stopSpeech();
+    void playSpeech(text, voice, { speed: kid ? "slow" : "normal", deviceOnly: mode === "device" }).then(
+      () => void (settled = true),
+      (e: unknown) => {
+        settled = true;
+        quietSpeechFailure(voice, e, text);
+      },
+    );
+    return () => {
+      stopSpeech();
+      // stopped before it sounded or failed (the remount of StrictMode): it may start once more (the request is shared)
+      if (!settled) played.current = false;
+    };
   }, [text, kid, voice, mode]);
+  if (view === "text") return <ListenAsText text={text} target={target} testId="pl-listen-text" />;
+  if (view === "wait") return <ListenWait testId="pl-listen" />;
   return (
     <div className="listen" data-testid="pl-listen">
       <SpeakButton big text={text} voice={voice} kid={kid} label={t("mc.listen.again")} testId="pl-listen-again" />

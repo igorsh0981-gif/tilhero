@@ -423,7 +423,8 @@ const ZH_ITEMS = {
   mp: { item_id: "mp-zh", item_type: "match_pairs", instruction: L("Соедините пары", "Juftlarni toping"), prompt_en: "", options: [], key: [[0, 1], [1, 2], [2, 0]], right: "你好 — привет; 谢谢 — спасибо; 再见 — до свидания", hint: L("你好 — привет.", "你好 — salom."), practice: { pairs: { left: ["你好", "谢谢", "再见"], right: ["до свидания", "привет", "спасибо"] } }, zh: { left_pinyin: ["nǐ hǎo", "xièxie", "zàijiàn"] } },
   as: { item_id: "as-zh", item_type: "assemble", instruction: L("Соберите фразу: «Как тебя зовут?»", "Iborani tuzing: «Isming nima?»"), prompt_en: "", options: ["什么", "你", "名字", "叫"], key: ["你", "叫", "什么", "名字"], right: "你叫什么名字？", hint: L("Первый слог: nǐ", "Birinchi boʻgʻin: nǐ"), practice: {}, zh: { prompt_pinyin: null, options_pinyin: ["shénme", "nǐ", "míngzi", "jiào"] } },
   gf: { item_id: "gf-zh", item_type: "gap_fill", instruction: L("Вставьте слово: «Я — студент.»", "Soʻzni qoʻying: «Men talabaman.»"), prompt_en: "我___学生。", options: ["是", "叫", "好"], key: "是", right: "是", hint: L("Первый слог: shì", "Birinchi boʻgʻin: shì"), practice: {}, zh: { prompt_pinyin: "wǒ ___ xuésheng.", options_pinyin: ["shì", "jiào", "hǎo"] } },
-  check: { item_id: "c-zh-1", item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: "谢谢", options: ["спасибо", "привет", "пока"], key: 0, right: "спасибо", zh: { prompt_pinyin: "xièxie", options_pinyin: null } },
+  // review M11-1: the right option is not the first one (the server shuffles them; the client never assumes a place)
+  check: { item_id: "c-zh-1", item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: "谢谢", options: ["привет", "спасибо", "пока"], key: 1, right: "спасибо", zh: { prompt_pinyin: "xièxie", options_pinyin: null } },
 } satisfies Record<string, ItemDef>;
 
 function zhPlan(): Def[] {
@@ -492,7 +493,8 @@ export const UZ_ITEMS = {
   mp: { item_id: "mp-uz", item_type: "match_pairs", instruction: R("Соедините пары"), prompt_en: "", options: [], key: [[0, 1], [1, 2], [2, 0]], right: "salom — привет; rahmat — спасибо; yoʻq — нет", hint: R("salom — привет."), practice: { pairs: { left: ["salom", "rahmat", "yoʻq"], right: ["нет", "привет", "спасибо"] } }, uz: true },
   as: { item_id: "as-uz", item_type: "assemble", instruction: R("Соберите фразу: «Меня зовут Азиз»"), prompt_en: "", options: ["ismim", "Aziz.", "Mening"], key: ["Mening", "ismim", "Aziz."], right: "Mening ismim Aziz.", hint: R("Первое слово: Mening"), practice: {}, uz: true },
   gf: { item_id: "gf-uz", item_type: "gap_fill", instruction: R("Выберите слово"), prompt_en: "Katta ___!", options: ["rahmat", "yoʻq", "salom"], key: "rahmat", right: "rahmat", hint: R("Так благодарят."), practice: {}, uz: true },
-  check: { item_id: "c-uz-1", item_type: "single_choice", instruction: R("Выберите перевод"), prompt_en: "salom", options: ["привет", "спасибо", "нет"], key: 0, right: "привет", uz: true },
+  // review M11-1: the right option is not the first one (the server shuffles them; the client never assumes a place)
+  check: { item_id: "c-uz-1", item_type: "single_choice", instruction: R("Выберите перевод"), prompt_en: "salom", options: ["спасибо", "привет", "нет"], key: 1, right: "привет", uz: true },
   // the typed gap of the check (К4): the answer in the canon; ' ‘ ’ ` ʻ ʼ and any case are right (uzKey)
   typed: { item_id: "c-uz-2", item_type: "gap_fill", instruction: R("Впишите слово «нет»"), prompt_en: "— Choy? — ___, rahmat.", options: [], key: "yoʻq", right: "yoʻq", uz: true },
 } satisfies Record<string, ItemDef>;

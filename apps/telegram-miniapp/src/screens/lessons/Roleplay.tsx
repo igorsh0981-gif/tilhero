@@ -188,7 +188,7 @@ function CharacterBubble({ b, who, target }: { b: Bubble; who: Character | undef
   const alive = useRef(true);
   const voice: SpeechVariant = who?.voice ?? (target === "zh" ? "zh-CN" : target === "uz" ? "uz-UZ" : "en-GB");
   // sprint 11 (К7): Uzbek without the server voice — the device voice or no «Прослушать»
-  const mode = useSpeechMode(voice);
+  const mode = useSpeechMode(voice, b.text);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -206,7 +206,7 @@ function CharacterBubble({ b, who, target }: { b: Bubble; who: Character | undef
       },
     })
       .catch((e: unknown) => {
-        if (quietSpeechFailure(voice, e)) return;
+        if (quietSpeechFailure(voice, e, b.text)) return;
         showToast(e instanceof SpeechUnavailableError ? t("pl.rp.noVoice") : errorText(e, t, fmt.mmss));
       })
       .finally(() => {

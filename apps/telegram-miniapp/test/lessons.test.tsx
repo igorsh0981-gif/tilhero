@@ -1209,7 +1209,10 @@ describe("sprint 11 · stream R: «Проверка урока» — pure logic"
   });
   it("the type of a mistake: ec.* words (unknown — other); none for a right item and for children", () => {
     expect(checkErrorType(item(), false)).toBe("grammar");
-    expect(checkErrorType(item({ error_type: "case_suffix" }), false)).toBe("other");
+    // sprint 11: the codes of the evaluator of Uzbek and «spelling» have their words (F11-4); unknown — other
+    expect(checkErrorType(item({ error_type: "case_suffix" }), false)).toBe("case_suffix");
+    expect(checkErrorType(item({ error_type: "spelling" }), false)).toBe("spelling");
+    expect(checkErrorType(item({ error_type: "no_such_code" }), false)).toBe("other");
     expect(checkErrorType(item({ correct: true }), false)).toBeNull();
     expect(checkErrorType(item(), true)).toBeNull();
   });
@@ -1247,7 +1250,12 @@ describe("sprint 11 · stream R: «Проверка урока» in the summary"
     expect(within(gap).getByTestId("sm-check-type")).toHaveTextContent("грамматика");
     expect(within(screen.getByTestId("sm-check-a-trans")).getByTestId("sm-check-type")).toHaveTextContent("неверный вариант");
     expect(within(screen.getByTestId("sm-check-a-trans")).getByTestId("sm-check-right")).toHaveAttribute("lang", "ru");
-    const rule = within(gap).getByTestId("sm-check-rule");
+    // «Верный ответ», not «Верно» under the mark «неверно» (F11-7)
+    expect(gap).toHaveTextContent("Верный ответ");
+    // one «Правило урока» under the list, not under every wrong item (F11-7)
+    expect(within(gap).queryByTestId("sm-check-rule")).toBeNull();
+    expect(screen.getAllByTestId("sm-check-rule")).toHaveLength(1);
+    const rule = screen.getByTestId("sm-check-rule");
     expect(rule).not.toHaveAttribute("open");
     await userEvent.click(within(rule).getByText("Правило урока"));
     expect(rule).toHaveAttribute("open");
@@ -1274,6 +1282,9 @@ describe("sprint 11 · stream R: «Проверка урока» in the summary"
     await waitFor(() => expect(navRef!.top?.name).toBe("lessonSummary"));
     expect(await screen.findByTestId("sm-task")).toHaveTextContent("Исправлено 1 из 2");
     expect(screen.getByTestId("sm-check")).toHaveAttribute("data-mode", "fix");
+    // «Исправлено N из M» once — in the head; the block shows the score (F11-7)
+    expect(screen.getByTestId("sm-check-score")).toHaveTextContent("1 из 2");
+    expect(screen.getAllByText(/Исправлено 1 из 2/)).toHaveLength(1);
     expect(screen.queryByTestId("sm-pending")).toBeNull();
     expect(screen.getByTestId("sm-check-a-gap")).toHaveAttribute("data-correct", "true");
     expect(screen.getByTestId("sm-fix")).toBeInTheDocument(); // one is still wrong — once more
@@ -1309,14 +1320,14 @@ describe("sprint 11 · stream R: «Проверка урока» in the summary"
     expect(screen.getByTestId("sm-fix")).toHaveTextContent("Исправить ошибки");
   });
 
-  it("the Uzbek interface: UZ words, the score «2 tadan 0 ta», the content in its language", async () => {
+  it("the Uzbek interface: UZ words, the score «2 tadan 0 tasi», the content in its language", async () => {
     const server = fakeServer();
     const id = finishedLesson(server, { wrong: ["a-gap", "a-trans"] });
     renderAt(server, [{ name: "lessonSummary", sessionId: id }], "uz");
-    expect(await screen.findByTestId("sm-check-score")).toHaveTextContent("2 tadan 0 ta");
+    expect(await screen.findByTestId("sm-check-score")).toHaveTextContent("2 tadan 0 tasi");
     expect(within(screen.getByTestId("sm-check")).getByRole("heading")).toHaveTextContent("Tekshiruv");
     expect(within(screen.getByTestId("sm-check-a-gap")).getByTestId("sm-check-type")).toHaveTextContent("grammatika");
-    expect(screen.getByTestId("sm-check-a-gap")).toHaveTextContent("Dars qoidasi");
+    expect(screen.getByTestId("sm-check-rule")).toHaveTextContent("Dars qoidasi");
     expect(screen.getByTestId("sm-fix")).toHaveTextContent("Xatolarni tuzatish");
   });
 });

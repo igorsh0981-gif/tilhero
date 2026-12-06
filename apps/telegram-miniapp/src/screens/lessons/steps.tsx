@@ -37,10 +37,10 @@ import { PINYIN_OPTION_ITEMS, pinyinShown, targetOf, textLangOf, voiceOf, type T
 import { Py, Tl, useShowPinyin } from "../../ui/zh";
 import type { PlayerApi } from "./usePlayer";
 import { LatinHint, notLatin, UZ_FIELD, UzKeys } from "../../ui/uz";
+import { Lc } from "../../ui/lc";
 
 /** The length limit of a typed gap. */
 const GAP_MAX = 60;
-import { Lc } from "../../ui/lc";
 
 export interface StepProps<S extends LessonStep> {
   api: PlayerApi;
@@ -277,7 +277,7 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
         </div>
       ) : null}
       <p className="lp-instr"><Lc v={it.instruction} /></p>
-      {practice === "listen" && it.speech_text ? <ListenPrompt text={it.speech_text} kid={kid} voice={voiceOf(zt)} /> : null}
+      {practice === "listen" && it.speech_text ? <ListenPrompt text={it.speech_text} kid={kid} voice={voiceOf(zt)} target={zt} /> : null}
       {it.prompt_en ? (
         <div className="hrow lp-qrow">
           <h2 className="lp-q" id={qId} data-testid="pl-prompt">

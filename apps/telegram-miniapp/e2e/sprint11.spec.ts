@@ -37,12 +37,13 @@ async function toTab(page: Page, tab: "lessons" | "review" | "profile" | "home")
   await bar.click();
 }
 
-async function startUzLesson(page: Page) {
+async function startUzLesson(page: Page, onCard?: () => Promise<void>) {
   await toTab(page, "lessons");
   await page.getByTestId("ls-view").getByRole("button").nth(1).click();
   await expect(page.getByTestId("all-lessons")).toBeVisible();
   await page.getByTestId(`al-lesson-${UZ_LESSON}`).click();
   await expect(page.getByTestId("lesson-card")).toBeVisible();
+  await onCard?.();
   await page.getByTestId("lc-start").click();
   await expect(page.getByTestId("pl-word-intro")).toBeVisible();
 }
@@ -50,6 +51,13 @@ async function startUzLesson(page: Page) {
 async function choose(page: Page, type: string, opt: number) {
   await expect(page.getByTestId(`pl-item-${type}`)).toBeVisible();
   await page.getByTestId(`pl-opt-${opt}`).click();
+  await page.getByTestId("pl-answer").click();
+}
+
+/** Review M11-1: the option by its text — the right one is not always the first (the server shuffles the options). */
+async function chooseText(page: Page, type: string, text: string) {
+  await expect(page.getByTestId(`pl-item-${type}`)).toBeVisible();
+  await page.getByTestId(/^pl-opt-\d+$/).filter({ hasText: text }).click();
   await page.getByTestId("pl-answer").click();
 }
 
@@ -114,7 +122,9 @@ async function uzPhrasesAndDialogue(page: Page, shot?: (n: string) => Promise<vo
 
 /** The check: a choice, then the typed gap — Cyrillic → the hint; the keys oʻ gʻ ʼ insert the canon at the caret. */
 async function uzCheck(page: Page, typed: (input: ReturnType<Page["getByTestId"]>) => Promise<void>, shot?: (n: string) => Promise<void>) {
-  await choose(page, "single_choice", 0);
+  // the options as the server sent them — the right one («привет») second (M11-1)
+  await expect(page.getByTestId("pl-opt-1")).toHaveText(/привет/);
+  await chooseText(page, "single_choice", "привет");
   await expect(page.getByTestId("pl-item-gap_fill")).toBeVisible();
   const input = page.getByTestId("pl-gap-input");
   await expect(input).toHaveAttribute("lang", "uz-Latn");
@@ -259,8 +269,9 @@ test.describe("спринт 11 · узбекский", () => {
     await expect(page.getByTestId("rv-listen")).toHaveCount(0);
     await page.getByTestId("rv-got").click();
     await expect(page.getByTestId("rv-task-meaning_choice")).toBeVisible();
-    await expect(page.getByTestId("rv-opt-0")).toContainText("сын");
-    await page.getByTestId("rv-opt-0").click();
+    // the right option second (M11-1: the client never assumes «the first is right»)
+    await expect(page.getByTestId("rv-opt-1")).toContainText("сын");
+    await page.getByTestId("rv-opt-1").click();
     await page.getByTestId("rv-answer").click();
     await page.getByTestId("rv-next").click();
     await expect(page.getByTestId("rv-task-typed")).toBeVisible();
@@ -278,7 +289,12 @@ test.describe("спринт 11 · узбекский", () => {
 
   test("UZ-интерфейс + ru-uz (К5, AT-135): контент по-русски с lang=ru, кнопки по-узбекски, пустых строк нет", async ({ page }) => {
     await start(page, { uzActive: true, locale: "uz" });
-    await startUzLesson(page);
+    await startUzLesson(page, async () => {
+      // the card of the lesson too (F11-6): the Russian title and stages — lang=ru inside the Uzbek page
+      await expect(page.getByTestId("lc-title")).toHaveText("Salom! Первые слова");
+      await expect(page.getByTestId("lc-title")).toHaveAttribute("lang", "ru");
+      await expect(page.getByTestId("lc-facts").locator('[lang="ru"]').first()).toBeVisible();
+    });
     const gloss = page.getByTestId("pl-word-uz-kw-2").locator(".wi-gloss");
     await expect(gloss).toHaveText("спасибо");
     await expect(gloss.locator('[lang="ru"]')).toHaveText("спасибо");
@@ -304,6 +320,7 @@ test.describe("спринт 11 · узбекский", () => {
     // the server could not: the device voice of Uzbek speaks, no toast
     await expect.poll(async () => (await spoken(page)).map((s) => s.text)).toContain("rahmat");
     await expect(page.getByTestId("toast")).toHaveCount(0);
+    await expect(page.getByTestId("offline")).toHaveCount(0); // a 503 of the voice is not «Нет связи»
     await page.getByTestId("pl-next").click();
     await choose(page, "meaning_choice", 1);
     await page.getByTestId("pl-next").click();
@@ -326,7 +343,78 @@ test.describe("спринт 11 · узбекский", () => {
     await expect.poll(() => bff.calls("POST", "/v1/speech").length).toBeGreaterThan(0);
     await expect(page.locator('[data-testid^="pl-speak-"]')).toHaveCount(0);
     await expect(page.getByTestId("toast")).toHaveCount(0);
+    await expect(page.getByTestId("offline")).toHaveCount(0); // a 503 of the voice is not «Нет связи»
     await expect(page.getByTestId("pl-word-intro")).toBeVisible();
+  });
+
+  test("F11-1: tts упал посреди урока (503 VOICE_UNAVAILABLE), голоса устройства нет — шаг «на слух» показывает слово текстом с подписью, без «Послушать ещё раз»", async ({ page }) => {
+    const bff = await start(page, { uzActive: true, uz: { voice: "server" }, speech: { mode: "voiceOff" } });
+    await startUzLesson(page);
+    await page.getByTestId("pl-next").click();
+    await choose(page, "meaning_choice", 1);
+    await page.getByTestId("pl-next").click();
+    // the step plays the word by itself → 503 → no device voice → the word as text (not a step without sound and button)
+    await expect(page.getByTestId("pl-item-listen_choice")).toBeVisible();
+    const box = page.getByTestId("pl-listen-text");
+    await expect(box).toBeVisible();
+    await expect(box).toContainText("Озвучка сейчас недоступна");
+    await expect(box.getByTestId("pl-listen-text-phrase")).toHaveText("salom");
+    await expect(box.getByTestId("pl-listen-text-phrase")).toHaveAttribute("lang", "uz-Latn");
+    await expect(page.getByTestId("pl-listen-again")).toHaveCount(0);
+    await expect(page.getByText("Послушать ещё раз")).toHaveCount(0);
+    await expect(page.getByTestId("toast")).toHaveCount(0);
+    await expect(page.getByTestId("offline")).toHaveCount(0); // a 503 of the voice is not «Нет связи»
+    expect(bff.calls("POST", "/v1/speech").map((c) => (c.body as { text: string }).text)).toContain("salom");
+    await page.screenshot({ path: `${SHOTS}/f11_1_listen_as_text.png` });
+    // the step is done as usual: the server checks the answer
+    await chooseText(page, "listen_choice", "salom");
+    await expect(page.getByTestId("pl-feedback")).toContainText("Верно");
+  });
+
+  test("F11-1: 503 VOICE_NOT_PREPARED одной фразы — прячется только её кнопка, остальные звучат; «на слух» другой фразы — с кнопкой", async ({ page }) => {
+    const bff = await start(page, { uzActive: true, uz: { voice: "server" }, speech: { notPreparedTexts: ["rahmat"] } });
+    await startUzLesson(page);
+    await expect(page.locator('[data-testid^="pl-speak-"]')).toHaveCount(3);
+    await page.getByTestId("pl-speak-uz-kw-2").click();
+    await expect.poll(() => bff.calls("POST", "/v1/speech").map((c) => (c.body as { text: string }).text)).toContain("rahmat");
+    await expect(page.getByTestId("pl-speak-uz-kw-2")).toHaveCount(0);
+    await expect(page.getByTestId("pl-speak-uz-kw-1")).toBeVisible();
+    await expect(page.getByTestId("pl-speak-uz-kw-3")).toBeVisible();
+    await expect(page.getByTestId("toast")).toHaveCount(0);
+    await expect(page.getByTestId("offline")).toHaveCount(0); // a 503 of the voice is not «Нет связи»
+    await page.getByTestId("pl-next").click();
+    await choose(page, "meaning_choice", 1);
+    await page.getByTestId("pl-next").click();
+    await expect(page.getByTestId("pl-item-listen_choice")).toBeVisible();
+    await expect(page.getByTestId("pl-listen-again")).toBeVisible();
+    await expect(page.getByTestId("pl-listen-text")).toHaveCount(0);
+  });
+
+  test("F11-1: «Повторение» — «на слух» после 503 VOICE_UNAVAILABLE без голоса устройства: слово текстом, без подписи «Можно слушать…» без кнопки", async ({ page }) => {
+    await start(page, { uzActive: true, uz: { voice: "server" }, speech: { mode: "voiceOff" } });
+    await toTab(page, "review");
+    await page.getByTestId("ws-cat").getByRole("button").nth(1).click();
+    await page.getByTestId("ws-uz-ws-a1-oila").click();
+    await page.getByTestId("ws-learn-5").click();
+    await expect(page.getByTestId("rv-task-intro")).toBeVisible();
+    await page.getByTestId("rv-got").click();
+    await page.getByTestId("rv-opt-1").click();
+    await page.getByTestId("rv-answer").click();
+    await page.getByTestId("rv-next").click();
+    await expect(page.getByTestId("rv-task-listen_choice")).toBeVisible();
+    // the server mode: the button is there; the tap — 503, no device voice → the word as text
+    await page.getByTestId("rv-listen").click();
+    const box = page.getByTestId("rv-listen-text");
+    await expect(box).toBeVisible();
+    await expect(box.getByTestId("rv-listen-text-phrase")).toHaveText("oʻgʻil");
+    await expect(page.getByTestId("rv-listen")).toHaveCount(0);
+    await expect(page.getByText("Можно слушать сколько угодно раз")).toHaveCount(0);
+    await expect(page.getByTestId("toast")).toHaveCount(0);
+    await expect(page.getByTestId("offline")).toHaveCount(0); // a 503 of the voice is not «Нет связи»
+    await page.screenshot({ path: `${SHOTS}/f11_1_review_listen_as_text.png` });
+    await page.getByTestId("rv-opt-1").click();
+    await page.getByTestId("rv-answer").click();
+    await expect(page.getByTestId("rv-feedback")).toHaveAttribute("data-result", "correct");
   });
 });
 
@@ -392,7 +480,7 @@ test.describe("скриншоты s11", () => {
       await shot("11_word_set");
       await page.getByTestId("ws-learn-5").click();
       await page.getByTestId("rv-got").click();
-      await page.getByTestId("rv-opt-0").click();
+      await page.getByTestId("rv-opt-1").click();
       await page.getByTestId("rv-answer").click();
       await page.getByTestId("rv-next").click();
       await expect(page.getByTestId("rv-task-typed")).toBeVisible();

@@ -879,8 +879,10 @@ export class MockMemory {
           // sprint 11 (К4, К5, К7): Uzbek — as English: the introduction, the meaning (translations in Russian — the
           // locale of the content of ru-uz), «на слух» only with the server voice, the typed word (any apostrophe)
           tasks.push(this.run({ uz: true, type: "intro", card_id: c.card_id, prompt: { text_en: w.en, gloss: w.gloss, example_en: w.example_en }, options: [], tiles: [], answer_kind: "none", hints: [], key: "", right: "" }));
-          tasks.push(this.run({ uz: true, type: "meaning_choice", card_id: c.card_id, prompt: { text_en: w.en }, options: () => opts.map((g) => g.ru), tiles: [], answer_kind: "choice", hints: ["reveal"], key: 0, right: w.gloss.ru }));
-          if (this.uzVoice === "server") tasks.push(this.run({ uz: true, type: "listen_choice", card_id: c.card_id, prompt: { speech_text: w.en }, options: enOpts, tiles: [], answer_kind: "choice", hints: ["reveal"], key: 0, right: w.en }));
+          // review M11-1: the right option second (memory orders the options by its seed — never «the first is right»)
+          const second = <T,>(a: T[]): T[] => (a.length > 1 ? [a[1]!, a[0]!, ...a.slice(2)] : a);
+          tasks.push(this.run({ uz: true, type: "meaning_choice", card_id: c.card_id, prompt: { text_en: w.en }, options: () => second(opts).map((g) => g.ru), tiles: [], answer_kind: "choice", hints: ["reveal"], key: opts.length > 1 ? 1 : 0, right: w.gloss.ru }));
+          if (this.uzVoice === "server") tasks.push(this.run({ uz: true, type: "listen_choice", card_id: c.card_id, prompt: { speech_text: w.en }, options: second(enOpts), tiles: [], answer_kind: "choice", hints: ["reveal"], key: enOpts.length > 1 ? 1 : 0, right: w.en }));
           tasks.push(this.run({ uz: true, type: "typed", card_id: c.card_id, prompt: { gloss: w.gloss, example_gap: uzGap(w.example_en, w.en) }, options: [], tiles: [], answer_kind: "text", hints: ["first_letter", "reveal"], key: [w.en], right: w.en }));
           continue;
         }

@@ -24,7 +24,7 @@ import { Btn, cx, ErrorLine, HERO, Hero, Opt, Pill, Skeleton } from "../../ui/ki
 import { Sheet, showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { reducedMotion, StepFrame } from "../lessons/steps";
-import { SpeakButton, TileBoard } from "./parts";
+import { ListenAsText, ListenWait, SpeakButton, TileBoard, useListenView } from "./parts";
 import { hanChars, langOfText, targetOf, textLangOf, type Target } from "../../domain/zh";
 import { Py, Tl, useShowPinyin } from "../../ui/zh";
 import { StrokesButton } from "../lessons/StrokesButton";
@@ -526,10 +526,7 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("rv.listen.instr")}</p>
-          <div className="listen">
-            {p.speech_text ? <SpeakButton big text={p.speech_text} voice={task.voice} kid={kid} label={t("rv.listen.play")} testId="rv-listen" /> : null}
-            <span className="sub small">{t("rv.listen.again")}</span>
-          </div>
+          {p.speech_text ? <ReviewListen text={p.speech_text} voice={task.voice} kid={kid} target={zt} /> : null}
         </div>
       );
     case "typed":
@@ -649,5 +646,20 @@ function CheckDone({ result, task, kid, onNext }: { result: ReviewTaskResult; ta
       </ul>
       {!kid ? <Pill tone="mute">{t("rv.check.noXp")}</Pill> : null}
     </StepFrame>
+  );
+}
+
+/** The stimulus of «на слух» in «Повторении»: the big button (no autoplay — listen as often as you like); Uzbek that
+ *  cannot sound now (sprint 11, F11-1) — the phrase as text with a note, never the label without a button. */
+function ReviewListen({ text, voice, kid, target }: { text: string; voice: ReviewTask["voice"]; kid: boolean; target: Target }) {
+  const { t } = useI18n();
+  const { view } = useListenView(voice, text);
+  if (view === "text") return <ListenAsText text={text} target={target} testId="rv-listen-text" />;
+  if (view === "wait") return <ListenWait testId="rv-listen-wait" />;
+  return (
+    <div className="listen">
+      <SpeakButton big text={text} voice={voice} kid={kid} label={t("rv.listen.play")} testId="rv-listen" />
+      <span className="sub small">{t("rv.listen.again")}</span>
+    </div>
   );
 }

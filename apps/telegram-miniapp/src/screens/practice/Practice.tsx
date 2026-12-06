@@ -7,6 +7,7 @@ import { useApp } from "../../state/app";
 import type { PracticeTab } from "../../state/nav";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Btn, Chip, ErrorLine, NavRow, Pill, Seg, Skeleton } from "../../ui/kit";
+import { Lc } from "../../ui/lc";
 import { Bar } from "../../ui/shell";
 import { ReadingList } from "../reading/ReadingScreen";
 import { useStudy } from "../../state/study";
@@ -197,7 +198,7 @@ function Scenarios() {
                 {s.characters.map((c, i) => (
                   <Fragment key={i}>
                     {i ? ", " : null}
-                    <span lang={langOfText(c.name, study.target)}>{c.name}</span> — {l(c.role)}
+                    <span lang={langOfText(c.name, study.target)}>{c.name}</span> — <Lc v={c.role} />
                   </Fragment>
                 ))}
               </span>

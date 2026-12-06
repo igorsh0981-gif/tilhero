@@ -163,7 +163,10 @@ async function zhRest(page: Page, shot?: (name: string) => Promise<void>) {
   await page.getByTestId("rp-choice-c-name").click();
   await expect(page.getByTestId("pl-outcome")).toBeVisible();
   await page.getByTestId("pl-next").click();
-  await choose(page, "single_choice", 0);
+  // the right option is not the first one (review M11-1): by its text
+  await expect(page.getByTestId("pl-item-single_choice")).toBeVisible();
+  await page.getByTestId(/^pl-opt-\d+$/).filter({ hasText: "спасибо" }).click();
+  await page.getByTestId("pl-answer").click();
   await page.getByTestId("pl-finish").click();
   await expect(page.getByTestId("summary")).toBeVisible();
   await expect(page.getByTestId("rate-lesson")).toBeVisible();
