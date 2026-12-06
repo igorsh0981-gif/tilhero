@@ -5,7 +5,8 @@
    (minutes — по факту). Каждая сессия — своя транзакция под блокировкой ученика.
 2. Срок хранения: текст свободных реплик (и реплик ИИ, которые могут цитировать ученика), открытых ответов и цитат
    в копии оценки старше TEXT_RETENTION_DAYS стирается (redacted_at) — оценка остаётся в assessment; спринт 11 ·
-   поток R — и ответы ученика в «Проверке урока» (summary.check).
+   поток R — и ответы ученика в «Проверке урока» (summary.check); ревью спринта 11 (🟢10) — и введённый текст
+   закрытых заданий в шагах (пропуск gap_fill; в счётчике redacted_answers вместе с открытыми ответами).
 3. Сессии без оценки (assessment был недоступен): повторная отправка EvaluationRequest (идемпотентно по session_id);
    старше EVALUATION_RETRY_DAYS — больше не отправляются (evaluation_status = failed). Событие completed повторно
    не публикуется.
@@ -88,6 +89,16 @@ async def redact(rt: Runtime, settings: Settings, now: datetime) -> dict[str, in
             Step.answered_at < cutoff).limit(batch).subquery()
         answers = _rowcount(await db.execute(
             update(Step).where(Step.session_id == step_keys.c.session_id, Step.seq == step_keys.c.seq)
+            .values(answer=None, redacted_at=now)))
+        # ревью спринта 11 (🟢10): и введённый учеником текст закрытых заданий (пропуск gap_fill — строка в ответе
+        # шага item): ответ API «Проверки урока» стирается через TEXT_RETENTION_DAYS, исходник в шаге — тоже
+        # (answer → NULL с redacted_at — единственное изменение ответа, которое пропускает триггер steps_guard);
+        # выбор варианта и порядок слов (из показанного) не стираются — это не текст ученика
+        typed_keys = select(Step.session_id, Step.seq).where(
+            Step.type == "item", Step.redacted_at.is_(None), Step.answered_at < cutoff,
+            func.jsonb_typeof(Step.answer["answer"]) == "string").limit(batch).subquery()
+        answers += _rowcount(await db.execute(
+            update(Step).where(Step.session_id == typed_keys.c.session_id, Step.seq == typed_keys.c.seq)
             .values(answer=None, redacted_at=now)))
         rows = (await db.execute(
             select(Session).where(Session.finished_at < cutoff,

@@ -545,7 +545,16 @@ async def test_migrations_0009_0010_downgrade_upgrade_and_staff_edits(uz_env) ->
                   "WHERE code = 'en'")
     await env.sql("UPDATE language_pairs SET updated_by = 'staff', explanation_locales = '[\"ru\", \"en\"]'::jsonb "
                   "WHERE pair_id = 'ru-uz'")
+    # ревью 🟡3: ui_locales ru-en / ru-zh, изменённые старой админкой (поле до спринта 11 не читалось), и ru-uz с
+    # чужим значением — 0009 приводит к верным независимо от текущего значения
+    await env.sql("UPDATE language_pairs SET ui_locales = '[\"ru\"]'::jsonb, updated_by = 'staff' "
+                  "WHERE pair_id = 'ru-en'")
+    await env.sql("UPDATE language_pairs SET ui_locales = '[\"uz\", \"ru\", \"en\"]'::jsonb WHERE pair_id = 'ru-zh'")
+    await env.sql("UPDATE language_pairs SET ui_locales = '[\"ru\", \"uz\"]'::jsonb WHERE pair_id = 'ru-uz'")
     await asyncio.to_thread(command.upgrade, cfg, "head")
+    locales = {r["pair_id"]: json.loads(r["ui_locales"]) for r in await env.sql(
+        "SELECT pair_id, ui_locales FROM language_pairs WHERE pair_id IN ('ru-en', 'ru-zh', 'ru-uz')")}
+    assert locales == {"ru-en": ["ru", "uz"], "ru-zh": ["ru", "uz"], "ru-uz": ["ru"]}
     langs = {r["code"]: r for r in await env.sql("SELECT code, variants, tts, limitations FROM languages")}
     assert json.loads(langs["uz"]["variants"]) == ["uz-UZ"] and langs["uz"]["limitations"] == "Своё"
     assert json.loads(langs["uz"]["tts"]) == {"provider": "server", "voices": ["uz-UZ"]}

@@ -127,12 +127,19 @@ async def test_transcript_answers_and_redaction(env: Env, user: uuid.UUID) -> No
                            headers=env.staff("qa.transcripts"))).json()
     assert tr["open_answer"] == "I am Aziz from Tashkent"
     assert len(tr["answers"]) >= 6 and all(isinstance(a["answer"], str) for a in tr["answers"])
+    typed = {a["step_id"] for a in tr["answers"]
+             if (await env.sql("SELECT jsonb_typeof(answer->'answer') FROM steps WHERE session_id = :s "
+                               "AND step_id = :st", s=uuid.UUID(sid), st=a["step_id"]))[0][0] == "string"}
+    assert typed  # в уроке есть пропуск, введённый текстом
     env.now += timedelta(days=91)
     out = await env.tick()
-    assert out["redacted_answers"] == 1 and out["redacted_evaluations"] == 1
+    # ревью спринта 11 (🟢10): открытый ответ и введённые пропуски gap_fill; выбор и порядок слов остаются
+    assert out["redacted_answers"] == 1 + len(typed) and out["redacted_evaluations"] == 1
     tr = (await env.c.post(f"{LIST}/{sid}/transcript", json={"reason": "Проверка после срока"},
                            headers=env.staff("qa.transcripts"))).json()
     assert tr["open_answer"] is None
+    assert all((a["answer"] is None) is (a["step_id"] in typed) for a in tr["answers"])
+    assert (await env.tick())["redacted_answers"] == 0
     # оценка в итогах — без цитат ученика
     summary = (await env.c.get(f"/internal/v1/sessions/{sid}/summary", headers=env.h(user))).json()
     assert all(i["your_answer"] is None for i in summary["evaluation"]["items"])

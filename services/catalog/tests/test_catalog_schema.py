@@ -328,7 +328,11 @@ async def test_real_seed_glossary_built_and_readings_served(roles_env) -> None:
     a0_forms |= {f for text in zh_texts for f in forms_of(text, "zh")}
     outbox = await _fetch(roles.runtime_url, roles.schema,
                           "SELECT envelope FROM outbox WHERE event_type = 'catalog.glossary.changed.v1'")
-    assert outbox and all(set(json.loads(r["envelope"])["payload"]["forms"]) <= a0_forms for r in outbox)
+    events = [json.loads(r["envelope"])["payload"] for r in outbox]
+    # спринт 11: 0010 публикует полный сид узбекского — события статей пары ru-uz (их формы и статьи проверяет
+    # test_catalog_seed_uz.py); здесь — только пары английского и китайского сида
+    ours = [p for p in events if p["pair_id"] != "ru-uz"]
+    assert ours and all(set(p["forms"]) <= a0_forms for p in ours)
     history = await _fetch(roles.runtime_url, roles.schema,
                            "SELECT count(*) AS n FROM glossary_history WHERE action = 'created' AND by IS NULL")
     assert history[0]["n"] == stats[0]["n"]

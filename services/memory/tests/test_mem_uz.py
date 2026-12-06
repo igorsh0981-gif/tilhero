@@ -108,6 +108,14 @@ async def test_uz_cards_keys_and_error_cards(env, user) -> None:
     found = await env.post(user, "cards/lookup", {"texts": ["O'QITUVCHI", "ma'no", "moʻn", "Yo‘q", "oʼn"]})
     assert [i["card_id"] is not None for i in found["items"]] == [True, True, False, True, True]
     assert [c["text_en"] for c in (await env.get(user, "cards?q=o'qituvchi"))["items"]] == ["oʻqituvchi"]
+    # ревью 🟢8: тутук после o/g в контенте (moʼjiza) — поиск с ASCII-апострофом находит по ключу карточки (uz_key)
+    tutuk = "mo" + TUTUK + "jiza"
+    await env.sql("UPDATE cards SET text_en = :t, key = :k WHERE user_id = :u AND key = :old",
+                  t=tutuk, k=uz_key(tutuk), u=user, old=uz_key("maʼno"))
+    for q in ("mo'jiza", "MO’JIZA", "moʻjiza"):
+        assert [c["text_en"] for c in (await env.get(user, f"cards?q={q}"))["items"]] == [tutuk], q
+    await env.sql("UPDATE cards SET text_en = 'maʼno', key = :k WHERE user_id = :u AND text_en = :t",
+                  k=uz_key("maʼno"), u=user, t=tutuk)
     page = (await env.get(user, "cards?kind=word&limit=100"))["items"]
     assert {c["text_en"] for c in page} == UZ_WORDS and all("pinyin" not in c for c in page)
     assert all(c["gloss"]["ru"] and c["gloss"]["uz"] == "" for c in page)

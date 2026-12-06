@@ -103,8 +103,12 @@ def test_order_lines_shuffled_and_other_types_untouched() -> None:
     in_order = list(key)
     for i in range(60):
         assert shown_options(f"seed-{i}", "x", "order_lines", in_order, list(range(len(in_order)))) != in_order
+    # ревью спринта 11 (M11-1): варианты выбора тоже перемешиваются (раньше — в порядке контента); gap_fill — без
+    # вариантов
     choice = _control("l-01-c1")
-    assert shown_options("seed-1", "x", choice["type"], choice["options"], choice["answer"]) == choice["options"]
+    seen = {tuple(shown_options(f"seed-{i}", "x", choice["type"], choice["options"], choice["answer"]))
+            for i in range(30)}
+    assert all(sorted(v) == sorted(choice["options"]) for v in seen) and len(seen) > 1
 
 
 async def test_lesson_shows_order_words_shuffled_even_for_legacy_content(env: Env, user: uuid.UUID) -> None:

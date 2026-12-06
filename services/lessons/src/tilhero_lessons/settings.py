@@ -47,6 +47,14 @@ class Settings(ServiceSettings):
     ai_timeout_seconds: float = Field(default=20.0, gt=0, le=60)
     # GET /internal/v1/status при старте занятия (R1-16): короткий — нет ответа за 2 с, режим full (как ошибка связи)
     ai_status_timeout_seconds: float = Field(default=2.0, gt=0, le=10)
+    # ревью спринта 11 (🟡1, К8): изучаемые языки, у которых урок выдаёт открытое задание для оценщика (агент
+    # independent_evaluator языка опубликован). uz — дописать после публикации агентов *_uz владельцем (DEPLOYMENT §17
+    # п. 6); до этого урок узбекского — без открытого задания (ответ некому оценить). Отказ агента в занятии
+    # (refused: agent_not_active) тоже снимает открытое задание до конца занятия
+    open_answer_langs: list[str] = Field(default_factory=lambda: ["en", "zh"])
+    # ревью спринта 11 (🟢4): «Проверка урока» в итогах (поток R) — аварийный рычаг: false — check: null в итогах,
+    # очередь повторения — только после оценки (как до спринта 11), «Исправить ошибки» — 404 SESSION_NOT_FOUND
+    lesson_check_enabled: bool = True
     # assessment (8113): POST /internal/v1/evaluations — синхронно при finish (INTERNAL_API §2.2; R2-02 — 30 с)
     assessment_url: str = "http://127.0.0.1:8113"
     assessment_timeout_seconds: float = Field(default=32.0, gt=0, le=60)

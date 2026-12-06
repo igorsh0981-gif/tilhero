@@ -97,7 +97,12 @@ COPY --from=build /app/.venv /app/.venv
 COPY --from=voices /voices /app/voices
 COPY --from=asr /asr /app/asr
 COPY --from=kokoro /kokoro /app/kokoro
-USER app
+# Спринт 11 (ревью бэкенда 🟡2): том Railway /data/tts монтируется владельцем root, а сервис работает от app (UID
+# 10001). Контейнер стартует от root только ради точки входа: она передаёт каталог хранилища (TTS_UZ_STORE_DIR, только
+# под /data/) пользователю app и запускает сервис от app через setpriv (util-linux), без новых привилегий.
+# RAILWAY_RUN_UID=0 не нужен и не задаётся (весь tts работал бы под root).
+COPY --chmod=0555 services/tts/entrypoint.sh /app/entrypoint.sh
 EXPOSE 8000
+ENTRYPOINT ["/app/entrypoint.sh"]
 # Слушает :: в режиме dual-stack (IPv4 + IPv6): healthcheck Railway — IPv4, приватная сеть — оба. PORT — от платформы.
 CMD ["python", "-m", "tilhero_common.serve", "tilhero_tts.main:app"]

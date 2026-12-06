@@ -242,9 +242,15 @@ def item_keys(content: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def right_answer(view: dict[str, Any], key: dict[str, Any]) -> Any:
+    """Верный ответ по ключу catalog. Выбор — номер показанного варианта с текстом верного (ревью спринта 11, M11-1:
+    lessons перемешивает варианты заданий с выбором по seed сессии; ключ — индекс в порядке контента)."""
     t, opts, k = view["item_type"], view["options"], key["answer"]
     if t in CHOICE_TYPES:
-        return int(k)
+        src = [str(o) for o in key.get("options") or []]
+        good = src[int(k)] if 0 <= int(k) < len(src) else None
+        shown = [str(o) for o in opts]
+        check(good is None or good in shown, f"задание {view.get('item_id')}: верного варианта нет среди {shown}")
+        return shown.index(good) if good is not None else int(k)
     if t in GAP_TYPES:
         return str(k[0] if isinstance(k, list) else k)
     return [opts[i] if isinstance(i, int) else str(i) for i in k]
@@ -1179,6 +1185,19 @@ def s_assessment(c: s2.Ctx) -> None:
     check(not bad, f"правильность не по ключам catalog: {bad}")
     check(all((i["correct_answer"] is None) == i["correct"] and i["your_answer"] is not None and i["hinted"] is False
               for i in items.values()), f"верный ответ показан не только для ошибок: {list(items.values())}")
+    # спринт 11 · поток R: «Проверка урока» в итогах — отметки по ключу сразу после finish, ✓/✗ — как ответил сценарий
+    # (с учётом оценки), у верного — без ответа и типа ошибки; есть ошибки — «Исправить ошибки» доступно
+    chk = s1_.get("check")
+    check(isinstance(chk, dict) and chk["mode"] == "lesson" and chk["total"] == len(order)
+          and chk["correct"] == sum(expected.values()) and chk["can_fix"] is (not all(expected.values())),
+          f"проверка урока в итогах: {str(chk)[:400]}")
+    by_id = {i["item_id"]: i for i in chk["items"]}
+    check(set(by_id) == set(order) and all(by_id[i]["correct"] is ok for i, ok in expected.items()),
+          f"✓/✗ проверки урока не по ответам сценария: { {i: x['correct'] for i, x in by_id.items()} }")
+    check(all(x["your_answer"] and (x["correct_answer"] is None) == x["correct"]
+              and (x["error_type"] is None) == x["correct"] for x in by_id.values()),
+          f"проверка урока: ответ, верный ответ и тип ошибки — {list(by_id.values())}")
+    m["check_wrong"] = sorted(i for i, ok in expected.items() if not ok)
     errs = ev["key_errors"]
     learner = [norm(x) for x in m["learner_strings"]]
     check(1 <= len(errs) <= 3, f"ключевых ошибок {len(errs)} (нужно 1–3)")
@@ -1202,6 +1221,47 @@ def s_assessment(c: s2.Ctx) -> None:
     print(f"      оценка {ev['status']}, зачёт {ev['passed']}, баллы "
           f"{ {x['code']: x['score'] for x in ev['scores']} }, ошибок {len(errs)}, минут {s1_['minutes']}", flush=True)
     check(not dev, "; ".join(dev))
+
+
+# ---------------------------------------------------------------- спринт 11 · поток R: «Исправить ошибки»
+
+
+def s_fix(c: s2.Ctx) -> None:
+    """«Исправить ошибки» из итогов урока: только неверные задания «Проверки урока», правильность сразу (без оценки и
+    подсказок), итог — «Исправлено N из M» (check.mode fix); навыки не меняются."""
+    need(c, "main_eval")
+    la = c.lc.users["LA"]
+    m = c.data["main"]
+    wrong = list(m.get("check_wrong") or [])
+    check(len(wrong) >= 1, "в уроке сценария нет ошибок для «Исправить ошибки»")
+    fx = la.ok("POST", f"/v1/sessions/{m['sid']}/fix", 201, idem=True)
+    fid = fx["session_id"]
+    check(fx["kind"] == "review" and fx["ai_mode"] == "choices" and fx["lesson_id"] == m["lesson_id"],
+          f"сессия «Исправить ошибки»: {str(fx)[:300]}")
+    keys = item_keys(content_of(fid))
+    step = cur(la, fid)
+    seen: list[str] = []
+    while step["type"] == "item":
+        it = step["item"]
+        check(step["graded_later"] is False and step["hint_available"] is False and it.get("practice") is True,
+              f"задание «Исправить ошибки» — правильность сразу, без подсказок: {str(step)[:300]}")
+        ok = bool(seen)  # первое — снова с ошибкой: «Исправлено M−1 из M»
+        seen.append(it["item_id"])
+        r = post_step(la, fid, step, {"answer": (right_answer if ok else wrong_answer)(it, keys[it["item_id"]])})
+        fb = r["feedback"]
+        check(fb is not None and fb["correct"] is ok and (fb["correct_answer"] is None) is ok,
+              f"«Исправить ошибки»: обратная связь {fb} (ожидалось {'верно' if ok else 'неверно'})")
+        step = r["next"]
+    check(sorted(seen) == wrong, f"«Исправить ошибки» — задания с ошибкой {wrong}, показаны {seen}")
+    done = finish(la, fid)
+    chk = done["check"]
+    check(done["evaluation"] is None and done["skills"] == [] and chk["mode"] == "fix"
+          and (chk["correct"], chk["total"]) == (len(wrong) - 1, len(wrong))
+          and chk["can_fix"] is True, f"итог «Исправлено N из M»: {str(done)[:400]}")
+    first = next(i for i in chk["items"] if i["item_id"] == seen[0])
+    check(first["correct"] is False and first["correct_answer"] and first["error_type"],
+          f"«Исправить ошибки»: неверное задание без верного ответа: {first}")
+    print(f"      «Исправлено {chk['correct']} из {chk['total']}»", flush=True)
 
 
 # ---------------------------------------------------------------- AT-46 карта навыков и план
@@ -2269,6 +2329,8 @@ STEPS: list[tuple[str, Callable[[s2.Ctx], None], bool]] = [
      s_skills_plan, False),
     ("L10 AT-48 практика: повтор ошибок (practice_only, навыки не меняются), «Разыграть» сценарий, упражнения к медиа",
      s_practice, False),
+    ("L10a спринт 11 · поток R: «Исправить ошибки» → только неверные задания, правильность сразу → «Исправлено N "
+     "из M»", s_fix, False),
     ("L11 AT-41 авто-истечение паузы > 72 ч: lessons:tick → cancelled (expired), событие отмены", s_expiry, False),
     ("L12 AT-38/48 ребёнок: только детские уроки, choices, текст → 403 KIDS_NOT_ALLOWED, вызовов ИИ нет",
      s_kids, False),

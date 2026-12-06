@@ -683,21 +683,32 @@ def correct_answer(item: dict[str, Any]) -> Any:
         return key[0]
     if t == "order_lines":
         return [full["options"][i] for i in key]
+    if isinstance(key, int) and not isinstance(key, bool) and full.get("options"):
+        return shown_index(item, full)
     return key
+
+
+def shown_index(item: dict[str, Any], full: dict[str, Any]) -> int:
+    """Номер показанного варианта с текстом верного варианта контента: ревью спринта 11 (M11-1) — lessons показывает
+    варианты заданий с выбором перемешанными по seed сессии, ключ контента — индекс в порядке контента."""
+    good = str(full["options"][int(full["answer"])])
+    shown = [str(o) for o in item["options"]]
+    assert good in shown, (item["item_id"], good, shown)
+    return shown.index(good)
 
 
 def wrong_answer(item: dict[str, Any]) -> Any:
     _, full = find_item(item)
-    t, key = full["type"], full["answer"]
+    t = full["type"]
     if t == "gap_fill":
         return "zzz"
     if t == "true_false":
-        return 1 - key
+        return 1 - correct_answer(item)
     if t in ("order_words", "order_lines"):
         right = correct_answer(item)
         wrong = list(reversed(right))
         return wrong if wrong != right else right[1:] + right[:1]
-    return (key + 1) % len(item["options"])
+    return (correct_answer(item) + 1) % len(item["options"])
 
 
 def assert_no_keys(obj: Any, path: str = "$") -> None:

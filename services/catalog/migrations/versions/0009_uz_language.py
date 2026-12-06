@@ -10,17 +10,25 @@ INTERNAL_API спринта 11 §3.1, Уточнения 1 и 4:
   (К11), `explanation_locales ["ru"]`; статус остаётся planned, `course_id` — null (курс и публикацию даёт 0010).
   Пару уже правили в админке — меняются только `ui_locales` и `audiences` (как 0007 с ru-zh);
 - язык `en`: `tts.provider` `device` → `server`, только если `tts` равен значению сида 0002 (с релиза 4.1 английский
-  озвучивает tts; поле до спринта 11 никто не читал — теперь из него строится голос пары `voice` справочника).
+  озвучивает tts; поле до спринта 11 никто не читал — теперь из него строится голос пары `voice` справочника);
+- ревью бэкенда спринта 11 (🟡3): `ui_locales` пар `ru-en` и `ru-zh` → `["ru","uz"]` **независимо от текущего
+  значения**. До спринта 11 поле никто не читал, а старая админка давала его менять флажками; теперь оно — локали
+  текстов контента (проверка LOCALE_NOT_ALLOWED, локаль контента memory и lessons), и у пары с курсом в админке не
+  меняется (422 PAIR_INVALID). Значение не `["ru","uz"]` остановило бы публикацию английского/китайского контента с
+  UZ-текстами и дало бы ученикам с UZ-интерфейсом русские переводы. Изменённые пары — в журнал миграции. Пара `ru-uz`
+  — `["ru"]` во всех ветках выше (тоже независимо от текущего значения).
 
 DDL нет. Данные самодостаточны (не импортируют код сервиса), как 0002 и 0007. Откат возвращает значения 0002 там, где
 строка равна значению этой миграции (пара ru-uz — `ui_locales ["ru","uz"]` и аудитории null — **только без курса**:
-контент ru-uz с пустым UZ перестал бы проходить проверку; язык en — tts device).
+контент ru-uz с пустым UZ перестал бы проходить проверку; язык en — tts device). `ui_locales` пар ru-en и ru-zh откат
+не трогает: прежнее значение не известно, а `["ru","uz"]` — их верное значение.
 
 Revision ID: 0009
 Revises: 0008
 Create Date: 2026-12-05
 """
 import json
+import logging
 
 import sqlalchemy as sa
 from alembic import op
@@ -39,6 +47,10 @@ UZ_PAIR = {"pair_id": "ru-uz", "source": "ru", "target": "uz", "explanation_loca
            "status": "planned", "release_at": None, "course_id": None, "audiences": ["teens", "adults"]}
 EN_TTS_0002 = {"provider": "device", "voices": ["en-GB", "en-US"]}
 EN_TTS = {"provider": "server", "voices": ["en-GB", "en-US"]}
+# пары ru-en и ru-zh — RU и UZ тексты контента (ревью 🟡3): приводятся к этому значению независимо от текущего
+RU_UZ_LOCALES = ["ru", "uz"]
+
+log = logging.getLogger("alembic.runtime.migration")
 
 
 def _j(value: object) -> str:
@@ -86,6 +98,14 @@ def upgrade() -> None:
     conn.execute(sa.text("UPDATE languages SET tts = CAST(:new AS jsonb), updated_at = now() "
                          "WHERE code = 'en' AND tts = CAST(:old AS jsonb)"),
                  {"new": _j(EN_TTS), "old": _j(EN_TTS_0002)})
+
+    changed = conn.execute(sa.text(
+        "UPDATE language_pairs p SET ui_locales = CAST(:ul AS jsonb), updated_at = now() "
+        "FROM language_pairs old WHERE old.pair_id = p.pair_id AND p.pair_id IN ('ru-en', 'ru-zh') "
+        "AND p.ui_locales IS DISTINCT FROM CAST(:ul AS jsonb) RETURNING p.pair_id, old.ui_locales AS was"),
+        {"ul": _j(RU_UZ_LOCALES)}).all()
+    for row in changed:
+        log.warning("0009: ui_locales пары %s: %s -> %s", row.pair_id, row.was, _j(RU_UZ_LOCALES))
 
 
 def downgrade() -> None:

@@ -17,7 +17,8 @@
 Redis → постоянное хранилище → живой синтез с лимитом (`X-TTS-Source: redis | store | live`); 503
 VOICE_UNAVAILABLE {variant} (выключен, движок не готов), VOICE_NOT_PREPARED {variant} (текст не озвучен заранее, живой
 синтез выключен или не уложился), SPEECH_UNAVAILABLE (сбой синтеза). `POST /internal/v1/speech/prepare` — прогрев
-(только uz-*, вызывающий — telegram-bff, им пользуется скрипт прогрева): синтез без живого лимита → хранилище и Redis.
+(только uz-*, вызывающий — telegram-bff, им пользуется скрипт прогрева): синтез без живого лимита → хранилище и Redis;
+текст — узбекская латиница без чужих букв, ≤ 200 знаков (ревью 🟢7, иначе 422 TEXT_INVALID).
 `/health/voices` += `uz` (ok | disabled | failed) и `uz_store` {state, files, bytes, model}. Пути en и zh не менялись.
 """
 
@@ -37,6 +38,7 @@ from redis.exceptions import RedisError
 
 from tilhero_common.errors import ApiError, unavailable, unprocessable
 from tilhero_common.internal_auth import InternalAuth, Principal
+from tilhero_common.uz import script_issue
 from tilhero_tts.hints import Hint, PinyinHints
 from tilhero_tts.settings import UZ_VARIANTS, ZH_VARIANTS, Settings, Variant
 from tilhero_tts.store import StoreFull, StoreUnavailable
@@ -170,6 +172,9 @@ async def voices(request: Request) -> dict[str, object]:
 
 
 UzVariant = Literal["uz-UZ", "uz-UZ-m"]
+# ревью спринта 11 (🟢7): прогрев кладёт звук в постоянное хранилище — только тексты, похожие на узбекский контент
+# (самый длинный текст сида uz-core — 112 знаков): узбекская латиница без чужих букв (ş ğ ç ö ü ı и пр.), ≤ 200 знаков
+PREPARE_MAX_CHARS = 200
 
 
 class PrepareIn(BaseModel):
@@ -177,7 +182,7 @@ class PrepareIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    text: Annotated[str, Field(min_length=1, max_length=2000)]
+    text: Annotated[str, Field(min_length=1, max_length=2 * PREPARE_MAX_CHARS)]
     variant: UzVariant
     speed: Speed = "normal"
 
@@ -220,7 +225,10 @@ async def speech_prepare(body: PrepareIn, request: Request, _: Principal = Depen
     хранилище и Redis. Повтор безопасен: уже озвученное — hit без синтеза."""
     settings = cast(Settings, request.app.state.runtime.settings)
     cache = cast("Redis | None", request.app.state.audio_cache)
-    text = normalize(body.text, settings.tts_max_text_chars, body.variant)
+    text = normalize(body.text, min(settings.tts_max_text_chars, PREPARE_MAX_CHARS), body.variant)
+    if script_issue(text) is not None:  # 🟢7: чужие буквы (турецкая латиница и пр.) — не текст курса
+        raise unprocessable("TEXT_INVALID", "Прогрев — только тексты узбекского контента (узбекская латиница)",
+                            {"field": "text", "max_chars": PREPARE_MAX_CHARS})
     uz = uz_of(request)
     if uz is None:
         raise _uz_error(VoiceUnavailable("not started"), body.variant)

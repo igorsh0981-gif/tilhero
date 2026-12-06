@@ -604,8 +604,10 @@ async def start_lesson(ctx: Ctx, lesson_id: str, pair_id: str, hint: str | None,
     assessment: list[dict[str, Any]] = [{"t": "item", "src": "lesson", "item_id": c["item_id"],
                                          **({"key_seen": True} if c["item_id"] in seen else {})}
                                         for c in lesson.get("control_items") or []]
-    if ai_mode == "full":
-        assessment.append({"t": "open_answer"})  # открытое задание для оценщика — не детям, при ИИ
+    if ai_mode == "full" and lang in ctx.settings.open_answer_langs:
+        # открытое задание для оценщика — не детям, при ИИ; ревью спринта 11 (🟡1, К8) — только языкам, у которых
+        # оценщик опубликован (OPEN_ANSWER_LANGS; узбекский — после публикации *_uz владельцем)
+        assessment.append({"t": "open_answer"})
     if fmt:  # спринт 9: короткий формат — три части из контента урока (domain/micro.py)
         plan = micro.build_plan(lesson, seed=seed, retrieval=retrieval, has_scenario=scenario is not None,
                                 assessment=assessment, lang=lang, listen=pl.listen, locales=pl.locales)
@@ -712,7 +714,7 @@ async def _billed(ctx: Ctx, s: Session) -> Session:
             if fresh_ready:
                 fresh.ai_mode = "full" if ai_ok else "choices"
                 fresh.ai_degraded = not ai_ok  # ИИ недоступен — «варианты» без плашки тарифа; удержание закроется с 0
-                if ai_ok:
+                if ai_ok and flow.lang(fresh) in ctx.settings.open_answer_langs:  # ревью спринта 11 (🟡1, К8)
                     _with_open_answer(fresh)
             else:
                 # сессия уже пошла «вариантами» (гонка с первым шагом): режим не меняется, ИИ-секунд нет — списание 0
@@ -885,7 +887,10 @@ async def start_fix(ctx: Ctx, source_id: uuid.UUID, locale: str, key: str) -> tu
     задания «Проверки урока» (summary.check, с правильностью из оценки, если она пришла). Сессия kind review с
     plan.mode = fix: задания с правильностью сразу, finish — без assessment (practice_only, на освоение не влияет),
     итог — та же проверка («Исправлено N из M»). Источник — завершённый урок или прошлое «Исправить ошибки»; нечего
-    исправлять — 409 NOTHING_TO_REVIEW."""
+    исправлять — 409 NOTHING_TO_REVIEW. Ревью спринта 11 (🟢4): LESSON_CHECK_ENABLED=false — 404 SESSION_NOT_FOUND
+    (кнопки нет: check в итогах — null)."""
+    if not ctx.settings.lesson_check_enabled:
+        raise session_not_found()
     rhash = _request_hash("fix", source_id)
     existing = await _replay(ctx, key, rhash)
     if existing is not None:
@@ -1332,6 +1337,8 @@ async def simpler(ctx: Ctx, session_id: uuid.UUID, locale: str | None = None,
             if ai.status == "unavailable":
                 s.ai_degraded = True
             flow.put(s, ai_off="all" if ai.status == "refused" else ai_stage)
+            if ai.status == "refused":  # ревью спринта 11 (🟡1): агент языка не опубликован — без открытого задания
+                flow.drop_open_answer(s)
         examples = flow.lesson_examples(b)
         en, gloss_l = examples[n % len(examples)]
         lesson_zh = {"example_pinyin": flow.lesson_examples_pinyin(b)[n % len(examples)]} if flow.is_zh(s) else {}
@@ -1458,7 +1465,8 @@ async def finish(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
                 raise step_not_current(step.step_id if step is not None else None)
             body = evaluation.build_request(s, await evaluation.steps_of(db, s), await evaluation.turns_of(db, s))
     if done is not None:
-        return evaluation.summary_view(done, await _next_lesson(ctx, done))
+        return evaluation.summary_view(done, await _next_lesson(ctx, done),
+                                       check_enabled=ctx.settings.lesson_check_enabled)
     b = await bundle_for(ctx, s)
     before, titles = await _before_and_titles(ctx, s)
     result = await clients.request_evaluation(ctx.rt, s.user_id, body)
@@ -1471,7 +1479,9 @@ async def finish(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
                 raise step_not_current(step.step_id if step is not None else None)
             s.summary = {"skills": [], "key_words": evaluation.key_words(s, b), "can_review": False}
             # спринт 11 · поток R: «Проверка урока» — отметки кодом сразу, не дожидаясь оценки; ошибки — в повторение
-            check = lesson_check.build(s, b, await evaluation.steps_of(db, s)) if s.kind == "lesson" else None
+            # ревью спринта 11 (🟢4): LESSON_CHECK_ENABLED=false — без проверки (очередь — после оценки, как раньше)
+            check = (lesson_check.build(s, b, await evaluation.steps_of(db, s))
+                     if s.kind == "lesson" and ctx.settings.lesson_check_enabled else None)
             if check is not None:
                 s.summary = {**s.summary, "check": check}
                 await lesson_check.queue_review(db, s, check, ctx.now, ctx.settings, b)
@@ -1480,7 +1490,7 @@ async def finish(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
             else:
                 s.evaluation_status = "pending"
             await machine.finish(db, s, ctx.now, ctx.settings)
-    return evaluation.summary_view(s, await _next_lesson(ctx, s))
+    return evaluation.summary_view(s, await _next_lesson(ctx, s), check_enabled=ctx.settings.lesson_check_enabled)
 
 
 async def _finish_fix(ctx: Ctx, s: Session) -> dict[str, Any]:
@@ -1496,11 +1506,12 @@ async def _finish_fix(ctx: Ctx, s: Session) -> dict[str, Any]:
                 step = await flow.current_step(db, s)
                 if step is None or step.type != "done":
                     raise step_not_current(step.step_id if step is not None else None)
-                check = lesson_check.build(s, b, await evaluation.steps_of(db, s))
+                check = (lesson_check.build(s, b, await evaluation.steps_of(db, s))
+                         if ctx.settings.lesson_check_enabled else None)
                 s.summary = {"skills": [], "key_words": evaluation.key_words(s, b), "can_review": False,
                              **({"check": check} if check is not None else {})}
                 await machine.finish(db, s, ctx.now, ctx.settings)
-    return evaluation.summary_view(s, await _next_lesson(ctx, s))
+    return evaluation.summary_view(s, await _next_lesson(ctx, s), check_enabled=ctx.settings.lesson_check_enabled)
 
 
 async def _finish_level_check(ctx: Ctx, s: Session) -> dict[str, Any]:
@@ -1580,7 +1591,7 @@ async def summary(ctx: Ctx, session_id: uuid.UUID) -> dict[str, Any]:
                 s = await own(db, ctx.learner, session_id, lock=True)
                 if s.evaluation_status == "done":
                     evaluation.store(s, result, ctx.now)
-    return evaluation.summary_view(s, await _next_lesson(ctx, s))
+    return evaluation.summary_view(s, await _next_lesson(ctx, s), check_enabled=ctx.settings.lesson_check_enabled)
 
 
 async def history(ctx: Ctx, kind: str | None, cursor: str | None, limit: int) -> dict[str, Any]:

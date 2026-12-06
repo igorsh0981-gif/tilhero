@@ -72,7 +72,18 @@ def solve(env: Env, step: dict[str, Any], lesson: dict[str, Any] | None) -> dict
     c = control_item(env, item["item_id"])
     if c["type"] == "gap_fill":
         return {"answer": c["answer"][0]}
+    if isinstance(c["answer"], int):  # ревью спринта 11 (M11-1): варианты показаны перемешанными — номер по тексту
+        return {"answer": shown_index(item, c)}
     return {"answer": c["answer"]}
+
+
+def shown_index(item: dict[str, Any], control: dict[str, Any]) -> int:
+    """Номер показанного варианта с текстом верного варианта контента (M11-1: lessons перемешивает варианты заданий с
+    выбором по seed сессии, ключ — индекс в порядке контента)."""
+    good = str(control["options"][int(control["answer"])])
+    shown = [str(o) for o in item["options"]]
+    assert good in shown, (item["item_id"], good, shown)
+    return shown.index(good)
 
 
 def solve_zh(item: dict[str, Any], words: list[dict[str, Any]], examples: list[dict[str, Any]]) -> dict[str, Any]:

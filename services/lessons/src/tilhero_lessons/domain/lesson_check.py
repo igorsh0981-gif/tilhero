@@ -31,7 +31,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tilhero_common.uz import canon
 from tilhero_lessons.domain import flow, micro
 from tilhero_lessons.domain.common import Localized
-from tilhero_lessons.domain.content import Bundle, answer_text, correct_text, find_control_item, grade_control_item
+from tilhero_lessons.domain.content import (
+    Bundle,
+    answer_text,
+    content_answer,
+    correct_text,
+    find_control_item,
+    grade_control_item,
+)
 from tilhero_lessons.models import Session, Step
 from tilhero_lessons.settings import Settings
 
@@ -118,7 +125,7 @@ def build(s: Session, b: Bundle, steps: list[Step]) -> dict[str, Any] | None:
             "item_id": str(item["item_id"]), "prompt_en": str(item.get("prompt_en") or ""),
             "instruction": _locales_only(item.get("instruction"), locales),
             "your_answer": your[:300] if your is not None else None,
-            "correct": grade_control_item(item, value, lang),
+            "correct": grade_control_item(item, content_answer(ref, value), lang),  # M11-1: индекс контента
             "hinted": step.hints > 0 or bool(ref.get("key_seen")),
             "correct_answer": correct_text(item, lang), "error_type": error_type(item)})
     if not items:

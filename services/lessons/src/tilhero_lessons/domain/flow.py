@@ -60,8 +60,11 @@ from tilhero_lessons.domain.common import (
     step_not_current,
 )
 from tilhero_lessons.domain.content import (
+    MEDIA_ITEM_TYPES,
     Bundle,
     character,
+    choice_ref,
+    content_answer,
     control_item_view,
     correct_text,
     distance_to_end,
@@ -136,6 +139,25 @@ def cursor(s: Session) -> tuple[int, int]:
 
 def ai_off(s: Session, stage: str) -> bool:
     return st(s).get("ai_off") in (stage, "all")
+
+
+def drop_open_answer(s: Session) -> None:
+    """Ревью спринта 11 (🟡1, К8): агент отказал до конца занятия (refused: agent_not_active — агент языка не
+    опубликован) — открытое задание для оценщика, ещё не показанное, из плана убирается, как свободный ответ в сцене:
+    ответ ученика некому оценить. Только не-английские языки (у английского отказ — лишь детям, им задание и так не
+    выдаётся); единицы до курсора не трогаются (номера шагов не сдвигаются)."""
+    if lang(s) == "en":
+        return
+    stage_i, unit_i = cursor(s)
+    changed = False
+    out = []
+    for i, stage in enumerate(stages(s)):
+        units = list(stage.get("units") or [])
+        kept = [u for j, u in enumerate(units) if u.get("t") != "open_answer" or (i, j) <= (stage_i, unit_i)]
+        changed = changed or len(kept) != len(units)
+        out.append({**stage, "units": kept})
+    if changed:
+        s.plan = {**(s.plan or {}), "stages": out}
 
 
 def text_allowed(s: Session, unclear: int) -> bool:
@@ -269,6 +291,11 @@ def _lesson_stage(b: Bundle, stage_type: str) -> dict[str, Any]:
                 {"type": stage_type, "minutes": 1, "instructions": loc("", "")})
 
 
+def _choice_ref(item: dict[str, Any], seed: str) -> dict[str, Any]:
+    """M11-1: порядок показа вариантов контрольного задания с выбором — в steps.ref (как в control_item_view)."""
+    return choice_ref(seed, str(item["item_id"]), str(item["type"]), list(item.get("options") or []))
+
+
 async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit_i: int, now: datetime) -> Step:
     plan = stages(s)
     stage = plan[stage_i]
@@ -370,7 +397,7 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
                              {**base, "item": view, "hint_available": True, "graded_later": False},
                              {"src": "retrieval", "key": unit["key"], "version": int(unit["version"]),
                               "item_id": unit["item_id"], "skill_id": item.get("skill_id"),
-                              "review_item_id": unit.get("review_item_id")}, now)
+                              "review_item_id": unit.get("review_item_id"), **_choice_ref(item, s.seed)}, now)
         assert b.lesson is not None
         item = find_control_item(b.lesson, unit["item_id"])
         assert item is not None
@@ -381,9 +408,10 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
                              {**base, "item": {**control_item_view(item, s.seed, lang(s)), **micro.ITEM_DEFAULTS,
                                                "practice": True},
                               "hint_available": False, "graded_later": False},
-                             {"src": "fix", "item_id": unit["item_id"]}, now)
+                             {"src": "fix", "item_id": unit["item_id"], **_choice_ref(item, s.seed)}, now)
         # key_seen — верный ответ ученик видел в итогах прошлой сессии урока (R2-01): в оценку — как подсказка
-        ref = {"src": "lesson", "item_id": unit["item_id"], **({"key_seen": True} if unit.get("key_seen") else {})}
+        ref = {"src": "lesson", "item_id": unit["item_id"], **({"key_seen": True} if unit.get("key_seen") else {}),
+               **_choice_ref(item, s.seed)}
         return _add_step(db, s, stype, "item",
                          {**base, "item": control_item_view(item, s.seed, lang(s)), "hint_available": False,
                           "graded_later": True}, ref, now)
@@ -397,7 +425,7 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
                          {**base, "item": {**control_item_view(item, s.seed, lang(s)), **micro.ITEM_DEFAULTS},
                           "hint_available": False, "graded_later": True},
                          {"src": "level_check", "key": unit["key"], "version": int(unit["version"]),
-                          "item_id": unit["item_id"]}, now)
+                          "item_id": unit["item_id"], **_choice_ref(item, s.seed)}, now)
     if t == "duel_item":
         # задание дуэли (спринт 7): без подсказок и ИИ, правильность не показывается; варианты перемешаны по seed
         # набора — у обоих участников одинаково
@@ -406,13 +434,15 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
         return _add_step(db, s, stype, "item",
                          {**base, "item": control_item_view(item, b.duel_seed), "hint_available": False,
                           "graded_later": True},
-                         {"src": "duel", "n": n}, now)
+                         {"src": "duel", "n": n, **_choice_ref(item, b.duel_seed)}, now)
     if t == "exercise":
         ex = b.exercises[unit["key"]]
         return _add_step(db, s, stype, "item",
                          {**base, "item": exercise_view(ex, s.seed), "hint_available": False,
                           "graded_later": True},
-                         {"src": "exercise", "key": unit["key"]}, now)
+                         {"src": "exercise", "key": unit["key"],
+                          **choice_ref(s.seed, ex["exercise_id"], MEDIA_ITEM_TYPES[ex["type"]],
+                                       ex.get("options") or [])}, now)
     if t == "reading":
         assert b.reading is not None
         version = int((s.content_versions.get("reading") or {}).get("version", 1))
@@ -428,9 +458,11 @@ async def enter_unit(db: AsyncSession, s: Session, b: Bundle, stage_i: int, unit
     if t == "open_answer":
         assert b.lesson is not None
         goal = b.lesson["goal"]
-        # формулировка — как в золотых кейсах оценщика; ответ на английском, ≤ 300 символов
+        # формулировка — как в золотых кейсах оценщика; ответ на английском, ≤ 300 символов. Ревью спринта 11 (🟡1,
+        # К5): цель в узбекской строке — из локали контента пары (ru-uz — только RU), пустой uz — запасной RU
+        goal_uz = str(goal.get("uz") or "") if "uz" in locales(s) else ""
         prompt = loc(f"Напишите 2–3 предложения по задаче урока: «{goal['ru']}»",
-                     f"Dars vazifasi boʻyicha 2–3 ta gap yozing: «{goal['uz']}»")
+                     f"Dars vazifasi boʻyicha 2–3 ta gap yozing: «{goal_uz or goal['ru']}»")
         return _add_step(db, s, stype, "open_answer", {**base, "prompt": prompt, "max_length": OPEN_ANSWER_MAX},
                          {}, now)
     if t == "listen":
@@ -710,6 +742,7 @@ async def roleplay_text(db: AsyncSession, s: Session, b: Bundle, step: Step, tex
               hinted=hinted, ai_call_id=ai.request_id, now=now)
     if ai.status == "refused":
         put(s, ai_off="all")
+        drop_open_answer(s)
     else:
         s.ai_degraded = True
         put(s, ai_off="roleplay")
@@ -795,13 +828,14 @@ async def answer_item(db: AsyncSession, s: Session, b: Bundle, step: Step, answe
     if pairs is not None:
         raise answer_invalid("pairs", "Пары — только для задания «Соедините пары»")
     value = validate_answer(view["item_type"], view["options"], answer, dont_know)
-    stored = {"answer": value, "dont_know": dont_know}
+    stored = {"answer": value, "dont_know": dont_know}  # как дал ученик (индекс показанного варианта)
+    keyed = content_answer(step.ref, value)  # M11-1: индекс варианта в порядке контента — для проверки по ключу
     src = step.ref.get("src")
     if src == "retrieval":
         lesson = b.retrieval[(step.ref["key"], int(step.ref["version"]))]
         item = find_control_item(lesson, step.ref["item_id"])
         assert item is not None
-        correct = grade_control_item(item, value, lang(s))
+        correct = grade_control_item(item, keyed, lang(s))
         result = "skipped" if dont_know else ("correct" if correct else "incorrect")
         hinted = step.hints > 0
         if correct and not hinted:
@@ -821,17 +855,17 @@ async def answer_item(db: AsyncSession, s: Session, b: Bundle, step: Step, answe
         assert b.lesson is not None
         item = find_control_item(b.lesson, step.ref["item_id"])
         assert item is not None
-        correct = grade_control_item(item, value, lang(s))
+        correct = grade_control_item(item, keyed, lang(s))
         return ("skipped" if dont_know else ("correct" if correct else "incorrect"),
                 {"correct": correct, "correct_answer": None if correct else correct_text(item, lang(s))}, stored)
     if src == "level_check":  # без обратной связи — разбор ошибок в итогах проверки
         lesson = b.retrieval[(step.ref["key"], int(step.ref["version"]))]
         item = find_control_item(lesson, step.ref["item_id"])
         assert item is not None
-        correct = grade_control_item(item, value, lang(s))
+        correct = grade_control_item(item, keyed, lang(s))
         return ("skipped" if dont_know else ("correct" if correct else "incorrect")), None, stored
     if src == "duel":  # проверка по ключу снимка набора; ученику — без обратной связи (счёт — после дуэли)
-        correct = grade_control_item(b.duel[int(step.ref["n"])]["item"], value)
+        correct = grade_control_item(b.duel[int(step.ref["n"])]["item"], keyed)
         return ("skipped" if dont_know else ("correct" if correct else "incorrect")), None, stored
     if src == "meaning":
         correct = value == int(step.ref["correct"])

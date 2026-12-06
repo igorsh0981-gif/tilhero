@@ -230,6 +230,13 @@ class Secrets:
                            if n in JWT_ISSUERS}, separators=(",", ":"))
 
 
+# спринт 11 (ревью бэкенда 🟡2, DEPLOYMENT §17): постоянное хранилище озвучки узбекского у tts — лимит хранилища и
+# размер тома Railway (лимит + ≈ 20 % на служебное место файловой системы и временные файлы записи). Оценка содержимого
+# — ≈ 0,3 ГБ на одну модель (≈ 3 700 текстов uz-core × 2 голоса × 2 скорости ≈ 14 700 MP3 по ≈ 19 КБ)
+TTS_UZ_STORE_MAX_MB = 2048
+TTS_UZ_VOLUME_GB = 3
+
+
 def service_env(svc: Service, sec: Secrets, *, env: str, app_link: str, bot_username: str = "",
                 admin_email: str = "") -> list[str]:
     dockerfile = f"RAILWAY_DOCKERFILE_PATH={svc.dockerfile}"
@@ -323,8 +330,12 @@ def service_env(svc: Service, sec: Secrets, *, env: str, app_link: str, bot_user
         # владельцем (К7). Постоянное хранилище озвучки — том Railway `/data/tts` у tts (services.md); движок — сервис
         # синтеза потока V (TTS_UZ_ENGINE_URL и TTS_UZ_MODEL пусты — `uz: failed`, пока не выложен); остальные TTS_UZ_*
         # — по умолчанию (services/tts/README.md), по замеру после выбора модели
+        # Том монтируется владельцем root, tts работает от app (UID 10001): владельца каталога хранилища меняет точка
+        # входа образа (services/tts/entrypoint.sh: root только на подготовку тома, затем setpriv → app; ревью 🟡2).
+        # RAILWAY_RUN_UID=0, как у n8n, здесь не задаётся — tts разбирает недоверенное аудио и не должен работать под
+        # root. Размер тома и лимит TTS_UZ_STORE_MAX_MB — DEPLOYMENT §17 («До мержа» п. 3)
         lines += ["TTS_UZ_ENABLED=false", "TTS_UZ_ENGINE=remote", "TTS_UZ_ENGINE_URL=", "TTS_UZ_MODEL=",
-                  "TTS_UZ_STORE_DIR=/data/tts", "TTS_UZ_LIVE=true"]
+                  "TTS_UZ_STORE_DIR=/data/tts", f"TTS_UZ_STORE_MAX_MB={TTS_UZ_STORE_MAX_MB}", "TTS_UZ_LIVE=true"]
     if svc.name == "memory":  # спринт 11: голос заданий «на слух» узбекского (только при голосе пары server, К7)
         lines.append("REVIEW_VOICE_UZ=uz-UZ")
     if svc.name == "gamification":  # спринт 11: дуэли — только по парам из списка (ru-zh, ru-uz и будущие закрыты, К11);
@@ -352,7 +363,8 @@ def services_table() -> str:
     infra = ("\nИнфраструктура: Postgres (шаблон Railway), Redis (шаблон Railway), nats (образ `nats:2.11-alpine`, "
              "команда `-js -sd /data`, том `/data`). n8n — том `/home/node/.n8n`. tts — том `/data/tts` (спринт 11: "
              "постоянное хранилище озвучки узбекского, `TTS_UZ_STORE_DIR`; без тома звук теряется при каждой "
-             "выкладке).\n"
+             f"выкладке), размер — не меньше {TTS_UZ_VOLUME_GB} ГБ (лимит `TTS_UZ_STORE_MAX_MB={TTS_UZ_STORE_MAX_MB}` "
+             "+ запас); владельца тома меняет точка входа образа tts, `RAILWAY_RUN_UID` у tts не задаётся.\n"
              "Порядок: Postgres → `psql \"$DATABASE_PUBLIC_URL\" -f infra/db/bootstrap.sql` → `-f db-passwords.sql` → "
              "сервисы (Pre-Deploy применит миграции) → identity-consent раньше social (social требует поля согласия).\n"
              "Спринт 8: публичные домены payments-edge (URL колбэков в кабинетах Payme, Click, Uzum) и web-pay (сайт "

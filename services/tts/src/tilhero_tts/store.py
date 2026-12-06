@@ -50,6 +50,8 @@ class AudioStore:
         self.state: StoreState = "off" if self.root is None else "error"
         self.files = 0
         self.bytes = 0
+        self._reserved = 0  # байты записей в процессе (ревью 🟢6: лимит резервируется до записи)
+        self._writing: set[Path] = set()  # файлы, которые сейчас пишутся
         self._lock = threading.Lock()
 
     # ---------- жизненный цикл (при старте, в потоке)
@@ -109,32 +111,46 @@ class AudioStore:
 
     def put(self, voice_key: str, speed: str, digest: str, data: bytes) -> bool:
         """Атомарная запись; True — файл новый, False — уже был. StoreFull — сверх лимита, StoreUnavailable — нет
-        хранилища."""
+        хранилища. Ревью спринта 11 (🟢6): место резервируется под блокировкой до записи (параллельные записи не
+        превышают лимит вместе); файл, который уже пишется, второй раз не пишется (два прогрева одного текста — один
+        голос у обоих вариантов), файл и байты учитываются, только если этой записью файл появился."""
         if self.state != "ok":
             raise StoreUnavailable(f"store is {self.state}")
         if not data:
             raise ValueError("empty audio")
         target = self.path(voice_key, speed, digest)
-        if target.is_file():
-            return False
+        size = len(data)
         with self._lock:
-            if self.bytes + len(data) > self.max_bytes:
-                raise StoreFull(f"{self.bytes + len(data)} > {self.max_bytes}")
-        target.parent.mkdir(parents=True, exist_ok=True)
+            if target in self._writing or target.is_file():
+                return False
+            if self.bytes + self._reserved + size > self.max_bytes:
+                raise StoreFull(f"{self.bytes + self._reserved + size} > {self.max_bytes}")
+            self._reserved += size
+            self._writing.add(target)
         tmp = target.with_name(f".{digest}.{uuid.uuid4().hex}.tmp")
+        created = False
         try:
+            target.parent.mkdir(parents=True, exist_ok=True)
             with open(tmp, "wb") as f:
                 f.write(data)
                 f.flush()
                 os.fsync(f.fileno())
-            os.replace(tmp, target)
+            with self._lock:  # проверка и переименование — одним шагом для записей этого процесса
+                if target.is_file():
+                    tmp.unlink(missing_ok=True)
+                else:
+                    os.replace(tmp, target)
+                    created = True
+                    self.files += 1
+                    self.bytes += size
         except BaseException:
             tmp.unlink(missing_ok=True)
             raise
-        with self._lock:
-            self.files += 1
-            self.bytes += len(data)
-        return True
+        finally:
+            with self._lock:
+                self._reserved -= size
+                self._writing.discard(target)
+        return created
 
     def full(self) -> bool:
         with self._lock:

@@ -581,6 +581,11 @@ async def archive(ctx: Ctx, card_id: uuid.UUID) -> None:
 # ---------------------------------------------------------------- словарь, карточка, журнал ошибок
 
 
+def _like(text: str) -> str:
+    """Шаблон LIKE «содержит» с экранированием \\ % _."""
+    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
 async def dictionary(ctx: Ctx, *, kind: str | None, status: str | None, q: str | None, cursor: str | None,
                      limit: int, pair_hint: str | None = None) -> dict[str, Any]:
     """Словарь пары (спринт 10: `pair_id`, по умолчанию — пара проекции плана); q — и по пиньиню."""
@@ -594,14 +599,19 @@ async def dictionary(ctx: Ctx, *, kind: str | None, status: str | None, q: str |
             stmt = stmt.where(Card.kind == kind)
         if status:
             stmt = stmt.where(Card.status == status)
+        uz_like: str | None = None
         if q and q.strip() and pairs.suffix_lang(prof.pair_id) == UZ:
+            # ревью спринта 11 (🟢8): и по ключу карточки (uz_key: апостроф по позиции) — «mo'jiza» находит «moʼjiza»
+            # (canon сохраняет только явный тутук, а контент пишет его в moʼjiza, maʼno)
+            uz_like = _like(uzt.uz_key(q)) if uzt.uz_key(q) else None
             q = uzt.canon(q)  # спринт 11: поиск по узбекскому слову с любым апострофом (o'qimoq → oʻqimoq)
         if q and q.strip():
-            like = "%" + q.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            like = _like(q.strip().lower())
             stmt = stmt.where(or_(func.lower(Card.text_en).like(like, escape="\\"),
                                   func.lower(Card.gloss["ru"].astext).like(like, escape="\\"),
                                   func.lower(Card.gloss["uz"].astext).like(like, escape="\\"),
-                                  func.lower(Card.pinyin).like(like, escape="\\")))
+                                  func.lower(Card.pinyin).like(like, escape="\\"),
+                                  *([Card.key.like(uz_like, escape="\\")] if uz_like else [])))
         if after is not None:
             stmt = stmt.where(or_(Card.created_at < after[0], and_(Card.created_at == after[0],
                                                                    Card.card_id < after[1])))

@@ -21,6 +21,7 @@ import struct
 import sys
 import uuid
 from collections.abc import AsyncIterator, Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -228,11 +229,16 @@ async def test_prepare_rules(tmp_path: Path) -> None:
             r = await e.c.post("/internal/v1/speech/prepare", json=body, headers=e.h())
             assert r.status_code == 422, body
         assert (await e.prepare("Салом")).json()["code"] == "TEXT_INVALID"
+        # ревью 🟢7: прогрев — только узбекская латиница без чужих букв и ≤ 200 знаков (озвучка ученика — как раньше)
+        for text in ("Günaydın, nasılsın?", "Ça va?", "Salom " * 40):
+            r = await e.prepare(text)
+            assert r.status_code == 422 and r.json()["code"] == "TEXT_INVALID", text
+        assert (await e.prepare("Salom " * 30)).status_code == 200  # 179 знаков — контент такой длины бывает
         assert (await e.c.post("/internal/v1/speech/prepare", json={"text": "Salom", "variant": "uz-UZ"})
                 ).status_code == 401
         for issuer in ("admin-bff", "ai-gateway"):
             assert (await e.prepare("Salom", issuer=issuer)).status_code == 403
-        assert e.engine.calls == []
+        assert len(e.engine.calls) == 1  # синтез — только у допустимого текста
 
 
 async def test_prepare_store_full_and_unavailable(tmp_path: Path) -> None:
@@ -431,11 +437,30 @@ def test_store_atomic_counters_and_cleanup(tmp_path: Path) -> None:
     again.open()  # недописанные *.tmp удаляются, счётчики — по файлам
     assert (again.state, again.files, again.bytes) == ("ok", 1, 3)
     assert not list(root.rglob("*.tmp"))
+    # ревью 🟢6: параллельные записи одного файла (оба варианта голоса → один voice_key) учитываются один раз, место
+    # резервируется до записи — лимит не превышается вместе и не «съедается» дублями
+    race = AudioStore(str(tmp_path / "race"), 1)
+    race.open()
+    chunk = b"y" * (300 * 1024)
+    with ThreadPoolExecutor(8) as pool:
+        created = list(pool.map(lambda _: race.put("m:v", "normal", "c" * 64, chunk), range(8)))
+    assert created.count(True) == 1 and (race.files, race.bytes, race._reserved) == (1, len(chunk), 0)
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda i: _put_or_full(race, f"{i:x}" * 64, chunk), range(1, 9)))
+    assert results.count(True) == 2 and results.count(False) == 6  # 3 × 300 КБ ≤ 1 МБ < 4 × 300 КБ
+    assert race.bytes == 3 * len(chunk) <= race.max_bytes and race._reserved == 0
     blocked = tmp_path / "file"
     blocked.write_text("x")
     broken = AudioStore(str(blocked / "sub"), 1)
     broken.open()
     assert broken.state == "error" and broken.get("m:v", "normal", digest) is None
+
+
+def _put_or_full(store: AudioStore, digest: str, data: bytes) -> bool:
+    try:
+        return store.put("m:v", "normal", digest[:64], data)
+    except StoreFull:
+        return False
 
 
 # ---------------------------------------------------------------- удалённый движок (сервис синтеза tts-uz)

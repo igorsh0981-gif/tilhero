@@ -379,10 +379,22 @@ def test_uzbek_sprint11():
     assert tts["TTS_UZ_STORE_DIR"] == "/data/tts"
     assert "TTS_UZ_ENGINE=fake" not in files["tts.env"]  # fake в stage/prod запрещён (settings tts)
     assert "том `/data/tts`" in files["services.md"]
+    # ревью 🟡2: том Railway монтируется от root, tts работает от app — владельца каталога меняет точка входа образа
+    # (root только на подготовку тома, затем setpriv → app); RAILWAY_RUN_UID=0 у tts не задаётся
+    assert "RAILWAY_RUN_UID" not in tts and env_of(files, "n8n")["RAILWAY_RUN_UID"] == "0"
+    assert int(tts["TTS_UZ_STORE_MAX_MB"]) == rs.TTS_UZ_STORE_MAX_MB
+    assert rs.TTS_UZ_VOLUME_GB * 1024 >= rs.TTS_UZ_STORE_MAX_MB * 1.2  # том — лимит хранилища + запас
+    assert f"не меньше {rs.TTS_UZ_VOLUME_GB} ГБ" in files["services.md"]
+    dockerfile = (ROOT / "services/tts/Dockerfile").read_text(encoding="utf-8")
+    entrypoint = (ROOT / "services/tts/entrypoint.sh").read_text(encoding="utf-8")
+    assert 'ENTRYPOINT ["/app/entrypoint.sh"]' in dockerfile and "\nUSER " not in dockerfile
+    assert "COPY --chmod=0555 services/tts/entrypoint.sh /app/entrypoint.sh" in dockerfile
+    assert "setpriv --reuid=" in entrypoint and "--no-new-privs" in entrypoint and "/data/?*" in entrypoint
     assert env_of(files, "memory")["REVIEW_VOICE_UZ"] == "uz-UZ"
     game = env_of(files, "gamification")
     assert json.loads(game["DUEL_PAIRS"]) == ["ru-en"] and json.loads(game["NO_DUEL_PAIRS"]) == []
-    owners = {"TTS_UZ_ENABLED": {"tts"}, "TTS_UZ_STORE_DIR": {"tts"}, "REVIEW_VOICE_UZ": {"memory"},
+    owners = {"TTS_UZ_ENABLED": {"tts"}, "TTS_UZ_STORE_DIR": {"tts"}, "TTS_UZ_STORE_MAX_MB": {"tts"},
+              "REVIEW_VOICE_UZ": {"memory"},
               "DUEL_PAIRS": {"gamification"}, "NO_DUEL_PAIRS": {"gamification"}}
     for var, want in owners.items():
         assert {s.name for s in rs.SERVICES if var in env_of(files, s.name)} == want, var

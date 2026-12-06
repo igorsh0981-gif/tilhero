@@ -191,6 +191,16 @@ def _shuffle_tiles(tiles: list[str], seed: str) -> list[str]:
     return list(reversed(tiles))
 
 
+def _shuffle_choice(options: list[str], answer: Any, seed: str) -> tuple[list[str], list[int], Any]:
+    """Ревью спринта 11 (M11-1): варианты контрольного задания с выбором — в порядке seed задания (верный вариант
+    контента почти всегда первый). → (варианты для показа, их номера в контенте, индекс верного среди показанных).
+    Ключ задания хранит показанный порядок: проверка и «верный ответ» — по нему."""
+    order = [i for i, _ in seeded_order(f"{seed}:choice", list(enumerate(options)), key=lambda it: str(it[0]))]
+    shown = [options[i] for i in order]
+    valid = isinstance(answer, int) and not isinstance(answer, bool) and 0 <= answer < len(options)
+    return shown, order, order.index(answer) if valid else answer
+
+
 def _assemble_target(text: str, phrase: bool) -> list[str]:
     if phrase:
         return [t for t in ws(text).split(" ") if t]
@@ -337,7 +347,9 @@ def build_check_task(item: dict[str, Any], *, check_id: str, skill_title: dict[s
                      of: int, seed: str, lang: str = EN) -> Built:
     """Контрольное задание урока без подсказок; верный ответ — только в конце блока проверки. Спринт 10: у китайского
     — пиньинь задания и вариантов (ControlItem.prompt_pinyin / options_pinyin), сборка — без пробелов. Спринт 11:
-    узбекский — как английский (все виды заданий, К4), gap_fill — по ключу uz_key (`lang` в ключе)."""
+    узбекский — как английский (все виды заданий, К4), gap_fill — по ключу uz_key (`lang` в ключе). Ревью спринта 11
+    (M11-1): варианты выбора (и их пиньинь) — в порядке seed задания, в ключе — показанные варианты и индекс верного
+    среди них (задания, выданные до выкладки, проверяются своим ключом — как были показаны)."""
     if lang != zh.ZH:
         return _tagged(_build_check_task(item, check_id=check_id, skill_title=skill_title, position=position,
                                          of=of, seed=seed, lang=lang), lang)
@@ -359,15 +371,20 @@ def _build_check_task(item: dict[str, Any], *, check_id: str, skill_title: dict[
         prompt_py = item.get("prompt_pinyin") if isinstance(item.get("prompt_pinyin"), str) else None
         p = zh_prompt(instruction=item.get("instruction"), prompt_en=item.get("prompt_en"), pinyin=prompt_py)
         if typ in CHECK_CHOICE:
-            return Built("check_item", _zh_payload(p, answer_kind="choice", hints=[], options=options,
-                                                   options_pinyin=opt_py, check=check), key)
+            shown, order, key["answer"] = _shuffle_choice(options, item.get("answer"), seed)
+            key["options"] = shown
+            return Built("check_item", _zh_payload(p, answer_kind="choice", hints=[], options=shown,
+                                                   options_pinyin=[opt_py[i] for i in order] if opt_py else [],
+                                                   check=check), key)
         target = [str(w) for w in item.get("answer") or []]
         shown = _shuffle_tiles(options or target, seed)
         key["options"] = shown
         return Built("check_item", _zh_payload(p, answer_kind="order", hints=[], options=shown, check=check), key)
     p = prompt(instruction=item.get("instruction"), prompt_en=item.get("prompt_en"))
     if typ in CHECK_CHOICE:
-        return Built("check_item", _payload(p, answer_kind="choice", hints=[], options=options, check=check), key)
+        shown, _, key["answer"] = _shuffle_choice(options, item.get("answer"), seed)
+        key["options"] = shown
+        return Built("check_item", _payload(p, answer_kind="choice", hints=[], options=shown, check=check), key)
     if typ == "order_words":
         target = [str(w) for w in item.get("answer") or []]
         shown = _shuffle_tiles(options or target, seed)

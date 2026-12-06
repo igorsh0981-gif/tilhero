@@ -29,6 +29,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from tilhero_common.answers import gap_key
 from tilhero_common.uz import uz_key
 
 CRITERIA = ("task", "vocabulary", "grammar", "independence", "pronunciation", "fluency", "comprehension")
@@ -43,10 +44,7 @@ ERROR_CODE_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 MAX_ERRORS = 5
 KEY_ERRORS = 3
 EVIDENCE_MAX, CORRECTION_MAX, ANSWER_MAX = 120, 200, 300
-_TRAILING = ".,!?;:…。"
-_APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "`": "'"})
-# спринт 10: полноширинная пунктуация китайского = обычная (，。？！：；（）)
-_FULLWIDTH = str.maketrans({"，": ",", "。": ".", "？": "?", "！": "!", "：": ":", "；": ";", "（": "(", "）": ")"})
+# пропуск (gap_fill): апострофы, полноширинные знаки, края — общий ключ с lessons (tilhero_common.answers, ревью 🟢5)
 # спринт 11 (ai.ts UzEvaluatorErrorCode): коды ошибок оценщика узбекского — три кода узбекской грамматики + общие
 UZ_ERROR_CODES = frozenset({"case_suffix", "possessive_suffix", "personal_ending", "word_order", "vocabulary",
                             "spelling", "plural", "verb_form", "question_form", "pronoun", "other"})
@@ -254,13 +252,10 @@ def exercise_key_item(payload: Mapping[str, Any]) -> KeyItem | None:
 
 
 def normalize_gap(value: str) -> str:
-    """gap_fill: NFC, типографские апострофы → ', полноширинные знаки → обычные, пробелы схлопнуты, без регистра, без
-    концевой пунктуации."""
-    s = unicodedata.normalize("NFC", value).translate(_APOSTROPHES).translate(_FULLWIDTH)
-    s = " ".join(s.split()).casefold()
-    while s and (s[-1] in _TRAILING or s[-1].isspace()):
-        s = s[:-1]
-    return s.strip()
+    """gap_fill английского и китайского: NFC, типографские апострофы → ', полноширинные знаки → обычные, пробелы
+    схлопнуты, без регистра, без концевой пунктуации. Ревью спринта 11 (🟢5): общий ключ с lessons —
+    `tilhero_common.answers.gap_key` («Проверка урока» в итогах и оценка совпадают)."""
+    return gap_key(value)
 
 
 def _ws(value: str) -> str:
@@ -268,9 +263,9 @@ def _ws(value: str) -> str:
 
 
 def _gap_key(value: str, lang: str) -> str:
-    """Ключ сравнения пропуска: узбекский (спринт 11) — `uz_key` (общий модуль, как lessons и memory), иначе —
-    normalize_gap (английский и китайский — как раньше)."""
-    return uz_key(value) if lang == "uz" else normalize_gap(value)
+    """Ключ сравнения пропуска — общий с lessons (`tilhero_common.answers.gap_key`): узбекский — `uz_key` (общий модуль,
+    как lessons и memory) без концевых `, ; :`, английский и китайский — normalize_gap."""
+    return gap_key(value, lang)
 
 
 def _glued(parts: Sequence[str]) -> str:

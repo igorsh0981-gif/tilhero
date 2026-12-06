@@ -405,7 +405,7 @@ async def test_migration_0006_publishes_a0_first_in_course(seeded) -> None:
     assert "word_set" in checks[0]["d"]
     sets = await _fetch(roles.runtime_url, roles.schema,
                         "SELECT count(*) AS n FROM content_versions WHERE kind = 'word_set' AND status = 'published' "
-                        "AND key NOT LIKE 'zh-%'")  # спринт 10: наборы китайского — 0008
+                        "AND key NOT LIKE 'zh-%' AND key NOT LIKE 'uz-%'")  # наборы zh — 0008, uz — 0010
     assert sets[0]["n"] == (len(word_sets()) if WORD_SET_KIND else 0)
     # словарь курса: статьи из ключевых слов уроков A0, события изменений словаря — в outbox и по схеме
     refs = await _fetch(roles.runtime_url, roles.schema,

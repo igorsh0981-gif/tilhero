@@ -16,7 +16,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from conftest import Env
+from conftest import Env, make_env
 from ls_testkit import UZ_DATA, UZ_SEED, assert_no_keys, load_zh
 from micro_kit import body, play, solve, spoil
 
@@ -409,27 +409,50 @@ async def test_uz_roleplay_free_text_latin_only(uz_env: Env, user: uuid.UUID) ->
     await env.answer(other, en["session_id"], step, {"text": "Привет"})
 
 
-async def test_uz_open_answer_and_ai_refused(uz_env: Env, user: uuid.UUID) -> None:
-    """Открытый ответ урока uz: кириллица — 422; латиница с ASCII-апострофом — канон в запросе оценки. Агент *_uz не
-    опубликован (refused) — сцена идёт вариантами (К8)."""
+async def test_uz_no_open_answer_until_agents_published(uz_env: Env, user: uuid.UUID) -> None:
+    """Ревью спринта 11 (🟡1, К8): по умолчанию OPEN_ANSWER_LANGS без uz (агенты *_uz — черновики) — урок узбекского
+    без открытого задания (ответ некому оценить); английский и китайский — как раньше."""
     env = uz_env
-    env.ai.mode["conversation_partner"] = "refused"
+    assert env.settings.open_answer_langs == ["en", "zh"]
     s = await env.lesson(user, A1, params=UZ)
     sid = s["session_id"]
-    shown = await play(env, user, sid, A1, until="roleplay")
-    step = shown[-1]
-    res = await env.answer(user, sid, step, {"text": "Mening ismim Aziz."})
-    assert res["reply"]["text_en"] == flow.LETS_CHOOSE_UZ and res["next"]["free_text_allowed"] is False
-    shown = await play(env, user, sid, A1, until="open_answer", start=res["next"])
-    step = shown[-1]
-    r = await env.c.post(f"/internal/v1/sessions/{sid}/steps/{step['step_id']}", json={"text": "Я узбек."},
-                         headers=env.h(user))
-    assert r.status_code == 422 and r.json()["details"]["reason"] == "script", r.text
-    await env.answer(user, sid, step, {"text": "Men o'zbek tilini o`rganyapman."})
+    shown = await play(env, user, sid, A1)
+    assert "open_answer" not in {x["type"] for x in shown}
     env.now += timedelta(seconds=30)
     await env.finish(user, sid)
-    req = env.assessment.requests[-1]
-    assert req["open_answer"]["text"] == "Men oʻzbek tilini oʻrganyapman." and req["target_language"] == "uz"
+    assert env.assessment.requests[-1]["open_answer"] is None
+
+
+async def test_uz_open_answer_and_ai_refused(user: uuid.UUID) -> None:
+    """uz в OPEN_ANSWER_LANGS (агенты опубликованы): открытый ответ урока uz — цель урока в узбекской строке по-русски
+    (К5, пустой uz — запасной RU), кириллица — 422; латиница с ASCII-апострофом — канон в запросе оценки. Агент *_uz
+    отказал в сцене (refused: agent_not_active) — сцена идёт вариантами, открытое задание снимается (К8)."""
+    async with make_env(lesson_format="classic", with_a0=True, with_zh=True, with_uz=True,
+                        open_answer_langs=["en", "zh", "uz"]) as env:
+        goal_ru = FIXTURE_LESSONS[A1]["goal"]["ru"]
+        s = await env.lesson(user, A1, params=UZ_UI)
+        sid = s["session_id"]
+        shown = await play(env, user, sid, A1, until="open_answer")
+        step = shown[-1]
+        assert step["prompt"]["uz"].endswith(f"«{goal_ru}»") and "«»" not in step["prompt"]["uz"], step["prompt"]
+        r = await env.c.post(f"/internal/v1/sessions/{sid}/steps/{step['step_id']}", json={"text": "Я узбек."},
+                             headers=env.h(user))
+        assert r.status_code == 422 and r.json()["details"]["reason"] == "script", r.text
+        await env.answer(user, sid, step, {"text": "Men o'zbek tilini o`rganyapman."})
+        env.now += timedelta(seconds=30)
+        await env.finish(user, sid)
+        req = env.assessment.requests[-1]
+        assert req["open_answer"]["text"] == "Men oʻzbek tilini oʻrganyapman." and req["target_language"] == "uz"
+        # агент языка не опубликован — отказ в сцене снимает и открытое задание
+        other = uuid.uuid4()
+        env.ai.mode["conversation_partner"] = "refused"
+        s = await env.lesson(other, A1, params=UZ)
+        sid = s["session_id"]
+        shown = await play(env, other, sid, A1, until="roleplay")
+        res = await env.answer(other, sid, shown[-1], {"text": "Mening ismim Aziz."})
+        assert res["reply"]["text_en"] == flow.LETS_CHOOSE_UZ and res["next"]["free_text_allowed"] is False
+        shown = await play(env, other, sid, A1, start=res["next"])
+        assert "open_answer" not in {x["type"] for x in shown}
 
 
 async def test_uz_simpler_coach_context(uz_env: Env, user: uuid.UUID) -> None:

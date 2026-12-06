@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from conftest import Env
 from ls_testkit import SEED_DATA, UZ_DATA, assert_no_keys, load_zh, wrong_answer
-from micro_kit import body, play
+from micro_kit import body, play, shown_index
 
 from tilhero_lessons.domain import lesson_check
 from tilhero_lessons.domain.content import normalize_gap
@@ -325,9 +325,9 @@ async def test_check_uzbek(uz_env: Env, user: uuid.UUID) -> None:
             item_id = step["item"]["item_id"]
             ans = ({"answer": "O'zbek"} if item_id.endswith("-c4") else {"answer": "manosi"}
                     if item_id.endswith("-c5") else None)
-            if ans is None:
+            if ans is None:  # M11-1: варианты выбора перемешаны — верный по тексту (как ученик)
                 c = next(x for x in UZ_LESSON["control_items"] if x["item_id"] == item_id)
-                ans = {"answer": c["answer"]}
+                ans = {"answer": shown_index(step["item"], c) if isinstance(c["answer"], int) else c["answer"]}
             res = await env.answer(user, sid, step, ans)
         else:
             res = await env.answer(user, sid, step, body(env, step, env.catalog.payload("lesson", UZ_A1)))
@@ -362,3 +362,28 @@ async def test_check_chinese(uz_env: Env, user: uuid.UUID) -> None:
     check = (await env.finish(user, sid))["check"]
     assert check["lang"] == "zh" and check["total"] == len(zh_items) and check["correct"] == len(zh_items) - 1
     assert [i["item_id"] for i in check["items"] if not i["correct"]] == [zh_items[0]]
+
+
+# ---------------------------------------------------------------- ревью спринта 11 (🟢4): аварийный рычаг
+
+
+async def test_lesson_check_disabled_lever(user: uuid.UUID) -> None:
+    """LESSON_CHECK_ENABLED=false: итоги урока — check null (и у проверки, сохранённой до выключения), очередь
+    повторения — только после оценки (как до спринта 11), «Исправить ошибки» — 404; оценка и навыки — как раньше."""
+    from conftest import make_env
+
+    async with make_env(lesson_check_enabled=False) as env:
+        assert env.settings.lesson_check_enabled is False
+        sid = await _classic(env, user, wrong=WRONG)
+        env.assessment.mode = "down"  # без оценки: проверка урока не строится, очереди нет
+        summary = await env.finish(user, sid)
+        assert summary["check"] is None and summary["evaluation"] is None
+        [(queued,)] = await env.sql("SELECT count(*) FROM review_items WHERE user_id = :u", u=user)
+        assert queued == 0
+        r = await env.c.post(f"/internal/v1/sessions/{sid}/fix",
+                             headers={**env.h(user), "Idempotency-Key": "fix-lever-off"})
+        assert r.status_code == 404 and r.json()["code"] == "SESSION_NOT_FOUND", r.text
+        # проверка, сохранённая до выключения рычага, наружу тоже не отдаётся
+        await env.sql("UPDATE sessions SET summary = summary || CAST(:c AS jsonb) WHERE session_id = :s",
+                      c='{"check": {"mode": "lesson", "rule": null, "items": []}}', s=uuid.UUID(sid))
+        assert (await _summary(env, user, sid))["check"] is None
