@@ -13,6 +13,9 @@
  *    иероглифы); рядом необязательные `pinyin` / `*_pinyin` и разбиение на слова `tokens` / `*_tokens` (обязательны для
  *    курса с целевым языком zh, проверки — catalog INTERNAL_API §1.3). Все поля спринта 10 необязательны: в теле
  *    английского контента их нет (catalog не записывает пустые), старые клиенты работают без изменений.
+ *  - Спринт 11 (узбекский, К1, К5; раздел «Спринт 11» в конце файла): для пары ru-uz поля `en` / `*_en` — узбекская
+ *    латиница в каноне апострофов (oʻ, gʻ — U+02BB, тутук — U+02BC; правила — ./uz.ts), новых полей нет; тексты
+ *    ученику (Localized) в контенте пары — только по `LanguagePair.ui_locales` (ru-uz — `uz: ""`).
  */
 
 export interface Localized {
@@ -62,6 +65,9 @@ export interface LanguagePair {
   source: string; // язык объяснений и методики
   target: string; // изучаемый
   explanation_locales: string[]; // ["ru"]
+  /** спринт 11 (К5, INTERNAL_API §0): локали ТЕКСТОВ КОНТЕНТА курса пары (переводы, объяснения, инструкции заданий),
+   *  а не языки интерфейса Mini App (имя историческое): ru-en, ru-zh — ["ru", "uz"], ru-uz — ["ru"]. Текст в локали вне
+   *  списка — LOCALE_NOT_ALLOWED; у пары с курсом список не меняется (422 PAIR_INVALID {field: "ui_locales"}). */
   ui_locales: string[]; // ["ru", "uz"]
   title: Localized; // «Английский (объяснения на русском)»
   status: PairStatus;
@@ -122,10 +128,13 @@ export interface LessonStage {
   instructions: Localized;
 }
 
+/** Спринт 11 (uz): своих форм у ключевого слова урока нет — формы (чередования основы: oʻgʻil → oʻgʻli, yurak →
+ *  yuragi) берутся из `forms` того же слова (по uz_key) в наборах слов курса (WordSetWord.forms): ими пользуются
+ *  проверка «слово в примере» EXAMPLE_NO_WORD (К3, INTERNAL_API §3.4) и словарь курса. */
 export interface KeyWord {
   en: string; // слово или фраза ≤ 60
   gloss: Localized;
-  example_en: string; // ≤ 160
+  example_en: string; // ≤ 160; uz — содержит слово с учётом аффиксов и forms слова из наборов курса
   pinyin?: string | null; // спринт 10 (zh)
   example_pinyin?: string | null; // спринт 10 (zh)
   example_tokens?: string[] | null; // спринт 10 (zh): разбиение примера, ≤ 30
@@ -207,7 +216,7 @@ export interface ScenarioCharacter {
   id: string;
   name: string; // имя персонажа (EN)
   role: Localized; // «Администратор гостиницы»
-  voice: Voice; // спринт 10: + zh-CN, zh-CN-m (голос языка пары сценария)
+  voice: Voice; // спринт 10: + zh-CN, zh-CN-m (голос языка пары сценария); спринт 11: + uz-UZ, uz-UZ-m
 }
 
 export interface ScenarioTransition {
@@ -409,7 +418,8 @@ export interface GlossaryEntry {
   entry_id: string;
   pair_id: string;
   lemma: string; // ≤ 60
-  /** нормализованные формы (нижний регистр, апостроф ', без концевой пунктуации), уникальны в паре среди действующих */
+  /** нормализованные формы (нижний регистр, апостроф ', без концевой пунктуации), уникальны в паре среди действующих;
+   *  спринт 11: у пары с изучаемым uz — ключ uz_key (./uz.ts: канон апострофов по позиции, ʻ и ʼ — не ') */
   forms: string[]; // 1..8
   part_of_speech: PartOfSpeech | null;
   gloss: Localized; // действующий перевод (с учётом override)
@@ -453,9 +463,12 @@ export interface WordSetWord {
   word_id: string;
   en: string; // ≤ 60, слово или устойчивое сочетание
   part_of_speech: PartOfSpeech; // в наборе category pos — как у набора
-  forms: string[]; // ≤ 4; неправильные глаголы — [V2, V3] (в наборе icon irregular — обязательно); иначе []
+  /** ≤ 4; неправильные глаголы — [V2, V3] (в наборе icon irregular — обязательно); иначе []; спринт 11, uz — только
+   *  реальные формы с изменением основы (oʻgʻil → oʻgʻli, yurak → yuragi) */
+  forms: string[];
   gloss: Localized; // ≤ 80
-  /** ≤ 160, содержит en или одну из forms (без учёта регистра, по границе слова) */
+  /** ≤ 160, содержит en или одну из forms (без учёта регистра, по границе слова); спринт 11, uz — с учётом аффиксов
+   *  (contains_word ./uz.ts: kitob → kitoblarim, oʻgʻil → oʻgʻlim) */
   example_en: string;
   example_gloss: Localized; // ≤ 200
   pinyin?: string | null; // спринт 10 (zh)
@@ -511,8 +524,9 @@ export interface PublishedWordSet {
 // `tokens.join("")` = текст без пробелов (К2). Чтение и медиа — только английский (без изменений).
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Голос озвучки: английский en-GB / en-US; китайский zh-CN (женский) / zh-CN-m (мужской) — Kokoro в tts (К12). */
-export type Voice = "en-GB" | "en-US" | "zh-CN" | "zh-CN-m";
+/** Голос озвучки: английский en-GB / en-US; китайский zh-CN (женский) / zh-CN-m (мужской) — Kokoro в tts (К12);
+ *  спринт 11 (раздел «Спринт 11»): узбекский uz-UZ / uz-UZ-m (UzVoice). */
+export type Voice = "en-GB" | "en-US" | "zh-CN" | "zh-CN-m" | "uz-UZ" | "uz-UZ-m";
 
 /** Подписи полос уровня курса (К4): уровни — те же полосы A0–B2, ученику показывается подпись («HSK 1» вместо A1). */
 export interface CourseLevelLabels {
@@ -521,4 +535,37 @@ export interface CourseLevelLabels {
   A2?: Localized | null;
   B1?: Localized | null;
   B2?: Localized | null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Спринт 11 — узбекский язык (язык uz, письменность Latn, пара ru-uz, курс uz-core A0–B1; docs/sprint11/INTERNAL_API.md
+// §0, §3). Модель контента не меняется (К1): поля `en` / `*_en` (KeyWord.en/example_en, Example.en, ControlItem.
+// prompt_en/options/answer, ScenarioNode.line_en, ScenarioTransition.examples_en, ScenarioCharacter.name,
+// WordSetWord.en/forms/example_en, GlossaryEntry.lemma/forms/example_en) — узбекская латиница в каноне апострофов:
+// oʻ, gʻ — U+02BB (ʻ), тутук белгиси — U+02BC (ʼ); без кириллицы; `pinyin` / `tokens` у uz нет. Правила текста —
+// ./uz.ts (@tilhero/contracts/uz) и его зеркало tilhero_common.uz, общие тест-векторы — ../uz-text-cases.json.
+//
+// Локали контента (К5, §3.3): контент курса пары (курс, модуль, урок, навык, набор слов — по паре курса; сценарий —
+// по pair_id; статьи словаря пары) проверяется по `LanguagePair.ui_locales`: у ru-uz — только RU, все Localized —
+// `{ru: "…", uz: ""}` (перевод на узбекский выдавал бы ответ); текст в локали вне списка — LOCALE_NOT_ALLOWED;
+// LOCALE_MISSING / LOCALE_SCRIPT / LOCALE_NOT_CHECKED, отметка проверки и locales_checked_pct — только по ui_locales;
+// в locale_checks локаль вне пары — `checked` (ставит система). Рубрики (общие для курсов) и title самой пары —
+// тексты интерфейса, остаются RU+UZ. Сценарий ru-uz: голоса персонажей — uz-UZ / uz-UZ-m (VOICE_MISMATCH иначе).
+// Набор слов uz: `irregular` — CATEGORY_MISMATCH (как zh); счёт слов — по пробелам и дефисам (tez-tez — одно слово).
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Голос узбекского (поле Voice): uz-UZ — основной, uz-UZ-m — второй голос диалогов. У модели tts с одним диктором
+ *  оба варианта звучат одним голосом (Уточнение 6) — контент от выбора модели не зависит. */
+export type UzVoice = "uz-UZ" | "uz-UZ-m";
+
+/** Голос пары (§0) = `languages[target].tts.provider`: server — серверная озвучка tts (шаги «на слух» в уроке и
+ *  повторении, кнопка озвучки); device — только голос устройства; null — `tts` языка не задан (К7: шагов «на слух»
+ *  нет, кнопка — только при голосе устройства). Рычаг включения озвучки uz — «Языки» в админке (Уточнение 4). */
+export type PairVoice = "server" | "device" | null;
+
+/** GET /internal/v1/pairs (catalog; читают lessons, memory, learning-plan, diagnostics, telegram-bff) →
+ *  {items: PairDirectoryItem[]}. Спринт 11 (§3.6): + `voice` (необязательное: нет поля — английская пара `server`,
+ *  остальные `null`); `ui_locales` — локали контента пары (справочник недоступен — для uz `["ru"]`, голос null). */
+export interface PairDirectoryItem extends LanguagePair {
+  voice?: PairVoice;
 }

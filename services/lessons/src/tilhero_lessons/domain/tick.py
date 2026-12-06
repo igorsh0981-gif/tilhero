@@ -4,7 +4,9 @@
    пауза > 72 ч и ready > 24 ч → cancelled (`expired`) + `lesson.session.completed.v1 {status: cancelled}`
    (minutes — по факту). Каждая сессия — своя транзакция под блокировкой ученика.
 2. Срок хранения: текст свободных реплик (и реплик ИИ, которые могут цитировать ученика), открытых ответов и цитат
-   в копии оценки старше TEXT_RETENTION_DAYS стирается (redacted_at) — оценка остаётся в assessment.
+   в копии оценки старше TEXT_RETENTION_DAYS стирается (redacted_at) — оценка остаётся в assessment; спринт 11 ·
+   поток R — и ответы ученика в «Проверке урока» (summary.check); ревью спринта 11 (🟢10) — и введённый текст
+   закрытых заданий в шагах (пропуск gap_fill; в счётчике redacted_answers вместе с открытыми ответами).
 3. Сессии без оценки (assessment был недоступен): повторная отправка EvaluationRequest (идемпотентно по session_id);
    старше EVALUATION_RETRY_DAYS — больше не отправляются (evaluation_status = failed). Событие completed повторно
    не публикуется.
@@ -29,7 +31,7 @@ from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError
 from tilhero_lessons import clients
 from tilhero_lessons.catalog import CatalogGateway, ContentGone
-from tilhero_lessons.domain import duels, evaluation, machine, pair
+from tilhero_lessons.domain import duels, evaluation, lesson_check, machine, pair
 from tilhero_lessons.domain.common import lock_user
 from tilhero_lessons.domain.content import load_bundle
 from tilhero_lessons.models import Session, Step, Turn
@@ -88,14 +90,29 @@ async def redact(rt: Runtime, settings: Settings, now: datetime) -> dict[str, in
         answers = _rowcount(await db.execute(
             update(Step).where(Step.session_id == step_keys.c.session_id, Step.seq == step_keys.c.seq)
             .values(answer=None, redacted_at=now)))
+        # ревью спринта 11 (🟢10): и введённый учеником текст закрытых заданий (пропуск gap_fill — строка в ответе
+        # шага item): ответ API «Проверки урока» стирается через TEXT_RETENTION_DAYS, исходник в шаге — тоже
+        # (answer → NULL с redacted_at — единственное изменение ответа, которое пропускает триггер steps_guard);
+        # выбор варианта и порядок слов (из показанного) не стираются — это не текст ученика
+        typed_keys = select(Step.session_id, Step.seq).where(
+            Step.type == "item", Step.redacted_at.is_(None), Step.answered_at < cutoff,
+            func.jsonb_typeof(Step.answer["answer"]) == "string").limit(batch).subquery()
+        answers += _rowcount(await db.execute(
+            update(Step).where(Step.session_id == typed_keys.c.session_id, Step.seq == typed_keys.c.seq)
+            .values(answer=None, redacted_at=now)))
         rows = (await db.execute(
-            select(Session).where(Session.finished_at < cutoff, Session.evaluation.is_not(None),
+            select(Session).where(Session.finished_at < cutoff,
+                                  or_(Session.evaluation.is_not(None), Session.summary.has_key("check")),
                                   func.coalesce(Session.summary["texts_redacted"].astext, "false") != "true")
             .limit(batch)
         )).scalars().all()
         for s in rows:
-            s.evaluation = evaluation.redact_evaluation(s.evaluation or {})
-            s.summary = {**(s.summary or {}), "texts_redacted": True}
+            if s.evaluation is not None:
+                s.evaluation = evaluation.redact_evaluation(s.evaluation)
+            summary = dict(s.summary or {})
+            if "check" in summary:  # спринт 11 · поток R: ответы «Проверки урока» — как items копии оценки
+                summary["check"] = lesson_check.redact(summary["check"])
+            s.summary = {**summary, "texts_redacted": True}
         room_texts = await pair.redact(db, cutoff, now, batch)
     return {"redacted_turns": int(turns), "redacted_answers": int(answers), "redacted_evaluations": len(rows),
             "redacted_room_texts": room_texts}

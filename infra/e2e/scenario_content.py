@@ -76,6 +76,8 @@ DIAGNOSTICS = os.environ.get("E2E_DIAGNOSTICS", "http://127.0.0.1:8111")
 TASHKENT = ZoneInfo("Asia/Tashkent")
 PAIR = "ru-en"
 COURSE = "en-core"
+# неопубликованная пара без курса и теста (спринт 11: ru-uz опубликована — образец «скоро» теперь ru-kk)
+UNPUBLISHED = "ru-kk"
 BANDS = ("A0", "A1", "A2", "B1", "B2")
 LOW_BANDS = ("A0", "A1", "A2")
 MARK_LIKE = "%[e2e %"  # маркер правок сценария в заголовках контента: «[e2e ABC12]»
@@ -535,19 +537,23 @@ def s_languages_learner(c: s2.Ctx) -> None:
     pairs = {x["pair_id"]: x for x in langs["pairs"]}
     check(pairs.get(PAIR, {}).get("available") is True and pairs[PAIR]["status"] == "published", pairs.get(PAIR))
     check(langs["pairs"][0]["pair_id"] == PAIR, f"активная пара первой: {[x['pair_id'] for x in langs['pairs']]}")
-    # спринт 10: опубликована и ru-zh (китайский — подросткам и взрослым, доступен взрослому); неопубликованные — «скоро»
+    # спринт 10: опубликована и ru-zh, спринт 11 — ru-uz (китайский и узбекский — подросткам и взрослым, доступны
+    # взрослому); неопубликованные — «скоро»
     live = {k for k, x in pairs.items() if x["status"] == "published"}
-    check(live == {PAIR, "ru-zh"} and pairs["ru-zh"]["available"] is True, f"опубликованные пары: {sorted(live)}")
+    check(live == {PAIR, "ru-zh", "ru-uz"} and pairs["ru-zh"]["available"] is True and pairs["ru-uz"]["available"] is True,
+          f"опубликованные пары: {sorted(live)}")
     soon = [x for x in langs["pairs"] if x["pair_id"] not in live]
     check(soon and all(x["available"] is False and x["status"] != "published" for x in soon),
           f"остальные пары — «скоро»: {soon}")
-    check("ru-uz" in pairs and pairs["ru-uz"]["status"] == "planned", pairs.get("ru-uz"))
+    # спринт 11 (INTERNAL_API §13, Уточнение 8): образец неопубликованной пары — ru-kk (ru-uz опубликована)
+    check(UNPUBLISHED in pairs and pairs[UNPUBLISHED]["status"] == "planned", pairs.get(UNPUBLISHED))
     check(all(x["title"]["ru"].strip() and x["title"]["uz"].strip() for x in langs["pairs"]), "названия пар RU/UZ")
     # «скоро» не запускается: ни диагностика, ни её состояние
-    body = ld.ok("POST", "/v1/diagnostics/sessions", 409, "PAIR_NOT_AVAILABLE", json={"pair_id": "ru-uz"}, idem=True)
-    check(body["details"].get("pair_id") == "ru-uz", body)
-    ld.ok("GET", "/v1/diagnostics/state", 409, "PAIR_NOT_AVAILABLE", params={"pair_id": "ru-uz"})
-    ld.ok("GET", "/v1/plan/trajectory", 409, "PAIR_NOT_AVAILABLE", params={"pair_id": "ru-uz"})
+    body = ld.ok("POST", "/v1/diagnostics/sessions", 409, "PAIR_NOT_AVAILABLE", json={"pair_id": UNPUBLISHED},
+                 idem=True)
+    check(body["details"].get("pair_id") == UNPUBLISHED, body)
+    ld.ok("GET", "/v1/diagnostics/state", 409, "PAIR_NOT_AVAILABLE", params={"pair_id": UNPUBLISHED})
+    ld.ok("GET", "/v1/plan/trajectory", 409, "PAIR_NOT_AVAILABLE", params={"pair_id": UNPUBLISHED})
 
 
 # ---------------------------------------------------------------- AT-26/27 урок: версии, проверка, публикация, откат
@@ -1568,26 +1574,28 @@ def s_languages_admin(c: s2.Ctx) -> None:
     check(en and en["status"] == "published" and en["course_id"] == COURSE
           and en["readiness"]["diagnostic_test"] == "dx-en-adult@1" and en["readiness"]["lessons_published"] >= 24
           and en["readiness"]["scenarios_published"] >= 20 and en["learners"] >= 1, f"пара ru-en: {en}")
-    uz = pairs.get("ru-uz")
-    check(uz and uz["status"] == "planned" and uz["readiness"]["diagnostic_test"] is None, f"пара ru-uz: {uz}")
-    assert uz is not None
-    body = {k: uz[k] for k in ("pair_id", "source", "target", "explanation_locales", "ui_locales", "title", "status",
+    # спринт 11: образец неопубликованной пары без курса и теста — ru-kk (ru-uz опубликована миграцией catalog 0010)
+    kk = pairs.get(UNPUBLISHED)
+    check(kk and kk["status"] == "planned" and kk["readiness"]["diagnostic_test"] is None, f"пара {UNPUBLISHED}: {kk}")
+    assert kk is not None
+    path = f"/admin/v1/language-pairs/{UNPUBLISHED}"
+    body = {k: kk[k] for k in ("pair_id", "source", "target", "explanation_locales", "ui_locales", "title", "status",
                                "release_at", "course_id")}
     body.update(status="published", reason="e2e: проверка готовности пары")
-    denied = rbac_denied(m1.browser, "PUT", "/admin/v1/language-pairs/ru-uz", body, "lang.manage")
+    denied = rbac_denied(m1.browser, "PUT", path, body, "lang.manage")
     check(denied is None, denied)
     if not step_up_active(root):
-        r = expect(b.request("PUT", "/admin/v1/language-pairs/ru-uz", json_body=body), 403, "STEP_UP_REQUIRED")
+        r = expect(b.request("PUT", path, json_body=body), 403, "STEP_UP_REQUIRED")
         check(r["details"].get("permission") == "lang.manage", r)
     s2.ensure_step_up(root)
-    r = expect(b.request("PUT", "/admin/v1/language-pairs/ru-uz", json_body=body), 422, "PAIR_NOT_READY")
+    r = expect(b.request("PUT", path, json_body=body), 422, "PAIR_NOT_READY")
     missing = r["details"].get("missing") or []
     check("diagnostic_test" in missing and "course" in missing, f"PAIR_NOT_READY missing: {missing}")
     after = {x["pair_id"]: x for x in expect(b.get("/admin/v1/language-pairs"), 200)["items"]}
-    check(after["ru-uz"]["status"] == "planned", f"ru-uz изменилась: {after['ru-uz']['status']}")
+    check(after[UNPUBLISHED]["status"] == "planned", f"{UNPUBLISHED} изменилась: {after[UNPUBLISHED]['status']}")
     ld = c.lc.users["LD"]
-    check(next(x for x in ld.ok("GET", "/v1/languages")["pairs"] if x["pair_id"] == "ru-uz")["available"] is False,
-          "ru-uz стала доступна ученику")
+    check(next(x for x in ld.ok("GET", "/v1/languages")["pairs"] if x["pair_id"] == UNPUBLISHED)["available"] is False,
+          f"{UNPUBLISHED} стала доступна ученику")
 
 
 # ---------------------------------------------------------------- обзор
@@ -1878,7 +1886,7 @@ STEPS: list[tuple[str, Callable[[s2.Ctx], None], bool]] = [
     ("C02 первый вход сотрудников: смена пароля → TOTP (methodist, content_manager), права ролей спринта 3",
      s_staff_login, True),
     ("C03 ученики через telegram-bff: L0, LD, родитель + ребёнок 6–9, LX", s_learners, True),
-    ("C04 AT-31 «Мои языки»: ru-en активна, остальные «скоро»; ru-uz → 409 PAIR_NOT_AVAILABLE", s_languages_learner,
+    ("C04 AT-31 «Мои языки»: ru-en активна, остальные «скоро»; ru-kk → 409 PAIR_NOT_AVAILABLE", s_languages_learner,
      False),
     ("C05 AT-26/27 урок: черновик → 422 (LOCALE_MISSING, NO_CONTROL_ITEMS) → SELF_REVIEW → проверка RU/UZ → "
      "STEP_UP_REQUIRED → публикация → ученик видит в плане → откат → неизменяемость", s_lesson, False),
@@ -1902,7 +1910,7 @@ STEPS: list[tuple[str, Callable[[s2.Ctx], None], bool]] = [
      s_media_request, False),
     ("C17 AT-38 дети: детский тест (3 на область, без B1/B2), только детские сценарии/медиа/уроки, заявки 403",
      s_kids, False),
-    ("C18 AT-31 языки в админке: ru-en published, ru-uz planned → published 422 PAIR_NOT_READY {missing}",
+    ("C18 AT-31 языки в админке: ru-en published, ru-kk planned → published 422 PAIR_NOT_READY {missing}",
      s_languages_admin, False),
     ("C19 обзор: блоки content и diagnostics", s_dashboard, False),
     ("C20 [QA] пустая диагностика: 422 DIAGNOSTIC_EMPTY, результат не сохраняется", s_diag_empty, False),

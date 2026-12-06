@@ -12,7 +12,7 @@ import {
   type OpenAnswerStep,
   type RoleplayEndStep,
 } from "../../domain/lessons";
-import { byTarget, useI18n, type MessageKey } from "../../i18n";
+import { byTarget, useI18n, type Lang, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useDelayedFlag } from "../../state/hooks";
 import {
@@ -34,8 +34,13 @@ import { OrderWords } from "../diagnostics/ItemView";
 import { SpeakButton, TileBoard } from "../memory/parts";
 import { ListenPrompt, PairsBoard } from "./microSteps";
 import { PINYIN_OPTION_ITEMS, pinyinShown, targetOf, textLangOf, voiceOf, type Target } from "../../domain/zh";
-import { Py, Tl, useShowPinyin, zhInline } from "../../ui/zh";
+import { Py, Tl, useShowPinyin } from "../../ui/zh";
 import type { PlayerApi } from "./usePlayer";
+import { LatinHint, notLatin, UZ_FIELD, UzKeys } from "../../ui/uz";
+import { Lc } from "../../ui/lc";
+
+/** The length limit of a typed gap. */
+const GAP_MAX = 60;
 
 export interface StepProps<S extends LessonStep> {
   api: PlayerApi;
@@ -71,12 +76,12 @@ const busy = (api: PlayerApi) => api.st.phase === "sending" || api.st.phase === 
 
 /* ---------------------------------------------------------------- notice */
 export function NoticeView({ api, step, top, error }: StepProps<Extract<LessonStep, { type: "notice" }>>) {
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   return (
     <StepFrame top={top} error={error} testId="pl-notice" foot={<Btn busy={busy(api)} onClick={() => void api.answer({})} data-testid="pl-next">{t("pl.next")}</Btn>}>
       <div className="card pen notice">
         <Icon name="info" size={20} />
-        <p className="sub ink">{zhInline(l(step.text))}</p>
+        <p className="sub ink"><Lc v={step.text} /></p>
       </div>
     </StepFrame>
   );
@@ -84,7 +89,7 @@ export function NoticeView({ api, step, top, error }: StepProps<Extract<LessonSt
 
 /* ---------------------------------------------------------------- explanation */
 export function ExplanationView({ api, step, top, error }: StepProps<ExplanationStep>) {
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   // the explanation step has no `lang` (classic lessons are English; Chinese is always a short lesson, К20)
   const zt = targetOf(api.st.session?.lang);
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
@@ -125,7 +130,7 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
         </div>
       }
     >
-      <p className="lp-rule" data-testid="pl-rule">{zhInline(l(step.instructions))}</p>
+      <p className="lp-rule" data-testid="pl-rule"><Lc v={step.instructions} /></p>
       {step.examples.length ? (
         <section className="stack tight" aria-labelledby="pl-ex-h">
           <h2 className="sec" id="pl-ex-h">{t("pl.ex.examples")}</h2>
@@ -134,7 +139,7 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
             {step.examples.map((e, i) => (
               <button type="button" key={i} className="ex-row" onClick={() => toggle(i)} aria-expanded={open.has(i)} data-testid={`pl-ex-${i}`}>
                 <span className="en" lang={textLangOf(zt)}>{e.en}</span>
-                {open.has(i) ? <span className="gloss" data-testid={`pl-ex-gloss-${i}`}>{zhInline(l(e.gloss))}</span> : null}
+                {open.has(i) ? <span className="gloss" data-testid={`pl-ex-gloss-${i}`}><Lc v={e.gloss} /></span> : null}
               </button>
             ))}
           </div>
@@ -151,7 +156,7 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
           {kw ? (
             <div className="card kw-gloss" data-testid="pl-kw">
               <b lang={textLangOf(zt)}>{kw.en}</b>
-              <span className="sub ink">{zhInline(l(kw.gloss))}</span>
+              <span className="sub ink"><Lc v={kw.gloss} /></span>
               <span className="sub" lang={textLangOf(zt)}>{kw.example_en}</span>
             </div>
           ) : null}
@@ -162,9 +167,9 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
           <span className="cap">
             {t("pl.ex.simplerTitle")} · {t(`pl.ex.source.${s.source}` as MessageKey)}
           </span>
-          {s.explanation ? <p className="sub ink">{zhInline(l(s.explanation))}</p> : null}
+          {s.explanation ? <p className="sub ink"><Lc v={s.explanation} /></p> : null}
           <b><Tl text={s.example_en} target={zt} pinyin={s.example_pinyin} /></b>
-          <span className="sub">{zhInline(l(s.example_gloss))}</span>
+          <span className="sub"><Lc v={s.example_gloss} /></span>
         </div>
       ))}
     </StepFrame>
@@ -173,7 +178,7 @@ export function ExplanationView({ api, step, top, error }: StepProps<Explanation
 
 /* ---------------------------------------------------------------- item */
 export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
-  const { t, l, lang } = useI18n();
+  const { t, lang } = useI18n();
   const [draft, setDraft] = useState<Draft>(null);
   const [pairs, setPairs] = useState<PairsState>(pairsStart);
   const [tiles, setTiles] = useState<Tiles>(tilesStart);
@@ -197,6 +202,9 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
           : null
         : itemAnswer(draft);
   const locked = !!checked || busy(api);
+  const gapRef = useRef<HTMLInputElement>(null);
+  // sprint 11 (К8): a gap of Uzbek typed in Cyrillic — the hint and no «Ответить» (the server would not accept the script)
+  const latinOff = zt === "uz" && kind === "gap" && typeof draft === "string" && notLatin(draft);
   const gap = splitGap(it.prompt_en);
   const qId = `pl-q-${step.step_id}`;
   const hint = async () => {
@@ -230,7 +238,7 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
               {" · "}
               <span data-testid="pl-right-answer">
                 <WithText template={t("pl.item.rightIs", { a: SLOT })}>
-                  <span lang={answerLang(it.item_type, zt)}>{checked.feedback.correct_answer}</span>
+                  <span lang={answerLang(it.item_type, zt, lang)}>{checked.feedback.correct_answer}</span>
                 </WithText>
               </span>
             </>
@@ -244,7 +252,7 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
       <Btn variant="secondary" disabled={busy(api)} onClick={() => void api.answer({ dont_know: true })} data-testid="pl-dont-know">
         {t("pl.item.dontKnow")}
       </Btn>
-      <Btn busy={api.st.phase === "sending"} disabled={!body} onClick={() => body && void api.answer(body)} data-testid="pl-answer">
+      <Btn busy={api.st.phase === "sending"} disabled={!body || latinOff} onClick={() => body && !latinOff && void api.answer(body)} data-testid="pl-answer">
         {t("pl.item.answer")}
       </Btn>
     </div>
@@ -264,12 +272,12 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
           <Icon name="spark" size={20} />
           <div className="stack tight">
             <b className="lp-easy-t">{t("mc.easy")}</b>
-            {it.auto_hint && !checked ? <p className="sub ink" data-testid="pl-auto-hint">{zhInline(l(it.auto_hint))}</p> : null}
+            {it.auto_hint && !checked ? <p className="sub ink" data-testid="pl-auto-hint"><Lc v={it.auto_hint} /></p> : null}
           </div>
         </div>
       ) : null}
-      <p className="lp-instr">{zhInline(l(it.instruction))}</p>
-      {practice === "listen" && it.speech_text ? <ListenPrompt text={it.speech_text} kid={kid} voice={voiceOf(zt)} /> : null}
+      <p className="lp-instr"><Lc v={it.instruction} /></p>
+      {practice === "listen" && it.speech_text ? <ListenPrompt text={it.speech_text} kid={kid} voice={voiceOf(zt)} target={zt} /> : null}
       {it.prompt_en ? (
         <div className="hrow lp-qrow">
           <h2 className="lp-q" id={qId} data-testid="pl-prompt">
@@ -293,12 +301,12 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
           <Py text={it.prompt_pinyin} />
         </h2>
       ) : (
-        <span className="sr" id={qId}>{zhInline(l(it.instruction))}</span>
+        <span className="sr" id={qId}><Lc v={it.instruction} /></span>
       )}
       {it.auto_hint && !checked && !(it.easy && !step.graded_later) ? (
         <div className="card pen notice" role="note" data-testid="pl-auto-hint">
           <Icon name="spark" size={20} />
-          <p className="sub ink">{zhInline(l(it.auto_hint))}</p>
+          <p className="sub ink"><Lc v={it.auto_hint} /></p>
         </div>
       ) : null}
       {practice === "pairs" && it.pairs ? (
@@ -322,7 +330,7 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
           className={cx("opts", optionsLang(it.item_type, zt) === "zh-Hans" && "zh", optionsLang(it.item_type, zt) === "zh-Latn-pinyin" && "py")}
           role="group"
           aria-labelledby={qId}
-          lang={optionsLang(it.item_type, zt)}
+          lang={optionsLang(it.item_type, zt, lang)}
         >
           {it.options.map((o, i) => {
             const value = kind === "choice" ? i : o;
@@ -345,19 +353,26 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
         <div>
           <label className="lb" htmlFor={`${qId}-in`}>{t("pl.item.gapLabel")}</label>
           <input
+            ref={gapRef}
             id={`${qId}-in`}
             className="inp"
             lang={textLangOf(zt)}
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
-            maxLength={60}
+            autoCorrect={zt === "uz" ? "off" : undefined}
+            maxLength={GAP_MAX}
             placeholder={t("pl.item.gapPlaceholder")}
             value={typeof draft === "string" ? draft : ""}
             onChange={(e) => setDraft(e.target.value)}
             disabled={locked}
+            aria-invalid={latinOff || undefined}
+            aria-describedby={latinOff ? `${qId}-latin` : undefined}
             data-testid="pl-gap-input"
           />
+          {/* sprint 11 (К4): Uzbek — the keys oʻ gʻ ʼ; Cyrillic — «Пишите латиницей» */}
+          {zt === "uz" ? <UzKeys field={gapRef} value={typeof draft === "string" ? draft : ""} onChange={setDraft} disabled={locked} maxLength={GAP_MAX} testId="pl-uz-keys" /> : null}
+          {latinOff ? <LatinHint id={`${qId}-latin`} /> : null}
         </div>
       ) : (
         <OrderWords options={it.options} lines={kind === "lines"} hint={kind === "lines" ? t("pl.item.linesHint") : undefined} onChange={(a) => setDraft(a)} target={zt} />
@@ -365,7 +380,7 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
       {!step.graded_later && step.hint_available && !checked ? (
         api.st.hint ? (
           <div className="card warn stack tight" data-testid="pl-hint">
-            <p className="sub ink">{zhInline(l(api.st.hint))}</p>
+            <p className="sub ink"><Lc v={api.st.hint} /></p>
             <p className="sub small">{t("pl.item.hintNote")}</p>
           </div>
         ) : (
@@ -381,17 +396,25 @@ export function ItemView({ api, step, kid, top, error }: StepProps<ItemStep>) {
 
 /** Sprint 10: the language of the options of an item — characters (zh-Hans), pinyin (tone / reading) or English;
  *  translations (meaning_choice) — the interface language (no attribute). */
-export function optionsLang(type: ItemStep["item"]["item_type"], zt: Target): string | undefined {
+export function optionsLang(type: ItemStep["item"]["item_type"], zt: Target, ui: Lang = "ru"): string | undefined {
   if (zt === "zh") {
     if (PINYIN_OPTION_ITEMS.has(type)) return "zh-Latn-pinyin";
     if (type === "meaning_choice" || type === "comprehension" || type === "phrase_meaning" || type === "meaning_check") return undefined;
     return "zh-Hans";
   }
+  // sprint 11: Uzbek — the words are Latin (uz-Latn); the translations of ru-uz are Russian in any interface (К5)
+  if (zt === "uz") return UZ_TEXT_ITEMS.has(type) ? "uz-Latn" : TRANSLATION_ITEMS.has(type) && ui !== "ru" ? "ru" : undefined;
   return type === "en_choice" || type === "listen_choice" || type === "gap_fill" ? "en" : undefined;
 }
 
-/** The language of the right answer in the verdict: pinyin, characters or English; translations — no attribute. */
-function answerLang(type: ItemStep["item"]["item_type"], zt: Target): string | undefined {
+/** Sprint 11: the options of these items are words of the studied language; of TRANSLATION_ITEMS — translations. */
+const UZ_TEXT_ITEMS: ReadonlySet<string> = new Set(["en_choice", "listen_choice", "gap_fill", "order_words", "assemble"]);
+const TRANSLATION_ITEMS: ReadonlySet<string> = new Set(["meaning_choice", "comprehension", "phrase_meaning", "meaning_check"]);
+
+/** The language of the right answer in the verdict: pinyin, characters or English (sprint 11 — Uzbek); translations —
+ *  no attribute (Uzbek with the Uzbek interface — `ru`, К5). */
+function answerLang(type: ItemStep["item"]["item_type"], zt: Target, ui: Lang = "ru"): string | undefined {
+  if (zt === "uz") return TRANSLATION_ITEMS.has(type) ? (ui !== "ru" ? "ru" : undefined) : "uz-Latn";
   if (zt !== "zh") return "en";
   if (PINYIN_OPTION_ITEMS.has(type)) return "zh-Latn-pinyin";
   return type === "meaning_choice" ? undefined : "zh-Hans";
@@ -423,7 +446,7 @@ export const reducedMotion = (): boolean => {
 
 /* ---------------------------------------------------------------- listen (media) */
 export function ListenView({ api, step, top, error }: StepProps<ListenStep>) {
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   const toggle = (i: number) =>
     setOpen((s) => {
@@ -434,7 +457,7 @@ export function ListenView({ api, step, top, error }: StepProps<ListenStep>) {
     });
   return (
     <StepFrame top={top} error={error} testId="pl-listen" foot={<Btn busy={busy(api)} onClick={() => void api.answer({})} data-testid="pl-next">{t("pl.next")}</Btn>}>
-      <h2 className="h2">{zhInline(l(step.title))}</h2>
+      <h2 className="h2"><Lc v={step.title} /></h2>
       {step.can_listen ? <ListenPlayer step={step} /> : <p className="sub" data-testid="pl-no-listen">{t("pl.ls.cannot")}</p>}
       <section className="stack tight" aria-labelledby="pl-tr">
         <h3 className="sec" id="pl-tr">{t("pl.ls.transcript")}</h3>
@@ -446,7 +469,7 @@ export function ListenView({ api, step, top, error }: StepProps<ListenStep>) {
                 <button type="button" className="tr" key={i} onClick={() => line.gloss && toggle(i)} aria-expanded={line.gloss ? open.has(i) : undefined} data-testid={`pl-line-${i}`}>
                   <span className="sp" lang="en">{line.speaker}</span>
                   <span className="line-en" lang="en">{line.text_en}</span>
-                  {open.has(i) && line.gloss ? <span className="gloss">{zhInline(l(line.gloss))}</span> : null}
+                  {open.has(i) && line.gloss ? <span className="gloss"><Lc v={line.gloss} /></span> : null}
                 </button>
               ))}
             </div>
@@ -574,10 +597,13 @@ function ListenPlayer({ step }: { step: ListenStep }) {
 
 /* ---------------------------------------------------------------- open answer */
 export function OpenAnswerView({ api, step, kid, top, error }: StepProps<OpenAnswerStep>) {
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   const zt = targetOf(api.st.session?.lang);
   const [text, setText] = useState("");
   const value = text.trim();
+  const field = useRef<HTMLTextAreaElement>(null);
+  // sprint 11 (К8): the answer of Uzbek — Latin only (Cyrillic → the hint, «Отправить» is off; the server: 422 script)
+  const latinOff = zt === "uz" && notLatin(text);
   if (kid) {
     // children never send free text (owner's decision): the step is skipped
     return (
@@ -595,26 +621,32 @@ export function OpenAnswerView({ api, step, kid, top, error }: StepProps<OpenAns
       error={error}
       testId="pl-open"
       foot={
-        <Btn busy={api.st.phase === "sending"} disabled={!value} onClick={() => void api.answer({ text: value })} data-testid="pl-open-send">
+        <Btn busy={api.st.phase === "sending"} disabled={!value || latinOff} onClick={() => !latinOff && void api.answer({ text: value })} data-testid="pl-open-send">
           {t("pl.oa.send")}
         </Btn>
       }
     >
-      <h2 className="lp-q">{zhInline(l(step.prompt))}</h2>
+      <h2 className="lp-q"><Lc v={step.prompt} /></h2>
       <div>
         <label className="lb" htmlFor="pl-open-in">{t(byTarget("pl.oa.label", zt))}</label>
         <textarea
+          ref={field}
           id="pl-open-in"
           className="inp"
           lang={textLangOf(zt)}
+          {...(zt === "uz" ? UZ_FIELD : {})}
           rows={4}
           maxLength={step.max_length}
-          placeholder={t("pl.oa.placeholder")}
+          placeholder={t(byTarget("pl.oa.placeholder", zt))}
           value={text}
           onChange={(e) => setText(e.target.value)}
           disabled={busy(api)}
+          aria-invalid={latinOff || undefined}
+          aria-describedby={latinOff ? "pl-open-latin" : undefined}
           data-testid="pl-open-input"
         />
+        {zt === "uz" ? <UzKeys field={field} value={text} onChange={setText} disabled={busy(api)} maxLength={step.max_length} testId="pl-open-keys" /> : null}
+        {latinOff ? <LatinHint id="pl-open-latin" /> : null}
         <p className="rp-count" aria-live="polite">{t("pl.rp.count", { n: text.length, m: step.max_length })}</p>
       </div>
       <p className="sub small">{t("pl.oa.note")}</p>
@@ -624,7 +656,7 @@ export function OpenAnswerView({ api, step, kid, top, error }: StepProps<OpenAns
 
 /* ---------------------------------------------------------------- end of the roleplay */
 export function RoleplayEndView({ api, step, top, error, chat }: StepProps<RoleplayEndStep> & { chat: ReactNode }) {
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   const [retrying, setRetrying] = useState(false);
   const ok = step.outcome !== "fail";
   const retry = async () => {
@@ -662,7 +694,7 @@ export function RoleplayEndView({ api, step, top, error, chat }: StepProps<Rolep
         <span className={cx("mk", ok ? "ok" : "no")} aria-hidden="true">{step.outcome === "success" ? "✓" : step.outcome === "alt_success" ? "☆" : "↺"}</span>
         <div className="stack tight">
           <b className="h3">{t(`pl.end.${step.outcome}` as MessageKey)}</b>
-          <p className="sub ink">{zhInline(l(step.summary))}</p>
+          <p className="sub ink"><Lc v={step.summary} /></p>
           {step.can_retry ? <p className="sub small">{t("pl.end.retryNote")}</p> : null}
         </div>
       </div>

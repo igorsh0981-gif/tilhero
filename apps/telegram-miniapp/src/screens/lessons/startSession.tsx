@@ -16,12 +16,14 @@ export type StartWhat =
   | { kind: "scenario"; id: string }
   | { kind: "media"; id: string }
   | { kind: "review"; sessionId: string }
+  // sprint 11 · stream R: «Исправить ошибки» from the summary (session kind "review", the check mode "fix")
+  | { kind: "fix"; sessionId: string }
   // sprint 5: questions to a reading text (session kind "reading")
   | { kind: "reading"; id: string }
   // sprint 9: «Проверить уровень» (session kind "level_check")
   | { kind: "levelCheck"; band: Band };
 
-const whatKey = (w: StartWhat) => (w.kind === "review" ? `review:${w.sessionId}` : w.kind === "levelCheck" ? `levelCheck:${w.band}` : `${w.kind}:${w.id}`);
+const whatKey = (w: StartWhat) => (w.kind === "review" || w.kind === "fix" ? `${w.kind}:${w.sessionId}` : w.kind === "levelCheck" ? `levelCheck:${w.band}` : `${w.kind}:${w.id}`);
 
 /**
  * Start a session (lesson, scenario «Разыграть», media «Упражнения», review of mistakes, questions to a text) → the player. One
@@ -45,6 +47,8 @@ export function useStartSession() {
         return bff.startMedia(w.id, k);
       case "review":
         return bff.startReview(w.sessionId, k);
+      case "fix":
+        return bff.startFix(w.sessionId, k);
       case "reading":
         return bff.startReading(w.id, k);
       case "levelCheck":

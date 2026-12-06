@@ -10,8 +10,10 @@ import { ListState, usePaged } from "../practice/Practice";
 import { KindPill, Strength } from "./parts";
 import { ReviewCard } from "./ReviewCard";
 import { WordSetsSection } from "./WordSets";
-import { Tl, zhInline } from "../../ui/zh";
+import { Tl } from "../../ui/zh";
 import { langOfText, targetOfText } from "../../domain/zh";
+import { Lc } from "../../ui/lc";
+import { useStudy } from "../../state/study";
 
 export type DictView = "all" | "word" | "phrase" | "error";
 const STATUSES: readonly CardStatus[] = ["new", "learning", "review", "known"];
@@ -120,8 +122,9 @@ function dueText(c: Pick<DictionaryCard, "status" | "due_at">, t: (k: MessageKey
 }
 
 function CardList(props: { kind: "word" | "phrase" | null; status: CardStatus | null; q: string; totalCards: number | null; onReset: () => void }) {
+  const study = useStudy();
   const { bff, nav } = useApp();
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   const list = usePaged<DictionaryCard>((c) => bff.memoryCards({ kind: props.kind, status: props.status, q: props.q }, c), `${props.kind}|${props.status}|${props.q}`);
   const filtered = !!props.kind || !!props.status || !!props.q;
   const empty = list.items !== null && list.items.length === 0;
@@ -135,9 +138,9 @@ function CardList(props: { kind: "word" | "phrase" | null; status: CardStatus | 
                 <button type="button" className="row dict-row" onClick={() => nav.push({ name: "card", id: c.card_id })} data-testid={`dict-card-${c.card_id}`}>
                   <span className="t">
                     <b>
-                      <Tl text={c.text_en} target={targetOfText(c.text_en)} pinyin={c.pinyin} />
+                      <Tl text={c.text_en} target={targetOfText(c.text_en, study.target)} pinyin={c.pinyin} />
                     </b>
-                    <span>{zhInline(l(c.gloss))}</span>
+                    <span><Lc v={c.gloss} /></span>
                     <span className="pills">
                       {!props.kind ? <KindPill kind={c.kind} /> : null}
                       <span className="due">{dueText(c, t)}</span>
@@ -179,6 +182,7 @@ const SEVERITY_TONE: Record<ErrorJournalItem["severity"], "mute" | "warn" | "err
 
 /** The error journal (APP-MEM-01): the correction, what it is about, how strong it is now, where it came from. */
 function ErrorJournal() {
+  const study = useStudy();
   const { bff, nav } = useApp();
   const { t, l, fmt } = useI18n();
   const list = usePaged<ErrorJournalItem>((c) => bff.memoryErrors(c), "errors");
@@ -191,8 +195,8 @@ function ErrorJournal() {
               <li key={e.card_id}>
                 <button type="button" className="row dict-row" onClick={() => nav.push({ name: "card", id: e.card_id })} data-testid={`err-${e.card_id}`}>
                   <span className="t">
-                    <b lang={langOfText(e.correction)}>{e.correction}</b>
-                    <span>{zhInline(l(e.explanation))}</span>
+                    <b lang={langOfText(e.correction, study.target)}>{e.correction}</b>
+                    <span><Lc v={e.explanation} /></span>
                     <span className="pills">
                       <Pill tone={SEVERITY_TONE[e.severity]}>{t(`mem.sev.${e.severity}` as MessageKey)}</Pill>
                       <span className="due">{e.lesson_title ? `${l(e.lesson_title)} · ` : ""}{fmt.date(e.created_at)}</span>

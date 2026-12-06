@@ -557,7 +557,9 @@ describe("a short lesson of Chinese", () => {
     await userEvent.click(screen.getByTestId("pl-next"));
     // 12. the check without hints → the summary
     expect(await screen.findByTestId("pl-graded")).toBeInTheDocument();
-    await userEvent.click(screen.getByTestId("pl-opt-0"));
+    // the right option is not the first one (M11-1): the player shows the options as they come
+    expect(screen.getAllByTestId(/^pl-opt-\d$/).map((b) => b.textContent)).toEqual(["привет", "спасибо", "пока"]);
+    await userEvent.click(screen.getByTestId("pl-opt-1"));
     await userEvent.click(screen.getByTestId("pl-answer"));
     await userEvent.click(await screen.findByTestId("pl-finish"));
     await waitFor(() => expect(navRef!.top?.name).toBe("lessonSummary"));

@@ -19,6 +19,13 @@ listen_choice по каждому, затем воспроизведение (ty
 по умолчанию — пара проекции плана); активная сессия у ученика одна на все пары (`ReviewSession.pair_id` — в ответе).
 Китайский — только задания с выбором (`domain/tasks.py`), язык сессии — в `stats.lang` (повтор карточки с ошибкой
 строится без обращения к catalog), голос заданий — REVIEW_VOICE_ZH; проверки удержания — без заданий с вводом.
+
+Спринт 11 (К4, К5, К7, INTERNAL_API спринта 11 §5.2): узбекский — задания английского пути с вводом (`lang: "uz"`,
+голос REVIEW_VOICE_UZ). Задания «на слух» — только при голосе пары server на момент старта сессии (в `stats.listen`
+— false, если их нет: повтор карточки с ошибкой строится по тому же правилу; включение голоса в «Языках» действует на
+новые сессии); в «Учить» без голоса круг «на слух» пропускается. Переводы в вариантах — по локали контента пары
+(ru-uz — всегда ru, при узбекском интерфейсе тоже; `stats.content_locale`, если она отличается от локали сессии).
+Проверка произношения — только у английской пары (у остальных в обзоре — unavailable).
 """
 
 from __future__ import annotations
@@ -117,6 +124,22 @@ def session_lang(s: ReviewSession) -> str:
     return str((s.stats or {}).get("lang") or tasks.EN)
 
 
+def session_listen(s: ReviewSession) -> bool:
+    """Спринт 11: задания «на слух» в сессии (нет поля — есть: английский и китайский, сессии до спринта 11)."""
+    return (s.stats or {}).get("listen") is not False
+
+
+def session_content_locale(s: ReviewSession) -> str:
+    """Спринт 11 (К5): локаль переводов в вариантах — локаль контента пары (нет поля — локаль сессии)."""
+    return str((s.stats or {}).get("content_locale") or s.locale)
+
+
+def task_voice(lang: str | None, settings: Settings) -> str:
+    """Голос задания по его языку: китайский — REVIEW_VOICE_ZH, узбекский — REVIEW_VOICE_UZ, иначе — REVIEW_VOICE."""
+    return {zh.ZH: settings.review_voice_zh, tasks.UZ: settings.review_voice_uz}.get(lang or tasks.EN,
+                                                                                     settings.review_voice)
+
+
 def task_view(t: ReviewTask, rows: list[ReviewTask], settings: Settings) -> dict[str, Any]:
     """ReviewTask (bff.ts) — без ключа."""
     visible = [x for x in rows if not x.skipped]
@@ -130,6 +153,9 @@ def task_view(t: ReviewTask, rows: list[ReviewTask], settings: Settings) -> dict
         # спринт 10 (bff.ts «Спринт 10 · поток D»): язык задания, голос китайского, пиньинь вариантов
         view.update({"lang": zh.ZH, "voice": settings.review_voice_zh,
                      "options_pinyin": list(p.get("options_pinyin") or [])})
+    elif isinstance(p.get("lang"), str) and p["lang"] != tasks.EN:
+        # спринт 11 (bff.ts «Спринт 11 · поток D»): язык задания и голос узбекского (пиньиня нет)
+        view.update({"lang": p["lang"], "voice": task_voice(p["lang"], settings)})
     return view
 
 
@@ -291,7 +317,8 @@ async def start(ctx: Ctx, pair_hint: str | None, idem_key: str) -> tuple[int, di
         prof = await learners.profile(db, ctx.learner, s, pair_hint)
         candidates = await retention.due_checks(db, ctx.user_id, prof.pair_id, ctx.now, CANDIDATE_CHECKS)
         seen = {c.check_id: await retention.recent_lessons(db, c) for c in candidates}
-    lang = (await pairs.resolve(ctx.rt, prof.pair_id)).lang  # спринт 10: язык пары — задания
+    pair = await pairs.resolve(ctx.rt, prof.pair_id)  # спринт 10: язык пары — задания; спринт 11: голос, локали
+    lang = pair.lang
     # 2. задания проверок из catalog (вне транзакции)
     taken: dict[uuid.UUID, tuple[list[dict[str, Any]], dict[str, str] | None]] = {}
     no_items: list[uuid.UUID] = []
@@ -328,7 +355,7 @@ async def start(ctx: Ctx, pair_hint: str | None, idem_key: str) -> tuple[int, di
             return 200, session_view(replay, await _tasks(db, replay.session_id))
         if no_items:
             await db.execute(retention_cancel_stmt(no_items, ctx.now))
-        result = await _create(db, ctx, prof, taken, idem_key, lang)
+        result = await _create(db, ctx, prof, taken, idem_key, lang, pair)
     if result is None:
         async with ctx.rt.transaction() as db:
             nxt = await _next_due(db, ctx.user_id, prof.pair_id)
@@ -345,9 +372,12 @@ def retention_cancel_stmt(ids: list[uuid.UUID], now: datetime) -> Any:
 
 async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
                   taken: dict[uuid.UUID, tuple[list[dict[str, Any]], dict[str, str] | None]],
-                  idem_key: str, lang: str = tasks.EN) -> tuple[int, dict[str, Any]] | None:
+                  idem_key: str, lang: str = tasks.EN,
+                  pair: pairs.PairCtx | None = None) -> tuple[int, dict[str, Any]] | None:
     s = ctx.settings
     now = ctx.now
+    listen = pair.listen if pair is not None else True
+    locale = pair.content_locale(prof.locale) if pair is not None else prof.locale
     today = local_date(now, prof.tz)
     due_limit, new_limit = _limits(prof, s)
     checks = list((await db.execute(select(RetentionCheck).where(
@@ -377,18 +407,18 @@ async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
         c.skill_title = title
     for card in due:
         seed = tasks.task_seed(str(session_id), str(card.card_id), 0)
-        typ = tasks.card_task_type(card, young=prof.young, seed=seed, lang=lang)
-        built.append((tasks.build_card_task(card, typ, seed=seed, locale=prof.locale, pool=pool, lang=lang),
+        typ = tasks.card_task_type(card, young=prof.young, seed=seed, lang=lang, listen=listen)
+        built.append((tasks.build_card_task(card, typ, seed=seed, locale=locale, pool=pool, lang=lang),
                       card.card_id, None))
     for card in new:
         seed = tasks.task_seed(str(session_id), str(card.card_id), 0)
-        built.append((tasks.build_card_task(card, "intro", seed=seed, locale=prof.locale, pool=pool, lang=lang),
+        built.append((tasks.build_card_task(card, "intro", seed=seed, locale=locale, pool=pool, lang=lang),
                       card.card_id, None))
         if card.kind == "error" and lang != zh.ZH:  # ошибка: после знакомства — исправление (выбора перевода нет)
-            typ = tasks.card_task_type(card, young=prof.young, seed=seed)
+            typ = tasks.card_task_type(card, young=prof.young, seed=seed, lang=lang, listen=listen)
         else:
             typ = "meaning_choice"
-        built.append((tasks.build_card_task(card, typ, seed=seed + ":1", locale=prof.locale, pool=pool, lang=lang),
+        built.append((tasks.build_card_task(card, typ, seed=seed + ":1", locale=locale, pool=pool, lang=lang),
                       card.card_id, None))
     sess = ReviewSession(
         session_id=session_id, user_id=ctx.user_id, pair_id=prof.pair_id, status="active", local_date=today,
@@ -397,7 +427,7 @@ async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
         idempotency_key=idem_key,
         stats={"cards": len(due) + len(new), "new_cards": len(new), "checks": len(checks),
                "new_ids": [str(c.card_id) for c in new], "requeued": [], "first": {}, "check_results": [],
-               **_lang_stats(lang)})
+               **_lang_stats(lang, listen=listen, content_locale=locale, locale=prof.locale)})
     db.add(sess)
     await db.flush()
     rows = []
@@ -414,14 +444,24 @@ async def _create(db: AsyncSession, ctx: Ctx, prof: Profile,
 # ---------------------------------------------------------------- знакомство со словами набора (спринт 9)
 
 
-def _lang_stats(lang: str) -> dict[str, str]:
-    """Язык сессии — в статистике только у не-английской пары (сессии английского не меняются)."""
-    return {"lang": lang} if lang != tasks.EN else {}
+def _lang_stats(lang: str, *, listen: bool = True, content_locale: str | None = None,
+                locale: str | None = None) -> dict[str, Any]:
+    """Язык сессии — в статистике только у не-английской пары (сессии английского не меняются). Спринт 11: без
+    голоса пары — `listen: false`; локаль контента, если она не локаль сессии (ru-uz при узбекском интерфейсе)."""
+    if lang == tasks.EN:
+        return {}
+    out: dict[str, Any] = {"lang": lang}
+    if not listen:
+        out["listen"] = False
+    if content_locale is not None and content_locale != locale:
+        out["content_locale"] = content_locale
+    return out
 
 
 def learn_production(card: Card, *, kids: bool, lang: str = tasks.EN, seed: str = "") -> str:
     """Воспроизведение в режиме learn: слово — ввод (детям — сборка из букв, если ≤ 12 букв), фраза — сборка из слов;
-    детям ввода нет: длинное слово — выбор перевода. Спринт 10: китайский — выбор (hanzi_choice / pinyin_choice)."""
+    детям ввода нет: длинное слово — выбор перевода. Спринт 10: китайский — выбор (hanzi_choice / pinyin_choice).
+    Спринт 11: узбекский — как английский (К4: ввод)."""
     if lang == zh.ZH:
         return tasks.zh_production(card, seed)
     phrase = card.kind != "word" or len(card.text_en.split()) > 1
@@ -433,24 +473,28 @@ def learn_production(card: Card, *, kids: bool, lang: str = tasks.EN, seed: str 
 
 
 async def create_learn_session(db: AsyncSession, ctx: Ctx, prof: Profile, cards: list[Card], set_id: str,
-                               idem_key: str, lang: str = tasks.EN) -> dict[str, Any]:
-    """Сессия learn по новым карточкам набора (вызывающий держит блокировку ученика и проверил, что активной нет)."""
+                               idem_key: str, lang: str = tasks.EN,
+                               pair: pairs.PairCtx | None = None) -> dict[str, Any]:
+    """Сессия learn по новым карточкам набора (вызывающий держит блокировку ученика и проверил, что активной нет).
+    Спринт 11: без голоса пары (К7) круг «на слух» пропускается; переводы — по локали контента пары."""
     now = ctx.now
     session_id = uuid.uuid4()
+    listen = pair.listen if pair is not None else True
+    locale = pair.content_locale(prof.locale) if pair is not None else prof.locale
     pool = await _pool(db, ctx.user_id, prof.pair_id)
     built: list[tuple[tasks.Built, uuid.UUID]] = []
     seeds = {c.card_id: tasks.task_seed(str(session_id), str(c.card_id), 0) for c in cards}
     for card in cards:  # знакомство и сразу узнавание перевода
-        built.append((tasks.build_card_task(card, "intro", seed=seeds[card.card_id], locale=prof.locale, pool=pool,
+        built.append((tasks.build_card_task(card, "intro", seed=seeds[card.card_id], locale=locale, pool=pool,
                                             lang=lang), card.card_id))
         built.append((tasks.build_card_task(card, "meaning_choice", seed=seeds[card.card_id] + ":1",
-                                            locale=prof.locale, pool=pool, lang=lang), card.card_id))
-    for card in cards:  # на слух
+                                            locale=locale, pool=pool, lang=lang), card.card_id))
+    for card in cards if listen else []:  # на слух (спринт 11: только при голосе пары)
         built.append((tasks.build_card_task(card, "listen_choice", seed=seeds[card.card_id] + ":2",
-                                            locale=prof.locale, pool=pool, lang=lang), card.card_id))
+                                            locale=locale, pool=pool, lang=lang), card.card_id))
     for card in cards:  # воспроизведение
         typ = learn_production(card, kids=prof.kids, lang=lang, seed=seeds[card.card_id])
-        built.append((tasks.build_card_task(card, typ, seed=seeds[card.card_id] + ":3", locale=prof.locale,
+        built.append((tasks.build_card_task(card, typ, seed=seeds[card.card_id] + ":3", locale=locale,
                                             pool=pool, lang=lang), card.card_id))
     sess = ReviewSession(
         session_id=session_id, user_id=ctx.user_id, pair_id=prof.pair_id, status="active",
@@ -459,7 +503,7 @@ async def create_learn_session(db: AsyncSession, ctx: Ctx, prof: Profile, cards:
         plan=[], summary=None, idempotency_key=idem_key, mode="learn", word_set_id=set_id,
         stats={"cards": len(cards), "new_cards": len(cards), "checks": 0,
                "new_ids": [str(c.card_id) for c in cards], "requeued": [], "first": {}, "check_results": [],
-               **_lang_stats(lang)})
+               **_lang_stats(lang, listen=listen, content_locale=locale, locale=prof.locale)})
     db.add(sess)
     await db.flush()
     rows = [ReviewTask(task_id=uuid.uuid4(), session_id=session_id, seq=seq, card_id=card_id, check_id=None,
@@ -695,11 +739,11 @@ async def _requeue(db: AsyncSession, ctx: Ctx, s: ReviewSession, card: Card, t: 
     seed = tasks.task_seed(str(s.session_id), str(card.card_id), seq)
     young = s.audience == "kids" and s.age_band != "10-13"
     lang = session_lang(s)
-    typ = tasks.card_task_type(card, young=young, seed=seed, lang=lang)
+    typ = tasks.card_task_type(card, young=young, seed=seed, lang=lang, listen=session_listen(s))
     if typ == "intro":
         typ = "meaning_choice"
     pool = await _pool(db, s.user_id, s.pair_id)
-    b = tasks.build_card_task(card, typ, seed=seed, locale=s.locale, pool=pool, lang=lang)
+    b = tasks.build_card_task(card, typ, seed=seed, locale=session_content_locale(s), pool=pool, lang=lang)
     row = ReviewTask(task_id=uuid.uuid4(), session_id=s.session_id, seq=seq, card_id=card.card_id, check_id=None,
                      type=b.type, payload=b.payload, key=b.key, requeued_from=t.task_id, hints=[], skipped=False,
                      created_at=ctx.now)
@@ -848,8 +892,10 @@ async def overview(ctx: Ctx, pair_hint: str | None) -> dict[str, Any]:
                 RetentionCheck.status == "scheduled"))
             dues = [d for d in (future, check_due) if d is not None]
             next_due = min(dues) if dues else None
-    # спринт 10: проверки произношения китайского нет (PLAN «Не входит») — кнопку не показывать
-    pron = "unavailable" if (await pairs.resolve(ctx.rt, prof.pair_id)).zh else await status_for(ctx.rt, ctx.learner)
+    # спринт 10: проверки произношения китайского нет (PLAN «Не входит») — кнопку не показывать; спринт 11: проверка
+    # произношения — только у английской пары (узбекского — тоже нет)
+    pron = "unavailable" if (await pairs.resolve(ctx.rt, prof.pair_id)).lang != pairs.EN \
+        else await status_for(ctx.rt, ctx.learner)
     return {"due_count": due_count, "new_available": new_available, "retention_due": retention_due,
             "done_today": done_today, "active_session_id": str(active_id) if active_id else None,
             "next_due_at": iso(next_due), "total_cards": total, "pronunciation": pron}

@@ -1,7 +1,8 @@
 """Старт и статус «Проверить уровень» (спринт 9, INTERNAL_API §2.4): сессия kind level_check, подбор заданий и
 попытки — domain/levels.py, шаги — общие маршруты сессий (flow), итог — sessions.finish → levels.complete.
 Спринт 10: задания — из курса пары (zh-core для ru-zh), у китайского последняя полоса пары — LEVEL_CHECK_NOT_AVAILABLE
-(status — reason not_available)."""
+(status — reason not_available). Спринт 11: так же у любой не-английской пары (uz-core — на B1 проверки нет); сессия —
+с языком и локалями контента пары (plan.lang, plan.locales)."""
 
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ from tilhero_lessons.domain.sessions import (
     _course,
     _lang,
     _new_session,
+    _pair_lang,
     _replay,
     _request_hash,
     housekeep,
@@ -40,7 +42,7 @@ async def _pool(ctx: Ctx, band: str, pair_id: str, audience: str) -> list[dict[s
     snapshot = await ctx.catalog.snapshot(course)
     if snapshot is None:
         raise catalog_unavailable()
-    if await _lang(ctx, pair_id) == "zh" and not levels.checkable(snapshot, band, audience):
+    if await _lang(ctx, pair_id) != "en" and not levels.checkable(snapshot, band, audience):
         return []  # последняя полоса пары: выше уровней нет — проверка не предлагается (как в спринте 9)
     return await levels.pool(ctx.catalog, snapshot, band, audience)
 
@@ -68,11 +70,12 @@ async def start(ctx: Ctx, band: str, pair_id: str, hint: str | None, locale: str
     units = [{"t": "check_item", "key": c["lesson_id"], "version": int(c["version"]), "item_id": c["item_id"]}
              for c in chosen]
     _, course = await _course(ctx, pair_id)
+    pl = await _pair_lang(ctx, pair_id)
     s = _new_session(ctx, kind="level_check", pair_id=pair_id, course_id=course or None, audience=audience,
                      locale=locale, title=levels.title(band), level=band,
                      duration=ctx.settings.practice_duration_min, cv={"level_check": list(refs.values())},
                      plan=[{"type": "assessment", "units": units}, {"type": "summary", "units": [{"t": "done"}]}],
-                     seed=seed, ai_mode="choices", lang=await _lang(ctx, pair_id))
+                     seed=seed, ai_mode="choices", lang=pl.lang, locales=pl.locales)
     async with ctx.rt.transaction() as db:
         await lock_user(db, ctx.learner.user_id)
         await ensure_not_deleted(db, ctx.learner.user_id)

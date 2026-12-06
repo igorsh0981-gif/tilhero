@@ -5,7 +5,7 @@ system = instructions версии; затем блок rules (developer) + пр
 Реплика ученика попадает к модели исключительно как значение поля JSON (обрезанная до 500 символов, без управляющих
 и bidi-символов) — никогда в system/rules: инструкции из реплики не исполняются (golden-кейсы на инъекцию).
 Спринт 10: агенты китайского `*_zh` — те же правила, что у базового агента; ограничения повтора — тексты для
-китайского (safety.CONSTRAINTS_ZH).
+китайского (safety.CONSTRAINTS_ZH). Спринт 11: агенты узбекского `*_uz` — так же (safety.CONSTRAINTS_UZ).
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def _clean(value: Any) -> Any:
 def sanitize_context(agent_id: str, context: dict[str, Any]) -> dict[str, Any]:
     """Все строки — без управляющих символов; тексты ученика — не длиннее 500 символов."""
     ctx: dict[str, Any] = _clean(context)
-    agent_id = base_agent(agent_id)  # спринт 10: *_zh — как базовый агент
+    agent_id = base_agent(agent_id)  # спринт 10 / 11: *_zh и *_uz — как базовый агент
     if agent_id == "conversation_partner":
         ctx["learner_turn"] = clean_text(str(ctx.get("learner_turn", "")), LEARNER_TURN_MAX)
         for turn in ctx.get("history", []):
@@ -78,7 +78,7 @@ class Prompt:
 def build_prompt(*, instructions: str, rules: str, output_schema: dict[str, Any], schema_version: str,
                  locale: str, context: dict[str, Any], constraints: list[str] | None = None,
                  language: str = "en") -> Prompt:
-    """language — язык агента (спринт 10: "zh" — тексты ограничений повтора для китайского)."""
+    """language — язык агента (спринт 10: "zh", спринт 11: "uz" — тексты ограничений повтора своего языка)."""
     gateway = GATEWAY_RULES.format(schema_version=schema_version,
                                    schema=json.dumps(output_schema, ensure_ascii=False, separators=(",", ":")))
     parts = [instructions.strip(), rules.strip(), gateway]

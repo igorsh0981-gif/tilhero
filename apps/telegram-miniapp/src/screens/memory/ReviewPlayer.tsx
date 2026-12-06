@@ -14,7 +14,7 @@ import {
   TYPED_MAX,
   type Tiles,
 } from "../../domain/memory";
-import { useI18n } from "../../i18n";
+import { byTarget, useI18n, type Lang } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { haptic, useBackButton } from "../../tg";
@@ -24,11 +24,13 @@ import { Btn, cx, ErrorLine, HERO, Hero, Opt, Pill, Skeleton } from "../../ui/ki
 import { Sheet, showToast } from "../../ui/overlays";
 import { Bar } from "../../ui/shell";
 import { reducedMotion, StepFrame } from "../lessons/steps";
-import { SpeakButton, TileBoard } from "./parts";
-import { hanChars, langOfText, targetOf, textLangOf } from "../../domain/zh";
-import { Py, Tl, useShowPinyin, zhInline } from "../../ui/zh";
+import { ListenAsText, ListenWait, SpeakButton, TileBoard, useListenView } from "./parts";
+import { hanChars, langOfText, targetOf, textLangOf, type Target } from "../../domain/zh";
+import { Py, Tl, useShowPinyin } from "../../ui/zh";
 import { StrokesButton } from "../lessons/StrokesButton";
 import { useReview, type ReviewApi } from "./useReview";
+import { Lc } from "../../ui/lc";
+import { LatinHint, notLatin, UzKeys } from "../../ui/uz";
 
 /**
  * «Повторение дня» (APP-MEM-03/04, AT-54/56): a start panel (from a notification) or the session at once (from the card),
@@ -276,7 +278,8 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
   const { t, l, lang } = useI18n();
   // sprint 10: a task of Chinese (only choices, К8): characters, pinyin, the voice zh-CN
   const zt = targetOf(task.lang);
-  const optLang = reviewOptionsLang(task);
+  const optLang = reviewOptionsLang(task, lang);
+  const field = useRef<HTMLInputElement>(null);
   const [choice, setChoice] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [tiles, setTiles] = useState<Tiles>(tilesStart);
@@ -293,8 +296,11 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
   // a lost answer keeps the draft; a new task starts clean (key={task_id} remounts this view)
   const body: ReviewAnswer | null =
     task.answer_kind === "choice" ? (choice === null ? null : { choice }) : task.answer_kind === "text" ? typedAnswer(text) : task.answer_kind === "order" ? tilesAnswer(tiles, tileSet.length) : null;
+  // sprint 11 (К4, К8): the answer of Uzbek — Latin (any apostrophe is right, the server compares by uzKey); Cyrillic —
+  // «Пишите латиницей» and no «Проверить»
+  const latinOff = zt === "uz" && task.answer_kind === "text" && notLatin(text);
   const send = () => {
-    if (!body || locked || !canAnswer(st)) return;
+    if (!body || locked || latinOff || !canAnswer(st)) return;
     haptic.selection();
     void api.answer(body);
   };
@@ -326,7 +332,7 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
   if (feedback) {
     foot = (
       <>
-        <Feedback r={feedback} kid={kid} />
+        <Feedback r={feedback} kid={kid} target={zt} />
         <Btn onClick={api.advance} data-testid="rv-next" autoFocus>{t("rv.next")}</Btn>
       </>
     );
@@ -349,7 +355,7 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
             {t("rv.hint.reveal")}
           </Btn>
         ) : null}
-        <Btn busy={sending} disabled={!body || !!asking || held} onClick={send} data-testid="rv-answer">
+        <Btn busy={sending} disabled={!body || !!asking || held || latinOff} onClick={send} data-testid="rv-answer">
           {check ? t("rv.check.answer") : t("rv.answer")}
         </Btn>
       </div>
@@ -385,8 +391,9 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
 
         {task.answer_kind === "text" ? (
           <div>
-            <label className="lb" htmlFor="rv-in">{task.type === "error_fix" ? t("rv.typed.fixLabel") : t("rv.typed.label")}</label>
+            <label className="lb" htmlFor="rv-in">{task.type === "error_fix" ? t("rv.typed.fixLabel") : t(byTarget("rv.typed.label", zt))}</label>
             <input
+              ref={field}
               id="rv-in"
               className="inp rv-in"
               lang={textLangOf(zt)}
@@ -400,16 +407,19 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
               value={text}
               onChange={(e) => setText(e.target.value)}
               disabled={locked}
-              aria-describedby={st.firstLetter || st.revealed ? "rv-hint" : undefined}
+              aria-describedby={[st.firstLetter || st.revealed ? "rv-hint" : "", latinOff ? "rv-latin" : ""].filter(Boolean).join(" ") || undefined}
+              aria-invalid={latinOff || undefined}
               data-testid="rv-input"
             />
+            {zt === "uz" ? <UzKeys field={field} value={text} onChange={setText} disabled={locked} maxLength={TYPED_MAX} testId="rv-uz-keys" /> : null}
+            {latinOff ? <LatinHint id="rv-latin" testId="rv-latin" /> : null}
           </div>
         ) : null}
 
         {task.answer_kind === "order" ? <TileBoard tiles={tileSet} state={tiles} onChange={setTiles} locked={locked} target={zt} /> : null}
 
         {/* hidden submit: Enter on the phone keyboard sends the typed answer */}
-        <button type="submit" className="sr" tabIndex={-1} aria-hidden="true" disabled={!body || locked} />
+        <button type="submit" className="sr" tabIndex={-1} aria-hidden="true" disabled={!body || locked || latinOff} />
       </form>
 
       {st.firstLetter || st.revealed ? (
@@ -417,7 +427,7 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
           {st.firstLetter ? <p className="sub ink">{t("rv.hint.firstIs", { s: st.firstLetter })}</p> : null}
           {st.revealed ? (
             <>
-              <p className="sub ink">{t("rv.hint.answerIs")} <b lang={zt === "zh" ? langOfAnswer(task.type, st.revealed) : "en"} data-testid="rv-revealed">{st.revealed}</b></p>
+              <p className="sub ink">{t("rv.hint.answerIs")} <b lang={zt === "zh" ? langOfAnswer(task.type, st.revealed) : zt === "uz" ? "uz-Latn" : "en"} data-testid="rv-revealed">{st.revealed}</b></p>
               <p className="sub small">{task.answer_kind === "text" ? t("rv.hint.typeIt") : t("rv.hint.pickIt")}</p>
             </>
           ) : null}
@@ -435,11 +445,13 @@ function TaskView({ api, task, kid, error }: { api: ReviewApi; task: ReviewTask;
   );
 }
 
-/** Sprint 10: the language of the options — translations (none), characters, pinyin or English. */
-export function reviewOptionsLang(task: Pick<ReviewTask, "type" | "lang">): string | undefined {
-  if (task.type === "meaning_choice") return undefined;
-  if (targetOf(task.lang) === "zh") return task.type === "pinyin_choice" ? "zh-Latn-pinyin" : "zh-Hans";
-  return "en";
+/** Sprint 10: the language of the options — translations (none), characters, pinyin or English; sprint 11 — Uzbek
+ *  (uz-Latn), its translations are Russian in any interface (К5: `ru` with the Uzbek interface). */
+export function reviewOptionsLang(task: Pick<ReviewTask, "type" | "lang">, ui: Lang = "ru"): string | undefined {
+  const zt = targetOf(task.lang);
+  if (task.type === "meaning_choice") return zt === "uz" && ui !== "ru" ? "ru" : undefined;
+  if (zt === "zh") return task.type === "pinyin_choice" ? "zh-Latn-pinyin" : "zh-Hans";
+  return zt === "uz" ? "uz-Latn" : "en";
 }
 const langOfAnswer = (type: ReviewTask["type"], text: string): string | undefined =>
   type === "pinyin_choice" ? "zh-Latn-pinyin" : type === "meaning_choice" ? undefined : langOfText(text);
@@ -449,6 +461,8 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
   const { t, l } = useI18n();
   const p = task.prompt;
   const zt = targetOf(task.lang);
+  // sprint 11: the examples and the evidence of Uzbek — uz-Latn (English — as before)
+  const exLang = zt === "uz" ? "uz-Latn" : "en";
   const [pyPref] = useShowPinyin();
   const gap = (s: string | null) => {
     const parts = splitBlank(s);
@@ -473,7 +487,7 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
             {p.text_en ? <SpeakButton text={p.text_en} voice={task.voice} kid={kid} testId="rv-listen" /> : null}
             {zt === "zh" && p.text_en ? <StrokesButton word={p.text_en} pinyin={p.pinyin ?? null} chars={hanChars(p.text_en)} testId="rv-strokes" /> : null}
           </span>
-          {p.gloss ? <p className="rv-gloss" data-testid="rv-gloss">{zhInline(l(p.gloss))}</p> : null}
+          {p.gloss ? <p className="rv-gloss" data-testid="rv-gloss"><Lc v={p.gloss} /></p> : null}
           {p.example_en ? (
             <p className="line-en">
               <Tl text={p.example_en} target={zt} pinyin={p.example_pinyin} />
@@ -496,7 +510,7 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("zh.rv.hanzi.instr")}</p>
-          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{zhInline(l(p.gloss))}</h2> : null}
+          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss"><Lc v={p.gloss} /></h2> : null}
           {pyPref && p.pinyin ? <p className="sub" data-testid="rv-pinyin"><Py text={p.pinyin} /></p> : null}
         </div>
       );
@@ -512,25 +526,22 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("rv.listen.instr")}</p>
-          <div className="listen">
-            {p.speech_text ? <SpeakButton big text={p.speech_text} voice={task.voice} kid={kid} label={t("rv.listen.play")} testId="rv-listen" /> : null}
-            <span className="sub small">{t("rv.listen.again")}</span>
-          </div>
+          {p.speech_text ? <ReviewListen text={p.speech_text} voice={task.voice} kid={kid} target={zt} /> : null}
         </div>
       );
     case "typed":
       return (
         <div className="stack tight">
-          <p className="lp-instr">{t("rv.typed.instr")}</p>
-          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{zhInline(l(p.gloss))}</h2> : null}
-          {p.example_gap ? <p className="line-en rv-gapline" lang="en" data-testid="rv-example">{gap(p.example_gap)}</p> : null}
+          <p className="lp-instr">{t(byTarget("rv.typed.instr", zt))}</p>
+          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss"><Lc v={p.gloss} /></h2> : null}
+          {p.example_gap ? <p className="line-en rv-gapline" lang={exLang} data-testid="rv-example">{gap(p.example_gap)}</p> : null}
         </div>
       );
     case "cloze":
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("rv.cloze.instr")}</p>
-          <h2 className="lp-q" lang="en" data-testid="rv-example">{gap(p.example_gap)}</h2>
+          <h2 className="lp-q" lang={exLang} data-testid="rv-example">{gap(p.example_gap)}</h2>
           {p.gloss ? <p className="sub" data-testid="rv-gloss">{t("rv.cloze.gloss", { g: l(p.gloss) })}</p> : null}
         </div>
       );
@@ -538,18 +549,18 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
       return (
         <div className="stack tight">
           <p className="lp-instr">{isLetterTiles(task.tiles) ? t("rv.assemble.letters") : t("rv.assemble.words")}</p>
-          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss">{zhInline(l(p.gloss))}</h2> : null}
+          {p.gloss ? <h2 className="rv-word" data-testid="rv-gloss"><Lc v={p.gloss} /></h2> : null}
         </div>
       );
     case "error_fix":
       return (
         <div className="stack tight">
           <p className="lp-instr">{t("rv.fix.instr")}</p>
-          {p.explanation ? <p className="h3" data-testid="rv-explanation">{zhInline(l(p.explanation))}</p> : null}
+          {p.explanation ? <p className="h3" data-testid="rv-explanation"><Lc v={p.explanation} /></p> : null}
           {p.evidence ? (
             <div className="card fix-card">
               <span className="sub small">{t("sm.yours")}</span>
-              <span className="was" lang="en" data-testid="rv-evidence">{p.evidence}</span>
+              <span className="was" lang={exLang} data-testid="rv-evidence">{p.evidence}</span>
             </div>
           ) : null}
         </div>
@@ -557,7 +568,7 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
     case "check_item":
       return (
         <div className="stack tight">
-          {p.instruction ? <p className="lp-instr">{zhInline(l(p.instruction))}</p> : null}
+          {p.instruction ? <p className="lp-instr"><Lc v={p.instruction} /></p> : null}
           <h2 className="lp-q" data-testid="rv-check-prompt">
             <Tl text={p.prompt_en ?? ""} target={zt} pinyin={p.pinyin}>{gap(p.prompt_en)}</Tl>
           </h2>
@@ -567,7 +578,7 @@ function Prompt({ task, kid }: { task: ReviewTask; kid: boolean }) {
 }
 
 /** Right / almost (a typo) / not yet — an icon and words, the right answer, when the card comes back. */
-function Feedback({ r, kid }: { r: ReviewTaskResult; kid: boolean }) {
+function Feedback({ r, kid, target = "en" }: { r: ReviewTaskResult; kid: boolean; target?: Target }) {
   const { t } = useI18n();
   const res = r.result ?? "incorrect";
   const ok = res === "correct";
@@ -583,7 +594,7 @@ function Feedback({ r, kid }: { r: ReviewTaskResult; kid: boolean }) {
             <>
               {" · "}
               <span data-testid="rv-right">
-                {t("rv.fb.right")} <b lang={langOfText(r.correct_answer)}>{r.correct_answer}</b>
+                {t("rv.fb.right")} <b lang={langOfText(r.correct_answer, target)}>{r.correct_answer}</b>
               </span>
             </>
           ) : null}
@@ -604,6 +615,7 @@ function Feedback({ r, kid }: { r: ReviewTaskResult; kid: boolean }) {
 function CheckDone({ result, task, kid, onNext }: { result: ReviewTaskResult; task: ReviewTask; kid: boolean; onNext: () => void }) {
   const { t, l } = useI18n();
   const c = result.check_result!;
+  const zt = targetOf(task.lang);
   useEffect(() => {
     haptic.notify(c.passed ? "success" : "warning");
   }, [c.passed]);
@@ -623,10 +635,10 @@ function CheckDone({ result, task, kid, onNext }: { result: ReviewTaskResult; ta
           <li key={i} className="row">
             <span className={cx("mk", it.correct ? "ok" : "no")} aria-hidden="true">{it.correct ? "✓" : "–"}</span>
             <span className="t">
-              <b lang={langOfText(it.prompt_en)}>{it.prompt_en}</b>
+              <b lang={langOfText(it.prompt_en, zt)}>{it.prompt_en}</b>
               <span>
-                {t("rv.check.yours")}: <span lang={langOfText(it.your_answer)}>{it.your_answer ?? "—"}</span>
-                {it.correct ? ` · ${t("rv.check.right")}` : <> · {t("rv.fb.right")} <b lang={langOfText(it.correct_answer)}>{it.correct_answer}</b></>}
+                {t("rv.check.yours")}: <span lang={langOfText(it.your_answer, zt)}>{it.your_answer ?? "—"}</span>
+                {it.correct ? ` · ${t("rv.check.right")}` : <> · {t("rv.fb.right")} <b lang={langOfText(it.correct_answer, zt)}>{it.correct_answer}</b></>}
               </span>
             </span>
           </li>
@@ -634,5 +646,20 @@ function CheckDone({ result, task, kid, onNext }: { result: ReviewTaskResult; ta
       </ul>
       {!kid ? <Pill tone="mute">{t("rv.check.noXp")}</Pill> : null}
     </StepFrame>
+  );
+}
+
+/** The stimulus of «на слух» in «Повторении»: the big button (no autoplay — listen as often as you like); Uzbek that
+ *  cannot sound now (sprint 11, F11-1) — the phrase as text with a note, never the label without a button. */
+function ReviewListen({ text, voice, kid, target }: { text: string; voice: ReviewTask["voice"]; kid: boolean; target: Target }) {
+  const { t } = useI18n();
+  const { view } = useListenView(voice, text);
+  if (view === "text") return <ListenAsText text={text} target={target} testId="rv-listen-text" />;
+  if (view === "wait") return <ListenWait testId="rv-listen-wait" />;
+  return (
+    <div className="listen">
+      <SpeakButton big text={text} voice={voice} kid={kid} label={t("rv.listen.play")} testId="rv-listen" />
+      <span className="sub small">{t("rv.listen.again")}</span>
+    </div>
   );
 }

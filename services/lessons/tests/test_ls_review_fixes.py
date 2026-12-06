@@ -103,8 +103,12 @@ def test_order_lines_shuffled_and_other_types_untouched() -> None:
     in_order = list(key)
     for i in range(60):
         assert shown_options(f"seed-{i}", "x", "order_lines", in_order, list(range(len(in_order)))) != in_order
+    # ревью спринта 11 (M11-1): варианты выбора тоже перемешиваются (раньше — в порядке контента); gap_fill — без
+    # вариантов
     choice = _control("l-01-c1")
-    assert shown_options("seed-1", "x", choice["type"], choice["options"], choice["answer"]) == choice["options"]
+    seen = {tuple(shown_options(f"seed-{i}", "x", choice["type"], choice["options"], choice["answer"]))
+            for i in range(30)}
+    assert all(sorted(v) == sorted(choice["options"]) for v in seen) and len(seen) > 1
 
 
 async def test_lesson_shows_order_words_shuffled_even_for_legacy_content(env: Env, user: uuid.UUID) -> None:
@@ -194,14 +198,16 @@ async def test_retake_items_with_seen_keys_are_hinted(env: Env, user: uuid.UUID)
     assert all(a["hinted"] is False for a in env.assessment.requests[-1]["answers"])
 
 
-async def test_retake_after_pending_evaluation_not_hinted(env: Env, user: uuid.UUID) -> None:
-    """Оценки не было (assessment недоступен при finish) — верные ответы не показывались, пометки нет."""
+async def test_retake_after_pending_evaluation_hinted_by_check(env: Env, user: uuid.UUID) -> None:
+    """Оценки не было (assessment недоступен при finish), но с спринта 11 (поток R) «Проверка урока» показала верные
+    ответы сразу — в новой сессии такие задания уходят в оценку с пометкой; верно отвеченные — без неё."""
     env.assessment.mode = "down"
     sid1, _ = await _play_lesson(env, user, wrong=WRONG)
     pending = await env.finish(user, sid1)
     assert pending["evaluation"] is None
+    assert {i["item_id"] for i in pending["check"]["items"] if i["correct_answer"]} == WRONG
     env.assessment.mode = "ok"
     sid2, _ = await _play_lesson(env, user)
     await env.finish(user, sid2)
     req = next(r for r in reversed(env.assessment.requests) if r["session_id"] == sid2)
-    assert all(a["hinted"] is False for a in req["answers"])
+    assert {a["item_id"] for a in req["answers"] if a["hinted"]} == WRONG

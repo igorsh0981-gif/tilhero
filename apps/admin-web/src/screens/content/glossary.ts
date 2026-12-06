@@ -6,10 +6,18 @@
  * «Контент», and the readable diff of a history record. The catalog stays the authority.
  * Sprint 10: the rules of forms follow the target language of the pair (catalog `pair_lang`): for zh a form is kept
  * without spaces and the Chinese marks («我叫……» → «我叫»), its key — letters and digits only; Cyrillic stays wrong.
+ * Sprint 11 (INTERNAL_API §3.3, §3.5): a pair with the target uz — a form is kept by `uzKey` (apostrophes by position),
+ * the lemma and the example are Uzbek Latin in the canon (`uz_text`: UZ_SCRIPT / UZ_APOSTROPHE of `@tilhero/contracts/uz`),
+ * a form — without Cyrillic; the translation follows the content locales of the pair (К5): ru-uz — RU only, a UZ text is
+ * `not_allowed` (catalog LOCALE_NOT_ALLOWED); an English pair — an empty UZ is `required` (catalog 422 GLOSSARY_INVALID
+ * LOCALE_MISSING since sprint 11, before — VALIDATION_ERROR of admin-bff).
  */
 import type { GlossaryCreate, GlossaryDetail, GlossaryPatch } from "@tilhero/contracts/admin";
+import type { UiLang } from "@tilhero/contracts/admin";
 import type { GlossaryEntry, GlossaryRef, Localized, PartOfSpeech } from "@tilhero/contracts/content";
+import { apostropheIssues, scriptIssue } from "@tilhero/contracts/uz";
 import { formKey, normalizeForm, type TargetLang } from "./text";
+import { LOCALES_ALL, LOCALES_RU } from "./uz";
 
 export const PARTS_OF_SPEECH: readonly PartOfSpeech[] = ["noun", "verb", "adjective", "adverb", "pronoun", "preposition", "conjunction", "interjection", "determiner", "phrase", "other"];
 export const GLOSSARY_SOURCES = ["course", "methodist", "ai"] as const;
@@ -36,7 +44,7 @@ export interface EntryForm {
 export type FormField = "lemma" | "forms" | "ru" | "uz" | "example_en" | "reason" | "pair_id" | "part_of_speech";
 export interface FormIssue {
   field: FormField;
-  code: "required" | "too_long" | "too_many" | "uz_script" | "uz_okina" | "en_only" | "server";
+  code: "required" | "too_long" | "too_many" | "uz_script" | "uz_okina" | "en_only" | "server" | "uz_text" | "not_allowed";
   message?: string;
 }
 
@@ -62,10 +70,18 @@ export function parseForms(text: string, lemma: string, lang: TargetLang = "en")
   return out;
 }
 
-export function glossIssues(ru: string, uz: string): FormIssue[] {
+/** The content locales of a glossary by the target language of its pair (К5): uz — RU only (catalog `locales_of`). */
+export const glossaryLocales = (lang: TargetLang): readonly UiLang[] => (lang === "uz" ? LOCALES_RU : LOCALES_ALL);
+
+export function glossIssues(ru: string, uz: string, locales: readonly UiLang[] = LOCALES_ALL): FormIssue[] {
   const out: FormIssue[] = [];
   if (!ru.trim()) out.push({ field: "ru", code: "required" });
   else if (ru.length > GLOSSARY_LIMITS.gloss) out.push({ field: "ru", code: "too_long" });
+  // sprint 11 (К5): ru-uz — the UZ translation stays empty (it would give the answer away)
+  if (!locales.includes("uz")) {
+    if (uz.trim()) out.push({ field: "uz", code: "not_allowed" });
+    return out;
+  }
   if (!uz.trim()) out.push({ field: "uz", code: "required" });
   else if (uz.length > GLOSSARY_LIMITS.gloss) out.push({ field: "uz", code: "too_long" });
   else if (CYRILLIC.test(uz)) out.push({ field: "uz", code: "uz_script" });
@@ -74,18 +90,21 @@ export function glossIssues(ru: string, uz: string): FormIssue[] {
 }
 
 /** Client checks of the methodist's entry (create / edit of a methodist or AI entry). */
-export function checkEntry(f: EntryForm, lang: TargetLang = "en"): FormIssue[] {
+export function checkEntry(f: EntryForm, lang: TargetLang = "en", locales: readonly UiLang[] = glossaryLocales(lang)): FormIssue[] {
   const out: FormIssue[] = [];
+  const uzBad = (x: string) => lang === "uz" && (!!scriptIssue(x) || apostropheIssues(x).errors.length > 0);
   if (!f.lemma.trim()) out.push({ field: "lemma", code: "required" });
   else if (f.lemma.length > GLOSSARY_LIMITS.lemma) out.push({ field: "lemma", code: "too_long" });
+  else if (uzBad(f.lemma)) out.push({ field: "lemma", code: "uz_text" });
   else if (CYRILLIC.test(f.lemma)) out.push({ field: "lemma", code: "en_only" });
   const lines = f.forms.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
   if (lines.length > GLOSSARY_LIMITS.forms) out.push({ field: "forms", code: "too_many" });
   else if (lines.some((x) => x.length > GLOSSARY_LIMITS.form)) out.push({ field: "forms", code: "too_long" });
-  else if (lines.some((x) => CYRILLIC.test(x))) out.push({ field: "forms", code: "en_only" });
+  else if (lines.some((x) => CYRILLIC.test(x))) out.push({ field: "forms", code: lang === "uz" ? "uz_text" : "en_only" });
   else if (!parseForms(f.forms, f.lemma, lang).length) out.push({ field: "forms", code: "required" });
-  out.push(...glossIssues(f.ru, f.uz));
+  out.push(...glossIssues(f.ru, f.uz, locales));
   if (f.example_en.length > GLOSSARY_LIMITS.example) out.push({ field: "example_en", code: "too_long" });
+  else if (f.example_en.trim() && uzBad(f.example_en)) out.push({ field: "example_en", code: "uz_text" });
   if (f.reason.length > GLOSSARY_LIMITS.reason) out.push({ field: "reason", code: "too_long" });
   return out;
 }

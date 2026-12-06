@@ -17,6 +17,12 @@ WORD_NOT_IN_CONTENT); статья — по ключу формы (слова ч
 
 Спринт 10: правила форм — по изучаемому языку пары (`pair.target`): для zh ключ формы — без пробелов и знаков, слово в
 контенте ищется подстрокой (К2); у статьи — `pinyin` (из контента; у английских статей поля нет).
+
+Спринт 11 (INTERNAL_API §3.5): для uz ключ формы — `uz_key` (общий модуль tilhero_common.uz); перевод по тапу — точное
+совпадение формы, иначе **самая длинная форма статьи, с которой начинается словоформа** (не короче 3 знаков:
+`kitobni` → `kitob`, `oʻgʻlim` → форма набора `oʻgʻli`), иначе «перевода нет». Статьи методиста пары uz: лемма, формы
+и пример — узбекская латиница (UZ_SCRIPT, UZ_APOSTROPHE), перевод — по локалям контента пары (ru-uz: поле UZ пустое,
+иначе LOCALE_NOT_ALLOWED, К5).
 """
 
 from __future__ import annotations
@@ -37,9 +43,11 @@ from tilhero_catalog.domain.glossary_build import (
     content_items,
     emit_changes,
     item_forms,
+    lang_of_target,
     with_ref,
 )
 from tilhero_catalog.domain.text import Lang, contains, form_key, normalize_form, split_alternatives
+from tilhero_catalog.domain.validation import LOCALES, UZ_TARGET_LOCALES, locale_not_allowed_message, uz_text_issues
 from tilhero_catalog.domain.versions import published_rows
 from tilhero_catalog.models import (
     ContentVersion,
@@ -59,6 +67,8 @@ _CYRILLIC: Final = re.compile("[Ѐ-ӿ]")
 _BAD_OKINA: Final = re.compile(r"[oOgG]['‘’`](?!clock\b)")
 REJECTED_REPLACED: Final = "Отклонённый перевод ИИ заменён статьёй методиста"
 AI_CREATED: Final = "Перевод ИИ (gloss_word) для слова из контента"
+# спринт 11 (§3.5): перевод по тапу uz — самая длинная форма статьи, с которой начинается словоформа (≥ 3 знаков)
+UZ_PREFIX_MIN: Final = 3
 
 
 # ---------------------------------------------------------------- ошибки
@@ -236,8 +246,20 @@ def _bump(previous: datetime | None, now: datetime) -> datetime:
     return now
 
 
-def _gloss_issues(path: str, gloss: dict[str, str]) -> list[dict[str, str]]:
-    out = []
+def _gloss_issues(path: str, gloss: dict[str, str], pair_id: str | None = None,
+                  locales: tuple[str, ...] = LOCALES) -> list[dict[str, str]]:
+    """Перевод статьи: UZ-текст — латиницей; спринт 11 (К5) — по локалям контента пары: пустой — LOCALE_MISSING,
+    непустой вне них — LOCALE_NOT_ALLOWED (ru-uz: поле UZ пустое)."""
+    out: list[dict[str, str]] = []
+    for lang in LOCALES:
+        filled = bool(gloss.get(lang, "").strip())
+        if lang not in locales and filled:
+            message = locale_not_allowed_message(pair_id, lang, locales)
+            out.append(_issue(f"{path}.{lang}", "LOCALE_NOT_ALLOWED", message))
+        elif lang in locales and not filled:
+            out.append(_issue(f"{path}.{lang}", "LOCALE_MISSING", f"Пустой перевод на {lang.upper()}"))
+    if out or "uz" not in locales:
+        return out
     if _CYRILLIC.search(gloss["uz"]):
         out.append(_issue(f"{path}.uz", "LOCALE_SCRIPT", "Узбекский текст — только латиницей"))
     elif _BAD_OKINA.search(gloss["uz"]):
@@ -250,14 +272,20 @@ def _normalized_forms(forms: list[str], path: str = "forms",
     out: list[str] = []
     keys: set[str] = set()
     issues: list[dict[str, str]] = []
-    label = "EN" if lang == "en" else "ZH"
+    label = {"en": "EN", "zh": "ZH", "uz": "UZ"}[lang]
     for i, raw in enumerate(forms):
         form = normalize_form(raw, lang)
         key = form_key(form, lang)
         if not key:
             issues.append(_issue(f"{path}[{i}]", "VALUE_REQUIRED", f"Форма — слово или выражение ({label})"))
             continue
-        if _CYRILLIC.search(form):
+        if lang == "uz":
+            # спринт 11: форма — ключ uz_key (апострофы уже по канону позиции), письмо — по общему модулю
+            script = [(code, message) for code, message in uz_text_issues(form)[0] if code == "UZ_SCRIPT"]
+            if script:
+                issues.append(_issue(f"{path}[{i}]", "UZ_SCRIPT", script[0][1]))
+                continue
+        elif _CYRILLIC.search(form):
             issues.append(_issue(f"{path}[{i}]", "LOCALE_SCRIPT", f"Формы — на изучаемом языке ({label})"))
             continue
         if key in keys:
@@ -273,9 +301,27 @@ async def _pair_exists(session: AsyncSession, pair_id: str) -> bool:
 
 
 async def pair_lang(session: AsyncSession, pair_id: str) -> Lang:
-    """Изучаемый язык пары для правил форм (спринт 10): zh или en."""
+    """Изучаемый язык пары для правил форм (спринт 10): zh, uz (спринт 11) или en."""
     target = await session.scalar(select(LanguagePairRow.target).where(LanguagePairRow.pair_id == pair_id))
-    return "zh" if target == "zh" else "en"
+    return lang_of_target(target)
+
+
+async def pair_locales(session: AsyncSession, pair_id: str) -> tuple[str, ...]:
+    """Спринт 11 (К5): локали контента пары (ui_locales в порядке ru, uz); пары нет — uz: ru, иначе ru, uz."""
+    row = (await session.execute(select(LanguagePairRow.target, LanguagePairRow.ui_locales)
+                                 .where(LanguagePairRow.pair_id == pair_id))).one_or_none()
+    if row is None:
+        return UZ_TARGET_LOCALES if pair_id.rsplit("-", 1)[-1] == "uz" else LOCALES
+    return tuple(lang for lang in LOCALES if lang in (row.ui_locales or [])) or LOCALES
+
+
+def _uz_entry_issues(lemma: str | None, example_en: str | None, path: str = "") -> list[dict[str, str]]:
+    """Спринт 11 (§3.4): лемма и пример статьи пары uz — узбекская латиница в каноне апострофов."""
+    out: list[dict[str, str]] = []
+    for name, value in (("lemma", lemma), ("example_en", example_en)):
+        if value:
+            out.extend(_issue(f"{path}{name}", code, message) for code, message in uz_text_issues(value)[0])
+    return out
 
 
 def _entry_snapshot(e: GlossaryEntryRow, fields: list[str]) -> dict[str, Any]:
@@ -369,12 +415,22 @@ async def lookup(session: AsyncSession, pair_id: str, query: str, ref: ContentRe
     locator, sentence = find_in_content(ref.kind, payload, query, ref.locator, lang)
     key = form_key(query, lang)
     entry = (await _holders(session, pair_id, [key])).get(key)
+    if entry is None and lang == "uz":
+        entry = await _uz_prefix_entry(session, pair_id, key)
     rejected = entry is not None and entry.source == "ai" and entry.review_status == "rejected"
     return {
         "in_content": True, "sentence_en": sentence, "locator": locator,
         "entry": entry_view(entry) if entry is not None and not rejected else None,
         "rejected": rejected, "note": _note(ref.kind, payload, key),
     }
+
+
+async def _uz_prefix_entry(session: AsyncSession, pair_id: str, key: str) -> GlossaryEntryRow | None:
+    """Спринт 11 (§3.5): статья с самой длинной формой, с которой начинается словоформа (форма не короче 3 знаков,
+    короче самой словоформы): `kitobni` → `kitob`, `oʻgʻlim` → `oʻgʻli` (форма слова набора)."""
+    prefixes = [key[:n] for n in range(len(key) - 1, UZ_PREFIX_MIN - 1, -1)]
+    held = await _holders(session, pair_id, prefixes)
+    return next((held[p] for p in prefixes if p in held), None)
 
 
 async def ai_entry(session: AsyncSession, body: AiEntryIn, now: datetime,
@@ -532,10 +588,13 @@ async def create(session: AsyncSession, body: GlossaryCreateIn, actor: Actor, no
     if not await _pair_exists(session, body.pair_id):
         issues.append(_issue("pair_id", "UNKNOWN_REF", f"Языковая пара «{body.pair_id}» не существует"))
     lang = await pair_lang(session, body.pair_id)
+    locales = await pair_locales(session, body.pair_id)
     forms, form_issues = _normalized_forms(body.forms, lang=lang)
     issues.extend(form_issues)
+    if lang == "uz":
+        issues.extend(_uz_entry_issues(body.lemma, body.example_en))
     gloss = body.gloss.model_dump()
-    issues.extend(_gloss_issues("gloss", gloss))
+    issues.extend(_gloss_issues("gloss", gloss, body.pair_id, locales))
     if issues:
         raise glossary_invalid(issues)
     await lock_pair(session, body.pair_id)
@@ -601,11 +660,14 @@ async def patch(session: AsyncSession, entry_id: uuid.UUID, body: GlossaryPatchI
             issues.append(_issue(name, "VALUE_REQUIRED", "Поле не может быть пустым"))
     forms: list[str] | None = None
     lang = await pair_lang(session, e.pair_id)
+    locales = await pair_locales(session, e.pair_id)
     if body.forms is not None:
         forms, form_issues = _normalized_forms(body.forms, lang=lang)
         issues.extend(form_issues)
+    if lang == "uz":
+        issues.extend(_uz_entry_issues(body.lemma, body.example_en if "example_en" in given else None))
     if body.gloss is not None:
-        issues.extend(_gloss_issues("gloss", body.gloss.model_dump()))
+        issues.extend(_gloss_issues("gloss", body.gloss.model_dump(), e.pair_id, locales))
     if issues:
         raise glossary_invalid(issues)
     new: dict[str, Any] = {}
@@ -661,7 +723,9 @@ async def _patch_course(session: AsyncSession, e: GlossaryEntryRow, body: Glossa
         new_override = None
     else:
         gloss = body.override.gloss.model_dump()
-        issues = _gloss_issues("override.gloss", gloss)
+        issues = _gloss_issues("override.gloss", gloss, e.pair_id, await pair_locales(session, e.pair_id))
+        if await pair_lang(session, e.pair_id) == "uz":
+            issues.extend(_uz_entry_issues(None, body.override.example_en, "override."))
         if issues:
             raise glossary_invalid(issues)
         new_override = {"gloss": gloss, "example_en": body.override.example_en, "by": actor.id, "at": iso_z(now)}
@@ -698,7 +762,7 @@ async def review(session: AsyncSession, entry_id: uuid.UUID, body: GlossaryRevie
     if body.decision == "correct":
         if body.gloss is None:
             raise glossary_invalid([_issue("gloss", "VALUE_REQUIRED", "Укажите исправленный перевод")])
-        issues = _gloss_issues("gloss", body.gloss.model_dump())
+        issues = _gloss_issues("gloss", body.gloss.model_dump(), e.pair_id, await pair_locales(session, e.pair_id))
         if issues:
             raise glossary_invalid(issues)
     before = {"review_status": e.review_status, "gloss": dict(e.gloss), "corrected": e.corrected}

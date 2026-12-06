@@ -64,6 +64,8 @@ describe("«Мои языки» (AT-116, AT-117)", () => {
     expect(zh).toEqual({
       pair_id: "ru-zh", source: "ru", target: "zh", title: L("Китайский (объяснения на русском)"), status: "published", available: true,
       level_labels: ZH_LABELS, features: { duels: false, pair_lessons: false, media: false, reading: false, pronunciation: false },
+      // спринт 11 (INTERNAL_API §8): голос пары; справочник без поля — null у не-английской пары
+      voice: null,
     });
     expect(body.pairs[0].pair_id).toBe("ru-en");
     expect(body.pairs.find((p: Obj) => p.pair_id === "ru-en").features.duels).toBe(true);

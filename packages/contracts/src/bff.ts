@@ -26,7 +26,7 @@
 
 import type {
   AudienceSegment, Band, ControlItemType, CourseLevelLabels, GlossarySource, GoalCode, LanguagePair, LessonStageType, Localized,
-  MediaRequestStatus, MediaType, MediaUse, PartOfSpeech, ReadingQuestionType, SkillArea, TopicCode, Voice,
+  MediaRequestStatus, MediaType, MediaUse, PairVoice, PartOfSpeech, ReadingQuestionType, SkillArea, TopicCode, Voice,
   WordSetSummary, WordSetWord,
 } from "./content.js";
 import type { ConfirmedError, PronunciationErrorType, RubricCriterionCode, SessionKind } from "./ai.js";
@@ -587,7 +587,10 @@ export interface MyLanguages {
     /** спринт 10: подписи полос уровня курса пары (zh-core — «HSK 1» …); null — коды полос */
     level_labels: CourseLevelLabels | null;
     /** спринт 10: что есть у пары (у ru-zh — нет дуэлей, уроков вдвоём, медиа, чтения и проверки произношения) */
-    features: PairFeatures }>;
+    features: PairFeatures;
+    /** спринт 11 (раздел «Спринт 11 · поток F»): голос пары — server (озвучка tts), device (голос устройства), null —
+     *  озвучки сервера нет (К7: кнопка — только при голосе устройства). Нет поля (BFF до спринта 11) — server */
+    voice?: PairVoice }>;
   /** спринт 10 (ревью F10-2): возраст аккаунта ещё не выбран (пары выше — для самой строгой аудитории, kids), а
    *  подросткам и взрослым открыто больше одной пары — первый экран онбординга не обещает английский («язык курса
    *  выберете дальше»). Только `true`; нет поля — нет (возраст известен или пара одна) */
@@ -667,7 +670,8 @@ export interface AnswerResult {
   next: DiagnosticItem | null;
   done: boolean;
 }
-/** POST /v1/diagnostics/sessions/{id}/listening-unavailable → 204 (нет голоса en-* на устройстве).
+/** POST /v1/diagnostics/sessions/{id}/listening-unavailable → 204 (нет голоса en-* на устройстве; спринт 11 — у теста
+ *  пары ru-uz: нет ни серверного голоса пары, ни голоса uz на устройстве — область «аудирование» не оценивается, К7).
  *  POST /v1/diagnostics/sessions/{id}/finish → DiagnosticResult. */
 
 export interface AreaResult {
@@ -1024,7 +1028,7 @@ export interface StepAnswer {
   answer?: number | string[] | string | null;
   dont_know?: boolean;
   choice_id?: string;
-  text?: string; // ≤ 500
+  text?: string; // ≤ 500; спринт 11, uz — латиницей (кириллица → 422 ANSWER_INVALID {field: "text", reason: "script"})
   /** спринт 9: match_pairs — [индекс left, индекс right] для каждой пары */
   pairs?: Array<[number, number]>;
 }
@@ -1070,6 +1074,9 @@ export interface LessonSummary {
   /** есть задания с ошибкой — можно повторить (без влияния на освоение): POST /v1/sessions/{id}/review
    *  (Idempotency-Key) → LessonSession (201, kind review); 409 NOTHING_TO_REVIEW */
   can_review: boolean;
+  /** спринт 11 · поток R: «Проверка урока» — контрольные задания урока с отметкой сразу после finish (раздел «Спринт
+   *  11 · поток R»); null — не урок и не «Исправить ошибки», занятие до выкладки */
+  check: LessonCheck | null;
 }
 
 export interface EvaluationView {
@@ -1330,8 +1337,8 @@ export interface LevelCheckStatus {
 // ответа lessons, при отсутствии — не добавляются (английский).
 // =====================================================================================================================
 
-/** Изучаемый язык занятия (pair.target): нет поля — "en". */
-export type TargetLanguage = "en" | "zh";
+/** Изучаемый язык занятия (pair.target): нет поля — "en"; спринт 11 — "uz" (раздел «Спринт 11 · поток C»). */
+export type TargetLanguage = "en" | "zh" | "uz";
 /** Учебные задания короткого урока китайского (StepItemType). */
 export type ZhStepItemType = "tone_choice" | "pinyin_choice" | "hanzi_choice";
 
@@ -1381,9 +1388,13 @@ export type ZhReviewTaskType = "hanzi_choice" | "pinyin_choice";
  *  нет латиницы); 429 RATE_LIMITED; 503 SPEECH_UNAVAILABLE — клиент откатывается на синтез устройства, если он есть.
  *  BFF → tts `POST /internal/v1/speech` (то же тело; вызывающий — только telegram-bff). Кеш озвучки — у tts. */
 export interface SpeechRequest {
-  text: string; // 1–400 знаков, английский текст контента (спринт 10: для zh-* — иероглифы)
+  text: string; // 1–400 знаков, английский текст контента (спринт 10: для zh-* — иероглифы; спринт 11: uz-* — латиница)
   /** голос: en-US — мужской (ryan), en-GB — женский (southern english female); спринт 10 (раздел «Спринт 10 · поток F»):
-   *  zh-CN — женский, zh-CN-m — мужской (китайский: текст с иероглифами, «есть латиница» — только для en-*) */
+   *  zh-CN — женский, zh-CN-m — мужской (китайский: текст с иероглифами, «есть латиница» — только для en-*);
+   *  спринт 11 (раздел «Спринт 11 · поток F»): uz-UZ, uz-UZ-m — узбекская латиница (есть латинская буква, нет кириллицы
+   *  и иероглифов, иначе 422 TEXT_INVALID); 503 VOICE_UNAVAILABLE {variant} — голос uz выключен или модель не
+   *  загрузилась; 503 VOICE_NOT_PREPARED — текст не озвучен заранее (TTS_UZ_LIVE=false); оба — как SPEECH_UNAVAILABLE:
+   *  голос устройства или без звука */
   variant: Voice;
   speed?: "normal" | "slow"; // slow — для детей 6–13 и повторного прослушивания; по умолчанию normal
 }
@@ -2914,4 +2925,132 @@ export interface ActivePairSessionActive {
   title: Localized | null;
   /** пара занятия */
   pair_id: CoursePairId;
+}
+
+// =====================================================================================================================
+// Спринт 11 · поток C — короткий урок узбекского, проверка уровня и диагностика пары ru-uz (lessons, assessment,
+// diagnostics; docs/sprint11/INTERNAL_API.md §4, К2–К4, К7, К8, К13). Новых полей и видов шагов нет — меняются значения:
+// LessonSession.lang, StepItem.lang, roleplay lang — "uz"; character.voice — uz-UZ / uz-UZ-m.
+//  - Формат — всегда micro (К13). Шаги — английский путь (meaning_choice, en_choice, listen_choice, match_pairs,
+//    assemble, gap_fill выбором) + lang "uz"; tone_choice / pinyin_choice / hanzi_choice и `*_pinyin` у uz нет.
+//  - «На слух» (listen_choice, озвучка во «знакомстве») — только если у пары голос server на момент старта занятия
+//    (MyLanguages.pairs[].voice; план фиксируется при старте), иначе круг заданий слова — meaning_choice / en_choice (К7).
+//  - Тексты контента (варианты-переводы, gloss, инструкции из контента) — по локали контента пары: у ru-uz всегда RU,
+//    в том числе при узбекском интерфейсе (К5, AT-135); тексты интерфейса шагов (loc ru/uz) — по языку интерфейса.
+//  - Ввод (gap_fill контрольных заданий): сравнение по ключу uz_key (./uz.ts) — любой апостроф (' ‘ ’ ` ´ ʻ ʼ) и регистр
+//    верны (AT-134); пропущенный апостроф — неверно с показом верного написания (o и oʻ — разные буквы, Уточнение 2).
+//  - Ролевая игра: свободный ответ — латиницей с любыми апострофами (lessons приводит canon() перед ИИ); кириллица →
+//    422 ANSWER_INVALID {field: "text", reason: "script"} (AnswerInvalidScriptDetails). Агент *_uz не опубликован —
+//    шлюз отвечает refused: agent_not_active, сцена идёт вариантами (К8). Реплики персонажа при сбое ИИ — по-узбекски.
+//  - «Проверить уровень»: на последней полосе курса (uz-core — B1) — 409 LEVEL_CHECK_NOT_AVAILABLE (как zh).
+//  - Диагностика dx-uz-adult: инструкции — только RU; язык и голос задания — по паре теста (активной паре), а не по
+//    письму текста; listen_choice — голос uz-UZ.
+// =====================================================================================================================
+
+/** 422 ANSWER_INVALID на POST /v1/sessions/{id}/steps/{step_id} (спринт 11): свободный ответ занятия uz не латиницей
+ *  (кириллица, иероглифы — scriptIssue ./uz.ts). Mini App до отправки показывает «Пишите латиницей». */
+export interface AnswerInvalidScriptDetails {
+  field: "text";
+  reason: "script";
+}
+
+// =====================================================================================================================
+// Спринт 11 · поток D — узбекский в «Повторении», «Учить» и словаре (memory), третья пара в плане (learning-plan),
+// уведомления, дуэли; docs/sprint11/INTERNAL_API.md §5, К4, К7, К11. Новых полей нет: ReviewTask.lang "uz",
+// ReviewTask.voice uz-UZ (REVIEW_VOICE_UZ), ReviewSession.pair_id "ru-uz".
+//  - Задания uz — как у английского (К4): intro → meaning_choice (listen_choice — только при голосе пары server) →
+//    typed / cloze с вводом; «Учить» — так же; карточки ошибок — error_fix / typed. hanzi_choice / pinyin_choice — нет.
+//  - Ввод: сравнение по uz_key без английских сокращений; любой апостроф и регистр — correct. «almost» (оценка hard,
+//    correct_answer — верное написание) — по правилу Левенштейна или если ответ совпал после stripApostrophes обеих
+//    сторон (ученик пропустил ʻ / ʼ, Уточнение 2). Пропуск в cloze — точное слово примера (словоформы не разбираются).
+//  - Ключ карточки слова набора = форма словаря catalog = uz_key (иначе слова набора не найдут свои карточки).
+//  - Произношение: MemoryOverview.pronunciation "unavailable", POST /v1/memory/pronunciation — 422
+//    LANGUAGE_NOT_SUPPORTED (проверка произношения — только en).
+//  - Журнал ошибок: коды оценщика uz — UzEvaluatorErrorCode (./ai.ts); объяснение — RU (локаль контента ru-uz).
+//  - learning-plan: смена en → zh → uz без потери прогресса; ребёнку ru-uz — 409 PAIR_NOT_AVAILABLE (audiences
+//    teens, adults; К11); новая пара без диагностики — с A0 (uz-core level_start).
+//  - Дуэли на ru-uz — 409 DUELS_NOT_AVAILABLE {pair_id}; уведомления называют язык: «узбекского» / «oʻzbek tili».
+// =====================================================================================================================
+
+// =====================================================================================================================
+// Спринт 11 · поток F — telegram-bff и Mini App: третья пара, ввод латиницей, озвучка узбекского (docs/sprint11/
+// INTERNAL_API.md §8, §9; К4, К5, К7). Изменения форм: MyLanguages.pairs[].voice (необязательное); TargetLanguage,
+// Voice (SpeechRequest.variant, character.voice, ReviewTask.voice) — + uz.
+//  - GET /v1/languages: voice — из справочника пар catalog (PairDirectoryItem.voice; нет поля — server для en, null
+//    для прочих). У ru-uz features — все false (fullFeatures только у en); детям ru-uz не показывается.
+//  - 409 SESSION_ACTIVE (PUT /v1/languages/active): пара занятия по языку — опубликованная пара с тем же source, что у
+//    текущей (не первая попавшаяся с этим target: en-uz — planned).
+//  - POST /v1/speech: variant uz-UZ / uz-UZ-m — текст с латинской буквой, без кириллицы и иероглифов (иначе 422
+//    TEXT_INVALID); 503 VOICE_UNAVAILABLE / VOICE_NOT_PREPARED — как SPEECH_UNAVAILABLE (голос устройства по префиксу
+//    варианта `uz`, иначе без звука).
+//  - Mini App: текст изучаемого языка uz — lang="uz-Latn"; голос пары null — кнопка озвучки только при голосе
+//    устройства uz (К7), а не «ошибка при нажатии». Поля ввода изучаемого языка («Повторение» и «Учить» — typed,
+//    cloze, error_fix; gap_fill контрольных заданий; свободный ответ ролевой игры) — с быстрыми клавишами oʻ gʻ ʼ
+//    (вставляют канон OKINA / TUTUK из ./uz.ts в позицию курсора), autocapitalize/autocorrect off, spellcheck false;
+//    кириллица в поле (scriptIssue) — подсказка «Пишите латиницей» и неактивная отправка.
+//  - К5: тексты контента ru-uz приходят с пустым uz — показ через запасной RU (`label[lang] || label.ru`) с lang="ru";
+//    при UZ-интерфейсе — ни одной пустой строки, варианты и переводы по-русски (AT-135).
+// =====================================================================================================================
+
+// =====================================================================================================================
+// Спринт 11 · поток R — «Проверка урока» в итогах (запрос ученика 05.12: «чтобы в конце урока грамматика проверялась —
+// правильно или нет, и посмотреть, что неправильно»; lessons, telegram-bff, Mini App). Изменение формы:
+// LessonSummary.check (новое поле). Для всех языков и возрастов, формат micro и classic.
+//  - Сразу после POST /v1/sessions/{id}/finish (без ожидания независимой оценки и ИИ) lessons сверяет ответы
+//    контрольных заданий урока с ключом зафиксированной версии урока (как повторение; uz — uz_key ./uz.ts, en — и
+//    типографский апостроф ’ = ', как assessment). Навыки, зачёт и критерии по-прежнему — только assessment.
+//  - Пришла оценка (LessonSummary.evaluation) — правильность задания берётся из её items (оценка независима и меняется
+//    апелляцией), уточнённый тип ошибки — из key_errors с turn_id задания (код точнее общих gap_fill / word_order /
+//    wrong_choice); проверка остаётся. Mini App не дублирует: при check не показывает «Задания с ошибкой»
+//    (evaluation.items) и в «Над чем поработать» — key_errors этих заданий.
+//  - Неверные и подсказанные задания урока уходят в очередь повторения lessons сразу при finish (этап «Повторение»
+//    следующих уроков). В журнал ошибок и «Повторение дня» memory ошибки закрытых заданий не попадают (как и раньше:
+//    assessment memory-feed отдаёт только ошибки свободного текста).
+//  - «Исправить ошибки» (check.can_fix): POST /v1/sessions/{id}/fix (Idempotency-Key) → LessonSession (201, kind
+//    review, format classic, lang — как у урока): только неверные задания проверки, по одному, StepResult.feedback —
+//    сразу (StepItem.practice true, graded_later false, без подсказок — 409 HINTS_NOT_ALLOWED); finish — без новой
+//    оценки (evaluation null, на освоение не влияет), итог — LessonSummary.check с mode "fix" («Исправлено N из M» —
+//    correct из total). Из итогов fix — ещё раз, пока есть ошибки. 409 NOTHING_TO_REVIEW — исправлять нечего (урок не
+//    завершён, всё верно); 409 SESSION_ACTIVE — как у других стартов; 404 SESSION_NOT_FOUND — чужая сессия.
+//  - Тексты: prompt_en, your_answer, correct_answer — на изучаемом языке (check.lang; нет поля — en); instruction и
+//    rule — тексты контента пары (у ru-uz uz пустой — запасной RU, К5). Ответ ученика через TEXT_RETENTION_DAYS — null.
+//  - Дети: те же данные; Mini App — проще формулировки и без типа ошибки.
+// =====================================================================================================================
+
+/** Тип ошибки задания проверки простыми словами — ключ словаря ec.* Mini App. lessons: word_order — порядок слов
+ *  (сборка фразы), grammar — грамматика (навык задания из области grammar), gap_fill — пропущенное слово, vocabulary —
+ *  выбор слова (навык из области vocabulary), wrong_choice — неверный вариант; после оценки — и точный код оценщика из
+ *  key_errors (article, verb_form, …). Строка: неизвестный код Mini App показывает как other. */
+export type LessonCheckErrorType = string;
+
+/** Задание проверки — форма EvaluationView.items + instruction и error_type. */
+export interface LessonCheckItem {
+  item_id: string;
+  prompt_en: string;
+  /** что просило задание (текст контента пары) */
+  instruction: Localized;
+  /** ответ ученика текстом (вариант, слова по порядку, ввод — у uz в каноне oʻ gʻ); null — «не знаю» или стёрт по сроку */
+  your_answer: string | null;
+  correct: boolean;
+  /** подсказка на шаге или верный ответ уже показан в прошлых итогах урока (R2-01) */
+  hinted: boolean;
+  /** только если неверно */
+  correct_answer: string | null;
+  /** только если неверно */
+  error_type: LessonCheckErrorType | null;
+}
+
+export interface LessonCheck {
+  /** lesson — проверка урока; fix — итог «Исправить ошибки» («Исправлено correct из total») */
+  mode: "lesson" | "fix";
+  total: number;
+  correct: number;
+  /** «Правило урока» — текст этапа «объяснение» урока (≤ 600); null — нет */
+  rule: Localized | null;
+  /** в порядке урока */
+  items: LessonCheckItem[];
+  /** есть неверные — POST /v1/sessions/{id}/fix */
+  can_fix: boolean;
+  /** язык текстов заданий: "zh" | "uz"; нет поля — en */
+  lang?: TargetLanguage;
 }

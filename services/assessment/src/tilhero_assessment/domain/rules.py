@@ -15,6 +15,10 @@
   одного оценённого критерия); всегда practice_only — исходов навыков нет.
 - Спринт 10 (INTERNAL_API §2.3): полноширинные знаки (，。？！：；（）) приравниваются к обычным; у китайского
   (target_language zh) порядок слов сравнивается и показывается склейкой без пробелов.
+- Спринт 11 (INTERNAL_API §4.2, К2, Уточнения 2 и 10): у узбекского (target_language uz) gap_fill и порядок слов
+  сравниваются по ключу `uz_key` (tilhero_common.uz: апостроф любого вида и регистр — не ошибка; пропущенный апостроф —
+  другое слово, неверно с показом верного написания); порядок слов — через пробел; цитата ошибки оценщика сверяется с
+  репликой по тому же ключу; код ошибки оценщика вне UzEvaluatorErrorCode → `other`.
 """
 
 from __future__ import annotations
@@ -24,6 +28,9 @@ import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
+
+from tilhero_common.answers import gap_key
+from tilhero_common.uz import uz_key
 
 CRITERIA = ("task", "vocabulary", "grammar", "independence", "pronunciation", "fluency", "comprehension")
 CHOICE_TYPES = frozenset({"single_choice", "translate_choice", "comprehension", "phrase_meaning", "true_false"})
@@ -37,10 +44,11 @@ ERROR_CODE_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 MAX_ERRORS = 5
 KEY_ERRORS = 3
 EVIDENCE_MAX, CORRECTION_MAX, ANSWER_MAX = 120, 200, 300
-_TRAILING = ".,!?;:…。"
-_APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "`": "'"})
-# спринт 10: полноширинная пунктуация китайского = обычная (，。？！：；（）)
-_FULLWIDTH = str.maketrans({"，": ",", "。": ".", "？": "?", "！": "!", "：": ":", "；": ";", "（": "(", "）": ")"})
+# пропуск (gap_fill): апострофы, полноширинные знаки, края — общий ключ с lessons (tilhero_common.answers, ревью 🟢5)
+# спринт 11 (ai.ts UzEvaluatorErrorCode): коды ошибок оценщика узбекского — три кода узбекской грамматики + общие
+UZ_ERROR_CODES = frozenset({"case_suffix", "possessive_suffix", "personal_ending", "word_order", "vocabulary",
+                            "spelling", "plural", "verb_form", "question_form", "pronoun", "other"})
+UZ_OTHER = "other"
 
 
 class ContentInvalid(ValueError):
@@ -244,17 +252,20 @@ def exercise_key_item(payload: Mapping[str, Any]) -> KeyItem | None:
 
 
 def normalize_gap(value: str) -> str:
-    """gap_fill: NFC, типографские апострофы → ', полноширинные знаки → обычные, пробелы схлопнуты, без регистра, без
-    концевой пунктуации."""
-    s = unicodedata.normalize("NFC", value).translate(_APOSTROPHES).translate(_FULLWIDTH)
-    s = " ".join(s.split()).casefold()
-    while s and (s[-1] in _TRAILING or s[-1].isspace()):
-        s = s[:-1]
-    return s.strip()
+    """gap_fill английского и китайского: NFC, типографские апострофы → ', полноширинные знаки → обычные, пробелы
+    схлопнуты, без регистра, без концевой пунктуации. Ревью спринта 11 (🟢5): общий ключ с lessons —
+    `tilhero_common.answers.gap_key` («Проверка урока» в итогах и оценка совпадают)."""
+    return gap_key(value)
 
 
 def _ws(value: str) -> str:
     return " ".join(unicodedata.normalize("NFC", value).split())
+
+
+def _gap_key(value: str, lang: str) -> str:
+    """Ключ сравнения пропуска — общий с lessons (`tilhero_common.answers.gap_key`): узбекский — `uz_key` (общий модуль,
+    как lessons и memory) без концевых `, ; :`, английский и китайский — normalize_gap."""
+    return gap_key(value, lang)
 
 
 def _glued(parts: Sequence[str]) -> str:
@@ -342,13 +353,15 @@ def grade(item: KeyItem, answer: Any, *, hinted: bool = False, dont_know: bool =
     elif item.type == "gap_fill":
         value = answer[0] if isinstance(answer, list) and len(answer) == 1 else answer
         if isinstance(value, str):
-            norm = normalize_gap(value)
-            correct = bool(norm) and any(norm == normalize_gap(a) for a in item.answer)
+            norm = _gap_key(value, lang)
+            correct = bool(norm) and any(norm == _gap_key(a, lang) for a in item.answer)
     else:
         seq = _sequence(item, answer, lang)
         expected = list(item.answer) if item.type == "order_words" else [item.options[i] for i in item.answer]
         if lang == "zh" and item.type == "order_words":
             correct = seq is not None and bool(_glued(seq)) and _glued(seq) == _glued(expected)
+        elif lang == "uz" and item.type == "order_words":  # спринт 11: слова — по ключу uz_key (апострофы, регистр)
+            correct = seq is not None and [uz_key(s) for s in seq] == [uz_key(s) for s in expected]
         else:
             correct = seq is not None and [_ws(s) for s in seq] == [_ws(s) for s in expected]
     return Graded(item, correct, True, hinted, _render(item, answer, lang), correct_answer_text(item, lang))
@@ -479,9 +492,19 @@ def skill_outcomes(skills: Sequence[str], graded: Sequence[Graded], passed: bool
 # ---------------------------------------------------------------- ошибки оценщика
 
 
-def verify_ai_errors(errors: Any, learner_texts: Mapping[str, str]) -> list[dict[str, Any]]:
+def _quoted(evidence: str, text: str, lang: str) -> bool:
+    """Цитата встречается в реплике: с точностью до пробелов; узбекский (спринт 11) — по ключу uz_key (оценщик может
+    процитировать ответ с каноническими апострофами, ученик писал любыми)."""
+    if lang == "uz":
+        key = uz_key(evidence)
+        return bool(key) and key in uz_key(text)
+    return evidence in _ws(text)
+
+
+def verify_ai_errors(errors: Any, learner_texts: Mapping[str, str], lang: str = "en") -> list[dict[str, Any]]:
     """Ошибки оценщика принимаются только с turn_id реплики ученика (свободный текст) и цитатой, дословно
-    встречающейся в ней (с точностью до пробелов); остальные отбрасываются. Не больше 5."""
+    встречающейся в ней (с точностью до пробелов); остальные отбрасываются. Не больше 5. Узбекский (спринт 11): цитата —
+    по ключу uz_key, код ошибки вне UzEvaluatorErrorCode — `other`."""
     if not isinstance(errors, list):
         return []
     out: list[dict[str, Any]] = []
@@ -499,8 +522,10 @@ def verify_ai_errors(errors: Any, learner_texts: Mapping[str, str]) -> list[dict
                 or len(correction) > CORRECTION_MAX or severity not in SEVERITY_RANK or not ERROR_CODE_RE.match(code):
             continue
         text = learner_texts.get(turn_id)
-        if text is None or evidence_n not in _ws(text) or (turn_id, evidence_n) in seen:
+        if text is None or not _quoted(evidence_n, text, lang) or (turn_id, evidence_n) in seen:
             continue
+        if lang == "uz" and code not in UZ_ERROR_CODES:
+            code = UZ_OTHER
         seen.add((turn_id, evidence_n))
         out.append({"turn_id": turn_id, "evidence": evidence_n, "correction": correction.strip(), "error_code": code,
                     "severity": severity})

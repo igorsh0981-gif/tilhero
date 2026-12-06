@@ -9,7 +9,8 @@ import uuid
 import ts_contract as ts
 from catalog_kit import CONTENT_MANAGER, LANG, READER, exercise, media, scenario, seed
 
-PAIR_FIELDS = set(ts.fields("content.ts", "LanguagePair"))
+# спринт 11 (§3.6): справочник пар — PairDirectoryItem (LanguagePair + голос пары voice)
+PAIR_FIELDS = set(ts.fields("content.ts", "PairDirectoryItem"))
 OGG = b"OggS\x00\x02" + b"\x01" * 64
 
 
@@ -30,14 +31,21 @@ async def test_pairs_for_services(env) -> None:
     # спринт 10: ru-zh — из 0007 (planned, пока нет сида китайского; аудитории teens, adults)
     assert status == {"en-kk": "planned", "en-uz": "planned", "ru-en": "published", "ru-kk": "planned",
                       "ru-uz": "planned", "ru-zh": "planned"}
+    # спринт 11: ru-uz — аудитории teens, adults и локали контента только RU (0009); голос пары — tts изучаемого языка
+    # (en — сервер с 0009, zh — сервер, uz — null до включения в «Языках», К7)
     assert {i["pair_id"]: i["audiences"] for i in items} == {
-        "en-kk": None, "en-uz": None, "ru-en": None, "ru-kk": None, "ru-uz": None, "ru-zh": ["teens", "adults"]}
+        "en-kk": None, "en-uz": None, "ru-en": None, "ru-kk": None, "ru-uz": ["teens", "adults"],
+        "ru-zh": ["teens", "adults"]}
+    assert {i["pair_id"]: i["voice"] for i in items} == {
+        "en-kk": None, "en-uz": None, "ru-en": "server", "ru-kk": None, "ru-uz": None, "ru-zh": "server"}
+    assert {i["pair_id"]: i["ui_locales"] for i in items}["ru-uz"] == ["ru"]
     assert next(i for i in items if i["pair_id"] == "ru-en")["course_id"] == "en-core"
     r = await env.c.get("/internal/v1/pairs", headers=env.svc("notifications"))
     assert r.status_code == 403 and r.json()["code"] == "CALLER_NOT_ALLOWED"
     assert (await env.c.get("/internal/v1/pairs")).status_code == 401
     # архивная пара ученику не показывается
-    kk = next(i for i in items if i["pair_id"] == "ru-kk")
+    # PUT пары — LanguagePair (admin.ts), без голоса справочника (voice — из «Языков»)
+    kk = {k: v for k, v in next(i for i in items if i["pair_id"] == "ru-kk").items() if k != "voice"}
     r = await env.c.put("/admin/v1/language-pairs/ru-kk", json={**kk, "status": "archived", "reason": "Не планируем"},
                         headers=env.h(LANG))
     assert r.status_code == 200, r.text

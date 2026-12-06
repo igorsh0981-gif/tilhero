@@ -8,6 +8,10 @@
 
 Аудио живёт только в памяти процесса на время запроса: не пишется на диск, в Redis, БД, логи, события и метрики.
 В логах — длительность и статус.
+
+Спринт 11 (INTERNAL_API спринта 11 §5.2): проверка произношения — только английского. Язык эталона — язык пары
+карточки или контента (сценарий — `pair_id`, урок — курс пары по справочнику; чтение и медиа — английские); узбекский
+(латиница — иероглифами его не отличить) → 422 LANGUAGE_NOT_SUPPORTED {language: "uz"} без вызова ai-gateway.
 """
 
 from __future__ import annotations
@@ -26,7 +30,7 @@ from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError, forbidden, unavailable, unprocessable
 from tilhero_memory import clients
 from tilhero_memory.clients import ContentGone
-from tilhero_memory.domain import learners, zh
+from tilhero_memory.domain import learners, pairs, zh
 from tilhero_memory.domain.common import KIDS_BANDS, card_not_found, content_not_found, loc
 from tilhero_memory.domain.context import Ctx
 from tilhero_memory.models import Card, PronunciationAttempt
@@ -156,7 +160,24 @@ def sentence_text(kind: str, payload: dict[str, Any], locator: str) -> str | Non
     return node.get("line_en") if isinstance(node, dict) and isinstance(node.get("line_en"), str) else None
 
 
+def language_not_supported(language: str) -> ApiError:
+    return unprocessable("LANGUAGE_NOT_SUPPORTED", "Проверка произношения для этого языка пока недоступна",
+                         {"language": language})
+
+
+async def _content_lang(ctx: Ctx, payload: dict[str, Any]) -> str:
+    """Изучаемый язык контента: сценарий — по pair_id, урок — по курсу (справочник пар); иначе — английский."""
+    pair_id = payload.get("pair_id")
+    if isinstance(pair_id, str) and pair_id:
+        return pairs.suffix_lang(pair_id)
+    course_id = payload.get("course_id")
+    if isinstance(course_id, str) and course_id:
+        return await pairs.course_lang(ctx.rt, course_id) or pairs.EN
+    return pairs.EN
+
+
 async def reference_text(ctx: Ctx, t: Target, audience: str) -> str:
+    lang = pairs.EN
     if t.kind == "card":
         async with ctx.rt.transaction() as db:
             card = (await db.execute(select(Card).where(Card.card_id == t.card_id, Card.user_id == ctx.user_id))
@@ -164,6 +185,7 @@ async def reference_text(ctx: Ctx, t: Target, audience: str) -> str:
         if card is None or card.status == "archived":
             raise card_not_found()
         text = str(card.error["correction"]) if card.error is not None else card.text_en
+        lang = pairs.suffix_lang(card.pair_id)
     else:
         assert t.content is not None
         try:
@@ -177,13 +199,16 @@ async def reference_text(ctx: Ctx, t: Target, audience: str) -> str:
         if found is None:
             raise content_not_found()
         text = found
+        lang = await _content_lang(ctx, payload)
     ref = speakable(text)
     if not 1 <= len(ref) <= 200:
         raise reference_invalid()
     if zh.has_hanzi(ref):
         # спринт 10: проверки произношения китайского нет (PLAN «Не входит», tts §5 — тот же код)
-        raise unprocessable("LANGUAGE_NOT_SUPPORTED", "Проверка произношения для этого языка пока недоступна",
-                            {"language": zh.ZH})
+        raise language_not_supported(zh.ZH)
+    if lang != pairs.EN:
+        # спринт 11: проверка произношения — только английского (узбекский — латиница, по тексту не отличить)
+        raise language_not_supported(lang)
     return ref
 
 

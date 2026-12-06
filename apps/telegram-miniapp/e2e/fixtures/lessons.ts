@@ -5,6 +5,8 @@ import type {
   LearnerSessionKind,
   LessonCard,
   LessonCardDetail,
+  LessonCheck,
+  LessonCheckItem,
   LessonHistoryItem,
   LessonPart,
   LessonSession,
@@ -20,6 +22,7 @@ import type {
 } from "@tilhero/contracts/bff";
 import type { SessionKind } from "@tilhero/contracts/ai";
 import type { Band, Localized } from "@tilhero/contracts/content";
+import { canon, scriptIssue, uzKey } from "@tilhero/contracts/uz";
 
 /**
  * Sprint 4 part of the mock telegram-bff (bff.ts «Спринт 4»): a small lesson engine with server-side state — the
@@ -105,6 +108,10 @@ interface ItemDef {
   practice?: { speech_text?: string; pairs?: { left: string[]; right: string[] } };
   /** sprint 10: an item of Chinese — the pinyin of the prompt, of the options, of the left words of the pairs */
   zh?: { prompt_pinyin?: string | null; options_pinyin?: string[] | null; left_pinyin?: string[] };
+  /** sprint 11: an item of Uzbek (lang uz; a typed gap is compared by uzKey — any apostrophe, any case) */
+  uz?: true;
+  /** sprint 11 · stream R: the type of a mistake of a check item (lessons lesson_check.error_type; by default — by the type) */
+  etype?: string;
 }
 interface Node {
   speaker: string;
@@ -119,7 +126,7 @@ interface Node {
 }
 interface Graph {
   scenario_id: string;
-  character: { id: string; name: string; role: Localized; voice: "en-GB" | "en-US" | "zh-CN" | "zh-CN-m" };
+  character: { id: string; name: string; role: Localized; voice: "en-GB" | "en-US" | "zh-CN" | "zh-CN-m" | "uz-UZ" | "uz-UZ-m" };
   start: string;
   nodes: Record<string, Node>;
   ends: Record<string, { outcome: "success" | "alt_success" | "fail"; line: string; gloss: Localized; summary: Localized }>;
@@ -235,7 +242,7 @@ const ITEMS = {
   bill: { item_id: "r-bill", item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: "the bill", options: ["счёт", "чек", "очередь"], key: 0, right: "счёт", hint: L("Его просят в конце ужина.", "Uni kechki ovqat oxirida soʻraydilar.") },
   order: { item_id: "r-order", item_type: "order_words", instruction: L("Соберите вопрос «Можно мне счёт?»", "«Hisobni bersangiz?» savolini tuzing"), prompt_en: "Put the words in order", options: ["the", "Could", "bill?", "I", "have"], key: ["Could", "I", "have", "the", "bill?"], right: "Could I have the bill?", hint: L("Начните с Could.", "Could bilan boshlang.") },
   meaning: { item_id: "m-like", item_type: "meaning_check", instruction: L("Проверим понимание", "Tushunishni tekshiramiz"), prompt_en: "What does «I’d like» mean?", options: ["я бы хотел", "мне нравится", "я люблю"], key: 0, right: "я бы хотел" },
-  gap: { item_id: "a-gap", item_type: "gap_fill", instruction: L("Впишите пропущенное слово", "Tushib qolgan soʻzni yozing"), prompt_en: "I’d ___ a tea, please.", options: [], key: "like", right: "like" },
+  gap: { item_id: "a-gap", item_type: "gap_fill", instruction: L("Впишите пропущенное слово", "Tushib qolgan soʻzni yozing"), prompt_en: "I’d ___ a tea, please.", options: [], key: "like", right: "like", etype: "grammar" },
   trans: { item_id: "a-trans", item_type: "translate_choice", instruction: L("Выберите перевод фразы", "Ibora tarjimasini tanlang"), prompt_en: "Could I have some water?", options: ["Можно мне воды?", "Где вода?", "У меня есть вода."], key: 0, right: "Можно мне воды?" },
   kidColour: { item_id: "k-colour", item_type: "single_choice", instruction: L("Выбери перевод", "Tarjimani tanla"), prompt_en: "yellow", options: ["жёлтый", "синий", "красный"], key: 0, right: "жёлтый" },
   mxWhat: { item_id: "mx-what", item_type: "comprehension", instruction: L("Что заказал Азиз?", "Aziz nima buyurtma qildi?"), prompt_en: "What did Aziz order?", options: ["a tea", "a latte to go", "a cake"], key: 1, right: "a latte to go" },
@@ -416,7 +423,8 @@ const ZH_ITEMS = {
   mp: { item_id: "mp-zh", item_type: "match_pairs", instruction: L("Соедините пары", "Juftlarni toping"), prompt_en: "", options: [], key: [[0, 1], [1, 2], [2, 0]], right: "你好 — привет; 谢谢 — спасибо; 再见 — до свидания", hint: L("你好 — привет.", "你好 — salom."), practice: { pairs: { left: ["你好", "谢谢", "再见"], right: ["до свидания", "привет", "спасибо"] } }, zh: { left_pinyin: ["nǐ hǎo", "xièxie", "zàijiàn"] } },
   as: { item_id: "as-zh", item_type: "assemble", instruction: L("Соберите фразу: «Как тебя зовут?»", "Iborani tuzing: «Isming nima?»"), prompt_en: "", options: ["什么", "你", "名字", "叫"], key: ["你", "叫", "什么", "名字"], right: "你叫什么名字？", hint: L("Первый слог: nǐ", "Birinchi boʻgʻin: nǐ"), practice: {}, zh: { prompt_pinyin: null, options_pinyin: ["shénme", "nǐ", "míngzi", "jiào"] } },
   gf: { item_id: "gf-zh", item_type: "gap_fill", instruction: L("Вставьте слово: «Я — студент.»", "Soʻzni qoʻying: «Men talabaman.»"), prompt_en: "我___学生。", options: ["是", "叫", "好"], key: "是", right: "是", hint: L("Первый слог: shì", "Birinchi boʻgʻin: shì"), practice: {}, zh: { prompt_pinyin: "wǒ ___ xuésheng.", options_pinyin: ["shì", "jiào", "hǎo"] } },
-  check: { item_id: "c-zh-1", item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: "谢谢", options: ["спасибо", "привет", "пока"], key: 0, right: "спасибо", zh: { prompt_pinyin: "xièxie", options_pinyin: null } },
+  // review M11-1: the right option is not the first one (the server shuffles them; the client never assumes a place)
+  check: { item_id: "c-zh-1", item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: "谢谢", options: ["привет", "спасибо", "пока"], key: 1, right: "спасибо", zh: { prompt_pinyin: "xièxie", options_pinyin: null } },
 } satisfies Record<string, ItemDef>;
 
 function zhPlan(): Def[] {
@@ -444,6 +452,78 @@ const ZH_COURSE: typeof COURSE_EN = [
   { band: "A1", modules: [{ module_id: "zh-m1-meet", title: L("Знакомство", "Tanishuv"), lessons: ["zh-l-a1-01-name"] }] },
 ];
 
+/* ---------------------------------------------------------------- sprint 11: a short lesson of Uzbek */
+
+/** Sprint 11: the short lesson of Uzbek (pair ru-uz, course uz-core, A0 «Alifbo va tovushlar»). The texts of the content
+ *  are Russian only (К5: `uz` empty), the words — Latin in the canon of apostrophes (oʻ gʻ — U+02BB). */
+export const UZ_LESSON = "uz-l-a0-01-salom";
+const R = (ru: string): Localized => ({ ru, uz: "" });
+const UZ_GRAPH: Graph = {
+  scenario_id: "uz-sc-a0-01-salom",
+  character: { id: "aziz", name: "Aziz", role: R("Новый знакомый"), voice: "uz-UZ-m" },
+  start: "n1",
+  nodes: {
+    n1: {
+      speaker: "aziz",
+      line: "Assalomu alaykum! Ismingiz nima?",
+      gloss: R("Здравствуйте! Как вас зовут?"),
+      clarify: "Kechirasiz, yana bir marta ayting.",
+      hint: R("Представьтесь: Mening ismim…"),
+      to: [
+        { id: "c-name", text: "Vaalaykum assalom! Mening ismim Malika.", next: "end_ok", words: ["ismim", "mening"] },
+        { id: "c-bye", text: "Xayr!", next: "end_alt", words: ["xayr"] },
+      ],
+    },
+  },
+  ends: {
+    end_ok: { outcome: "success", line: "Tanishganimdan xursandman!", gloss: R("Рад знакомству!"), summary: R("Вы поздоровались и назвали своё имя.") },
+    end_alt: { outcome: "alt_success", line: "Xayr!", gloss: R("До свидания!"), summary: R("Вы попрощались.") },
+    end_fail: { outcome: "fail", line: "Kechirasiz.", gloss: R("Извините."), summary: R("Попробуем ещё раз.") },
+  },
+};
+const UZ_WORDS = [
+  { word_id: "uz-kw-1", en: "salom", gloss: R("привет"), example_en: "Salom, Aziz!", example_gloss: R("Привет, Азиз!") },
+  { word_id: "uz-kw-2", en: "rahmat", gloss: R("спасибо"), example_en: "Katta rahmat!", example_gloss: R("Большое спасибо!") },
+  { word_id: "uz-kw-3", en: "yoʻq", gloss: R("нет"), example_en: "Yoʻq, rahmat.", example_gloss: R("Нет, спасибо.") },
+];
+export const UZ_ITEMS = {
+  mc: { item_id: "mc-rahmat", item_type: "meaning_choice", instruction: R("Выберите перевод"), prompt_en: "rahmat", options: ["привет", "спасибо", "нет", "да"], key: 1, right: "спасибо", hint: R("Так благодарят."), practice: {}, uz: true },
+  lc: { item_id: "lc-salom", item_type: "listen_choice", instruction: R("Послушайте и выберите слово"), prompt_en: "", options: ["rahmat", "salom", "yoʻq"], key: 1, right: "salom", hint: R("Перевод: «привет»."), practice: { speech_text: "salom" }, uz: true },
+  ec: { item_id: "ec-yoq", item_type: "en_choice", instruction: R("Выберите слово: «нет»"), prompt_en: "", options: ["ha", "yoʻq", "salom"], key: 1, right: "yoʻq", hint: R("Звук oʻ — между «о» и «у»."), practice: {}, uz: true },
+  mp: { item_id: "mp-uz", item_type: "match_pairs", instruction: R("Соедините пары"), prompt_en: "", options: [], key: [[0, 1], [1, 2], [2, 0]], right: "salom — привет; rahmat — спасибо; yoʻq — нет", hint: R("salom — привет."), practice: { pairs: { left: ["salom", "rahmat", "yoʻq"], right: ["нет", "привет", "спасибо"] } }, uz: true },
+  as: { item_id: "as-uz", item_type: "assemble", instruction: R("Соберите фразу: «Меня зовут Азиз»"), prompt_en: "", options: ["ismim", "Aziz.", "Mening"], key: ["Mening", "ismim", "Aziz."], right: "Mening ismim Aziz.", hint: R("Первое слово: Mening"), practice: {}, uz: true },
+  gf: { item_id: "gf-uz", item_type: "gap_fill", instruction: R("Выберите слово"), prompt_en: "Katta ___!", options: ["rahmat", "yoʻq", "salom"], key: "rahmat", right: "rahmat", hint: R("Так благодарят."), practice: {}, uz: true },
+  // review M11-1: the right option is not the first one (the server shuffles them; the client never assumes a place)
+  check: { item_id: "c-uz-1", item_type: "single_choice", instruction: R("Выберите перевод"), prompt_en: "salom", options: ["спасибо", "привет", "нет"], key: 1, right: "привет", uz: true },
+  // the typed gap of the check (К4): the answer in the canon; ' ‘ ’ ` ʻ ʼ and any case are right (uzKey)
+  typed: { item_id: "c-uz-2", item_type: "gap_fill", instruction: R("Впишите слово «нет»"), prompt_en: "— Choy? — ___, rahmat.", options: [], key: "yoʻq", right: "yoʻq", uz: true },
+} satisfies Record<string, ItemDef>;
+
+/** К7: «на слух» (listen_choice) only when the pair has the server voice at the start of the session. */
+function uzPlan(voice: "server" | "device" | null): Def[] {
+  return [
+    { kind: "word_intro", words: UZ_WORDS },
+    { kind: "item", stage: "words", item: UZ_ITEMS.mc, graded: false },
+    ...(voice === "server" ? [{ kind: "item" as const, stage: "words" as const, item: UZ_ITEMS.lc, graded: false }] : []),
+    { kind: "item", stage: "words", item: UZ_ITEMS.ec, graded: false },
+    { kind: "item", stage: "words", item: UZ_ITEMS.mp, graded: false },
+    { kind: "part_done", part: "words", index: 1, next: "phrases" },
+    { kind: "tip", text: R("Вопрос «как вас зовут?» — Ismingiz nima? Ответ: Mening ismim… (букв. «моё имя…»)."), examples: [{ en: "Mening ismim Malika.", gloss: R("Меня зовут Малика.") }] },
+    { kind: "item", stage: "phrases", item: UZ_ITEMS.as, graded: false },
+    { kind: "item", stage: "phrases", item: UZ_ITEMS.gf, graded: false },
+    { kind: "part_done", part: "phrases", index: 2, next: "dialogue" },
+    { kind: "roleplay", graph: UZ_GRAPH },
+    { kind: "roleplay_end" },
+    { kind: "item", stage: "assessment", item: UZ_ITEMS.check, graded: true },
+    { kind: "item", stage: "assessment", item: UZ_ITEMS.typed, graded: true },
+    { kind: "done" },
+  ];
+}
+const UZ_COURSE: typeof COURSE_EN = [
+  { band: "A0", modules: [{ module_id: "uz-m0-alifbo", title: L("Alifbo va tovushlar", "Alifbo va tovushlar"), lessons: [UZ_LESSON] }] },
+  { band: "A1", modules: [{ module_id: "uz-m1-tanishuv", title: L("Tanishuv", "Tanishuv"), lessons: ["uz-l-a1-01-tanishuv"] }] },
+];
+
 /** «Проверить уровень»: 5 closed items without hints (graded later). */
 function levelPlan(band: Band): Def[] {
   const mk = (n: number, en: string, ru: string[], key: number): ItemDef => ({ item_id: `lc-${band}-${n}`, item_type: "single_choice", instruction: L("Выберите перевод", "Tarjimani tanlang"), prompt_en: en, options: ru, key, right: ru[key]! });
@@ -466,7 +546,7 @@ const COURSE_EN: Array<{ band: Band; modules: Array<{ module_id: string; title: 
 const BANDS9: readonly Band[] = ["A0", "A1", "A2", "B1", "B2"];
 const COURSE = COURSE_EN;
 /** Sprint 10: the course of the active pair. */
-const courseOf = (pair: string) => (pair === "ru-zh" ? ZH_COURSE : COURSE_EN);
+const courseOf = (pair: string) => (pair === "ru-zh" ? ZH_COURSE : pair === "ru-uz" ? UZ_COURSE : COURSE_EN);
 
 /* ---------------------------------------------------------------- engine */
 
@@ -498,6 +578,8 @@ interface Run {
   openText: string | null;
   summary: LessonSummary | null;
   sourceSession?: string;
+  /** sprint 11 · stream R: «Исправить ошибки» (a review of the wrong check items, no evaluation) */
+  fix?: boolean;
   /** the AI went away during this session (aiDropsOnText) */
   aiOff?: boolean;
   /** sprint 9: the easy mode (two mistakes in a row, «Слишком сложно»), mistakes in a row, «Как вам урок?», too-hard */
@@ -519,6 +601,8 @@ const fail = (status: number, code: string, details: Record<string, unknown> = {
 
 export class MockLessons {
   readonly sc: LessonsScenario;
+  /** sprint 11: the voice of the pair ru-uz (К7: «на слух» only with server) — set by the mock BFF */
+  uzVoice: "server" | "device" | null = null;
   runs = new Map<string, Run>();
   /** sprint 9: the working level of a learner; the counted levels; the last level check of a band */
   working = new Map<string, Band>();
@@ -527,6 +611,8 @@ export class MockLessons {
   /** sprint 9: calls of «Слишком сложно» and «Как вам урок?» */
   tooHardCalls: Array<{ session_id: string; reason: unknown }> = [];
   ratingCalls: Array<{ session_id: string; rating: unknown }> = [];
+  /** sprint 11 · stream R: the sessions «Исправить ошибки» was started from */
+  fixCalls: string[] = [];
   evaluations = new Map<string, EvaluationView & { owner: string; session_id: string }>();
   appeals = new Map<string, Appeal & { owner: string }>();
   idem = new Map<string, unknown>();
@@ -577,7 +663,12 @@ export class MockLessons {
                   ? { title: L("Тоны и первые слова", "Tonlar va birinchi soʻzlar"), goal: L("Поздороваться и представиться по-китайски", "Xitoycha salomlashish va tanishtirish"), level: "A0" as const, skill: L("Тоны", "Tonlar"), skill_id: "zh.a0.pron.tones", scenario_id: ZH_GRAPH.scenario_id }
                   : id === "zh-l-a1-01-name" && !kids
                     ? { title: L("Как тебя зовут?", "Isming nima?"), goal: L("Спросить имя", "Ismni soʻrash"), level: "A1" as const, skill: L("Знакомство", "Tanishuv"), skill_id: "zh.a1.func.name", scenario_id: null }
-                    : null;
+                    // sprint 11: the content of ru-uz is Russian only (К5)
+                    : id === UZ_LESSON && !kids
+                      ? { title: R("Salom! Первые слова"), goal: R("Поздороваться и назвать своё имя по-узбекски"), level: "A0" as const, skill: R("Приветствия"), skill_id: "uz.a0.func.greet", scenario_id: UZ_GRAPH.scenario_id }
+                      : id === "uz-l-a1-01-tanishuv" && !kids
+                        ? { title: R("Знакомство"), goal: R("Рассказать о себе"), level: "A1" as const, skill: R("Знакомство"), skill_id: "uz.a1.func.meet", scenario_id: null }
+                        : null;
     if (!meta) return null;
     const active = [...this.runs.values()].find((r) => r.owner === owner && isOpenSt(r.view.status) && r.view.lesson_id === id);
     return {
@@ -624,8 +715,9 @@ export class MockLessons {
     const locked = paywalled ? (this.sc.aiLocked ?? null) : null;
     const full = !kids && !this.sc.aiDegraded && !locked;
     const zh = kind === "lesson" && ref.lesson_id === ZH_LESSON;
-    const micro = kind === "lesson" && (ref.lesson_id === MICRO_LESSON || zh);
-    const p = plan ?? (zh ? zhPlan() : micro ? microPlan() : kind === "lesson" ? lessonPlan(kids, full) : kind === "scenario" ? [{ kind: "roleplay" as const, graph: kids ? ZOO : CAFE }, { kind: "roleplay_end" as const }, { kind: "done" as const }] : MEDIA_PLAN);
+    const uz = kind === "lesson" && ref.lesson_id === UZ_LESSON;
+    const micro = kind === "lesson" && (ref.lesson_id === MICRO_LESSON || zh || uz);
+    const p = plan ?? (zh ? zhPlan() : uz ? uzPlan(this.uzVoice) : micro ? microPlan() : kind === "lesson" ? lessonPlan(kids, full) : kind === "scenario" ? [{ kind: "roleplay" as const, graph: kids ? ZOO : CAFE }, { kind: "roleplay_end" as const }, { kind: "done" as const }] : MEDIA_PLAN);
     const stageTypes: SessionStage[] =
       micro
         ? ["words", "phrases", "roleplay", "assessment", "summary"]
@@ -677,8 +769,8 @@ export class MockLessons {
       part: micro ? { code: "words", index: 1, total: 3 } : null,
       easy_mode: false,
       level_band: kind === "level_check" ? (ref.band ?? "A1") : null,
-      // sprint 10: an occupation of Chinese
-      ...(zh ? { lang: "zh" as const } : {}),
+      // sprint 10: an occupation of Chinese; sprint 11 — of Uzbek
+      ...(zh ? { lang: "zh" as const } : uz ? { lang: "uz" as const } : {}),
     };
     const level = ref.lesson_id ? (this.card(ref.lesson_id, kids, owner)?.level ?? "A1") : "A1";
     const r: Run = { view, owner, kids, plan: p, pi: 0, emitted: [], results: new Map(), answers: new Map(), rp: null, hinted: new Set(), simplerAt: 0, openText: null, summary: null, level };
@@ -716,7 +808,7 @@ export class MockLessons {
         step = {
           ...base,
           type: "item",
-          item: this.itemView(r, d.item, d.graded),
+          item: this.itemView(r, d.item, d.graded, !!r.fix),
           hint_available: !d.graded && !!d.item.hint,
           hints_used: r.hinted.has(d.item.item_id) ? 1 : 0,
           graded_later: d.graded,
@@ -757,8 +849,8 @@ export class MockLessons {
           unclear_attempts: r.rp.unclear,
           // sprint 9 (К5): a short lesson of A0–A1, a child, «Слишком сложно» — the replies first
           choices_first: r.view.format === "micro" || r.kids || !!r.tooHard,
-          // sprint 10: Chinese — the language and the pinyin of the line
-          ...(r.view.lang ? { lang: r.view.lang, line_pinyin: n.py ?? null } : {}),
+          // sprint 10: Chinese — the language and the pinyin of the line; sprint 11: Uzbek — the language only
+          ...(r.view.lang === "zh" ? { lang: r.view.lang, line_pinyin: n.py ?? null } : r.view.lang ? { lang: r.view.lang } : {}),
         };
         break;
       }
@@ -811,8 +903,9 @@ export class MockLessons {
   }
 
   /** The item as the learner sees it: no key; sprint 9 — the practice fields, the easy mode (3 options, the hint). */
-  private itemView(r: Run, it: ItemDef, graded: boolean): StepItem {
-    const practice = !!it.practice && !graded;
+  private itemView(r: Run, it: ItemDef, graded: boolean, fix = false): StepItem {
+    // sprint 11 · stream R: «Исправить ошибки» — the check item with the correctness at once (practice)
+    const practice = (!!it.practice || fix) && !graded;
     const easy = practice && !!r.easy && it.item_type !== "match_pairs";
     let options = [...it.options];
     if (easy && typeof it.key === "number" && options.length > 3) {
@@ -831,6 +924,8 @@ export class MockLessons {
       easy,
       auto_hint: easy ? (it.hint ?? null) : null,
       practice,
+      // sprint 11: an item of Uzbek
+      ...(it.uz ? { lang: "uz" as const } : {}),
       // sprint 10: an item of Chinese
       ...(it.zh
         ? {
@@ -850,6 +945,8 @@ export class MockLessons {
     // the easy mode shows 3 options of 4: the index is checked against what was shown
     if (shown && typeof item.key === "number" && typeof value === "number") return shown.options[value] === item.options[item.key];
     if (Array.isArray(item.key)) return Array.isArray(value) && value.join(" ") === item.key.join(" ");
+    // sprint 11 (К2, AT-134): Uzbek — by uzKey (any apostrophe, any case); a left-out apostrophe — wrong (o ≠ oʻ)
+    if (typeof item.key === "string" && item.uz) return typeof value === "string" && uzKey(value) === uzKey(item.key);
     if (typeof item.key === "string") return typeof value === "string" && value.trim().toLowerCase().replace(/[.!?]+$/, "") === item.key.toLowerCase();
     return value === item.key || (typeof value === "string" && value === item.options[item.key]);
   }
@@ -889,8 +986,10 @@ export class MockLessons {
         if (r.kids) return fail(403, "KIDS_NOT_ALLOWED");
         if (!(step.type === "roleplay" && step.free_text_allowed)) return fail(409, "FREE_TEXT_NOT_ALLOWED");
         said = b.text.trim();
+        // sprint 11 (К8): the free answer of Uzbek — Latin only (lessons: 422 ANSWER_INVALID {field, reason: script})
+        if (r.view.lang === "uz" && scriptIssue(said) && scriptIssue(said) !== "foreign_letter") return fail(422, "ANSWER_INVALID", { field: "text", reason: "script" });
         rp.texts.push(said);
-        const low = said.toLowerCase();
+        const low = r.view.lang === "uz" ? uzKey(said) : said.toLowerCase();
         to = n.to.find((c) => c.words.some((w) => low.includes(w)));
       }
       rp.turns.push({ turn_id: `T${rp.turns.length + 1}`, speaker: "learner", text_en: said, character_id: null });
@@ -950,7 +1049,9 @@ export class MockLessons {
   }
 
   /* ---------- summary ---------- */
-  private finish(r: Run, evaluated = !this.sc.evaluationLater): LessonSummary {
+  private finish(r: Run, evaluatedArg = !this.sc.evaluationLater): LessonSummary {
+    // sprint 11 · stream R: «Исправить ошибки» is never evaluated (lessons: kind review with mode fix, no assessment)
+    const evaluated = evaluatedArg && !r.fix;
     const graded = [...r.answers.values()].filter((a) => a.stage === "assessment" || a.stage === "exercises" || a.stage === "questions");
     const rp = r.rp;
     const reading = r.view.kind === "reading";
@@ -1019,7 +1120,43 @@ export class MockLessons {
       key_words: reading ? [] : r.kids ? [{ en: "lion", gloss: L("лев", "sher") }, { en: "yellow", gloss: L("жёлтый", "sariq") }] : [{ en: "I’d like", gloss: L("я бы хотел", "men … xohlardim") }, { en: "the bill", gloss: L("счёт", "hisob") }, { en: "to go", gloss: L("с собой", "olib ketish uchun") }],
       next_lesson: r.view.kind === "lesson" && !r.kids ? { lesson_id: "l-a1-04-shop", module_id: "m-a1-02", title: L("В магазине: цены и размеры", "Doʻkonda: narx va oʻlchamlar"), goal: L("Спросить цену и размер", "Narx va oʻlchamni soʻrash"), level: "A1", kind: "core", duration_min: 20, primary_skill_id: "en.func.shop", scenario_id: null, stages: STAGES5 } : null,
       can_review: !practice && graded.some((a) => !a.correct),
+      check: this.checkOf(r, graded),
     };
+  }
+
+  /** Sprint 11 · stream R: «Проверка урока» as lessons lesson_check — the check items of a lesson (or of «Исправить
+   *  ошибки») with ✓ / ✗ at once, your answer → the right one, the type, the rule of the lesson. */
+  private checkOf(r: Run, graded: Array<{ item: ItemDef; value: unknown; hinted: boolean; correct: boolean; stage: SessionStage }>): LessonCheck | null {
+    if (r.view.kind !== "lesson" && !r.fix) return null;
+    const items: LessonCheckItem[] = graded
+      .filter((a) => a.stage === "assessment")
+      .map((a) => {
+        const your = a.value === null || a.value === undefined ? null : Array.isArray(a.value) ? a.value.join(" ") : typeof a.value === "number" ? a.item.options[a.value] ?? String(a.value) : String(a.value);
+        return {
+          item_id: a.item.item_id,
+          prompt_en: a.item.prompt_en,
+          instruction: a.item.instruction,
+          your_answer: your !== null && a.item.uz ? canon(your) : your,
+          correct: a.correct,
+          hinted: a.hinted,
+          correct_answer: a.correct ? null : a.item.right,
+          error_type: a.correct ? null : (a.item.etype ?? closedErrorCode(a.item.item_type)),
+        };
+      });
+    if (!items.length) return null;
+    const correct = items.filter((i) => i.correct).length;
+    return { mode: r.fix ? "fix" : "lesson", total: items.length, correct, rule: this.ruleOf(r), items, can_fix: correct < items.length, ...(r.view.lang ? { lang: r.view.lang } : {}) };
+  }
+
+  /** «Правило урока»: the explanation of the lesson (a short lesson — its tip); «Исправить ошибки» — of its lesson. */
+  private ruleOf(r: Run): Localized | null {
+    for (let x: Run | undefined = r, i = 0; x && i < 5; x = x.sourceSession ? this.runs.get(x.sourceSession) : undefined, i++) {
+      const ex = x.plan.find((d): d is Extract<Def, { kind: "explanation" }> => d.kind === "explanation");
+      if (ex) return ex.instructions;
+      const tip = x.plan.find((d): d is Extract<Def, { kind: "tip" }> => d.kind === "tip");
+      if (tip) return tip.text;
+    }
+    return null;
   }
 
   /* ---------- sprint 5: reading sessions (POST /v1/practice/readings/{id}/sessions, routed by MockMemory) ---------- */
@@ -1069,7 +1206,7 @@ export class MockLessons {
     const score = { correct: answers.filter((a) => a.correct).length, total };
     const duelId = this.duelOf.get(r.view.session_id);
     if (duelId) this.onDuelFinished?.(duelId, r.owner, score);
-    return { session_id: r.view.session_id, kind: "duel", title: r.view.title, status: "completed", outcome: null, minutes: Math.max(1, r.view.minutes), evaluation: null, skills: [], key_words: [], next_lesson: null, can_review: false };
+    return { session_id: r.view.session_id, kind: "duel", title: r.view.title, status: "completed", outcome: null, minutes: Math.max(1, r.view.minutes), evaluation: null, skills: [], key_words: [], next_lesson: null, can_review: false, check: null };
   }
 
   /** The session of a duel: my answers with the keys (only after the end of the duel — checked by the caller). */
@@ -1117,6 +1254,8 @@ export class MockLessons {
       const erase = (e: EvaluationView["key_errors"][number]) => ({ ...e, evidence: "", correction: "" });
       stored.key_errors = stored.key_errors.map(erase);
       r.summary.evaluation!.key_errors = r.summary.evaluation!.key_errors.map(erase);
+      // sprint 11 · stream R: lessons erases the learner's answers of the check too (the marks stay)
+      if (r.summary.check) r.summary.check = { ...r.summary.check, items: r.summary.check.items.map((i) => ({ ...i, your_answer: null })) };
     }
     return r;
   }
@@ -1250,7 +1389,9 @@ export class MockLessons {
     });
     return pair === "ru-zh"
       ? { pair_id: "ru-zh", course_id: "zh-core", working_band: band ?? "A0", working_source: band ? "learner" : "onboarding", levels, level_labels: ZH_LABELS }
-      : { pair_id: "ru-en", course_id: "en-core", working_band: band, working_source: band ? "learner" : null, levels, level_labels: null };
+      : pair === "ru-uz"
+        ? { pair_id: "ru-uz", course_id: "uz-core", working_band: band ?? "A0", working_source: band ? "learner" : "onboarding", levels, level_labels: null }
+        : { pair_id: "ru-en", course_id: "en-core", working_band: band, working_source: band ? "learner" : null, levels, level_labels: null };
   }
 
   /** The first lesson of a level for this learner (the «suggested» lesson, the next of the plan). */
@@ -1266,10 +1407,11 @@ export class MockLessons {
 
   /** Sprint 10: the plan of Chinese starts at A0 «Пиньинь и тоны» (a new pair without a placement test). */
   trajectoryOf(owner: string, kids: boolean, pair = "ru-en"): Trajectory {
-    const next = pair === "ru-zh" ? this.firstOf(this.working.get(`${owner}:zh`) ?? "A0", owner, kids, true, pair) : this.firstOf(this.band(owner, kids), owner, kids, true);
+    const other = pair === "ru-zh" || pair === "ru-uz";
+    const next = other ? this.firstOf(this.working.get(`${owner}:${pair.split("-")[1]}`) ?? "A0", owner, kids, true, pair) : this.firstOf(this.band(owner, kids), owner, kids, true);
     return {
       pair_id: pair,
-      course_id: pair === "ru-zh" ? "zh-core" : "en-core",
+      course_id: pair === "ru-zh" ? "zh-core" : pair === "ru-uz" ? "uz-core" : "en-core",
       revision: 9,
       basis: { diagnostic_result_id: null, goal: null, computed_at: new Date().toISOString() },
       next: next ? { ...next, reason_codes: ["working_level_learner"], explanation: L("Начинаем с выбранного уровня", "Tanlangan darajadan boshlaymiz") } : null,
@@ -1343,7 +1485,7 @@ export class MockLessons {
   private handle9(method: string, path: string, q: URLSearchParams, b: Record<string, unknown>, idemKey: string | undefined, owner: string, kids: boolean, pair = "ru-en"): Res | null {
     const key = `${method} ${path}`;
     // sprint 10: the plan and «Все уроки» of Chinese
-    if (pair === "ru-zh" && key === "GET /v1/plan/trajectory") return ok(this.trajectoryOf(owner, kids, pair));
+    if ((pair === "ru-zh" || pair === "ru-uz") && key === "GET /v1/plan/trajectory") return ok(this.trajectoryOf(owner, kids, pair));
     if (key === "GET /v1/lessons/parts") {
       const ids = (q.get("ids") ?? "").split(",").filter(Boolean);
       return ok({ items: ids.flatMap((id) => (this.card(id, kids, owner) ? [{ lesson_id: id, version: 3, format: "micro" as const, parts: PARTS3 }] : [])) });
@@ -1599,6 +1741,25 @@ export class MockLessons {
       if (r.rating && r.rating !== rating) return fail(409, "DIFFICULTY_ALREADY_SET", { rating: r.rating });
       r.rating = rating;
       return ok(undefined, 204);
+    }
+    // ---- sprint 11 · stream R: «Исправить ошибки» — the wrong items of the check once more, no evaluation ----
+    if (action === "fix" && method === "POST") {
+      if (!idemKey) return fail(400, "IDEMPOTENCY_KEY_REQUIRED");
+      const ik = `${owner}:fix:${idemKey}`;
+      if (this.idem.has(ik)) return ok(this.runs.get(this.idem.get(ik) as string)!.view, 201);
+      const check = r.summary?.check;
+      if (!check?.can_fix) return fail(409, "NOTHING_TO_REVIEW");
+      const openRun = [...this.runs.values()].find((x) => x.owner === owner && isOpenSt(x.view.status));
+      if (openRun) return fail(409, "SESSION_ACTIVE", { session_id: openRun.view.session_id, kind: openRun.view.kind, title: openRun.view.title });
+      this.fixCalls.push(r.view.session_id);
+      const wrong = check.items.filter((i) => !i.correct).map((i) => r.answers.get(i.item_id)!.item);
+      const plan: Def[] = [...wrong.map((item) => ({ kind: "item" as const, stage: "assessment" as const, item, graded: false })), { kind: "done" }];
+      const fx = this.newRun(owner, kids, "review", { lesson_id: r.view.lesson_id ?? undefined, title: r.view.title }, plan);
+      fx.fix = true;
+      fx.sourceSession = r.view.session_id;
+      if (r.view.lang) fx.view.lang = r.view.lang;
+      this.idem.set(ik, fx.view.session_id);
+      return ok(fx.view, 201);
     }
     if (action === "review" && method === "POST") {
       if (!idemKey) return fail(422, "IDEMPOTENCY_KEY_REQUIRED");

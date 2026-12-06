@@ -28,6 +28,8 @@ from typing import Any
 import httpx
 import jwt
 
+from tilhero_common.uz import uz_key
+
 SEED = Path(__file__).resolve().parents[2] / "catalog" / "migrations" / "seed"
 BAND_ORDER = ["A0", "A1", "A2", "B1", "B2"]
 KIND_FILES = {"course": "course.json", "module": "modules.json", "skill": "skills.json", "lesson": "lessons.json",
@@ -92,6 +94,17 @@ ZH_PAIR = {"pair_id": "ru-zh", "source": "ru", "target": "zh", "explanation_loca
            "ui_locales": ["ru", "uz"],
            "title": {"ru": "Китайский (объяснения на русском)", "uz": "Xitoy tili (izohlar rus tilida)"},
            "status": "published", "release_at": None, "course_id": "zh-core", "audiences": ["teens", "adults"]}
+
+
+# спринт 11: узбекский. Фикстура-образец (INTERNAL_API §12.3) — 3 урока uz-core (A0, A1, B1) и 2 сценария ru-uz; сид
+# узбекского потоков U1–U3 (`seed/uz/**`) — тест сборки частей на всех уроках сида (пока сида нет — пропускается).
+UZ_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "uz_sample"
+UZ_SEED = SEED / "uz"
+UZ_DATA = load_zh(UZ_FIXTURE)
+UZ_PAIR = {"pair_id": "ru-uz", "source": "ru", "target": "uz", "explanation_locales": ["ru"],
+           "ui_locales": ["ru"], "title": {"ru": "Узбекский (объяснения на русском)", "uz": "Oʻzbek tili"},
+           "status": "published", "release_at": None, "course_id": "uz-core", "audiences": ["teens", "adults"],
+           "voice": None}
 
 
 def all_lessons() -> dict[str, dict[str, Any]]:
@@ -188,7 +201,7 @@ def slow(response: httpx.Response, seconds: float) -> Any:
 
 
 class FakeCatalog:
-    def __init__(self, *, with_a0: bool = False, with_zh: bool = False) -> None:
+    def __init__(self, *, with_a0: bool = False, with_zh: bool = False, with_uz: bool = False) -> None:
         self.data = copy.deepcopy(SEED_DATA)
         if with_a0 and A0_DATA:  # спринт 9: модуль A0 первым в курсе (как миграция catalog 0006)
             for kind, items in A0_DATA.items():
@@ -197,6 +210,9 @@ class FakeCatalog:
             course["module_ids"] = [A0_MODULE, *[m for m in course["module_ids"] if m != A0_MODULE]]
         if with_zh:  # спринт 10: курс zh-core (фикстура) и пара ru-zh
             for kind, items in ZH_DATA.items():
+                self.data.setdefault(kind, {}).update(copy.deepcopy(items))
+        if with_uz:  # спринт 11: курс uz-core (фикстура) и опубликованная пара ru-uz (ui_locales ["ru"], голоса нет)
+            for kind, items in UZ_DATA.items():
                 self.data.setdefault(kind, {}).update(copy.deepcopy(items))
         # (kind, key) → {version: payload}; опубликована версия 1
         self.versions: dict[tuple[str, str], dict[int, dict[str, Any]]] = {
@@ -220,6 +236,11 @@ class FakeCatalog:
         ]
         if with_zh:
             self.pairs.append(copy.deepcopy(ZH_PAIR))
+        if with_uz:
+            self.pairs = [p for p in self.pairs if p["pair_id"] != "ru-uz"] + [copy.deepcopy(UZ_PAIR)]
+
+    def pair(self, pair_id: str) -> dict[str, Any]:
+        return next(p for p in self.pairs if p["pair_id"] == pair_id)
 
     # ---------- управление
     def publish(self, kind: str, key: str, payload: dict[str, Any]) -> int:
@@ -338,8 +359,8 @@ def _seg(request: httpx.Request) -> str | None:
 
 
 def _words(text: str) -> set[str]:
-    """Слова реплики для подбора намерения (спринт 10: китайский — по иероглифам)."""
-    return set(re.findall(r"[a-z']+|[\u4e00-\u9fff]", text.lower()))
+    """Слова реплики для подбора намерения (спринт 10: китайский — по иероглифам; спринт 11: узбекский — с ʻ ʼ)."""
+    return set(re.findall(r"[a-z'ʻʼ]+|[\u4e00-\u9fff]", text.lower()))
 
 
 class FakeAI:
@@ -482,6 +503,11 @@ def _norm(v: str) -> str:
     return " ".join(re.sub(r"[\s.,!?;:]+$", "", v.strip()).casefold().split())
 
 
+def _gap_key(v: str, lang: str) -> str:
+    """Спринт 11: оценка пропуска узбекского — по uz_key (как настоящий assessment)."""
+    return uz_key(v) if lang == "uz" else _norm(v)
+
+
 class FakeAssessment:
     """Независимая оценка: ключи — из сида catalog по версиям (а не из данных lessons)."""
 
@@ -514,7 +540,7 @@ class FakeAssessment:
                 return "exercise", self.catalog.versions[("media_exercise", r["key"])][r["version"]]
         return None
 
-    def grade(self, kind: str, item: dict[str, Any], answer: Any) -> bool:
+    def grade(self, kind: str, item: dict[str, Any], answer: Any, lang: str = "en") -> bool:
         key = item["answer"]
         if answer is None:
             return False
@@ -522,7 +548,7 @@ class FakeAssessment:
         if t in ("single_choice", "translate_choice", "comprehension", "phrase_meaning", "true_false"):
             return answer == key
         if t == "gap_fill":
-            return isinstance(answer, str) and _norm(answer) in {_norm(k) for k in key}
+            return isinstance(answer, str) and _gap_key(answer, lang) in {_gap_key(k, lang) for k in key}
         if t == "order_words":
             return answer == key
         if t == "order_lines":
@@ -548,7 +574,7 @@ class FakeAssessment:
             found = self._key_item(refs, a["item_id"])
             assert found is not None, a["item_id"]
             kind, item = found
-            correct = self.grade(kind, item, a["answer"])
+            correct = self.grade(kind, item, a["answer"], str(body.get("target_language") or "en"))
             items.append({"item_id": a["item_id"], "prompt_en": item.get("prompt_en") or "",
                           "your_answer": None if a["answer"] is None else str(a["answer"]),
                           "correct": correct, "hinted": a["hinted"],
@@ -657,21 +683,32 @@ def correct_answer(item: dict[str, Any]) -> Any:
         return key[0]
     if t == "order_lines":
         return [full["options"][i] for i in key]
+    if isinstance(key, int) and not isinstance(key, bool) and full.get("options"):
+        return shown_index(item, full)
     return key
+
+
+def shown_index(item: dict[str, Any], full: dict[str, Any]) -> int:
+    """Номер показанного варианта с текстом верного варианта контента: ревью спринта 11 (M11-1) — lessons показывает
+    варианты заданий с выбором перемешанными по seed сессии, ключ контента — индекс в порядке контента."""
+    good = str(full["options"][int(full["answer"])])
+    shown = [str(o) for o in item["options"]]
+    assert good in shown, (item["item_id"], good, shown)
+    return shown.index(good)
 
 
 def wrong_answer(item: dict[str, Any]) -> Any:
     _, full = find_item(item)
-    t, key = full["type"], full["answer"]
+    t = full["type"]
     if t == "gap_fill":
         return "zzz"
     if t == "true_false":
-        return 1 - key
+        return 1 - correct_answer(item)
     if t in ("order_words", "order_lines"):
         right = correct_answer(item)
         wrong = list(reversed(right))
         return wrong if wrong != right else right[1:] + right[:1]
-    return (key + 1) % len(item["options"])
+    return (correct_answer(item) + 1) % len(item["options"])
 
 
 def assert_no_keys(obj: Any, path: str = "$") -> None:

@@ -24,7 +24,7 @@ import { ConfirmCommand, Modal } from "../../ui/overlays";
 import { useToast } from "../../ui/toasts";
 import { errText } from "../../ui/errors";
 import { GoldenTab } from "./Golden";
-import { checkForm, formOf, isZhAgent, LIMITS, patchOf, prettyJson, publishGate, RUN_FRESH_DAYS, sameForm, type FormField, type FormIssue, type VersionForm } from "./model";
+import { agentLang, checkForm, formOf, LIMITS, patchOf, prettyJson, publishGate, RUN_FRESH_DAYS, sameForm, type FormField, type FormIssue, type VersionForm } from "./model";
 import { CharCount, DiffView, Progress, useUsd } from "./parts";
 
 export const VST_TONE: Record<AgentVersionView["status"], Tone> = { draft: "warn", published: "good", archived: "neutral" };
@@ -319,9 +319,9 @@ export function AgentCard({ id }: { id: AgentId }) {
             </p>
           </div>
           <div className="ws-pills">
-            {isZhAgent(card.agent_id) && (
-              <Pill tone="accent" dot={false} title={t("ag.langZhHint")} testId="ag-lang">
-                {t("ag.langZh")}
+            {agentLang(card.agent_id) && (
+              <Pill tone="accent" dot={false} title={t(agentLang(card.agent_id) === "uz" ? "ag.langUzHint" : "ag.langZhHint")} testId="ag-lang">
+                {t(agentLang(card.agent_id) === "uz" ? "ag.langUz" : "ag.langZh")}
               </Pill>
             )}
             {card.free_text ? <Pill tone="warn">{t("ag.freeTextKids")}</Pill> : <Pill tone="neutral">{t("ag.noFreeText")}</Pill>}

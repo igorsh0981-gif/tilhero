@@ -153,6 +153,8 @@ const SAMPLES: Record<string, Sample> = {
   "post /v1/sessions/{id}/finish": {},
   "get /v1/sessions/{id}/summary": {},
   "post /v1/sessions/{id}/review": { idem: true },
+  // спринт 11 · поток R
+  "post /v1/sessions/{id}/fix": { idem: true },
   "get /v1/evaluations/{id}": {},
   "post /v1/evaluations/{id}/appeal": { payload: { reason: "Ответ был верный" }, idem: true },
   "get /v1/appeals": {},

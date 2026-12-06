@@ -3,6 +3,10 @@
 Читатель терпимый к новым полям (extra="ignore"), строгий к обязательным: снимок, не прошедший проверку, считается
 ответом недоступного catalog (траектория — по кешу или 503). Ключей контрольных заданий в снимке нет по контракту;
 learning-plan их и не читает.
+
+Спринт 11 (К5, INTERNAL_API спринта 11 §0, §3.3): тексты контента пары — только в её локалях (`ui_locales`); у ru-uz
+все Localized — `{ru: "…", uz: ""}`. Поэтому RU обязателен, UZ может быть пустым (Mini App показывает запасной RU);
+иначе снимок uz-core отбрасывался бы как ответ недоступного catalog (503).
 """
 
 from __future__ import annotations
@@ -28,7 +32,7 @@ class _Model(BaseModel):
 
 class Localized(_Model):
     ru: str = Field(min_length=1, max_length=2000)
-    uz: str = Field(min_length=1, max_length=2000)
+    uz: str = Field(max_length=2000)  # спринт 11: у контента ru-uz — пустая строка (К5)
 
 
 class Stage(_Model):

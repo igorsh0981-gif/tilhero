@@ -116,3 +116,27 @@
   .ws-cells.ws-cells-zh>.ws-cell.wide:last-child{grid-column:span 3}
 }
 .ws-cells-zh .zh-tok-field>.field-top label{font-size:11.5px;font-weight:600;color:var(--ink2)}
+
+/* ---------------------------------------------------------------------
+   sprint 11 — Uzbek content: the live line of a text of the target language (script and apostrophes as typed) with
+   «Привести апострофы», the RU-only content of ru-uz (a UZ text left over, the bulk actions of the language bar), the
+   steps of a short Uzbek lesson in the preview. oʻ gʻ ʼ are letters of the system Latin fonts: no font of our own; a state
+   is never colour alone — a text and an icon go with it.
+   --------------------------------------------------------------------- */
+.uz-live{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 10px;min-width:0}
+.uz-live>.err,.uz-live>.warn-line{flex:1 1 220px;min-width:0}
+.uz-live.is-compact>.err,.uz-live.is-compact>.warn-line{font-size:11.5px;flex-basis:100%}
+.uz-live .uz-canon{flex:none}
+.opt>.uz-live{flex-basis:100%;padding-left:34px}
+.loc-banned{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 10px}
+.loc-banned>.err{flex:1 1 240px;min-width:0}
+.loc-banned q{font-style:normal;color:var(--ink)}
+.ws-bulk{gap:6px;margin-left:auto}
+.ws-lang-only{gap:8px;flex-wrap:wrap;white-space:normal}
+.uz-note .pill{flex:none}
+.uz-steps{border:1px dashed var(--line-strong);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.uz-steps-part{display:flex;flex-direction:column;gap:4px}
+.uz-steps-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:3px}
+.uz-step{font-size:13px;line-height:1.4}
+.uz-step-k{font-weight:600;margin-right:6px}
+.uz-step-t{overflow-wrap:anywhere}

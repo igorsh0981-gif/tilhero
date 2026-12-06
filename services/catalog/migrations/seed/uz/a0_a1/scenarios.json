@@ -1,0 +1,5162 @@
+[
+  {
+    "scenario_id": "uz-sc-a0-01-unlilar",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Дома у Дилнозы",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Вы в гостях у Дилнозы. Повторяйте за ней новые слова и скажите, что возьмёте со стола.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "home"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "dilnoza",
+        "name": "Dilnoza",
+        "role": {
+          "ru": "Хозяйка дома",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "dilnoza",
+        "line_en": "Salom! Bu mening uyim.",
+        "gloss": {
+          "ru": "Привет! Это мой дом.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поздоровайтесь или повторите: Bu uy — ударение на последний слог.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "greet",
+            "description": {
+              "ru": "Поздоровайтесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Salom!",
+              "Salom, Dilnoza!"
+            ],
+            "to": "family"
+          },
+          {
+            "intent": "repeat",
+            "description": {
+              "ru": "Повторите: Bu uy",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bu uy.",
+              "Uy. Bu uy."
+            ],
+            "to": "family"
+          }
+        ],
+        "end": null
+      },
+      "family": {
+        "speaker": "dilnoza",
+        "line_en": "Bu mening otam va onam.",
+        "gloss": {
+          "ru": "Это мои папа и мама.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Повторите: ota va ona.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "parents",
+            "description": {
+              "ru": "Повторите: ota va ona",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ota va ona.",
+              "Bu ota va ona."
+            ],
+            "to": "table"
+          },
+          {
+            "intent": "father",
+            "description": {
+              "ru": "Повторите слово ota",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ota.",
+              "Bu ota."
+            ],
+            "to": "table"
+          }
+        ],
+        "end": null
+      },
+      "table": {
+        "speaker": "dilnoza",
+        "line_en": "Bu non, bu olma, bu suv.",
+        "gloss": {
+          "ru": "Это хлеб, это яблоко, это вода.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, что возьмёте: Non va suv. Или: Olma.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "bread",
+            "description": {
+              "ru": "Возьмите хлеб и воду",
+              "uz": ""
+            },
+            "examples_en": [
+              "Non va suv.",
+              "Non."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "apple",
+            "description": {
+              "ru": "Возьмите яблоко",
+              "uz": ""
+            },
+            "examples_en": [
+              "Olma.",
+              "Olma va suv."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "dilnoza",
+        "line_en": "Mana, non va suv!",
+        "gloss": {
+          "ru": "Вот хлеб и вода!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы повторили новые слова и сказали, что возьмёте: non va suv.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "dilnoza",
+        "line_en": "Mana, olma!",
+        "gloss": {
+          "ru": "Вот яблоко!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы повторили слова и выбрали яблоко. Попробуйте и фразу: Non va suv.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик повторил слова с ударением на последнем слоге и назвал, что возьмёт: non, suv, olma.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a0.listening.vowels",
+      "uz.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a0-02-o-g",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Сад друга",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Друг Жасур показывает свой сад. Поздоровайтесь, повторите слова с oʻ и gʻ и спросите, что это.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "home"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "jasur",
+        "name": "Jasur",
+        "role": {
+          "ru": "Друг",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "jasur",
+        "line_en": "Salom! Bu mening bogʻim.",
+        "gloss": {
+          "ru": "Привет! Это мой сад.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поздоровайтесь или повторите слово bogʻ — gʻ звучит мягко, в горле.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "greet",
+            "description": {
+              "ru": "Поздоровайтесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Salom, Jasur!",
+              "Salom!"
+            ],
+            "to": "flowers"
+          },
+          {
+            "intent": "repeat",
+            "description": {
+              "ru": "Повторите слово bogʻ",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bogʻ! Yaxshi bogʻ.",
+              "Bu bogʻ."
+            ],
+            "to": "flowers"
+          }
+        ],
+        "end": null
+      },
+      "flowers": {
+        "speaker": "jasur",
+        "line_en": "Bu gul. Mana, oʻn gul!",
+        "gloss": {
+          "ru": "Это цветок. Вот, десять цветов!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Повторите: oʻn gul — в oʻn губы вытянуты вперёд.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ten",
+            "description": {
+              "ru": "Повторите: oʻn gul",
+              "uz": ""
+            },
+            "examples_en": [
+              "Oʻn gul!",
+              "Oʻn gul. Rahmat!"
+            ],
+            "to": "mountain"
+          },
+          {
+            "intent": "flower",
+            "description": {
+              "ru": "Повторите слово gul",
+              "uz": ""
+            },
+            "examples_en": [
+              "Gul!",
+              "Bu gul."
+            ],
+            "to": "mountain"
+          }
+        ],
+        "end": null
+      },
+      "mountain": {
+        "speaker": "jasur",
+        "line_en": "Bu togʻ. Togʻ va quyosh!",
+        "gloss": {
+          "ru": "Это гора. Гора и солнце!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите о незнакомом: Bu nima? Или повторите: togʻ.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask",
+            "description": {
+              "ru": "Спросите, что это",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bu nima?",
+              "Bu togʻmi?"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "repeat",
+            "description": {
+              "ru": "Повторите: togʻ",
+              "uz": ""
+            },
+            "examples_en": [
+              "Togʻ!",
+              "Togʻ va quyosh."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "jasur",
+        "line_en": "Bu — Chimyon togʻi.",
+        "gloss": {
+          "ru": "Это гора Чимган.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы поздоровались, повторили слова с oʻ и gʻ и спросили: Bu nima?",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "jasur",
+        "line_en": "Ha, togʻ! Bu — Chimyon.",
+        "gloss": {
+          "ru": "Да, гора! Это Чимган.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы повторили слова с oʻ и gʻ. О незнакомом спрашивают: Bu nima?",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик повторил слова с oʻ и gʻ (oʻn, bogʻ, togʻ) и задал вопрос Bu nima?",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a0.reading.special-letters",
+      "uz.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a0-03-q-x-h",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Комната и двор",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Вы у Малики дома. Повторяйте слова с q, x и h и спросите, кому письмо.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "home"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "malika",
+        "name": "Malika",
+        "role": {
+          "ru": "Подруга",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "malika",
+        "line_en": "Salom! Bu mening xonam.",
+        "gloss": {
+          "ru": "Привет! Это моя комната.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поздоровайтесь или повторите: xona — x как русское «х».",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "greet",
+            "description": {
+              "ru": "Поздоровайтесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Salom, Malika!",
+              "Salom!"
+            ],
+            "to": "books"
+          },
+          {
+            "intent": "repeat",
+            "description": {
+              "ru": "Повторите слово xona",
+              "uz": ""
+            },
+            "examples_en": [
+              "Xona. Yaxshi xona!",
+              "Bu xona."
+            ],
+            "to": "books"
+          }
+        ],
+        "end": null
+      },
+      "books": {
+        "speaker": "malika",
+        "line_en": "Mana, kitob va qalam.",
+        "gloss": {
+          "ru": "Вот книга и карандаш.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Повторите: kitob — с k, qalam — с глубоким q. Или поблагодарите.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "repeat",
+            "description": {
+              "ru": "Повторите: kitob va qalam",
+              "uz": ""
+            },
+            "examples_en": [
+              "Kitob va qalam.",
+              "Kitob. Qalam."
+            ],
+            "to": "yard"
+          },
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите",
+              "uz": ""
+            },
+            "examples_en": [
+              "Rahmat!",
+              "Rahmat, Malika!"
+            ],
+            "to": "yard"
+          }
+        ],
+        "end": null
+      },
+      "yard": {
+        "speaker": "malika",
+        "line_en": "Bu hovli. Mana, xat!",
+        "gloss": {
+          "ru": "Это двор. Вот письмо!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите, кому письмо: Bu xat kimga? Или поблагодарите.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask",
+            "description": {
+              "ru": "Спросите, кому письмо",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bu xat kimga?",
+              "Xat kimga?"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите за письмо",
+              "uz": ""
+            },
+            "examples_en": [
+              "Rahmat!",
+              "Xat? Rahmat!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "malika",
+        "line_en": "Bu xat onamga.",
+        "gloss": {
+          "ru": "Это письмо маме.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы повторили слова с k, q, x, h и спросили: Bu xat kimga?",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "malika",
+        "line_en": "Yoʻq, bu xat onamga!",
+        "gloss": {
+          "ru": "Нет, это письмо маме!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы повторили слова с q, x, h. Кому письмо, спрашивают так: Bu xat kimga?",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик повторил слова с q, x, h (qalam, xona, hovli) и спросил: Bu xat kimga?",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a0.listening.consonants",
+      "uz.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a0-04-sh-ch-ng",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Чай у Азиза",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Азиз угощает вас чаем и показывает книгу. Поблагодарите, похвалите угощение и спросите, что значит слово.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "small_talk",
+      "food"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "aziz",
+        "name": "Aziz",
+        "role": {
+          "ru": "Друг",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "aziz",
+        "line_en": "Salom! Mana, choy.",
+        "gloss": {
+          "ru": "Привет! Вот чай.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поблагодарите: Rahmat! Или повторите: choy — ch как «ч».",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите",
+              "uz": ""
+            },
+            "examples_en": [
+              "Rahmat!",
+              "Rahmat, Aziz!"
+            ],
+            "to": "sweet"
+          },
+          {
+            "intent": "repeat",
+            "description": {
+              "ru": "Повторите слово choy",
+              "uz": ""
+            },
+            "examples_en": [
+              "Choy! Yaxshi.",
+              "Choy, rahmat."
+            ],
+            "to": "sweet"
+          }
+        ],
+        "end": null
+      },
+      "sweet": {
+        "speaker": "aziz",
+        "line_en": "Choy shirin. Mana, olma va non.",
+        "gloss": {
+          "ru": "Чай сладкий. Вот яблоко и хлеб.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, что яблоко сладкое: Olma shirin!",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "apple",
+            "description": {
+              "ru": "Скажите, что яблоко сладкое",
+              "uz": ""
+            },
+            "examples_en": [
+              "Olma shirin!",
+              "Bu olma shirin."
+            ],
+            "to": "book"
+          },
+          {
+            "intent": "bread",
+            "description": {
+              "ru": "Похвалите хлеб",
+              "uz": ""
+            },
+            "examples_en": [
+              "Non yaxshi!",
+              "Rahmat, non yaxshi."
+            ],
+            "to": "book"
+          }
+        ],
+        "end": null
+      },
+      "book": {
+        "speaker": "aziz",
+        "line_en": "Bu mening kitobim. Kitob — «Tong».",
+        "gloss": {
+          "ru": "Это моя книга. Она называется «Tong».",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите, что значит слово: Bu soʻzning maʼnosi nima?",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask",
+            "description": {
+              "ru": "Спросите, что значит слово",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bu soʻzning maʼnosi nima?",
+              "Maʼnosi nima?"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "repeat",
+            "description": {
+              "ru": "Повторите слово tong",
+              "uz": ""
+            },
+            "examples_en": [
+              "Tong!",
+              "Tong. Rahmat!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "aziz",
+        "line_en": "Tong — bu quyosh, choy va non!",
+        "gloss": {
+          "ru": "«Tong» — это утро: солнце, чай и хлеб!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы поблагодарили, похвалили угощение и спросили: Bu soʻzning maʼnosi nima?",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "aziz",
+        "line_en": "Ha, tong! Yaxshi soʻz.",
+        "gloss": {
+          "ru": "Да, tong! Хорошее слово.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы повторили слово с ng. Значение спрашивают так: Bu soʻzning maʼnosi nima?",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик произнёс слова с ch, sh, ng и задал вопрос со знаком ʼ: Bu soʻzning maʼnosi nima?",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a0.reading.letter-pairs",
+      "uz.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a0-05-salom",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Утро во дворе",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Утро во дворе. Поздоровайтесь с соседом и с Маликой, скажите, как дела, поблагодарите и попрощайтесь.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "karim",
+        "name": "Karim ota",
+        "role": {
+          "ru": "Пожилой сосед",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      },
+      {
+        "id": "malika",
+        "name": "Malika",
+        "role": {
+          "ru": "Соседка",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "karim",
+        "line_en": "Assalomu alaykum!",
+        "gloss": {
+          "ru": "Здравствуйте!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте на приветствие: Vaalaykum assalom!",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "reply",
+            "description": {
+              "ru": "Ответьте на приветствие",
+              "uz": ""
+            },
+            "examples_en": [
+              "Vaalaykum assalom!",
+              "Vaalaykum assalom, ota!"
+            ],
+            "to": "howareyou"
+          },
+          {
+            "intent": "hello",
+            "description": {
+              "ru": "Поздоровайтесь просто",
+              "uz": ""
+            },
+            "examples_en": [
+              "Salom!",
+              "Salom, ota!"
+            ],
+            "to": "howareyou"
+          }
+        ],
+        "end": null
+      },
+      "howareyou": {
+        "speaker": "karim",
+        "line_en": "Qalaysiz? Yaxshimisiz?",
+        "gloss": {
+          "ru": "Как вы? Всё хорошо?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Yaxshi, rahmat! Можно спросить в ответ: Qalaysiz?",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "fine",
+            "description": {
+              "ru": "Скажите, что всё хорошо",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yaxshi, rahmat! Qalaysiz?",
+              "Yaxshi, rahmat!"
+            ],
+            "to": "tea"
+          },
+          {
+            "intent": "ok",
+            "description": {
+              "ru": "Ответьте коротко",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, yaxshi.",
+              "Rahmat, yaxshi."
+            ],
+            "to": "tea"
+          }
+        ],
+        "end": null
+      },
+      "tea": {
+        "speaker": "malika",
+        "line_en": "Salom! Choy, marhamat!",
+        "gloss": {
+          "ru": "Привет! Вот, пожалуйста, чай!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поблагодарите и попрощайтесь: Rahmat! Xayr! Или вежливо откажитесь: Yoʻq, rahmat.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "thanks_bye",
+            "description": {
+              "ru": "Поблагодарите и попрощайтесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Rahmat! Xayr!",
+              "Rahmat, Malika! Xayr!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "no_thanks",
+            "description": {
+              "ru": "Вежливо откажитесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, rahmat.",
+              "Kechirasiz, yoʻq. Rahmat!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "malika",
+        "line_en": "Marhamat! Xayr!",
+        "gloss": {
+          "ru": "Пожалуйста! До свидания!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы ответили на уважительное приветствие, сказали, как дела, поблагодарили и попрощались.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "malika",
+        "line_en": "Yaxshi. Xayr!",
+        "gloss": {
+          "ru": "Хорошо. Пока!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы вежливо отказались. Чтобы попрощаться, добавьте: Xayr!",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик ответил Vaalaykum assalom, сказал Yaxshi, rahmat и попрощался: Xayr.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a0.function.greetings"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a0-06-ismim",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Знакомство в клубе",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Первый день в языковом клубе. Назовите своё имя, узнайте, кто стоит рядом, и ответьте на вопрос с -mi.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A0",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "nilufar",
+        "name": "Nilufar",
+        "role": {
+          "ru": "Участница клуба",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      },
+      {
+        "id": "bekzod",
+        "name": "Bekzod",
+        "role": {
+          "ru": "Участник клуба",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "nilufar",
+        "line_en": "Salom! Mening ismim Nilufar. Ismingiz nima?",
+        "gloss": {
+          "ru": "Привет! Меня зовут Нилуфар. Как вас зовут?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Назовите имя: Mening ismim … Можно взять имя Aziz.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "name",
+            "description": {
+              "ru": "Назовите своё имя",
+              "uz": ""
+            },
+            "examples_en": [
+              "Mening ismim Aziz.",
+              "Salom! Mening ismim Aziz."
+            ],
+            "to": "friend"
+          },
+          {
+            "intent": "short",
+            "description": {
+              "ru": "Скажите коротко: Men …",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men Azizman.",
+              "Aziz. Men Azizman."
+            ],
+            "to": "friend"
+          }
+        ],
+        "end": null
+      },
+      "friend": {
+        "speaker": "nilufar",
+        "line_en": "Aziz, bu mening doʻstim.",
+        "gloss": {
+          "ru": "Азиз, это мой друг.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите, как его зовут: Uning ismi nima? Или: Bu kim?",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask_name",
+            "description": {
+              "ru": "Спросите его имя",
+              "uz": ""
+            },
+            "examples_en": [
+              "Uning ismi nima?",
+              "Ismi nima?"
+            ],
+            "to": "bekzod"
+          },
+          {
+            "intent": "ask_who",
+            "description": {
+              "ru": "Спросите, кто это",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bu kim?",
+              "Kechirasiz, bu kim?"
+            ],
+            "to": "bekzod"
+          }
+        ],
+        "end": null
+      },
+      "bekzod": {
+        "speaker": "bekzod",
+        "line_en": "Salom! Men Bekzodman. Siz Azizmisiz?",
+        "gloss": {
+          "ru": "Привет! Я Бекзод. Вы Азиз?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Ha, men Azizman. Или: Ha, mening ismim Aziz.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Ответьте «да»",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, men Azizman.",
+              "Ha, mening ismim Aziz."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Ответьте «нет» и назовите имя",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, men Jasurman.",
+              "Yoʻq. Mening ismim Jasur."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "bekzod",
+        "line_en": "Yaxshi! Salom, Aziz!",
+        "gloss": {
+          "ru": "Отлично! Привет, Азиз!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы назвали своё имя, спросили, кто это, и ответили на вопрос с -mi.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "bekzod",
+        "line_en": "Kechirasiz! Salom, Jasur!",
+        "gloss": {
+          "ru": "Извините! Привет, Жасур!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы ответили «нет» и назвали имя — тоже верно. Вопрос с -mi: Siz Azizmisiz?",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал имя (Mening ismim …), спросил о другом (Bu kim? / Uning ismi nima?) и ответил на вопрос с -mi.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a0.function.introduce",
+      "uz.a0.grammar.question-mi"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-01-talaba",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Первый день курсов",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Первый день на курсах. Скажите Жасуру, кто вы, спросите об учителе и ответьте, готовы ли вы к уроку.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "jasur",
+        "name": "Jasur",
+        "role": {
+          "ru": "Студент курсов",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "jasur",
+        "line_en": "Salom! Men Jasurman, talabaman. Siz ham talabamisiz?",
+        "gloss": {
+          "ru": "Привет! Я Жасур, студент. Вы тоже студент?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, кто вы: Ha, men ham talabaman. Или: Yoʻq, men oʻquvchiman.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "student",
+            "description": {
+              "ru": "Скажите, что вы тоже студент",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, men ham talabaman.",
+              "Ha, men talabaman."
+            ],
+            "to": "teacher"
+          },
+          {
+            "intent": "pupil",
+            "description": {
+              "ru": "Скажите, что вы школьник",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, men oʻquvchiman.",
+              "Yoʻq, men talaba emasman. Men oʻquvchiman."
+            ],
+            "to": "teacher"
+          }
+        ],
+        "end": null
+      },
+      "teacher": {
+        "speaker": "jasur",
+        "line_en": "Mana, bu bizning oʻqituvchimiz. U juda yaxshi.",
+        "gloss": {
+          "ru": "Вот наш учитель. Он очень хороший.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите, занят ли учитель: U bandmi? Или скажите, что рады: Men xursandman!",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "busy",
+            "description": {
+              "ru": "Спросите, занят ли учитель",
+              "uz": ""
+            },
+            "examples_en": [
+              "U bandmi?",
+              "Oʻqituvchi bandmi?"
+            ],
+            "to": "ready"
+          },
+          {
+            "intent": "glad",
+            "description": {
+              "ru": "Скажите, что вы рады",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men xursandman!",
+              "Yaxshi! Men xursandman."
+            ],
+            "to": "ready"
+          }
+        ],
+        "end": null
+      },
+      "ready": {
+        "speaker": "jasur",
+        "line_en": "Yoʻq, u band emas. Darsga tayyormisiz?",
+        "gloss": {
+          "ru": "Нет, он не занят. Вы готовы к уроку?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Ha, men tayyorman! Или: Yoʻq, men tayyor emasman.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что готовы",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, men tayyorman!",
+              "Ha, tayyorman."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Скажите, что не готовы",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, men tayyor emasman.",
+              "Kechirasiz, tayyor emasman."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "jasur",
+        "line_en": "Men ham tayyorman. Yaxshi!",
+        "gloss": {
+          "ru": "Я тоже готов. Отлично!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы сказали, кто вы, спросили об учителе и ответили, что готовы: окончания -man, -siz и вопрос -mi.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "jasur",
+        "line_en": "Mayli, besh daqiqa!",
+        "gloss": {
+          "ru": "Ладно, пять минут!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы честно сказали, что не готовы: emas + -man. Готовность: Men tayyorman.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал о себе с -man, задал вопрос с -mi и ответил с tayyorman / tayyor emasman.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.grammar.personal-endings",
+      "uz.a1.function.introduce",
+      "uz.a1.grammar.negation-emas"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-02-qayerlik",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Знакомство в чайхане",
+      "uz": ""
+    },
+    "task": {
+      "ru": "В чайхане к вам подсаживается Бекзод. Скажите, откуда вы, ответьте про язык и спросите его о языке.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "travel"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "bekzod",
+        "name": "Bekzod",
+        "role": {
+          "ru": "Гость чайханы",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "bekzod",
+        "line_en": "Assalomu alaykum! Men Bekzodman, buxorolikman. Siz qayerliksiz?",
+        "gloss": {
+          "ru": "Здравствуйте! Я Бекзод, из Бухары. А вы откуда родом?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, откуда вы: Men toshkentlikman. Или: Men Rossiyadanman.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "city",
+            "description": {
+              "ru": "Скажите, из какого вы города",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men toshkentlikman.",
+              "Vaalaykum assalom! Men toshkentlikman."
+            ],
+            "to": "language"
+          },
+          {
+            "intent": "country",
+            "description": {
+              "ru": "Скажите, из какой вы страны",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men Rossiyadanman.",
+              "Men Rossiyadanman, Moskvadanman."
+            ],
+            "to": "language"
+          }
+        ],
+        "end": null
+      },
+      "language": {
+        "speaker": "bekzod",
+        "line_en": "Siz oʻzbek tilini bilasizmi?",
+        "gloss": {
+          "ru": "Вы знаете узбекский язык?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Ha, bilaman. Или: Yoʻq, men ruscha gapiraman.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что знаете",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, bilaman.",
+              "Ha, oʻzbek tilini bilaman."
+            ],
+            "to": "city"
+          },
+          {
+            "intent": "russian",
+            "description": {
+              "ru": "Скажите, что говорите по-русски",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, men ruscha gapiraman.",
+              "Kechirasiz, men ruscha gapiraman."
+            ],
+            "to": "city"
+          }
+        ],
+        "end": null
+      },
+      "city": {
+        "speaker": "bekzod",
+        "line_en": "Men oʻzbekcha va ruscha gapiraman. Buxoro chiroyli shahar!",
+        "gloss": {
+          "ru": "Я говорю по-узбекски и по-русски. Бухара — красивый город!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите, на каком языке он говорит дома: Uyda qaysi tilda gapirasiz? Или скажите, что Ташкент тоже красивый.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask_lang",
+            "description": {
+              "ru": "Спросите, на каком языке он говорит дома",
+              "uz": ""
+            },
+            "examples_en": [
+              "Uyda qaysi tilda gapirasiz?",
+              "Siz uyda qaysi tilda gapirasiz?"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "toshkent",
+            "description": {
+              "ru": "Скажите, что Ташкент тоже красивый",
+              "uz": ""
+            },
+            "examples_en": [
+              "Toshkent ham chiroyli shahar!",
+              "Toshkent ham chiroyli."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "bekzod",
+        "line_en": "Uyda oʻzbekcha gapiramiz. Siz ham oʻzbekcha gapiring!",
+        "gloss": {
+          "ru": "Дома мы говорим по-узбекски. Говорите и вы по-узбекски!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы сказали, откуда вы, ответили про язык и спросили: Uyda qaysi tilda gapirasiz?",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "bekzod",
+        "line_en": "Ha, Toshkent ham chiroyli! Rahmat.",
+        "gloss": {
+          "ru": "Да, Ташкент тоже красивый! Спасибо.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы поддержали разговор о городах. Ещё можно спросить: Qaysi tilda gapirasiz?",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал, откуда он (-lik или -dan), ответил про язык и задал вопрос с qaysi.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.function.where-from",
+      "uz.a1.grammar.suffix-lik"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-03-kasb",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Кем вы работаете?",
+      "uz": ""
+    },
+    "task": {
+      "ru": "На дне рождения вы знакомитесь с Гульнорой. Расскажите о своей работе или учёбе и расспросите её.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "work",
+      "small_talk"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "gulnora",
+        "name": "Gulnora",
+        "role": {
+          "ru": "Гостья",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "gulnora",
+        "line_en": "Salom! Men Gulnoraman. Kasbingiz nima?",
+        "gloss": {
+          "ru": "Привет! Я Гульнора. Кем вы работаете?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Назовите профессию: Men muhandisman. Или: Men talabaman.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "job",
+            "description": {
+              "ru": "Назовите профессию",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men muhandisman.",
+              "Men shifokorman."
+            ],
+            "to": "where"
+          },
+          {
+            "intent": "student",
+            "description": {
+              "ru": "Скажите, что учитесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men talabaman.",
+              "Men hozir talabaman."
+            ],
+            "to": "where"
+          }
+        ],
+        "end": null
+      },
+      "where": {
+        "speaker": "gulnora",
+        "line_en": "Yaxshi! Qayerda ishlaysiz yoki oʻqiysiz?",
+        "gloss": {
+          "ru": "Отлично! Где вы работаете или учитесь?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите где, с -da: Men Toshkentda ishlayman. Или: Men universitetda oʻqiyman.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "work",
+            "description": {
+              "ru": "Скажите, где работаете",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men Toshkentda ishlayman.",
+              "Men maktabda ishlayman."
+            ],
+            "to": "her"
+          },
+          {
+            "intent": "study",
+            "description": {
+              "ru": "Скажите, где учитесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men universitetda oʻqiyman.",
+              "Universitetda oʻqiyman."
+            ],
+            "to": "her"
+          }
+        ],
+        "end": null
+      },
+      "her": {
+        "speaker": "gulnora",
+        "line_en": "Men oshpazman. Choyxonada ishlayman.",
+        "gloss": {
+          "ru": "Я повар. Работаю в чайхане.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите: Ishingiz yaqinmi? Или похвалите: Yaxshi ish!",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask_near",
+            "description": {
+              "ru": "Спросите, близко ли работа",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ishingiz yaqinmi?",
+              "Choyxona yaqinmi?"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "praise",
+            "description": {
+              "ru": "Похвалите профессию",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yaxshi ish!",
+              "Oshpaz — yaxshi kasb!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "gulnora",
+        "line_en": "Ha, ishim uyga yaqin. Piyoda boraman.",
+        "gloss": {
+          "ru": "Да, работа близко к дому. Хожу пешком.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы назвали профессию, сказали, где работаете или учитесь, и спросили о работе собеседницы.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "gulnora",
+        "line_en": "Rahmat! Menga ishim yoqadi.",
+        "gloss": {
+          "ru": "Спасибо! Мне нравится моя работа.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы поддержали разговор. Ещё можно спросить о работе: Ishingiz yaqinmi?",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал профессию с личным окончанием, сказал, где работает (-da), и задал вопрос о работе.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.function.talk-job",
+      "uz.a1.vocabulary.jobs"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-04-oila",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Семейное фото",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Малика показывает семейное фото. Спросите, кто это, и расскажите о своей семье.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "home"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "malika",
+        "name": "Malika",
+        "role": {
+          "ru": "Подруга",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "malika",
+        "line_en": "Mana, bu mening oilam!",
+        "gloss": {
+          "ru": "Вот моя семья!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите, кто это: Bu kim? Или скажите: Oilangiz katta!",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "who",
+            "description": {
+              "ru": "Спросите, кто это",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bu kim?",
+              "Kechirasiz, bu kim?"
+            ],
+            "to": "brother"
+          },
+          {
+            "intent": "big",
+            "description": {
+              "ru": "Скажите, что семья большая",
+              "uz": ""
+            },
+            "examples_en": [
+              "Oilangiz katta!",
+              "Oilangiz juda katta!"
+            ],
+            "to": "brother"
+          }
+        ],
+        "end": null
+      },
+      "brother": {
+        "speaker": "malika",
+        "line_en": "Bu mening akam Sardor. U muhandis.",
+        "gloss": {
+          "ru": "Это мой старший брат Сардор. Он инженер.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Расскажите о своём брате или сестре: Mening akam … Или спросите: Akangiz qayerda ishlaydi?",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tell",
+            "description": {
+              "ru": "Расскажите о своём брате или сестре",
+              "uz": ""
+            },
+            "examples_en": [
+              "Mening akam ham muhandis.",
+              "Mening opam shifokor."
+            ],
+            "to": "you"
+          },
+          {
+            "intent": "ask",
+            "description": {
+              "ru": "Спросите, где он работает",
+              "uz": ""
+            },
+            "examples_en": [
+              "Akangiz qayerda ishlaydi?",
+              "U qayerda ishlaydi?"
+            ],
+            "to": "you"
+          }
+        ],
+        "end": null
+      },
+      "you": {
+        "speaker": "malika",
+        "line_en": "U Toshkentda ishlaydi. Sizning ukangiz yoki singlingiz bormi?",
+        "gloss": {
+          "ru": "Он работает в Ташкенте. А у вас есть младший брат или сестра?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Ha, mening singlim bor. Или: Yoʻq, ukam yoʻq.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что есть",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, mening singlim bor.",
+              "Ha, ukam bor."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Скажите, что нет",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, ukam yoʻq.",
+              "Yoʻq. Mening akam bor."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "malika",
+        "line_en": "Juda yaxshi! Singlingizga salom!",
+        "gloss": {
+          "ru": "Как здорово! Привет вашей сестре!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы спросили о семье на фото и рассказали о своей: akam, opam, singlim.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "malika",
+        "line_en": "Mayli! Akangizga salom!",
+        "gloss": {
+          "ru": "Ладно! Привет вашему брату!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы ответили про свою семью. Притяжательные окончания: akam, akangiz, akasi.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик спросил о членах семьи и рассказал о своих с окончаниями -im, -ingiz, -i.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.function.talk-family",
+      "uz.a1.grammar.possessive"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-05-sonlar",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Считаем в классе",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Учитель Азиз проверяет счёт: посчитайте книги, тетради и студентов в комнате.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "aziz",
+        "name": "Aziz",
+        "role": {
+          "ru": "Учитель",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "aziz",
+        "line_en": "Salom! Bu yerda nechta kitob bor?",
+        "gloss": {
+          "ru": "Привет! Сколько здесь книг?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Посчитайте и ответьте: Toʻrtta kitob. Или просто: Toʻrtta.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "four",
+            "description": {
+              "ru": "Ответьте полной фразой",
+              "uz": ""
+            },
+            "examples_en": [
+              "Toʻrtta kitob.",
+              "Bu yerda toʻrtta kitob bor."
+            ],
+            "to": "notebooks"
+          },
+          {
+            "intent": "count",
+            "description": {
+              "ru": "Посчитайте вслух",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bir, ikki, uch, toʻrt. Toʻrtta!",
+              "Toʻrtta."
+            ],
+            "to": "notebooks"
+          }
+        ],
+        "end": null
+      },
+      "notebooks": {
+        "speaker": "aziz",
+        "line_en": "Toʻgʻri! Nechta daftar bor?",
+        "gloss": {
+          "ru": "Верно! А сколько тетрадей?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Beshta daftar bor.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "five",
+            "description": {
+              "ru": "Скажите, что тетрадей пять",
+              "uz": ""
+            },
+            "examples_en": [
+              "Beshta daftar bor.",
+              "Beshta."
+            ],
+            "to": "students"
+          },
+          {
+            "intent": "six",
+            "description": {
+              "ru": "Скажите, что тетрадей шесть",
+              "uz": ""
+            },
+            "examples_en": [
+              "Oltita daftar.",
+              "Oltita daftar bor."
+            ],
+            "to": "students"
+          }
+        ],
+        "end": null
+      },
+      "students": {
+        "speaker": "aziz",
+        "line_en": "Yaxshi! Xonada nechta talaba bor?",
+        "gloss": {
+          "ru": "Хорошо! Сколько студентов в комнате?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Посчитайте до восьми и ответьте: Sakkizta talaba bor.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "eight",
+            "description": {
+              "ru": "Скажите, что студентов восемь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Sakkizta talaba bor.",
+              "Bir, ikki… sakkiz! Sakkizta."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "nine",
+            "description": {
+              "ru": "Скажите, что студентов девять",
+              "uz": ""
+            },
+            "examples_en": [
+              "Toʻqqizta talaba.",
+              "Toʻqqizta."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "aziz",
+        "line_en": "Juda yaxshi! Toʻgʻri, sakkizta.",
+        "gloss": {
+          "ru": "Отлично! Верно, восемь.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы посчитали книги, тетради и студентов и ответили на вопрос nechta? с -ta.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "aziz",
+        "line_en": "Yoʻq, sakkizta. Bir, ikki… sakkiz!",
+        "gloss": {
+          "ru": "Нет, восемь. Раз, два… восемь!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Почти! Пересчитайте вслух до восьми: bir, ikki, uch, toʻrt, besh, olti, yetti, sakkiz.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик посчитал предметы и ответил на nechta? формой с -ta.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.vocabulary.numbers",
+      "uz.a1.grammar.question-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-06-yosh",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "День рождения Шахзоды",
+      "uz": ""
+    },
+    "task": {
+      "ru": "У Шахзоды день рождения. Поздравьте её, скажите свой возраст и спросите о возрасте её брата.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A1",
+    "difficulty": 1,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "shahzoda",
+        "name": "Shahzoda",
+        "role": {
+          "ru": "Именинница",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "shahzoda",
+        "line_en": "Salom! Bugun mening tugʻilgan kunim!",
+        "gloss": {
+          "ru": "Привет! Сегодня мой день рождения!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поздравьте: Tugʻilgan kuningiz muborak!",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "congrats",
+            "description": {
+              "ru": "Поздравьте с днём рождения",
+              "uz": ""
+            },
+            "examples_en": [
+              "Tugʻilgan kuningiz muborak!",
+              "Salom, Shahzoda! Tugʻilgan kuningiz muborak!"
+            ],
+            "to": "age"
+          },
+          {
+            "intent": "surprise",
+            "description": {
+              "ru": "Удивитесь и поздравьте",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bugunmi? Muborak!",
+              "Muborak, Shahzoda!"
+            ],
+            "to": "age"
+          }
+        ],
+        "end": null
+      },
+      "age": {
+        "speaker": "shahzoda",
+        "line_en": "Rahmat! Men bugun yigirma yoshdaman.",
+        "gloss": {
+          "ru": "Спасибо! Мне сегодня двадцать.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите свой возраст: Men … yoshdaman. Или спросите: Akangiz necha yoshda?",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "mine",
+            "description": {
+              "ru": "Скажите свой возраст",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men oʻttiz yoshdaman.",
+              "Men ham yigirma yoshdaman!"
+            ],
+            "to": "plov"
+          },
+          {
+            "intent": "ask",
+            "description": {
+              "ru": "Спросите о возрасте брата или сестры",
+              "uz": ""
+            },
+            "examples_en": [
+              "Akangiz necha yoshda?",
+              "Opangiz necha yoshda?"
+            ],
+            "to": "plov"
+          }
+        ],
+        "end": null
+      },
+      "plov": {
+        "speaker": "shahzoda",
+        "line_en": "Akam yigirma besh yoshda. Mana, osh! Marhamat!",
+        "gloss": {
+          "ru": "Моему брату двадцать пять. Вот плов! Угощайтесь!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поблагодарите: Rahmat! Или спросите про её брата: Akangiz shu yerdami?",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите за угощение",
+              "uz": ""
+            },
+            "examples_en": [
+              "Rahmat! Osh juda mazali!",
+              "Rahmat, Shahzoda!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "brother",
+            "description": {
+              "ru": "Спросите, здесь ли её брат",
+              "uz": ""
+            },
+            "examples_en": [
+              "Akangiz shu yerdami?",
+              "Akangiz qayerda?"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "shahzoda",
+        "line_en": "Marhamat, yana oling!",
+        "gloss": {
+          "ru": "Пожалуйста, берите ещё!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы поздравили с днём рождения, поговорили о возрасте и поблагодарили за угощение.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "shahzoda",
+        "line_en": "Ha, mana akam! Uning ismi Rustam.",
+        "gloss": {
+          "ru": "Да, вот мой брат! Его зовут Рустам.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы поддержали разговор о семье. Возраст: Men … yoshdaman, Akangiz necha yoshda?",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик поздравил (Tugʻilgan kuningiz muborak!), назвал возраст с yoshdaman и спросил о чужом возрасте.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.function.age",
+      "uz.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-07-soat",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "На остановке",
+      "uz": ""
+    },
+    "task": {
+      "ru": "На остановке Нилуфар спрашивает время. Ответьте, скажите, куда едете, и договоритесь о встрече.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "travel"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "nilufar",
+        "name": "Nilufar",
+        "role": {
+          "ru": "Девушка на остановке",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "nilufar",
+        "line_en": "Kechirasiz, hozir soat necha?",
+        "gloss": {
+          "ru": "Извините, который сейчас час?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Назовите время: Hozir soat besh. Или: Soat besh yarim.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "time",
+            "description": {
+              "ru": "Назовите время",
+              "uz": ""
+            },
+            "examples_en": [
+              "Hozir soat besh.",
+              "Soat besh yarim."
+            ],
+            "to": "bus"
+          },
+          {
+            "intent": "sorry",
+            "description": {
+              "ru": "Скажите, что не знаете",
+              "uz": ""
+            },
+            "examples_en": [
+              "Kechirasiz, bilmayman.",
+              "Bilmayman, soatim yoʻq."
+            ],
+            "to": "bus"
+          }
+        ],
+        "end": null
+      },
+      "bus": {
+        "speaker": "nilufar",
+        "line_en": "Rahmat! Avtobus soat oltida keladi. Siz qayerga borasiz?",
+        "gloss": {
+          "ru": "Спасибо! Автобус приходит в шесть. А вы куда едете?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, куда едете: Men uyga boraman. Или: Men Chorsuga boraman.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "home",
+            "description": {
+              "ru": "Скажите, что едете домой",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men uyga boraman.",
+              "Uyga boraman."
+            ],
+            "to": "evening"
+          },
+          {
+            "intent": "chorsu",
+            "description": {
+              "ru": "Скажите, что едете на Чорсу",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men Chorsuga boraman.",
+              "Chorsu bozoriga boraman."
+            ],
+            "to": "evening"
+          }
+        ],
+        "end": null
+      },
+      "evening": {
+        "speaker": "nilufar",
+        "line_en": "Kechqurun vaqtingiz bormi? Choyxonaga boramizmi?",
+        "gloss": {
+          "ru": "Вечером у вас есть время? Пойдём в чайхану?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Согласитесь и назовите время: Ha, soat yettida. Или: Yoʻq, kechqurun bandman.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Согласитесь и назовите время",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, vaqtim bor. Soat yettida?",
+              "Ha, soat yetti yarimda."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "busy",
+            "description": {
+              "ru": "Скажите, что заняты",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, kechqurun bandman.",
+              "Kechirasiz, bugun bandman."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "nilufar",
+        "line_en": "Yaxshi, soat yettida choyxonada!",
+        "gloss": {
+          "ru": "Хорошо, в семь в чайхане!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы назвали время, сказали, куда едете, и договорились о встрече: soat yettida.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "nilufar",
+        "line_en": "Mayli, unda ertaga!",
+        "gloss": {
+          "ru": "Ладно, тогда завтра!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы вежливо отказались: Kechqurun bandman. Время встречи — с -da: soat yettida.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал время (soat …, yarim), ответил на вопрос qayerga? и назвал время встречи с -da.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.function.tell-time",
+      "uz.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-08-hafta",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Когда в библиотеку?",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Сардор зовёт вас в библиотеку. Выберите день и договоритесь о времени.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "sardor",
+        "name": "Sardor",
+        "role": {
+          "ru": "Одногруппник",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "sardor",
+        "line_en": "Salom! Kutubxonaga boramizmi?",
+        "gloss": {
+          "ru": "Привет! Пойдём в библиотеку?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите, когда: Qachon boramiz? Или согласитесь: Ha, boramiz!",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "when",
+            "description": {
+              "ru": "Спросите, когда пойдёте",
+              "uz": ""
+            },
+            "examples_en": [
+              "Qachon boramiz?",
+              "Ha! Qaysi kuni?"
+            ],
+            "to": "day"
+          },
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Согласитесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, boramiz!",
+              "Yaxshi, boramiz."
+            ],
+            "to": "day"
+          }
+        ],
+        "end": null
+      },
+      "day": {
+        "speaker": "sardor",
+        "line_en": "Seshanba yoki payshanba kuni boramizmi?",
+        "gloss": {
+          "ru": "Пойдём во вторник или в четверг?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Выберите день: Seshanba kuni boramiz. Или: Payshanba kuni, iltimos.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tuesday",
+            "description": {
+              "ru": "Выберите вторник",
+              "uz": ""
+            },
+            "examples_en": [
+              "Seshanba kuni boramiz.",
+              "Seshanba yaxshi."
+            ],
+            "to": "time"
+          },
+          {
+            "intent": "thursday",
+            "description": {
+              "ru": "Выберите четверг",
+              "uz": ""
+            },
+            "examples_en": [
+              "Payshanba kuni boramiz.",
+              "Payshanba kuni, iltimos."
+            ],
+            "to": "time"
+          }
+        ],
+        "end": null
+      },
+      "time": {
+        "speaker": "sardor",
+        "line_en": "Yaxshi! Soat nechada?",
+        "gloss": {
+          "ru": "Отлично! Во сколько?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Назовите время с -da: Soat toʻrtda. Или: Kechqurun, soat oltida.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "four",
+            "description": {
+              "ru": "Предложите четыре часа",
+              "uz": ""
+            },
+            "examples_en": [
+              "Soat toʻrtda.",
+              "Soat toʻrtda, mayli?"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "six",
+            "description": {
+              "ru": "Предложите шесть вечера",
+              "uz": ""
+            },
+            "examples_en": [
+              "Kechqurun, soat oltida.",
+              "Soat oltida."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "sardor",
+        "line_en": "Yaxshi, soat toʻrtda kutubxonada!",
+        "gloss": {
+          "ru": "Отлично, в четыре в библиотеке!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы договорились о дне и времени: … kuni, soat toʻrtda.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "sardor",
+        "line_en": "Mayli, lekin kutubxona soat oltida yopiq.",
+        "gloss": {
+          "ru": "Ладно, но в шесть библиотека закрыта.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы договорились о дне, но в шесть библиотека закрыта. Предложите раньше: soat toʻrtda.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик выбрал день недели с kuni и назвал время встречи с -da.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.vocabulary.days",
+      "uz.a1.function.daily-plans"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-09-bugun",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Выходной",
+      "uz": ""
+    },
+    "task": {
+      "ru": "В выходной звонит Азиз. Расскажите о сегодняшнем дне, о вчерашнем и ответьте, придёте ли завтра.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "aziz",
+        "name": "Aziz",
+        "role": {
+          "ru": "Друг",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "aziz",
+        "line_en": "Salom! Bugun nima qilasiz?",
+        "gloss": {
+          "ru": "Привет! Что вы делаете сегодня?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Расскажите о сегодня: Bugun uyda dam olaman. Или: Bugun bozorga boraman.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "rest",
+            "description": {
+              "ru": "Скажите, что отдыхаете дома",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bugun uyda dam olaman.",
+              "Bugun dam olaman."
+            ],
+            "to": "yesterday"
+          },
+          {
+            "intent": "go",
+            "description": {
+              "ru": "Скажите, куда идёте",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bugun bozorga boraman.",
+              "Bugun kutubxonaga boraman."
+            ],
+            "to": "yesterday"
+          }
+        ],
+        "end": null
+      },
+      "yesterday": {
+        "speaker": "aziz",
+        "line_en": "Kecha qayerda edingiz? Choyxonada yoʻq edingiz.",
+        "gloss": {
+          "ru": "Где вы были вчера? В чайхане вас не было.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, где были: Kecha uyda edim. Или: Kecha ishda edim.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "home",
+            "description": {
+              "ru": "Скажите, что были дома",
+              "uz": ""
+            },
+            "examples_en": [
+              "Kecha uyda edim.",
+              "Kecha men uyda edim."
+            ],
+            "to": "tomorrow"
+          },
+          {
+            "intent": "work",
+            "description": {
+              "ru": "Скажите, что были на работе или в другом городе",
+              "uz": ""
+            },
+            "examples_en": [
+              "Kecha ishda edim.",
+              "Kecha Samarqandda edim."
+            ],
+            "to": "tomorrow"
+          }
+        ],
+        "end": null
+      },
+      "tomorrow": {
+        "speaker": "aziz",
+        "line_en": "Ertaga choyxonaga kelasizmi?",
+        "gloss": {
+          "ru": "Завтра придёте в чайхану?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Ha, ertaga kelaman. Или: Yoʻq, ertaga ishga boraman.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что придёте",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, ertaga kelaman.",
+              "Ha, albatta kelaman!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Скажите, что не сможете",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, ertaga ishga boraman.",
+              "Kechirasiz, ertaga bandman."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "aziz",
+        "line_en": "Juda yaxshi! Ertaga soat beshda kutaman.",
+        "gloss": {
+          "ru": "Отлично! Жду завтра в пять.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали о сегодня, вчера и завтра: dam olaman, uyda edim, ertaga kelaman.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "aziz",
+        "line_en": "Mayli, keyin boramiz.",
+        "gloss": {
+          "ru": "Ладно, сходим потом.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы рассказали о планах и вежливо отказались. Согласие: Ha, ertaga kelaman.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик рассказал о сегодня (настоящее-будущее), о вчера (edim) и ответил о завтрашних планах.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.function.daily-plans",
+      "uz.a1.grammar.present-future"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-10-joylar",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Где аптека?",
+      "uz": ""
+    },
+    "task": {
+      "ru": "В незнакомом районе вы ищете аптеку. Спросите прохожего, где она, и уточните, где метро.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "travel",
+      "small_talk"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "rustam",
+        "name": "Rustam aka",
+        "role": {
+          "ru": "Прохожий",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "rustam",
+        "line_en": "Assalomu alaykum! Qayerga borasiz?",
+        "gloss": {
+          "ru": "Здравствуйте! Куда вы идёте?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите, где аптека: Kechirasiz, dorixona qayerda?",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask",
+            "description": {
+              "ru": "Спросите, где аптека",
+              "uz": ""
+            },
+            "examples_en": [
+              "Kechirasiz, dorixona qayerda?",
+              "Dorixona qayerda?"
+            ],
+            "to": "pharmacy"
+          },
+          {
+            "intent": "go",
+            "description": {
+              "ru": "Скажите, что идёте в аптеку",
+              "uz": ""
+            },
+            "examples_en": [
+              "Dorixonaga boraman.",
+              "Men dorixonaga boraman."
+            ],
+            "to": "pharmacy"
+          }
+        ],
+        "end": null
+      },
+      "pharmacy": {
+        "speaker": "rustam",
+        "line_en": "Dorixona metro yonida.",
+        "gloss": {
+          "ru": "Аптека рядом с метро.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите, где метро: Metro qayerda? Или: Metro yaqinmi?",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "where_metro",
+            "description": {
+              "ru": "Спросите, где метро",
+              "uz": ""
+            },
+            "examples_en": [
+              "Metro qayerda?",
+              "Kechirasiz, metro qayerda?"
+            ],
+            "to": "metro"
+          },
+          {
+            "intent": "near",
+            "description": {
+              "ru": "Спросите, близко ли метро",
+              "uz": ""
+            },
+            "examples_en": [
+              "Metro yaqinmi?",
+              "Metro uzoqmi?"
+            ],
+            "to": "metro"
+          }
+        ],
+        "end": null
+      },
+      "metro": {
+        "speaker": "rustam",
+        "line_en": "Metro yaqin. Bekat ham shu yerda.",
+        "gloss": {
+          "ru": "Метро близко. И остановка здесь же.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поблагодарите: Katta rahmat! Или скажите: Piyoda boraman.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "thanks",
+            "description": {
+              "ru": "Поблагодарите",
+              "uz": ""
+            },
+            "examples_en": [
+              "Katta rahmat!",
+              "Rahmat, aka!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "walk",
+            "description": {
+              "ru": "Скажите, что пойдёте пешком",
+              "uz": ""
+            },
+            "examples_en": [
+              "Piyoda boraman. Rahmat!",
+              "Yaxshi, piyoda boraman."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "rustam",
+        "line_en": "Arzimaydi! Yaxshi boring!",
+        "gloss": {
+          "ru": "Не за что! Счастливого пути!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы спросили дорогу с qayerda? и поблагодарили. Места — с -da: metro yonida, shu yerda.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "rustam",
+        "line_en": "Ha, yaqin, piyoda besh daqiqa.",
+        "gloss": {
+          "ru": "Да, близко, пешком пять минут.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы поняли дорогу. Не забудьте поблагодарить: Katta rahmat!",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик спросил qayerda? о месте и понял ответ с -da (yonida, shu yerda).",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.vocabulary.places",
+      "uz.a1.grammar.case-da",
+      "uz.a1.grammar.question-words"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-11-yol",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Как пройти?",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Вы с Камолой выходите из метро. Скажите, куда идёте, объясните ей дорогу и подскажите, далеко ли.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "kamola",
+        "name": "Kamola",
+        "role": {
+          "ru": "Попутчица",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "kamola",
+        "line_en": "Salom! Men buvimning qishlogʻiga boraman. Siz qayerga borasiz?",
+        "gloss": {
+          "ru": "Привет! Я еду в деревню к бабушке. А вы куда?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, куда идёте: Men universitetga boraman. Или: Men uyga boraman.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "uni",
+            "description": {
+              "ru": "Скажите, что идёте в университет",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men universitetga boraman.",
+              "Universitetga boraman."
+            ],
+            "to": "stop"
+          },
+          {
+            "intent": "home",
+            "description": {
+              "ru": "Скажите, что идёте домой",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men uyga boraman.",
+              "Uyga boraman."
+            ],
+            "to": "stop"
+          }
+        ],
+        "end": null
+      },
+      "stop": {
+        "speaker": "kamola",
+        "line_en": "Avtobus bekati qayerda? Bilasizmi?",
+        "gloss": {
+          "ru": "Где автобусная остановка? Знаете?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Объясните: Toʻgʻriga boring, keyin oʻngga.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "right",
+            "description": {
+              "ru": "Объясните: прямо, потом направо",
+              "uz": ""
+            },
+            "examples_en": [
+              "Toʻgʻriga boring, keyin oʻngga.",
+              "Toʻgʻriga, keyin oʻngga."
+            ],
+            "to": "far"
+          },
+          {
+            "intent": "left",
+            "description": {
+              "ru": "Объясните: налево",
+              "uz": ""
+            },
+            "examples_en": [
+              "Chapga boring, bekat yaqin.",
+              "Chapga boring."
+            ],
+            "to": "far"
+          }
+        ],
+        "end": null
+      },
+      "far": {
+        "speaker": "kamola",
+        "line_en": "Rahmat! Bekat uzoqmi yoki yaqin?",
+        "gloss": {
+          "ru": "Спасибо! Остановка далеко или близко?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Yaqin, piyoda besh daqiqa. Или: Uzoq emas.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "near",
+            "description": {
+              "ru": "Скажите, что близко",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yaqin, piyoda besh daqiqa.",
+              "Yaqin, piyoda boring."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "not_far",
+            "description": {
+              "ru": "Скажите, что недалеко",
+              "uz": ""
+            },
+            "examples_en": [
+              "Uzoq emas.",
+              "Yoʻq, uzoq emas."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "kamola",
+        "line_en": "Katta rahmat! Xayr!",
+        "gloss": {
+          "ru": "Большое спасибо! Пока!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы сказали, куда идёте (-ga), и объяснили дорогу: toʻgʻriga, oʻngga, piyoda.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "kamola",
+        "line_en": "Yaxshi, rahmat! Unda piyoda boraman.",
+        "gloss": {
+          "ru": "Хорошо, спасибо! Тогда пойду пешком.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы помогли с дорогой. Ещё можно сказать, сколько идти: piyoda besh daqiqa.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал, куда идёт, с -ga и объяснил дорогу: toʻgʻriga, oʻngga, chapga.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.grammar.case-ga",
+      "uz.a1.function.directions"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-12-bor",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Перед уроком",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Перед уроком Бекзод проверяет, всё ли у вас с собой. Скажите, что у вас есть и чего нет, и попросите ручку.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study",
+      "work"
+    ],
+    "topics": [
+      "small_talk",
+      "study"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "bekzod",
+        "name": "Bekzod",
+        "role": {
+          "ru": "Одногруппник",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "bekzod",
+        "line_en": "Salom! Dars hozir. Sizda daftar bormi?",
+        "gloss": {
+          "ru": "Привет! Урок сейчас. У вас есть тетрадь?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Ha, menda daftar bor. Или: Yoʻq, menda daftar yoʻq.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что тетрадь есть",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, menda daftar bor.",
+              "Ha, bor."
+            ],
+            "to": "pen"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Скажите, что тетради нет",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, menda daftar yoʻq.",
+              "Kechirasiz, daftar yoʻq."
+            ],
+            "to": "pen"
+          }
+        ],
+        "end": null
+      },
+      "pen": {
+        "speaker": "bekzod",
+        "line_en": "Ruchkangiz ham bormi?",
+        "gloss": {
+          "ru": "А ручка у вас тоже есть?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Попросите ручку: Yoʻq. Sizda ruchka bormi?",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "ask",
+            "description": {
+              "ru": "Скажите, что ручки нет, и спросите",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq. Sizda ruchka bormi?",
+              "Menda ruchka yoʻq. Sizda bormi?"
+            ],
+            "to": "computer"
+          },
+          {
+            "intent": "have",
+            "description": {
+              "ru": "Скажите, что ручка есть",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, ruchkam bor.",
+              "Ha, menda ruchka bor."
+            ],
+            "to": "computer"
+          }
+        ],
+        "end": null
+      },
+      "computer": {
+        "speaker": "bekzod",
+        "line_en": "Mana, marhamat. Kompyuteringiz bormi? Bugun dars kompyuterda.",
+        "gloss": {
+          "ru": "Вот, пожалуйста. А у вас есть компьютер? Сегодня урок на компьютере.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Ha, menda kompyuter bor. Или: Yoʻq, lekin telefonim bor.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что компьютер есть",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, menda kompyuter bor.",
+              "Ha, kompyuterim bor."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "phone",
+            "description": {
+              "ru": "Скажите, что есть только телефон",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, lekin telefonim bor.",
+              "Kompyuter yoʻq, telefon bor."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "bekzod",
+        "line_en": "Juda yaxshi! Dars soat uchda.",
+        "gloss": {
+          "ru": "Отлично! Урок в три.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы сказали, что у вас есть и чего нет: menda … bor, … yoʻq, и спросили: Sizda … bormi?",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "bekzod",
+        "line_en": "Mayli, telefon ham boʻladi.",
+        "gloss": {
+          "ru": "Ладно, телефон тоже подойдёт.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы ответили с lekin: Kompyuter yoʻq, lekin telefonim bor. Можно и полностью: Menda kompyuter yoʻq.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал Menda … bor / yoʻq и задал вопрос Sizda … bormi?",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.grammar.bor-yoq",
+      "uz.a1.grammar.case-da"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-13-ovqat",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Ужин у Дилнозы",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Семейный ужин у Дилнозы. Скажите, что будете есть, попросите соль или хлеб и похвалите плов.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "food",
+      "home"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "dilnoza",
+        "name": "Dilnoza",
+        "role": {
+          "ru": "Хозяйка",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "dilnoza",
+        "line_en": "Marhamat, oʻtiring! Mana, osh va shoʻrva.",
+        "gloss": {
+          "ru": "Пожалуйста, садитесь! Вот плов и шурпа.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поблагодарите и скажите, что будете есть: Rahmat! Men osh yeyman.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "plov",
+            "description": {
+              "ru": "Скажите, что будете плов",
+              "uz": ""
+            },
+            "examples_en": [
+              "Rahmat! Men osh yeyman.",
+              "Rahmat, oshni olaman."
+            ],
+            "to": "salt"
+          },
+          {
+            "intent": "soup",
+            "description": {
+              "ru": "Скажите, что будете шурпу",
+              "uz": ""
+            },
+            "examples_en": [
+              "Rahmat! Men shoʻrva ichaman.",
+              "Shoʻrvani olaman, rahmat."
+            ],
+            "to": "salt"
+          }
+        ],
+        "end": null
+      },
+      "salt": {
+        "speaker": "dilnoza",
+        "line_en": "Yoqimli ishtaha! Non ham oling.",
+        "gloss": {
+          "ru": "Приятного аппетита! Берите и хлеб.",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Попросите соль: Tuzni bering, iltimos.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "salt",
+            "description": {
+              "ru": "Попросите соль",
+              "uz": ""
+            },
+            "examples_en": [
+              "Tuzni bering, iltimos.",
+              "Kechirasiz, tuzni bering."
+            ],
+            "to": "praise"
+          },
+          {
+            "intent": "bread",
+            "description": {
+              "ru": "Попросите хлеб",
+              "uz": ""
+            },
+            "examples_en": [
+              "Rahmat, nonni bering.",
+              "Nonni bering, iltimos."
+            ],
+            "to": "praise"
+          }
+        ],
+        "end": null
+      },
+      "praise": {
+        "speaker": "dilnoza",
+        "line_en": "Marhamat! Osh mazalimi?",
+        "gloss": {
+          "ru": "Пожалуйста! Плов вкусный?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Похвалите: Ha, osh juda mazali! Или попросите добавки: Yana bering, iltimos.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tasty",
+            "description": {
+              "ru": "Похвалите плов",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, osh juda mazali!",
+              "Juda mazali, rahmat!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "more",
+            "description": {
+              "ru": "Попросите добавки",
+              "uz": ""
+            },
+            "examples_en": [
+              "Mazali! Yana bering, iltimos.",
+              "Yana osh bering, iltimos."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "dilnoza",
+        "line_en": "Rahmat! Oshni onam pishiradi.",
+        "gloss": {
+          "ru": "Спасибо! Плов у нас готовит мама.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы попросили передать соль или хлеб с -ni и похвалили плов: Osh juda mazali!",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "dilnoza",
+        "line_en": "Marhamat, yana oling!",
+        "gloss": {
+          "ru": "Пожалуйста, берите ещё!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы попросили добавки — хозяйка рада. Похвала: Osh juda mazali!",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик назвал блюдо, попросил передать продукт с -ni (Tuzni bering) и похвалил еду.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.vocabulary.food",
+      "uz.a1.grammar.case-ni"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-14-ichimlik",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Что вы едите на завтрак?",
+      "uz": ""
+    },
+    "task": {
+      "ru": "На перемене Сардор спрашивает о еде. Расскажите о завтраке, напитках и о том, кто готовит ужин.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "food"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "sardor",
+        "name": "Sardor",
+        "role": {
+          "ru": "Одногруппник",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "sardor",
+        "line_en": "Salom! Siz ertalab nima yeysiz?",
+        "gloss": {
+          "ru": "Привет! Что вы едите утром?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Расскажите о завтраке: Nonushtaga tuxum va non yeyman.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "eggs",
+            "description": {
+              "ru": "Скажите, что едите яйца и хлеб",
+              "uz": ""
+            },
+            "examples_en": [
+              "Nonushtaga tuxum va non yeyman.",
+              "Tuxum va non yeyman."
+            ],
+            "to": "drink"
+          },
+          {
+            "intent": "fruit",
+            "description": {
+              "ru": "Скажите, что едите фрукты",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men meva yeyman.",
+              "Ertalab meva yeyman."
+            ],
+            "to": "drink"
+          }
+        ],
+        "end": null
+      },
+      "drink": {
+        "speaker": "sardor",
+        "line_en": "Men ham! Choy ichasizmi yoki qahva?",
+        "gloss": {
+          "ru": "Я тоже! Вы пьёте чай или кофе?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, что пьёте: Men choy ichaman. Или: Men qahva ichaman.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tea",
+            "description": {
+              "ru": "Скажите, что пьёте чай",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men choy ichaman.",
+              "Choy ichaman, qahva ichmayman."
+            ],
+            "to": "dinner"
+          },
+          {
+            "intent": "coffee",
+            "description": {
+              "ru": "Скажите, что пьёте кофе",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men qahva ichaman.",
+              "Ertalab qahva ichaman."
+            ],
+            "to": "dinner"
+          }
+        ],
+        "end": null
+      },
+      "dinner": {
+        "speaker": "sardor",
+        "line_en": "Kechki ovqatni kim pishiradi? Siz pishirasizmi?",
+        "gloss": {
+          "ru": "Кто у вас готовит ужин? Вы готовите?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Ha, men pishiraman. Или: Yoʻq, onam pishiradi.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "me",
+            "description": {
+              "ru": "Скажите, что готовите сами",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, men pishiraman.",
+              "Ha, kechki ovqatni men pishiraman."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "mom",
+            "description": {
+              "ru": "Скажите, что готовит мама",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, onam pishiradi.",
+              "Onam pishiradi, men pishirmayman."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "sardor",
+        "line_en": "Juda yaxshi! Men pishirmayman, men faqat yeyman!",
+        "gloss": {
+          "ru": "Здорово! А я не готовлю, я только ем!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы рассказали о завтраке, напитках и ужине в настоящем-будущем времени: yeyman, ichaman, pishiraman.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "sardor",
+        "line_en": "Mening onam ham pishiradi.",
+        "gloss": {
+          "ru": "И у меня мама готовит.",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы ответили про семью: onam pishiradi. О себе: men pishiraman / men pishirmayman.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик рассказал о еде и напитках формами ichaman, yeyman, pishiraman и отрицанием ichmayman.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.grammar.present-future",
+      "uz.a1.vocabulary.food"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-15-bozor",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Базар Чорсу",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Базар Чорсу. Спросите цену фруктов, поторгуйтесь и купите один или два кило.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "shopping",
+      "food"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "olim",
+        "name": "Olim aka",
+        "role": {
+          "ru": "Продавец фруктов",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "olim",
+        "line_en": "Assalomu alaykum! Marhamat, olma, uzum, qovun bor!",
+        "gloss": {
+          "ru": "Здравствуйте! Пожалуйста, есть яблоки, виноград, дыня!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Спросите цену: Olma qancha turadi?",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "apple",
+            "description": {
+              "ru": "Спросите цену яблок",
+              "uz": ""
+            },
+            "examples_en": [
+              "Olma qancha turadi?",
+              "Assalomu alaykum! Olma necha pul?"
+            ],
+            "to": "price"
+          },
+          {
+            "intent": "grapes",
+            "description": {
+              "ru": "Спросите цену винограда",
+              "uz": ""
+            },
+            "examples_en": [
+              "Uzum qancha turadi?",
+              "Uzumning narxi qancha?"
+            ],
+            "to": "price"
+          }
+        ],
+        "end": null
+      },
+      "price": {
+        "speaker": "olim",
+        "line_en": "Bir kilo oʻn besh ming soʻm. Juda shirin!",
+        "gloss": {
+          "ru": "Пятнадцать тысяч за кило. Очень сладкие!",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Поторгуйтесь: Qimmat! Oʻn mingga berasizmi? Или согласитесь: Yaxshi, ikki kilo bering.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "bargain",
+            "description": {
+              "ru": "Поторгуйтесь",
+              "uz": ""
+            },
+            "examples_en": [
+              "Qimmat! Oʻn mingga berasizmi?",
+              "Juda qimmat! Oʻn ikki mingga berasizmi?"
+            ],
+            "to": "deal"
+          },
+          {
+            "intent": "agree",
+            "description": {
+              "ru": "Согласитесь с ценой",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yaxshi, ikki kilo bering.",
+              "Mayli, bir kilo bering."
+            ],
+            "to": "deal"
+          }
+        ],
+        "end": null
+      },
+      "deal": {
+        "speaker": "olim",
+        "line_en": "Yaxshi! Necha kilo olasiz?",
+        "gloss": {
+          "ru": "Хорошо! Сколько кило возьмёте?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, сколько: Ikki kilo bering. Или: Bir kilo, iltimos.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "two",
+            "description": {
+              "ru": "Попросите два кило",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ikki kilo bering.",
+              "Ikki kilo olaman."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "one",
+            "description": {
+              "ru": "Попросите одно кило",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bir kilo, iltimos.",
+              "Bir kilo olaman."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "olim",
+        "line_en": "Mana, ikki kilo. Marhamat! Yana keling!",
+        "gloss": {
+          "ru": "Вот два кило. Пожалуйста! Приходите ещё!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы спросили цену, поговорили о ней и купили два кило: Qancha turadi? … mingga berasizmi?",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "olim",
+        "line_en": "Mana, bir kilo. Marhamat!",
+        "gloss": {
+          "ru": "Вот кило. Пожалуйста!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы купили кило. Чтобы взять больше: Ikki kilo bering.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик спросил цену (Qancha turadi?), понял ответ в сумах и назвал количество в кило.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.function.ask-price",
+      "uz.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-16-xohlamoq",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Покупки к празднику",
+      "uz": ""
+    },
+    "task": {
+      "ru": "На базаре вы покупаете фрукты к празднику. Скажите, что хотите купить, выберите и договоритесь об оплате.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "shopping"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "nilufar",
+        "name": "Nilufar",
+        "role": {
+          "ru": "Продавщица",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "nilufar",
+        "line_en": "Assalomu alaykum! Nima olmoqchisiz?",
+        "gloss": {
+          "ru": "Здравствуйте! Что хотите купить?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, что хотите купить: Men qovun sotib olmoqchiman.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "melon",
+            "description": {
+              "ru": "Скажите, что хотите дыню",
+              "uz": ""
+            },
+            "examples_en": [
+              "Men qovun sotib olmoqchiman.",
+              "Qovun olmoqchiman."
+            ],
+            "to": "choose"
+          },
+          {
+            "intent": "grapes",
+            "description": {
+              "ru": "Скажите, что хотите виноград",
+              "uz": ""
+            },
+            "examples_en": [
+              "Uzum olmoqchiman.",
+              "Men uzum sotib olmoqchiman."
+            ],
+            "to": "choose"
+          }
+        ],
+        "end": null
+      },
+      "choose": {
+        "speaker": "nilufar",
+        "line_en": "Mana, bu juda shirin. Qaysi birini olmoqchisiz?",
+        "gloss": {
+          "ru": "Вот, это очень сладкое. Какое хотите взять?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Выберите: Shuni olmoqchiman. Или спросите цену: Bu qancha turadi?",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "this",
+            "description": {
+              "ru": "Выберите вот это",
+              "uz": ""
+            },
+            "examples_en": [
+              "Shuni olmoqchiman.",
+              "Mana shuni olaman."
+            ],
+            "to": "pay"
+          },
+          {
+            "intent": "price",
+            "description": {
+              "ru": "Спросите цену",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bu qancha turadi?",
+              "Narxi qancha?"
+            ],
+            "to": "pay"
+          }
+        ],
+        "end": null
+      },
+      "pay": {
+        "speaker": "nilufar",
+        "line_en": "Yigirma ming soʻm. Karta yoki naqd pul?",
+        "gloss": {
+          "ru": "Двадцать тысяч сумов. Картой или наличными?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, как платите: Naqd pul toʻlayman. Или: Karta boʻladimi?",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "cash",
+            "description": {
+              "ru": "Заплатите наличными",
+              "uz": ""
+            },
+            "examples_en": [
+              "Naqd pul toʻlayman.",
+              "Mana, naqd pul."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "card",
+            "description": {
+              "ru": "Спросите про карту",
+              "uz": ""
+            },
+            "examples_en": [
+              "Karta boʻladimi?",
+              "Kartam bor. Boʻladimi?"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "nilufar",
+        "line_en": "Rahmat! Marhamat, yana keling!",
+        "gloss": {
+          "ru": "Спасибо! Приходите ещё!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы сказали, что хотите купить (-moqchiman), выбрали товар и заплатили наличными.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "nilufar",
+        "line_en": "Ha, boʻladi. Marhamat!",
+        "gloss": {
+          "ru": "Да, можно. Пожалуйста!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы договорились об оплате картой: Karta boʻladimi? Желание — с -moqchi: olmoqchiman.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал, что хочет купить, формой -moqchiman и договорился об оплате.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.grammar.moqchi",
+      "uz.a1.function.ask-price"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-17-yoqadi",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "Угощение у Малики",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Малика угощает вас фруктами и мороженым. Скажите, что вам нравится, а что нет, и ответьте про острую еду.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "food",
+      "hobbies"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "malika",
+        "name": "Malika",
+        "role": {
+          "ru": "Подруга",
+          "uz": ""
+        },
+        "voice": "uz-UZ"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "malika",
+        "line_en": "Marhamat, tarvuz va qovun! Sizga qaysi biri yoqadi?",
+        "gloss": {
+          "ru": "Угощайтесь, арбуз и дыня! Что вам больше нравится?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Скажите, что нравится: Menga qovun yoqadi.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "melon",
+            "description": {
+              "ru": "Скажите, что нравится дыня",
+              "uz": ""
+            },
+            "examples_en": [
+              "Menga qovun yoqadi.",
+              "Qovun! Menga qovun juda yoqadi."
+            ],
+            "to": "icecream"
+          },
+          {
+            "intent": "watermelon",
+            "description": {
+              "ru": "Скажите, что нравится арбуз",
+              "uz": ""
+            },
+            "examples_en": [
+              "Menga tarvuz yoqadi.",
+              "Tarvuz, iltimos!"
+            ],
+            "to": "icecream"
+          }
+        ],
+        "end": null
+      },
+      "icecream": {
+        "speaker": "malika",
+        "line_en": "Mana! Muzqaymoq ham bor. Yaxshi koʻrasizmi?",
+        "gloss": {
+          "ru": "Вот! Есть и мороженое. Любите?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Ha, muzqaymoqni yaxshi koʻraman! Или: Yoʻq, menga yoqmaydi.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что любите",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, muzqaymoqni yaxshi koʻraman!",
+              "Ha, juda yaxshi koʻraman!"
+            ],
+            "to": "spicy"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Скажите, что не нравится",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, menga yoqmaydi.",
+              "Rahmat, menga muzqaymoq yoqmaydi."
+            ],
+            "to": "spicy"
+          }
+        ],
+        "end": null
+      },
+      "spicy": {
+        "speaker": "malika",
+        "line_en": "Men achchiq ovqatni yaxshi koʻraman! Sizga achchiq ovqat yoqadimi?",
+        "gloss": {
+          "ru": "А я люблю острую еду! Вам нравится острое?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Ответьте: Ha, menga ham yoqadi! Или: Yoʻq, menga achchiq yoqmaydi.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "yes",
+            "description": {
+              "ru": "Скажите, что тоже любите острое",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, menga ham yoqadi!",
+              "Ha, achchiq ovqat mazali!"
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "no",
+            "description": {
+              "ru": "Скажите, что острое не нравится",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yoʻq, menga achchiq yoqmaydi.",
+              "Yoʻq, achchiq ovqatni yaxshi koʻrmayman."
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "malika",
+        "line_en": "Unda ertaga achchiq lagʻmon yeymiz!",
+        "gloss": {
+          "ru": "Тогда завтра едим острый лагман!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы сказали, что вам нравится и что нет, с menga … yoqadi и ответили про острую еду.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "malika",
+        "line_en": "Mayli, unda shirin ovqat pishiraman!",
+        "gloss": {
+          "ru": "Ладно, тогда приготовлю что-нибудь сладкое!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы вежливо сказали, что не любите острое: Menga achchiq yoqmaydi.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик сказал, что нравится, с menga … yoqadi, и ответил с yaxshi koʻraman / yoqmaydi.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.function.likes",
+      "uz.a1.grammar.case-ga"
+    ],
+    "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-18-choyxona",
+    "pair_id": "ru-uz",
+    "title": {
+      "ru": "В чайхане",
+      "uz": ""
+    },
+    "task": {
+      "ru": "Вы с друзьями в чайхане. Закажите чай и еду, попросите ещё пиалу и счёт.",
+      "uz": ""
+    },
+    "goals": [
+      "daily",
+      "travel",
+      "study"
+    ],
+    "topics": [
+      "food",
+      "travel"
+    ],
+    "level": "A1",
+    "difficulty": 2,
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "access": "free",
+    "characters": [
+      {
+        "id": "bekzod",
+        "name": "Bekzod",
+        "role": {
+          "ru": "Официант",
+          "uz": ""
+        },
+        "voice": "uz-UZ-m"
+      }
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "bekzod",
+        "line_en": "Assalomu alaykum, xush kelibsiz! Nima buyurtma qilasiz?",
+        "gloss": {
+          "ru": "Здравствуйте, добро пожаловать! Что будете заказывать?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Закажите чай и еду: Bir choynak choy va ikkita somsa, iltimos.",
+          "uz": ""
+        },
+        "recovery_point": true,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "tea_somsa",
+            "description": {
+              "ru": "Закажите чай и самсу",
+              "uz": ""
+            },
+            "examples_en": [
+              "Bir choynak choy va ikkita somsa, iltimos.",
+              "Choy va somsa, iltimos."
+            ],
+            "to": "more"
+          },
+          {
+            "intent": "lagmon",
+            "description": {
+              "ru": "Закажите лагман",
+              "uz": ""
+            },
+            "examples_en": [
+              "Menga lagʻmon va choy, iltimos.",
+              "Lagʻmon bering, iltimos."
+            ],
+            "to": "more"
+          }
+        ],
+        "end": null
+      },
+      "more": {
+        "speaker": "bekzod",
+        "line_en": "Mana, marhamat! Yana nima xohlaysiz?",
+        "gloss": {
+          "ru": "Вот, пожалуйста! Что-нибудь ещё?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Попросите ещё пиалу: Yana bitta piyola bering. Или: Rahmat, hozircha yoʻq.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "cup",
+            "description": {
+              "ru": "Попросите ещё пиалу",
+              "uz": ""
+            },
+            "examples_en": [
+              "Yana bitta piyola bering.",
+              "Yana bir piyola, iltimos."
+            ],
+            "to": "bill"
+          },
+          {
+            "intent": "nothing",
+            "description": {
+              "ru": "Скажите, что пока ничего",
+              "uz": ""
+            },
+            "examples_en": [
+              "Rahmat, hozircha yoʻq.",
+              "Yoʻq, rahmat."
+            ],
+            "to": "bill"
+          }
+        ],
+        "end": null
+      },
+      "bill": {
+        "speaker": "bekzod",
+        "line_en": "Ovqat mazalimi?",
+        "gloss": {
+          "ru": "Еда вкусная?",
+          "uz": ""
+        },
+        "hint": {
+          "ru": "Похвалите и попросите счёт: Juda mazali! Hisobni bering, iltimos.",
+          "uz": ""
+        },
+        "recovery_point": false,
+        "event": null,
+        "transitions": [
+          {
+            "intent": "bill",
+            "description": {
+              "ru": "Похвалите и попросите счёт",
+              "uz": ""
+            },
+            "examples_en": [
+              "Juda mazali! Hisobni bering, iltimos.",
+              "Rahmat, hisobni bering."
+            ],
+            "to": "end_success"
+          },
+          {
+            "intent": "praise",
+            "description": {
+              "ru": "Похвалите еду",
+              "uz": ""
+            },
+            "examples_en": [
+              "Ha, juda mazali, rahmat!",
+              "Somsa juda mazali!"
+            ],
+            "to": "end_alt"
+          }
+        ],
+        "end": null
+      },
+      "end_success": {
+        "speaker": "bekzod",
+        "line_en": "Mana, hisob. Oʻttiz besh ming soʻm. Yana keling!",
+        "gloss": {
+          "ru": "Вот счёт. Тридцать пять тысяч сумов. Приходите ещё!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "success",
+          "summary": {
+            "ru": "Вы сделали заказ, попросили ещё и попросили счёт: Hisobni bering, iltimos.",
+            "uz": ""
+          }
+        }
+      },
+      "end_alt": {
+        "speaker": "bekzod",
+        "line_en": "Rahmat! Yana keling!",
+        "gloss": {
+          "ru": "Спасибо! Приходите ещё!",
+          "uz": ""
+        },
+        "hint": null,
+        "recovery_point": false,
+        "event": null,
+        "transitions": [],
+        "end": {
+          "outcome": "alt_success",
+          "summary": {
+            "ru": "Вы похвалили еду. Не забудьте попросить счёт: Hisobni bering, iltimos.",
+            "uz": ""
+          }
+        }
+      }
+    },
+    "completion": {
+      "criteria": {
+        "ru": "Ученик заказал блюда, попросил ещё (yana) и счёт с -ni: Hisobni bering.",
+        "uz": ""
+      }
+    },
+    "skill_ids": [
+      "uz.a1.function.order-food",
+      "uz.a1.grammar.case-ni"
+    ],
+    "rubric_id": "r-roleplay"
+  }
+]

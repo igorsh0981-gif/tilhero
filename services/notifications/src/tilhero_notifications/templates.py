@@ -29,7 +29,7 @@ import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
@@ -128,19 +128,24 @@ START = {"ru": "Начать занятие", "uz": "Mashgʻulotni boshlash"}
 # ---------------------------------------------------------------- спринт 10: изучаемый язык активной пары (§10)
 # Название языка — в нужном падеже (RU: «15 минут английского», «вернёмся к английскому»; UZ: «ingliz tili»,
 # «ingliz tiliga»). Код языка — `language` в параметрах (из пары плана в событии learning-plan); нет — английский.
-TargetLanguage = Literal["en", "zh"]
+# Спринт 11 (INTERNAL_API спринта 11 §5.3): + узбекский (UZ — латиница, oʻ — U+02BB).
+TargetLanguage = Literal["en", "zh", "uz"]
 DEFAULT_LANGUAGE: TargetLanguage = "en"
 LANGUAGE_FORMS: dict[str, dict[str, str]] = {
     "en": {"ru_gen": "английского", "ru_dat": "английскому", "uz": "ingliz tili", "uz_dat": "ingliz tiliga"},
     "zh": {"ru_gen": "китайского", "ru_dat": "китайскому", "uz": "xitoy tili", "uz_dat": "xitoy tiliga"},
+    "uz": {"ru_gen": "узбекского", "ru_dat": "узбекскому", "uz": "oʻzbek tili", "uz_dat": "oʻzbek tiliga"},
 }
 
 
 def language_of_pair(pair_id: str | None) -> TargetLanguage | None:
-    """Пара плана (`ru-zh`) → код изучаемого языка для параметров шаблона; английский и неизвестный — None (текст по
-    умолчанию — английский, параметры английских уведомлений не меняются)."""
+    """Пара плана (`ru-zh`, `ru-uz`) → код изучаемого языка для параметров шаблона: любой язык из LANGUAGE_FORMS,
+    кроме английского; английский и неизвестный — None (текст по умолчанию — английский, параметры английских
+    уведомлений не меняются)."""
     _, _, target = (pair_id or "").partition("-")
-    return "zh" if target == "zh" else None
+    if target == DEFAULT_LANGUAGE or target not in LANGUAGE_FORMS:
+        return None
+    return cast(TargetLanguage, target)
 
 
 def _lang_forms(language: str | None) -> dict[str, str]:

@@ -7,26 +7,38 @@ content_versions: {"lesson"|"scenario"|"rubric"|"media_asset"|"reading": {"key",
 понимания; в ответах ученику их нет (render_* строят StepItem без answer).
 Спринт 10: у заданий пары с целевым языком zh — поля StepItem lang, prompt_pinyin, options_pinyin (пиньинь вариантов
 перемешан вместе с вариантами); «по порядку» — склейка без пробелов; голоса — zh-CN / zh-CN-m.
+Спринт 11: у заданий пары с целевым языком uz — `lang: "uz"` (полей пиньиня нет); ввод пропуска сравнивается по ключу
+`uz_key` (tilhero_common.uz: любой апостроф и регистр — верно, пропущенный апостроф — неверно); голоса — uz-UZ /
+uz-UZ-m; «по порядку» — через пробел, как у английского.
+Ревью спринта 11 (M11-1): варианты заданий с выбором (`SHUFFLED_CHOICE_TYPES` — контрольные задания и упражнения к
+медиа) показываются перемешанными по seed сессии и id задания (у дуэли — по seed набора): верный вариант контента
+почти всегда первый (сид uz и zh). Порядок показа — номера вариантов контента — лежит в `steps.ref.options_order`
+(наружу не уходит); ответ ученика хранится как он его дал (индекс показанного варианта: повтор ответа, «ваш ответ»),
+а в проверку по ключу и в запрос оценки идёт индекс в порядке контента (`content_answer`). Шаги, показанные до
+выкладки (без `options_order`), — варианты в порядке контента, ответ не переводится. Вопросы к тексту для чтения
+(`true_false` — «True / False») не перемешиваются.
 """
 
 from __future__ import annotations
 
-import re
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
+from tilhero_common.answers import gap_key
 from tilhero_lessons.catalog import CatalogGateway
 from tilhero_lessons.domain.common import Localized, answer_invalid, loc, seeded_order
 
 CHOICE_TYPES = frozenset({"single_choice", "translate_choice", "comprehension", "phrase_meaning", "meaning_check"})
+# M11-1: варианты перемешиваются при показе (ключ — индекс варианта контента); meaning_check короткого урока уже
+# собирается в перемешанном порядке (ключ — в ref.correct)
+SHUFFLED_CHOICE_TYPES = frozenset({"single_choice", "translate_choice", "comprehension", "phrase_meaning"})
+ORDER_REF = "options_order"
 GAP_TYPES = frozenset({"gap_fill", "gap_fill_media"})
 ORDER_TYPES = frozenset({"order_words", "order_lines"})
 MEDIA_ITEM_TYPES = {"comprehension": "comprehension", "gap_fill": "gap_fill_media", "order_lines": "order_lines",
                     "phrase_meaning": "phrase_meaning"}  # shadowing и roleplay — до голоса (пропускаются)
 MAX_GAP_ANSWER = 100
-_TRAILING = re.compile(r"[\s.,!?;:…»\"')]+$")
-_LEADING = re.compile(r"^[\s«\"'(]+")
 
 
 @dataclass
@@ -92,6 +104,9 @@ def order_key(item_type: str, options: list[str], answer: Any) -> list[str] | No
 def _shown_order(seed: str, item_id: str, item_type: str, options: list[str],
                  answer: Any) -> tuple[list[str], list[int] | None]:
     """(варианты для показа, их номера в options — None, если показаны слова ответа)."""
+    if item_type in SHUFFLED_CHOICE_TYPES:  # M11-1: равномерно по seed — верный первым ≈ 1/n заданий
+        shuffled = seeded_order(seed, f"choice:{item_id}", list(enumerate(options)), key=lambda p: str(p[0]))
+        return [o for _, o in shuffled], [i for i, _ in shuffled]
     if item_type not in ORDER_TYPES:
         return list(options), list(range(len(options)))
     key = order_key(item_type, options, answer)
@@ -105,9 +120,29 @@ def _shown_order(seed: str, item_id: str, item_type: str, options: list[str],
 def shown_options(seed: str, item_id: str, item_type: str, options: list[str], answer: Any) -> list[str]:
     """Варианты для показа. Слова order_words и реплики order_lines перемешиваются по seed сессии (R1-13):
     воспроизводимо для сессии, у разных сессий — по-разному; совпал перемешанный порядок с ответом — сдвиг на один.
-    У order_words без вариантов (опубликовано до запрета в catalog) — слова ответа. Остальные типы — как в контенте
-    (ответ — индекс варианта)."""
+    У order_words без вариантов (опубликовано до запрета в catalog) — слова ответа. Задания с выбором
+    (SHUFFLED_CHOICE_TYPES, M11-1) — тоже по seed сессии, ответ — индекс показанного варианта (`choice_ref`,
+    `content_answer`). Остальные типы — как в контенте."""
     return _shown_order(seed, item_id, item_type, options, answer)[0]
+
+
+def choice_ref(seed: str, item_id: str, item_type: str, options: list[Any]) -> dict[str, Any]:
+    """Дополнение steps.ref шага задания с выбором (M11-1): порядок показа — номера вариантов контента. Тот же seed и
+    id задания — тот же порядок (перезагрузка экрана, повтор шага)."""
+    if item_type not in SHUFFLED_CHOICE_TYPES or not options:
+        return {}
+    order = _shown_order(seed, item_id, item_type, list(options), None)[1]
+    return {ORDER_REF: order} if order is not None else {}
+
+
+def content_answer(ref: dict[str, Any] | None, value: Any) -> Any:
+    """Ответ ученика (индекс показанного варианта) → индекс варианта в порядке контента — для проверки по ключу и
+    запроса оценки (EvaluationRequest.answers: «индекс варианта в порядке контента»). Без порядка в ref (шаг показан
+    до выкладки M11-1, другие виды заданий) и не индекс — как есть."""
+    order = (ref or {}).get(ORDER_REF)
+    if isinstance(value, int) and not isinstance(value, bool) and isinstance(order, list) and 0 <= value < len(order):
+        return int(order[value])
+    return value
 
 
 def control_item_view(item: dict[str, Any], seed: str, lang: str = "en") -> dict[str, Any]:
@@ -115,6 +150,8 @@ def control_item_view(item: dict[str, Any], seed: str, lang: str = "en") -> dict
     нет пиньиня у какого-то варианта — null)."""
     options, order = _shown_order(seed, item["item_id"], item["type"], item.get("options") or [], item.get("answer"))
     view = item_view(item["item_id"], item["type"], item["instruction"], item.get("prompt_en"), options)
+    if lang == "uz":  # спринт 11: язык текста задания (пиньиня нет)
+        return {**view, "lang": "uz"}
     if lang != "zh":
         return view
     raw = item.get("options_pinyin")
@@ -131,10 +168,12 @@ def exercise_view(ex: dict[str, Any], seed: str) -> dict[str, Any]:
     return item_view(ex["exercise_id"], item_type, ex["instruction"], ex.get("prompt_en"), options)
 
 
-def normalize_gap(value: str) -> str:
-    """gap_fill: без регистра, лишних пробелов и концевой пунктуации (как в assessment)."""
-    v = _LEADING.sub("", _TRAILING.sub("", value.strip()))
-    return " ".join(v.casefold().split())
+def normalize_gap(value: str, lang: str = "en") -> str:
+    """gap_fill: без регистра, лишних пробелов и концевой пунктуации; узбекский — ключ `uz_key` (апострофы по позиции,
+    oʻn и on — разные слова). Ревью спринта 11 (🟢5): одна функция с assessment — `tilhero_common.answers.gap_key`
+    (правила официальной оценки: отметка «Проверки урока» не меняется, когда приходит оценка; кавычки и скобки по
+    краям больше не снимаются — как в assessment)."""
+    return gap_key(value, lang)
 
 
 def validate_answer(item_type: str, options: list[str], answer: Any, dont_know: bool) -> Any:
@@ -160,8 +199,10 @@ def validate_answer(item_type: str, options: list[str], answer: Any, dont_know: 
     raise answer_invalid("answer")
 
 
-def grade_control_item(item: dict[str, Any], answer: Any) -> bool:
-    """Проверка по ключу опубликованной версии (только повторение — проверку без подсказок оценивает assessment)."""
+def grade_control_item(item: dict[str, Any], answer: Any, lang: str = "en") -> bool:
+    """Проверка по ключу опубликованной версии: повторение, проверка уровня, «Проверка урока» в итогах и «Исправить
+    ошибки» (спринт 11 · поток R — отметки сразу; навыки и зачёт по-прежнему оценивает assessment).
+    lang (спринт 11) — сравнение пропуска узбекского по `uz_key`."""
     key = item.get("answer")
     if answer is None:
         return False
@@ -169,7 +210,7 @@ def grade_control_item(item: dict[str, Any], answer: Any) -> bool:
         return isinstance(key, int) and answer == key
     if item["type"] == "gap_fill":
         keys = key if isinstance(key, list) else [key]
-        return isinstance(answer, str) and normalize_gap(answer) in {normalize_gap(str(k)) for k in keys}
+        return isinstance(answer, str) and normalize_gap(answer, lang) in {normalize_gap(str(k), lang) for k in keys}
     if item["type"] == "order_words":
         return isinstance(key, list) and list(answer) == [str(k) for k in key]
     return False
@@ -302,8 +343,9 @@ def distance_to_end(scenario: dict[str, Any], start: str) -> int:
     return 0
 
 
-# голоса синтеза речи языка (спринт 10, К12): по очереди — свои для изучаемого языка
-VOICES: dict[str, tuple[str, str]] = {"en": ("en-GB", "en-US"), "zh": ("zh-CN", "zh-CN-m")}
+# голоса синтеза речи языка (спринт 10, К12): по очереди — свои для изучаемого языка; спринт 11 — узбекский (у модели с
+# одним диктором оба варианта звучат одним голосом, INTERNAL_API §3.2)
+VOICES: dict[str, tuple[str, str]] = {"en": ("en-GB", "en-US"), "zh": ("zh-CN", "zh-CN-m"), "uz": ("uz-UZ", "uz-UZ-m")}
 
 
 def voices(transcript: list[dict[str, Any]], lang: str = "en") -> dict[str, str]:

@@ -1,0 +1,3906 @@
+[
+  {
+    "set_id": "uz-ws-b1-uy",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Квартира, вещи и быт",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Комнаты и этажи, мебель и техника, уборка, соседи и ремонт",
+      "uz": ""
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "house",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "house",
+    "order": 1,
+    "words": [
+      {
+        "word_id": "kvartira",
+        "en": "kvartira",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "квартира",
+          "uz": ""
+        },
+        "example_en": "Biz koʻchib kelgan kvartira uchinchi qavatda.",
+        "example_gloss": {
+          "ru": "Квартира, в которую мы переехали, на третьем этаже.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "oshxona",
+        "en": "oshxona",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "кухня",
+          "uz": ""
+        },
+        "example_en": "Oshxonada stol va toʻrtta stul bor.",
+        "example_gloss": {
+          "ru": "На кухне стол и четыре стула.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yotoqxona",
+        "en": "yotoqxona",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "спальня; общежитие",
+          "uz": ""
+        },
+        "example_en": "Yotoqxonada katta deraza bor.",
+        "example_gloss": {
+          "ru": "В спальне большое окно.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hammom",
+        "en": "hammom",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "ванная (комната)",
+          "uz": ""
+        },
+        "example_en": "Hammom kichik, lekin yangi.",
+        "example_gloss": {
+          "ru": "Ванная маленькая, но новая.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "deraza",
+        "en": "deraza",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "окно",
+          "uz": ""
+        },
+        "example_en": "Deraza ochiq, xona sovuq.",
+        "example_gloss": {
+          "ru": "Окно открыто, в комнате холодно.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "balkon",
+        "en": "balkon",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "балкон",
+          "uz": ""
+        },
+        "example_en": "Balkondan togʻ koʻrinadi.",
+        "example_gloss": {
+          "ru": "С балкона видно гору.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "devor",
+        "en": "devor",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "стена",
+          "uz": ""
+        },
+        "example_en": "Biz devorlarni boʻyatdik.",
+        "example_gloss": {
+          "ru": "Нам покрасили стены.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "eshik",
+        "en": "eshik",
+        "part_of_speech": "noun",
+        "forms": [
+          "eshigi"
+        ],
+        "gloss": {
+          "ru": "дверь",
+          "uz": ""
+        },
+        "example_en": "Uyning eshigi ochiq.",
+        "example_gloss": {
+          "ru": "Дверь дома открыта.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "muzlatgich",
+        "en": "muzlatgich",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "холодильник",
+          "uz": ""
+        },
+        "example_en": "Sut va goʻsht muzlatgichda.",
+        "example_gloss": {
+          "ru": "Молоко и мясо в холодильнике.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "divan",
+        "en": "divan",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "диван",
+          "uz": ""
+        },
+        "example_en": "Xonada divan, stol va ikkita stul bor.",
+        "example_gloss": {
+          "ru": "В комнате диван, стол и два стула.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "shkaf",
+        "en": "shkaf",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "шкаф",
+          "uz": ""
+        },
+        "example_en": "Uxlaydigan xonada katta shkaf bor.",
+        "example_gloss": {
+          "ru": "В спальне большой шкаф.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "stul",
+        "en": "stul",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "стул",
+          "uz": ""
+        },
+        "example_en": "Bu stulga oʻtiring, iltimos.",
+        "example_gloss": {
+          "ru": "Садитесь на этот стул, пожалуйста.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "gilam",
+        "en": "gilam",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "ковёр",
+          "uz": ""
+        },
+        "example_en": "Bu gilam juda eski, yangi gilam olamiz.",
+        "example_gloss": {
+          "ru": "Этот ковёр очень старый, купим новый.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "chiroq",
+        "en": "chiroq",
+        "part_of_speech": "noun",
+        "forms": [
+          "chirogʻi"
+        ],
+        "gloss": {
+          "ru": "лампа; свет",
+          "uz": ""
+        },
+        "example_en": "Stolning chirogʻi buzildi.",
+        "example_gloss": {
+          "ru": "Настольная лампа сломалась.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "javon",
+        "en": "javon",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "полка",
+          "uz": ""
+        },
+        "example_en": "Menga kitob qoʻyadigan javon kerak.",
+        "example_gloss": {
+          "ru": "Мне нужна полка для книг.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "parda",
+        "en": "parda",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "штора, занавеска",
+          "uz": ""
+        },
+        "example_en": "Qaysi pardani tanlaysiz?",
+        "example_gloss": {
+          "ru": "Какие шторы вы выберете?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kran",
+        "en": "kran",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "кран",
+          "uz": ""
+        },
+        "example_en": "Hammomda kran buzildi.",
+        "example_gloss": {
+          "ru": "В ванной сломался кран.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "idish",
+        "en": "idish",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "посуда",
+          "uz": ""
+        },
+        "example_en": "Men idishlarni yuvib, choy ichaman.",
+        "example_gloss": {
+          "ru": "Я помою посуду и попью чаю.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "axlat",
+        "en": "axlat",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "мусор",
+          "uz": ""
+        },
+        "example_en": "Akam axlatni chiqarib, ishga ketdi.",
+        "example_gloss": {
+          "ru": "Брат вынес мусор и ушёл на работу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kir",
+        "en": "kir",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "грязное бельё; стирка",
+          "uz": ""
+        },
+        "example_en": "Bugun kir yuvaman, ertaga dazmollayman.",
+        "example_gloss": {
+          "ru": "Сегодня стираю, завтра глажу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "changyutgich",
+        "en": "changyutgich",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "пылесос",
+          "uz": ""
+        },
+        "example_en": "Changyutgich bilan gilamni tozalayman.",
+        "example_gloss": {
+          "ru": "Я чищу ковёр пылесосом.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ijara",
+        "en": "ijara",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "аренда, съём жилья",
+          "uz": ""
+        },
+        "example_en": "Ijara oyiga qancha turadi?",
+        "example_gloss": {
+          "ru": "Сколько стоит аренда в месяц?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qoshni",
+        "en": "qoʻshni",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сосед, соседка",
+          "uz": ""
+        },
+        "example_en": "Yangi qoʻshnilarimiz juda yaxshi odamlar.",
+        "example_gloss": {
+          "ru": "Наши новые соседи — очень хорошие люди.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "shovqin",
+        "en": "shovqin",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "шум",
+          "uz": ""
+        },
+        "example_en": "Bu yerda shovqin qilmang, bolalar uxlayapti.",
+        "example_gloss": {
+          "ru": "Не шумите здесь, дети спят.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tamir",
+        "en": "taʼmir",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "ремонт",
+          "uz": ""
+        },
+        "example_en": "Kvartiramizda taʼmir boshlandi.",
+        "example_gloss": {
+          "ru": "В нашей квартире начался ремонт.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "usta",
+        "en": "usta",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "мастер",
+          "uz": ""
+        },
+        "example_en": "Usta ertaga soat oʻnda keladi.",
+        "example_gloss": {
+          "ru": "Мастер придёт завтра в десять.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-internet",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Интернет, телефон и новости",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Покупки онлайн и доставка, приложения и соцсети, газеты, каналы и новости",
+      "uz": ""
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "tech",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "shopping",
+    "order": 2,
+    "words": [
+      {
+        "word_id": "internet",
+        "en": "internet",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "интернет",
+          "uz": ""
+        },
+        "example_en": "Men kitoblarni internetda sotib olaman.",
+        "example_gloss": {
+          "ru": "Я покупаю книги в интернете.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ilova",
+        "en": "ilova",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "приложение",
+          "uz": ""
+        },
+        "example_en": "Bu ilovada katta chegirma bor.",
+        "example_gloss": {
+          "ru": "В этом приложении большая скидка.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "sayt",
+        "en": "sayt",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сайт",
+          "uz": ""
+        },
+        "example_en": "Kompaniyaning sayti juda qulay.",
+        "example_gloss": {
+          "ru": "У компании очень удобный сайт.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tovar",
+        "en": "tovar",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "товар",
+          "uz": ""
+        },
+        "example_en": "Tovar ertaga yetkazib beriladi.",
+        "example_gloss": {
+          "ru": "Товар доставят завтра.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "manzil",
+        "en": "manzil",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "адрес",
+          "uz": ""
+        },
+        "example_en": "Manzilingizni yozing, iltimos.",
+        "example_gloss": {
+          "ru": "Напишите ваш адрес, пожалуйста.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kuryer",
+        "en": "kuryer",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "курьер",
+          "uz": ""
+        },
+        "example_en": "Kuryer soat beshda keladi.",
+        "example_gloss": {
+          "ru": "Курьер придёт в пять часов.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "raqam",
+        "en": "raqam",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "номер; цифра",
+          "uz": ""
+        },
+        "example_en": "Telefon raqamingizni yozib bering.",
+        "example_gloss": {
+          "ru": "Запишите мне ваш номер телефона.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "zaryad",
+        "en": "zaryad",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "заряд (батареи)",
+          "uz": ""
+        },
+        "example_en": "Telefonimda zaryad tugab qoldi.",
+        "example_gloss": {
+          "ru": "У меня в телефоне кончился заряд.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yangilik",
+        "en": "yangilik",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "новость",
+          "uz": ""
+        },
+        "example_en": "Bugungi yangiliklarni koʻrdingizmi?",
+        "example_gloss": {
+          "ru": "Вы видели сегодняшние новости?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "gazeta",
+        "en": "gazeta",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "газета",
+          "uz": ""
+        },
+        "example_en": "Gazetada qiziq maqola chiqibdi.",
+        "example_gloss": {
+          "ru": "Говорят, в газете вышла интересная статья.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "maqola",
+        "en": "maqola",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "статья",
+          "uz": ""
+        },
+        "example_en": "Muxbir bu haqida maqola yozibdi.",
+        "example_gloss": {
+          "ru": "Говорят, журналист написал об этом статью.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "muxbir",
+        "en": "muxbir",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "журналист, корреспондент",
+          "uz": ""
+        },
+        "example_en": "Muxbir koʻchada odamlardan savol soʻradi.",
+        "example_gloss": {
+          "ru": "Журналист задавал вопросы людям на улице.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ijtimoiy-tarmoq",
+        "en": "ijtimoiy tarmoq",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "социальная сеть",
+          "uz": ""
+        },
+        "example_en": "Men yangiliklarni ijtimoiy tarmoqdan oʻqiyman.",
+        "example_gloss": {
+          "ru": "Я читаю новости в соцсети.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "reklama",
+        "en": "reklama",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "реклама",
+          "uz": ""
+        },
+        "example_en": "Televizorda reklama juda koʻp.",
+        "example_gloss": {
+          "ru": "По телевизору очень много рекламы.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "elon",
+        "en": "eʼlon",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "объявление",
+          "uz": ""
+        },
+        "example_en": "Maktabda yangi eʼlon bor ekan.",
+        "example_gloss": {
+          "ru": "Оказывается, в школе новое объявление.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kanal",
+        "en": "kanal",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "канал",
+          "uz": ""
+        },
+        "example_en": "Bu kanal juda mashhur ekan.",
+        "example_gloss": {
+          "ru": "Этот канал, оказывается, очень популярный.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "televizor",
+        "en": "televizor",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "телевизор",
+          "uz": ""
+        },
+        "example_en": "Kechqurun televizor koʻramiz.",
+        "example_gloss": {
+          "ru": "Вечером мы смотрим телевизор.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "korsatuv",
+        "en": "koʻrsatuv",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "передача (ТВ)",
+          "uz": ""
+        },
+        "example_en": "Bu koʻrsatuvni har shanba koʻraman.",
+        "example_gloss": {
+          "ru": "Я смотрю эту передачу каждую субботу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "malumot",
+        "en": "maʼlumot",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "информация, сведения",
+          "uz": ""
+        },
+        "example_en": "Internetda foydali maʼlumot koʻp.",
+        "example_gloss": {
+          "ru": "В интернете много полезной информации.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-oqish",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Учёба, экзамены и планы",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Экзамены и оценки, вопросы и ответы, курсы, цели, мечты и опыт",
+      "uz": ""
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "study",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "school",
+    "order": 3,
+    "words": [
+      {
+        "word_id": "imtihon",
+        "en": "imtihon",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "экзамен",
+          "uz": ""
+        },
+        "example_en": "Ertaga ingliz tilidan imtihon topshiraman.",
+        "example_gloss": {
+          "ru": "Завтра я сдаю экзамен по английскому.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "baho",
+        "en": "baho",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "оценка",
+          "uz": ""
+        },
+        "example_en": "Imtihondan yaxshi baho oldim.",
+        "example_gloss": {
+          "ru": "Я получил хорошую оценку на экзамене.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "javob",
+        "en": "javob",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "ответ",
+          "uz": ""
+        },
+        "example_en": "Bu savolga javob bera olasizmi?",
+        "example_gloss": {
+          "ru": "Вы можете ответить на этот вопрос?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "natija",
+        "en": "natija",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "результат",
+          "uz": ""
+        },
+        "example_en": "Imtihon natijasi juda yaxshi boʻldi.",
+        "example_gloss": {
+          "ru": "Результат экзамена очень хороший.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "muvaffaqiyat",
+        "en": "muvaffaqiyat",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "успех",
+          "uz": ""
+        },
+        "example_en": "Imtihonda muvaffaqiyat tilayman!",
+        "example_gloss": {
+          "ru": "Желаю успеха на экзамене!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kelajak",
+        "en": "kelajak",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "будущее",
+          "uz": ""
+        },
+        "example_en": "Kelajakda shifokor boʻlishni xohlayman.",
+        "example_gloss": {
+          "ru": "В будущем я хочу стать врачом.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "reja",
+        "en": "reja",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "план",
+          "uz": ""
+        },
+        "example_en": "Bu juda yaxshi reja!",
+        "example_gloss": {
+          "ru": "Это очень хороший план!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "maqsad",
+        "en": "maqsad",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "цель",
+          "uz": ""
+        },
+        "example_en": "Maqsadim — yaxshi ish topish.",
+        "example_gloss": {
+          "ru": "Моя цель — найти хорошую работу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "orzu",
+        "en": "orzu",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "мечта",
+          "uz": ""
+        },
+        "example_en": "Mening orzum — chet elda oʻqish.",
+        "example_gloss": {
+          "ru": "Моя мечта — учиться за границей.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "bilim",
+        "en": "bilim",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "знание, знания",
+          "uz": ""
+        },
+        "example_en": "Bu ishda kompyuter bilimi kerak.",
+        "example_gloss": {
+          "ru": "Для этой работы нужно знание компьютера.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "imkoniyat",
+        "en": "imkoniyat",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "возможность",
+          "uz": ""
+        },
+        "example_en": "Chet elda oʻqish — katta imkoniyat.",
+        "example_gloss": {
+          "ru": "Учёба за границей — большая возможность.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-ish",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Работа и офис",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Совещания и коллеги, отчёты и сроки, документы и просьбы, встречи и собеседование",
+      "uz": ""
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "work",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "work",
+    "order": 4,
+    "words": [
+      {
+        "word_id": "majlis",
+        "en": "majlis",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "собрание, совещание",
+          "uz": ""
+        },
+        "example_en": "Rahbar majlis soat uchda boʻladi, dedi.",
+        "example_gloss": {
+          "ru": "Руководитель сказал, что совещание будет в три.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hisobot",
+        "en": "hisobot",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "отчёт",
+          "uz": ""
+        },
+        "example_en": "Hisobotni juma kuni topshiraman.",
+        "example_gloss": {
+          "ru": "Отчёт я сдам в пятницу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "loyiha",
+        "en": "loyiha",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "проект",
+          "uz": ""
+        },
+        "example_en": "Bu loyihaning muddati qachon?",
+        "example_gloss": {
+          "ru": "Какой срок у этого проекта?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "topshiriq",
+        "en": "topshiriq",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "задание, поручение",
+          "uz": ""
+        },
+        "example_en": "Bu topshiriq juda qiyin.",
+        "example_gloss": {
+          "ru": "Это задание очень трудное.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "muddat",
+        "en": "muddat",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "срок",
+          "uz": ""
+        },
+        "example_en": "Hisobotning muddati — juma.",
+        "example_gloss": {
+          "ru": "Срок отчёта — пятница.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "xabar",
+        "en": "xabar",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сообщение; известие",
+          "uz": ""
+        },
+        "example_en": "Hamkasblarga xabar yozdim.",
+        "example_gloss": {
+          "ru": "Я написал сообщение коллегам.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "xodim",
+        "en": "xodim",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сотрудник",
+          "uz": ""
+        },
+        "example_en": "Kompaniyamizda yangi xodim bor.",
+        "example_gloss": {
+          "ru": "В нашей компании новый сотрудник.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hujjat",
+        "en": "hujjat",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "документ",
+          "uz": ""
+        },
+        "example_en": "Bu hujjat uchun ikki nusxa kerak.",
+        "example_gloss": {
+          "ru": "Для этого документа нужны две копии.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "nusxa",
+        "en": "nusxa",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "копия",
+          "uz": ""
+        },
+        "example_en": "Pasportingizning nusxasi kerak.",
+        "example_gloss": {
+          "ru": "Нужна копия вашего паспорта.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "imzo",
+        "en": "imzo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "подпись",
+          "uz": ""
+        },
+        "example_en": "Bu yerga imzo qoʻying, iltimos.",
+        "example_gloss": {
+          "ru": "Поставьте здесь подпись, пожалуйста.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "printer",
+        "en": "printer",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "принтер",
+          "uz": ""
+        },
+        "example_en": "Printer ishlamayapti, usta chaqiring.",
+        "example_gloss": {
+          "ru": "Принтер не работает, вызовите мастера.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "uchrashuv",
+        "en": "uchrashuv",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "встреча",
+          "uz": ""
+        },
+        "example_en": "Men kelganimda, uchrashuv boshlandi.",
+        "example_gloss": {
+          "ru": "Когда я пришёл, встреча началась.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "sabab",
+        "en": "sabab",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "причина",
+          "uz": ""
+        },
+        "example_en": "Kechikish sababi nima?",
+        "example_gloss": {
+          "ru": "Какая причина опоздания?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "suhbat",
+        "en": "suhbat",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "беседа; собеседование",
+          "uz": ""
+        },
+        "example_en": "Ertaga ish suhbatiga boraman.",
+        "example_gloss": {
+          "ru": "Завтра я иду на собеседование.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "rezyume",
+        "en": "rezyume",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "резюме",
+          "uz": ""
+        },
+        "example_en": "Rezyumeni kompaniyaga yubordim.",
+        "example_gloss": {
+          "ru": "Я отправил резюме в компанию.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "lavozim",
+        "en": "lavozim",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "должность",
+          "uz": ""
+        },
+        "example_en": "Bu lavozim uchun tajriba kerak.",
+        "example_gloss": {
+          "ru": "Для этой должности нужен опыт.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ish-beruvchi",
+        "en": "ish beruvchi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "работодатель",
+          "uz": ""
+        },
+        "example_en": "Ish beruvchi tajriba haqida soʻradi.",
+        "example_gloss": {
+          "ru": "Работодатель спросил об опыте.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-sayohat",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Вокзал, аэропорт и дорога",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Билеты и поезда, регистрация и рейсы, карта и расстояния, проблемы в пути",
+      "uz": ""
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "travel",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "travel",
+    "order": 5,
+    "words": [
+      {
+        "word_id": "vokzal",
+        "en": "vokzal",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "вокзал",
+          "uz": ""
+        },
+        "example_en": "Vokzalga taksida boramiz.",
+        "example_gloss": {
+          "ru": "На вокзал поедем на такси.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "chipta",
+        "en": "chipta",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "билет",
+          "uz": ""
+        },
+        "example_en": "Samarqandga chipta olsam boʻladimi?",
+        "example_gloss": {
+          "ru": "Можно мне купить билет до Самарканда?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kassa",
+        "en": "kassa",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "касса",
+          "uz": ""
+        },
+        "example_en": "Kechirasiz, kassa qayerda?",
+        "example_gloss": {
+          "ru": "Извините, где касса?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "vagon",
+        "en": "vagon",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "вагон",
+          "uz": ""
+        },
+        "example_en": "Sizning joyingiz uchinchi vagonda.",
+        "example_gloss": {
+          "ru": "Ваше место в третьем вагоне.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "orindiq",
+        "en": "oʻrindiq",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сиденье, место (в транспорте)",
+          "uz": ""
+        },
+        "example_en": "Oʻrindiq raqami — oʻn ikki.",
+        "example_gloss": {
+          "ru": "Номер места — двенадцать.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yonalish",
+        "en": "yoʻnalish",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "направление, маршрут",
+          "uz": ""
+        },
+        "example_en": "Bu poyezdning yoʻnalishi: Toshkent — Buxoro.",
+        "example_gloss": {
+          "ru": "Маршрут этого поезда: Ташкент — Бухара.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yolovchi",
+        "en": "yoʻlovchi",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "пассажир",
+          "uz": ""
+        },
+        "example_en": "Yoʻlovchilar, poyezd ikkinchi peronga keldi!",
+        "example_gloss": {
+          "ru": "Пассажиры, поезд прибыл на второй перрон!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "peron",
+        "en": "peron",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "перрон, платформа",
+          "uz": ""
+        },
+        "example_en": "Poyezd qaysi perondan joʻnaydi?",
+        "example_gloss": {
+          "ru": "С какого перрона отправляется поезд?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "aeroport",
+        "en": "aeroport",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "аэропорт",
+          "uz": ""
+        },
+        "example_en": "Aeroportga uchishdan ikki soat oldin keling.",
+        "example_gloss": {
+          "ru": "Приезжайте в аэропорт за два часа до вылета.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "reys",
+        "en": "reys",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "рейс",
+          "uz": ""
+        },
+        "example_en": "Reys bir soatga kechikdi.",
+        "example_gloss": {
+          "ru": "Рейс задержался на час.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "parvoz",
+        "en": "parvoz",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "полёт, перелёт",
+          "uz": ""
+        },
+        "example_en": "Toshkentdan Buxoroga parvoz bir soat.",
+        "example_gloss": {
+          "ru": "Перелёт из Ташкента в Бухару — час.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yuk",
+        "en": "yuk",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "багаж; груз",
+          "uz": ""
+        },
+        "example_en": "Yukingiz necha kilo?",
+        "example_gloss": {
+          "ru": "Сколько килограммов весит ваш багаж?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "nazorat",
+        "en": "nazorat",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "контроль",
+          "uz": ""
+        },
+        "example_en": "Uchishdan oldin pasport nazorati boʻladi.",
+        "example_gloss": {
+          "ru": "Перед вылетом бывает паспортный контроль.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "bojxona",
+        "en": "bojxona",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "таможня",
+          "uz": ""
+        },
+        "example_en": "Bojxonada sumkani tekshiradilar.",
+        "example_gloss": {
+          "ru": "На таможне проверяют сумку.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "xarita",
+        "en": "xarita",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "карта",
+          "uz": ""
+        },
+        "example_en": "Xaritaga qarang, biz shu yerdamiz.",
+        "example_gloss": {
+          "ru": "Посмотрите на карту: мы здесь.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "manzara",
+        "en": "manzara",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "вид, пейзаж",
+          "uz": ""
+        },
+        "example_en": "Bu yerda manzara juda chiroyli!",
+        "example_gloss": {
+          "ru": "Здесь очень красивый вид!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "masofa",
+        "en": "masofa",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "расстояние",
+          "uz": ""
+        },
+        "example_en": "Xivagacha masofa qancha?",
+        "example_gloss": {
+          "ru": "Какое расстояние до Хивы?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kilometr",
+        "en": "kilometr",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "километр",
+          "uz": ""
+        },
+        "example_en": "Toshkentdan Samarqandgacha uch yuz kilometr.",
+        "example_gloss": {
+          "ru": "От Ташкента до Самарканда триста километров.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "benzin",
+        "en": "benzin",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "бензин",
+          "uz": ""
+        },
+        "example_en": "Benzin olish uchun toʻxtaymiz.",
+        "example_gloss": {
+          "ru": "Остановимся, чтобы заправиться.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "muammo",
+        "en": "muammo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "проблема",
+          "uz": ""
+        },
+        "example_en": "Muammo yoʻq, hozir yordam beraman.",
+        "example_gloss": {
+          "ru": "Нет проблем, сейчас помогу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "politsiya",
+        "en": "politsiya",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "полиция",
+          "uz": ""
+        },
+        "example_en": "Politsiyaga qoʻngʻiroq qiling!",
+        "example_gloss": {
+          "ru": "Позвоните в полицию!",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-tarix",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Самарканд и Бухара",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Медресе, мавзолеи и минареты, туристы и экскурсии, ремёсла, торговля и впечатления",
+      "uz": ""
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "city",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "city",
+    "order": 6,
+    "words": [
+      {
+        "word_id": "tarix",
+        "en": "tarix",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "история",
+          "uz": ""
+        },
+        "example_en": "Men Oʻzbekiston tarixini oʻrganyapman.",
+        "example_gloss": {
+          "ru": "Я изучаю историю Узбекистана.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "madrasa",
+        "en": "madrasa",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "медресе",
+          "uz": ""
+        },
+        "example_en": "Registonda uchta mashhur madrasa bor.",
+        "example_gloss": {
+          "ru": "На Регистане три знаменитых медресе.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "maqbara",
+        "en": "maqbara",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "мавзолей",
+          "uz": ""
+        },
+        "example_en": "Biz Goʻri Amir maqbarasini koʻrganmiz.",
+        "example_gloss": {
+          "ru": "Мы видели мавзолей Гур-Эмир.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "minora",
+        "en": "minora",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "минарет, башня",
+          "uz": ""
+        },
+        "example_en": "Men hali minoraga chiqmaganman.",
+        "example_gloss": {
+          "ru": "Я ещё не поднимался на минарет.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "gumbaz",
+        "en": "gumbaz",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "купол",
+          "uz": ""
+        },
+        "example_en": "Maqbaraning gumbazi koʻk.",
+        "example_gloss": {
+          "ru": "Купол мавзолея голубой.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ekskursiya",
+        "en": "ekskursiya",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "экскурсия",
+          "uz": ""
+        },
+        "example_en": "Sayyohlar bilan ekskursiyaga bordik.",
+        "example_gloss": {
+          "ru": "Мы пошли на экскурсию с туристами.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "taassurot",
+        "en": "taassurot",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "впечатление",
+          "uz": ""
+        },
+        "example_en": "Buxorodan taassurotlarim juda koʻp!",
+        "example_gloss": {
+          "ru": "У меня очень много впечатлений от Бухары!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hunarmand",
+        "en": "hunarmand",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "ремесленник",
+          "uz": ""
+        },
+        "example_en": "Bu hunarmand juda mashhur.",
+        "example_gloss": {
+          "ru": "Этот ремесленник очень знаменит.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "savdo",
+        "en": "savdo",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "торговля",
+          "uz": ""
+        },
+        "example_en": "Ilgari Buxoro katta savdo shahri boʻlgan edi.",
+        "example_gloss": {
+          "ru": "Раньше Бухара была большим торговым городом.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "karvonsaroy",
+        "en": "karvonsaroy",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "караван-сарай",
+          "uz": ""
+        },
+        "example_en": "Ilgari bu yerda karvonsaroy boʻlgan edi.",
+        "example_gloss": {
+          "ru": "Раньше здесь был караван-сарай.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "xotira",
+        "en": "xotira",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "память; воспоминание",
+          "uz": ""
+        },
+        "example_en": "Bu sayohat — ajoyib xotira.",
+        "example_gloss": {
+          "ru": "Эта поездка — чудесное воспоминание.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "surat",
+        "en": "surat",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "фотография, снимок",
+          "uz": ""
+        },
+        "example_en": "Mana, sayohatdan suratlar.",
+        "example_gloss": {
+          "ru": "Вот фотографии из поездки.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-bayram",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Праздники, гости и свадьба",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Навруз и традиции, гости и угощение, подарки, свадьба и пожелания",
+      "uz": ""
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "family",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "family",
+    "order": 7,
+    "words": [
+      {
+        "word_id": "navroz",
+        "en": "Navroʻz",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "Навруз (праздник весны)",
+          "uz": ""
+        },
+        "example_en": "Navroʻz — eng chiroyli bayram.",
+        "example_gloss": {
+          "ru": "Навруз — самый красивый праздник.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "bayram",
+        "en": "bayram",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "праздник",
+          "uz": ""
+        },
+        "example_en": "Bayramingiz muborak!",
+        "example_gloss": {
+          "ru": "С праздником!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "sumalak",
+        "en": "sumalak",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "сумаляк (праздничное блюдо из пророщенной пшеницы)",
+          "uz": ""
+        },
+        "example_en": "Bolaligimda buvim sumalak pishirar edi.",
+        "example_gloss": {
+          "ru": "В детстве бабушка, бывало, варила сумаляк.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "anana",
+        "en": "anʼana",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "традиция",
+          "uz": ""
+        },
+        "example_en": "Sumalak tayyorlash — eski anʼana.",
+        "example_gloss": {
+          "ru": "Готовить сумаляк — старая традиция.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "bolalik",
+        "en": "bolalik",
+        "part_of_speech": "noun",
+        "forms": [
+          "bolaligim",
+          "bolaligida"
+        ],
+        "gloss": {
+          "ru": "детство",
+          "uz": ""
+        },
+        "example_en": "Bolaligimda har bahor qishloqqa borar edik.",
+        "example_gloss": {
+          "ru": "В детстве мы каждую весну ездили в деревню.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "xalq",
+        "en": "xalq",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "народ",
+          "uz": ""
+        },
+        "example_en": "Navroʻz — xalq bayrami.",
+        "example_gloss": {
+          "ru": "Навруз — народный праздник.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "mehmon",
+        "en": "mehmon",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "гость",
+          "uz": ""
+        },
+        "example_en": "Agar mehmon kelsa, dasturxon yozamiz.",
+        "example_gloss": {
+          "ru": "Если придут гости, накроем дастархан.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "mezbon",
+        "en": "mezbon",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "хозяин (принимающий гостей)",
+          "uz": ""
+        },
+        "example_en": "Mezbon mehmonlarni kutib oldi.",
+        "example_gloss": {
+          "ru": "Хозяин встретил гостей.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "dasturxon",
+        "en": "dasturxon",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "дастархан, накрытый стол",
+          "uz": ""
+        },
+        "example_en": "Dasturxonda non, meva va shirinlik bor.",
+        "example_gloss": {
+          "ru": "На дастархане хлеб, фрукты и сладости.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "sovga",
+        "en": "sovgʻa",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "подарок",
+          "uz": ""
+        },
+        "example_en": "Mehmonga shirinlik va sovgʻa olib boramiz.",
+        "example_gloss": {
+          "ru": "Мы принесём хозяевам сладости и подарок.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hurmat",
+        "en": "hurmat",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "уважение",
+          "uz": ""
+        },
+        "example_en": "Oʻzbeklar kattalarni hurmat qiladi.",
+        "example_gloss": {
+          "ru": "Узбеки уважают старших.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "odob",
+        "en": "odob",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "воспитанность, вежливость",
+          "uz": ""
+        },
+        "example_en": "Bu bolaning odobi juda yaxshi.",
+        "example_gloss": {
+          "ru": "Этот ребёнок очень воспитанный.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "toy",
+        "en": "toʻy",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "свадьба; торжество",
+          "uz": ""
+        },
+        "example_en": "Vaqtim boʻlsa, toʻyga borar edim.",
+        "example_gloss": {
+          "ru": "Будь у меня время, я бы пошёл на свадьбу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tantana",
+        "en": "tantana",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "торжество, празднество",
+          "uz": ""
+        },
+        "example_en": "Toʻy — katta tantana.",
+        "example_gloss": {
+          "ru": "Свадьба — большое торжество.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kelin",
+        "en": "kelin",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "невеста; невестка",
+          "uz": ""
+        },
+        "example_en": "Kelin va kuyovni tabriklaymiz!",
+        "example_gloss": {
+          "ru": "Поздравляем невесту и жениха!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kuyov",
+        "en": "kuyov",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "жених; зять",
+          "uz": ""
+        },
+        "example_en": "Kuyov juda xursand.",
+        "example_gloss": {
+          "ru": "Жених очень рад.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tilak",
+        "en": "tilak",
+        "part_of_speech": "noun",
+        "forms": [
+          "tilagim",
+          "tilagi"
+        ],
+        "gloss": {
+          "ru": "пожелание",
+          "uz": ""
+        },
+        "example_en": "Mening tilagim: baxtli boʻling!",
+        "example_gloss": {
+          "ru": "Моё пожелание: будьте счастливы!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "baxt",
+        "en": "baxt",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "счастье",
+          "uz": ""
+        },
+        "example_en": "Sizga baxt va sogʻliq tilayman!",
+        "example_gloss": {
+          "ru": "Желаю вам счастья и здоровья!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qarindosh",
+        "en": "qarindosh",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "родственник",
+          "uz": ""
+        },
+        "example_en": "Qani endi hamma qarindoshlar kelsa edi!",
+        "example_gloss": {
+          "ru": "Вот бы пришли все родственники!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "raqs",
+        "en": "raqs",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "танец",
+          "uz": ""
+        },
+        "example_en": "Toʻyda hamma raqsga tushdi.",
+        "example_gloss": {
+          "ru": "На свадьбе все танцевали.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-his-fikr",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Чувства и мнения",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Радость и грусть, страх и волнение, «по-моему», согласие и спор, «если»",
+      "uz": ""
+    },
+    "category": "topic",
+    "part_of_speech": null,
+    "topic": "feelings",
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "feelings",
+    "order": 8,
+    "words": [
+      {
+        "word_id": "xafa",
+        "en": "xafa",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "расстроенный, обиженный",
+          "uz": ""
+        },
+        "example_en": "Doʻstim kelmagani uchun xafa boʻldim.",
+        "example_gloss": {
+          "ru": "Я расстроился, потому что друг не пришёл.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "xavotir",
+        "en": "xavotir",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "тревога, беспокойство",
+          "uz": ""
+        },
+        "example_en": "Xavotir olmang, hammasi yaxshi boʻladi.",
+        "example_gloss": {
+          "ru": "Не волнуйтесь, всё будет хорошо.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "baxtli",
+        "en": "baxtli",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "счастливый",
+          "uz": ""
+        },
+        "example_en": "Imtihondan oʻtganim uchun juda baxtliman.",
+        "example_gloss": {
+          "ru": "Я очень счастлив, что сдал экзамен.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "gamgin",
+        "en": "gʻamgin",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "грустный, печальный",
+          "uz": ""
+        },
+        "example_en": "Bugun nega gʻamginsiz?",
+        "example_gloss": {
+          "ru": "Почему вы сегодня грустный?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "mamnun",
+        "en": "mamnun",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "довольный",
+          "uz": ""
+        },
+        "example_en": "Oʻqituvchi natijadan mamnun.",
+        "example_gloss": {
+          "ru": "Учитель доволен результатом.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "jahl",
+        "en": "jahl",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "гнев, злость",
+          "uz": ""
+        },
+        "example_en": "Jahlim chiqdi, chunki u yana kechikdi.",
+        "example_gloss": {
+          "ru": "Я рассердился, потому что он опять опоздал.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kayfiyat",
+        "en": "kayfiyat",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "настроение",
+          "uz": ""
+        },
+        "example_en": "Bugun kayfiyatim juda yaxshi!",
+        "example_gloss": {
+          "ru": "У меня сегодня отличное настроение!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hayajon",
+        "en": "hayajon",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "волнение",
+          "uz": ""
+        },
+        "example_en": "Hayajondan gapira olmadim.",
+        "example_gloss": {
+          "ru": "От волнения я не смог говорить.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "fikr",
+        "en": "fikr",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "мнение; мысль",
+          "uz": ""
+        },
+        "example_en": "Sizning fikringiz qanday?",
+        "example_gloss": {
+          "ru": "Какое у вас мнение?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "bahs",
+        "en": "bahs",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "спор, дискуссия",
+          "uz": ""
+        },
+        "example_en": "Bahs juda qiziq boʻldi.",
+        "example_gloss": {
+          "ru": "Спор получился очень интересным.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "mavzu",
+        "en": "mavzu",
+        "part_of_speech": "noun",
+        "forms": [],
+        "gloss": {
+          "ru": "тема",
+          "uz": ""
+        },
+        "example_en": "Bugungi mavzu — kitoblar.",
+        "example_gloss": {
+          "ru": "Сегодняшняя тема — книги.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "menimcha",
+        "en": "menimcha",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "по-моему",
+          "uz": ""
+        },
+        "example_en": "Menimcha, bu kitob juda foydali.",
+        "example_gloss": {
+          "ru": "По-моему, эта книга очень полезная.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "rozi",
+        "en": "rozi",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "согласный",
+          "uz": ""
+        },
+        "example_en": "Men siz bilan roziman.",
+        "example_gloss": {
+          "ru": "Я с вами согласен.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qarshi",
+        "en": "qarshi",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "против",
+          "uz": ""
+        },
+        "example_en": "Men bu fikrga qarshiman.",
+        "example_gloss": {
+          "ru": "Я против этой идеи.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "foydali",
+        "en": "foydali",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "полезный",
+          "uz": ""
+        },
+        "example_en": "Meva juda foydali.",
+        "example_gloss": {
+          "ru": "Фрукты очень полезны.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "zararli",
+        "en": "zararli",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "вредный",
+          "uz": ""
+        },
+        "example_en": "Juda koʻp shakar zararli.",
+        "example_gloss": {
+          "ru": "Слишком много сахара вредно.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "agar",
+        "en": "agar",
+        "part_of_speech": "conjunction",
+        "forms": [],
+        "gloss": {
+          "ru": "если",
+          "uz": ""
+        },
+        "example_en": "Agar vaqtingiz boʻlsa, bizga keling!",
+        "example_gloss": {
+          "ru": "Если у вас будет время, приходите к нам!",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-feellar-uy",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Глаголы: дом и быт",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Переехать, убрать, постирать, починить, покрасить, доставить и вернуть",
+      "uz": ""
+    },
+    "category": "pos",
+    "part_of_speech": "verb",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "verb",
+    "order": 1,
+    "words": [
+      {
+        "word_id": "kochmoq",
+        "en": "koʻchmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "переезжать",
+          "uz": ""
+        },
+        "example_en": "Biz yangi kvartiraga koʻchdik.",
+        "example_gloss": {
+          "ru": "Мы переехали в новую квартиру.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yuvmoq",
+        "en": "yuvmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "мыть; стирать",
+          "uz": ""
+        },
+        "example_en": "Idishlarni kim yuvadi?",
+        "example_gloss": {
+          "ru": "Кто моет посуду?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tozalamoq",
+        "en": "tozalamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "чистить, убирать",
+          "uz": ""
+        },
+        "example_en": "Shanba kuni hamma uyni tozalaydi.",
+        "example_gloss": {
+          "ru": "В субботу все убирают дом.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yigishtirmoq",
+        "en": "yigʻishtirmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "прибирать, наводить порядок",
+          "uz": ""
+        },
+        "example_en": "Xonani supurib, yigʻishtirdim.",
+        "example_gloss": {
+          "ru": "Я подмёл и прибрал комнату.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "supurmoq",
+        "en": "supurmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "подметать",
+          "uz": ""
+        },
+        "example_en": "Hovlini har kuni supuraman.",
+        "example_gloss": {
+          "ru": "Я подметаю двор каждый день.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "dazmollamoq",
+        "en": "dazmollamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "гладить (утюгом)",
+          "uz": ""
+        },
+        "example_en": "Kirni yuvib, dazmollayman.",
+        "example_gloss": {
+          "ru": "Постираю бельё и поглажу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qoymoq",
+        "en": "qoʻymoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "ставить, класть",
+          "uz": ""
+        },
+        "example_en": "Kitoblarni javonga qoʻying.",
+        "example_gloss": {
+          "ru": "Поставьте книги на полку.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "bezovta-qilmoq",
+        "en": "bezovta qilmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "беспокоить",
+          "uz": ""
+        },
+        "example_en": "Kechirasiz, sizni bezovta qildim.",
+        "example_gloss": {
+          "ru": "Извините за беспокойство.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yordamlashmoq",
+        "en": "yordamlashmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "помогать",
+          "uz": ""
+        },
+        "example_en": "Qoʻshnim menga doim yordamlashadi.",
+        "example_gloss": {
+          "ru": "Сосед мне всегда помогает.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "soramoq",
+        "en": "soʻramoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "спрашивать; просить",
+          "uz": ""
+        },
+        "example_en": "Qoʻshnidan yordam soʻradim.",
+        "example_gloss": {
+          "ru": "Я попросил соседа о помощи.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kelishmoq",
+        "en": "kelishmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "договариваться",
+          "uz": ""
+        },
+        "example_en": "Qoʻshni bilan kelishdik: kechqurun tinch boʻladi.",
+        "example_gloss": {
+          "ru": "Мы договорились с соседом: вечером будет тихо.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tanishmoq",
+        "en": "tanishmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "знакомиться",
+          "uz": ""
+        },
+        "example_en": "Keling, tanishaylik! Men yangi qoʻshningizman.",
+        "example_gloss": {
+          "ru": "Давайте познакомимся! Я ваш новый сосед.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tuzatmoq",
+        "en": "tuzatmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "чинить, исправлять",
+          "uz": ""
+        },
+        "example_en": "Usta kranni tez tuzatdi.",
+        "example_gloss": {
+          "ru": "Мастер быстро починил кран.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "buzilmoq",
+        "en": "buzilmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "ломаться, портиться",
+          "uz": ""
+        },
+        "example_en": "Hammomda kran buzildi, ustani chaqirdim.",
+        "example_gloss": {
+          "ru": "В ванной сломался кран, я вызвал мастера.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "boyamoq",
+        "en": "boʻyamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "красить",
+          "uz": ""
+        },
+        "example_en": "Men oʻzim boʻyamadim, ustaga boʻyatdim.",
+        "example_gloss": {
+          "ru": "Я не красил сам, поручил покрасить мастеру.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "chaqirmoq",
+        "en": "chaqirmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "звать, вызывать",
+          "uz": ""
+        },
+        "example_en": "Ustani chaqirish kerak.",
+        "example_gloss": {
+          "ru": "Надо вызвать мастера.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yetkazib-bermoq",
+        "en": "yetkazib bermoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "доставлять",
+          "uz": ""
+        },
+        "example_en": "Kuryer buyurtmani uyga yetkazib berdi.",
+        "example_gloss": {
+          "ru": "Курьер доставил заказ домой.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qabul-qilmoq",
+        "en": "qabul qilmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "принимать",
+          "uz": ""
+        },
+        "example_en": "Buyurtmangiz qabul qilindi.",
+        "example_gloss": {
+          "ru": "Ваш заказ принят.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tugilmoq",
+        "en": "tugʻilmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "рождаться",
+          "uz": ""
+        },
+        "example_en": "Men Toshkentda tugʻilganman.",
+        "example_gloss": {
+          "ru": "Я родился в Ташкенте.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ochmoq",
+        "en": "oʻchmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "гаснуть; выключаться",
+          "uz": ""
+        },
+        "example_en": "Telefonim oʻchib qoldi.",
+        "example_gloss": {
+          "ru": "Мой телефон выключился.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qaytarmoq",
+        "en": "qaytarmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "возвращать",
+          "uz": ""
+        },
+        "example_en": "Bu tovarni qaytarmoqchiman, u kichik.",
+        "example_gloss": {
+          "ru": "Я хочу вернуть этот товар, он мал.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-feellar-ish",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Глаголы: учёба и работа",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Готовиться, повторять, сдавать, отправлять, проверять, подписывать, решать и выбирать",
+      "uz": ""
+    },
+    "category": "pos",
+    "part_of_speech": "verb",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "verb",
+    "order": 2,
+    "words": [
+      {
+        "word_id": "yodlamoq",
+        "en": "yodlamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "учить наизусть, запоминать",
+          "uz": ""
+        },
+        "example_en": "Har kuni oʻnta yangi soʻz yodlayman.",
+        "example_gloss": {
+          "ru": "Каждый день я учу десять новых слов.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "topshirmoq",
+        "en": "topshirmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "сдавать; вручать",
+          "uz": ""
+        },
+        "example_en": "Imtihonni qachon topshirasiz?",
+        "example_gloss": {
+          "ru": "Когда вы сдаёте экзамен?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "orgatmoq",
+        "en": "oʻrgatmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "учить (кого-то), обучать",
+          "uz": ""
+        },
+        "example_en": "Akam menga suzishni oʻrgatdi.",
+        "example_gloss": {
+          "ru": "Брат научил меня плавать.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kechikmoq",
+        "en": "kechikmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "опаздывать",
+          "uz": ""
+        },
+        "example_en": "Kechirasiz, men yana kechikdim.",
+        "example_gloss": {
+          "ru": "Извините, я опять опоздал.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "shoshilmoq",
+        "en": "shoshilmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "спешить, торопиться",
+          "uz": ""
+        },
+        "example_en": "Shoshilmang, vaqt bor.",
+        "example_gloss": {
+          "ru": "Не спешите, время есть.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "uzr-soramoq",
+        "en": "uzr soʻramoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "извиняться",
+          "uz": ""
+        },
+        "example_en": "Uzr soʻrayman, avtobus kelmadi.",
+        "example_gloss": {
+          "ru": "Прошу прощения, автобус не пришёл.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ogohlantirmoq",
+        "en": "ogohlantirmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "предупреждать",
+          "uz": ""
+        },
+        "example_en": "Kechikkanda, rahbarni ogohlantiring.",
+        "example_gloss": {
+          "ru": "Когда опаздываете, предупреждайте руководителя.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yubormoq",
+        "en": "yubormoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "отправлять, посылать",
+          "uz": ""
+        },
+        "example_en": "Hisobotni menga yuborsangiz, tekshiraman.",
+        "example_gloss": {
+          "ru": "Пришлите мне отчёт, я проверю.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "imzolamoq",
+        "en": "imzolamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "подписывать",
+          "uz": ""
+        },
+        "example_en": "Shu hujjatni imzolasangiz boʻladimi?",
+        "example_gloss": {
+          "ru": "Не могли бы вы подписать этот документ?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tekshirmoq",
+        "en": "tekshirmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "проверять",
+          "uz": ""
+        },
+        "example_en": "Hujjatni tekshirib bersangiz, iltimos.",
+        "example_gloss": {
+          "ru": "Проверьте, пожалуйста, документ.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "chop-etmoq",
+        "en": "chop etmoq",
+        "part_of_speech": "verb",
+        "forms": [
+          "chop etsangiz",
+          "chop etdim"
+        ],
+        "gloss": {
+          "ru": "печатать (на принтере)",
+          "uz": ""
+        },
+        "example_en": "Iltimos, ikki nusxa chop etsangiz.",
+        "example_gloss": {
+          "ru": "Распечатайте, пожалуйста, две копии.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qaror-qilmoq",
+        "en": "qaror qilmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "решать, принимать решение",
+          "uz": ""
+        },
+        "example_en": "Ingliz tili kursiga borishga qaror qildim.",
+        "example_gloss": {
+          "ru": "Я решил пойти на курсы английского.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "oqishga-kirmoq",
+        "en": "oʻqishga kirmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "поступать (в вуз, колледж)",
+          "uz": ""
+        },
+        "example_en": "Ukam bu yil oʻqishga kirmoqchi.",
+        "example_gloss": {
+          "ru": "Брат в этом году хочет поступить в вуз.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tanlamoq",
+        "en": "tanlamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "выбирать",
+          "uz": ""
+        },
+        "example_en": "Nega bu kasbni tanladingiz?",
+        "example_gloss": {
+          "ru": "Почему вы выбрали эту профессию?",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-feellar-yol",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Глаголы: дорога и путешествия",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Отправляться, лететь, останавливаться, вести машину, искать, терять, удивляться и фотографировать",
+      "uz": ""
+    },
+    "category": "pos",
+    "part_of_speech": "verb",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "verb",
+    "order": 3,
+    "words": [
+      {
+        "word_id": "jonamoq",
+        "en": "joʻnamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "отправляться",
+          "uz": ""
+        },
+        "example_en": "Poyezd qachon joʻnaydi?",
+        "example_gloss": {
+          "ru": "Когда отправляется поезд?",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "royxatdan-otmoq",
+        "en": "roʻyxatdan oʻtmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "регистрироваться",
+          "uz": ""
+        },
+        "example_en": "Roʻyxatdan oʻtgandan keyin, nazoratga boring.",
+        "example_gloss": {
+          "ru": "После регистрации идите на контроль.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "uchmoq",
+        "en": "uchmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "лететь, летать",
+          "uz": ""
+        },
+        "example_en": "Ertaga Buxoroga uchamiz.",
+        "example_gloss": {
+          "ru": "Завтра летим в Бухару.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qonmoq",
+        "en": "qoʻnmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "приземляться",
+          "uz": ""
+        },
+        "example_en": "Samolyot Buxoroda qoʻndi.",
+        "example_gloss": {
+          "ru": "Самолёт приземлился в Бухаре.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yetib-bormoq",
+        "en": "yetib bormoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "добираться, прибывать (туда)",
+          "uz": ""
+        },
+        "example_en": "Kechqurun Xivaga yetib boramiz.",
+        "example_gloss": {
+          "ru": "Вечером доберёмся до Хивы.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tunamoq",
+        "en": "tunamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "ночевать",
+          "uz": ""
+        },
+        "example_en": "Buxoroda bir kecha tunaymiz.",
+        "example_gloss": {
+          "ru": "Переночуем одну ночь в Бухаре.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qaramoq",
+        "en": "qaramoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "смотреть (на что-то)",
+          "uz": ""
+        },
+        "example_en": "Derazadan qarang, qanday chiroyli!",
+        "example_gloss": {
+          "ru": "Посмотрите в окно, как красиво!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "korsatmoq",
+        "en": "koʻrsatmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "показывать",
+          "uz": ""
+        },
+        "example_en": "Suratlarni menga koʻrsating!",
+        "example_gloss": {
+          "ru": "Покажите мне фотографии!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hayron-qolmoq",
+        "en": "hayron qolmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "удивляться",
+          "uz": ""
+        },
+        "example_en": "Hunarmandlarning ishiga hayron qoldim.",
+        "example_gloss": {
+          "ru": "Меня удивила работа ремесленников.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "suratga-olmoq",
+        "en": "suratga olmoq",
+        "part_of_speech": "verb",
+        "forms": [
+          "suratga oldim",
+          "suratga olish"
+        ],
+        "gloss": {
+          "ru": "фотографировать",
+          "uz": ""
+        },
+        "example_en": "Men koʻp suratga oldim.",
+        "example_gloss": {
+          "ru": "Я много фотографировал.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yoqolmoq",
+        "en": "yoʻqolmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "теряться, пропадать",
+          "uz": ""
+        },
+        "example_en": "Pasportim yoʻqolib qoldi!",
+        "example_gloss": {
+          "ru": "Мой паспорт пропал!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "yoqotmoq",
+        "en": "yoʻqotmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "терять",
+          "uz": ""
+        },
+        "example_en": "Men kalitimni yoʻqotdim.",
+        "example_gloss": {
+          "ru": "Я потерял ключ.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qidirmoq",
+        "en": "qidirmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "искать",
+          "uz": ""
+        },
+        "example_en": "Sumkani qidirib koʻrdik, lekin topmadik.",
+        "example_gloss": {
+          "ru": "Мы поискали сумку, но не нашли.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "topilmoq",
+        "en": "topilmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "находиться (о потерянном)",
+          "uz": ""
+        },
+        "example_en": "Xayriyat, sumka topildi!",
+        "example_gloss": {
+          "ru": "Слава богу, сумка нашлась!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qoldirmoq",
+        "en": "qoldirmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "оставлять",
+          "uz": ""
+        },
+        "example_en": "Men sumkamni avtobusda qoldirib ketdim.",
+        "example_gloss": {
+          "ru": "Я оставил сумку в автобусе.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-feellar-muloqot",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Глаголы: праздники, чувства, мнения",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Праздновать, петь, приглашать, встречать, поздравлять, бояться, волноваться, думать и спорить",
+      "uz": ""
+    },
+    "category": "pos",
+    "part_of_speech": "verb",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "verb",
+    "order": 4,
+    "words": [
+      {
+        "word_id": "nishonlamoq",
+        "en": "nishonlamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "праздновать, отмечать",
+          "uz": ""
+        },
+        "example_en": "Navroʻzni bahorda nishonlaymiz.",
+        "example_gloss": {
+          "ru": "Навруз мы празднуем весной.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kuylamoq",
+        "en": "kuylamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "петь",
+          "uz": ""
+        },
+        "example_en": "Bayramda hamma birga kuyladi.",
+        "example_gloss": {
+          "ru": "На празднике все пели вместе.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tayyorlamoq",
+        "en": "tayyorlamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "готовить, подготавливать",
+          "uz": ""
+        },
+        "example_en": "Onam bayramga koʻp ovqat tayyorlaydi.",
+        "example_gloss": {
+          "ru": "Мама готовит к празднику много еды.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "taklif-qilmoq",
+        "en": "taklif qilmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "приглашать; предлагать",
+          "uz": ""
+        },
+        "example_en": "Doʻstim meni uyiga taklif qildi.",
+        "example_gloss": {
+          "ru": "Друг пригласил меня к себе домой.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kutib-olmoq",
+        "en": "kutib olmoq",
+        "part_of_speech": "verb",
+        "forms": [
+          "kutib olamiz",
+          "kutib oldi"
+        ],
+        "gloss": {
+          "ru": "встречать (гостей, на вокзале)",
+          "uz": ""
+        },
+        "example_en": "Mehmonni eshik oldida kutib olamiz.",
+        "example_gloss": {
+          "ru": "Гостя мы встречаем у двери.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tabriklamoq",
+        "en": "tabriklamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "поздравлять",
+          "uz": ""
+        },
+        "example_en": "Sizni bayram bilan tabriklayman!",
+        "example_gloss": {
+          "ru": "Поздравляю вас с праздником!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qorqmoq",
+        "en": "qoʻrqmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "бояться",
+          "uz": ""
+        },
+        "example_en": "Men samolyotda uchishdan qoʻrqaman.",
+        "example_gloss": {
+          "ru": "Я боюсь летать на самолёте.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hayajonlanmoq",
+        "en": "hayajonlanmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "волноваться",
+          "uz": ""
+        },
+        "example_en": "Imtihondan oldin juda hayajonlanaman.",
+        "example_gloss": {
+          "ru": "Перед экзаменом я очень волнуюсь.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "uyalmoq",
+        "en": "uyalmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "стесняться, стыдиться",
+          "uz": ""
+        },
+        "example_en": "Kichik ukam mehmonlardan uyaladi.",
+        "example_gloss": {
+          "ru": "Младший брат стесняется гостей.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "oylamoq",
+        "en": "oʻylamoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "думать",
+          "uz": ""
+        },
+        "example_en": "U ertaga keladi, deb oʻylayman.",
+        "example_gloss": {
+          "ru": "Думаю, что он придёт завтра.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "bahslashmoq",
+        "en": "bahslashmoq",
+        "part_of_speech": "verb",
+        "forms": [],
+        "gloss": {
+          "ru": "спорить",
+          "uz": ""
+        },
+        "example_en": "Biz koʻp bahslashamiz, lekin doʻstmiz.",
+        "example_gloss": {
+          "ru": "Мы часто спорим, но мы друзья.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-sifatlar",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Прилагательные B1",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Тихий и добрый, ответственный, древний и знаменитый, замечательный, гостеприимный, свободный и чистый",
+      "uz": ""
+    },
+    "category": "pos",
+    "part_of_speech": "adjective",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "adjective",
+    "order": 5,
+    "words": [
+      {
+        "word_id": "masuliyatli",
+        "en": "masʼuliyatli",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "ответственный",
+          "uz": ""
+        },
+        "example_en": "Men masʼuliyatli va tez oʻrganaman.",
+        "example_gloss": {
+          "ru": "Я ответственный и быстро учусь.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "tarixiy",
+        "en": "tarixiy",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "исторический",
+          "uz": ""
+        },
+        "example_en": "Samarqandda koʻp tarixiy joylar bor.",
+        "example_gloss": {
+          "ru": "В Самарканде много исторических мест.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qadimiy",
+        "en": "qadimiy",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "древний",
+          "uz": ""
+        },
+        "example_en": "Samarqand — juda qadimiy shahar.",
+        "example_gloss": {
+          "ru": "Самарканд — очень древний город.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ajoyib",
+        "en": "ajoyib",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "замечательный, чудесный",
+          "uz": ""
+        },
+        "example_en": "Bu — ajoyib shahar!",
+        "example_gloss": {
+          "ru": "Это замечательный город!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "mehmondost",
+        "en": "mehmondoʻst",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "гостеприимный",
+          "uz": ""
+        },
+        "example_en": "Oʻzbeklar juda mehmondoʻst.",
+        "example_gloss": {
+          "ru": "Узбеки очень гостеприимны.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "shoshilinch",
+        "en": "shoshilinch",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "срочный",
+          "uz": ""
+        },
+        "example_en": "Bu shoshilinch muammo!",
+        "example_gloss": {
+          "ru": "Это срочная проблема!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "bosh-adj",
+        "en": "boʻsh",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "пустой; свободный",
+          "uz": ""
+        },
+        "example_en": "Yangi kvartira hali boʻsh.",
+        "example_gloss": {
+          "ru": "Новая квартира пока пустая.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qiziq",
+        "en": "qiziq",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "интересный",
+          "uz": ""
+        },
+        "example_en": "Gazetada qiziq maqola bor.",
+        "example_gloss": {
+          "ru": "В газете интересная статья.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "zamonaviy",
+        "en": "zamonaviy",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "современный",
+          "uz": ""
+        },
+        "example_en": "Bu juda zamonaviy kvartira.",
+        "example_gloss": {
+          "ru": "Это очень современная квартира.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "aniq",
+        "en": "aniq",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "точный, ясный",
+          "uz": ""
+        },
+        "example_en": "Aniq javob bering, iltimos.",
+        "example_gloss": {
+          "ru": "Дайте точный ответ, пожалуйста.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hurmatli",
+        "en": "hurmatli",
+        "part_of_speech": "adjective",
+        "forms": [],
+        "gloss": {
+          "ru": "уважаемый",
+          "uz": ""
+        },
+        "example_en": "Hurmatli yoʻlovchilar, poyezd joʻnayapti!",
+        "example_gloss": {
+          "ru": "Уважаемые пассажиры, поезд отправляется!",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-ravishlar",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Наречия: когда и как",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Раньше и теперь, вовремя и вместе, ещё не, наконец, может быть, к сожалению",
+      "uz": ""
+    },
+    "category": "pos",
+    "part_of_speech": "adverb",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "adverb",
+    "order": 6,
+    "words": [
+      {
+        "word_id": "yuqorida",
+        "en": "yuqorida",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "наверху, выше",
+          "uz": ""
+        },
+        "example_en": "Yuqorida yashayotgan qoʻshni juda mehribon.",
+        "example_gloss": {
+          "ru": "Сосед, который живёт наверху, очень добрый.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "vaqtida",
+        "en": "vaqtida",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "вовремя",
+          "uz": ""
+        },
+        "example_en": "Uchrashuv vaqtida boshlandi.",
+        "example_gloss": {
+          "ru": "Встреча началась вовремя.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ilgari",
+        "en": "ilgari",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "раньше, прежде",
+          "uz": ""
+        },
+        "example_en": "Ilgari bu yerda bozor bor edi.",
+        "example_gloss": {
+          "ru": "Раньше здесь был базар.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "balki",
+        "en": "balki",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "может быть",
+          "uz": ""
+        },
+        "example_en": "Balki ertaga yomgʻir yogʻar.",
+        "example_gloss": {
+          "ru": "Может быть, завтра будет дождь.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "nihoyat",
+        "en": "nihoyat",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "наконец",
+          "uz": ""
+        },
+        "example_en": "Nihoyat, taʼmir tugadi!",
+        "example_gloss": {
+          "ru": "Наконец-то ремонт закончился!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "aslida",
+        "en": "aslida",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "на самом деле",
+          "uz": ""
+        },
+        "example_en": "Aslida, bu ish oson.",
+        "example_gloss": {
+          "ru": "На самом деле эта работа лёгкая.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "darhol",
+        "en": "darhol",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "сразу, немедленно",
+          "uz": ""
+        },
+        "example_en": "Usta darhol keldi.",
+        "example_gloss": {
+          "ru": "Мастер пришёл сразу.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hozircha",
+        "en": "hozircha",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "пока, на данный момент",
+          "uz": ""
+        },
+        "example_en": "Hozircha hammasi yaxshi.",
+        "example_gloss": {
+          "ru": "Пока всё хорошо.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "ayniqsa",
+        "en": "ayniqsa",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "особенно",
+          "uz": ""
+        },
+        "example_en": "Menga Buxoro, ayniqsa eski shahar yoqdi.",
+        "example_gloss": {
+          "ru": "Мне понравилась Бухара, особенно старый город.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "birdan",
+        "en": "birdan",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "вдруг, внезапно",
+          "uz": ""
+        },
+        "example_en": "Birdan chiroq oʻchib qoldi.",
+        "example_gloss": {
+          "ru": "Вдруг погас свет.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "kamdan-kam",
+        "en": "kamdan-kam",
+        "part_of_speech": "adverb",
+        "forms": [],
+        "gloss": {
+          "ru": "редко",
+          "uz": ""
+        },
+        "example_en": "Men kamdan-kam kechikaman.",
+        "example_gloss": {
+          "ru": "Я редко опаздываю.",
+          "uz": ""
+        }
+      }
+    ]
+  },
+  {
+    "set_id": "uz-ws-b1-iboralar",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Фразы для живого разговора",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Никогда и ничего, удачи и молодец, вот бы, до встречи и счастливого пути",
+      "uz": ""
+    },
+    "category": "pos",
+    "part_of_speech": "phrase",
+    "topic": null,
+    "level": "B1",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "icon": "feelings",
+    "order": 7,
+    "words": [
+      {
+        "word_id": "hech-narsa",
+        "en": "hech narsa",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "ничего",
+          "uz": ""
+        },
+        "example_en": "Hech narsa kerak emas, rahmat!",
+        "example_gloss": {
+          "ru": "Ничего не нужно, спасибо!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "hech-kim",
+        "en": "hech kim",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "никто",
+          "uz": ""
+        },
+        "example_en": "Uyda hech kim yoʻq.",
+        "example_gloss": {
+          "ru": "Дома никого нет.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "xop",
+        "en": "xoʻp",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "хорошо, ладно (вежливое согласие)",
+          "uz": ""
+        },
+        "example_en": "Xoʻp, hozir qilaman.",
+        "example_gloss": {
+          "ru": "Хорошо, сейчас сделаю.",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "barakalla",
+        "en": "barakalla",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "молодец! браво!",
+          "uz": ""
+        },
+        "example_en": "Barakalla, juda yaxshi javob!",
+        "example_gloss": {
+          "ru": "Молодец, очень хороший ответ!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "qani-endi",
+        "en": "qani endi",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "вот бы, если бы только",
+          "uz": ""
+        },
+        "example_en": "Qani endi bugun shanba boʻlsa edi!",
+        "example_gloss": {
+          "ru": "Вот бы сегодня была суббота!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "xayriyat",
+        "en": "xayriyat",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "слава богу, к счастью",
+          "uz": ""
+        },
+        "example_en": "Xayriyat, hamma sogʻ!",
+        "example_gloss": {
+          "ru": "Слава богу, все здоровы!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "oq-yol",
+        "en": "oq yoʻl",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "счастливого пути",
+          "uz": ""
+        },
+        "example_en": "Oq yoʻl, yaxshi boring!",
+        "example_gloss": {
+          "ru": "Счастливого пути, доброй дороги!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "sog-boling",
+        "en": "sogʻ boʻling",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "будьте здоровы; спасибо",
+          "uz": ""
+        },
+        "example_en": "Rahmat, sogʻ boʻling!",
+        "example_gloss": {
+          "ru": "Спасибо, будьте здоровы!",
+          "uz": ""
+        }
+      },
+      {
+        "word_id": "baxtli-boling",
+        "en": "baxtli boʻling",
+        "part_of_speech": "phrase",
+        "forms": [],
+        "gloss": {
+          "ru": "будьте счастливы (пожелание)",
+          "uz": ""
+        },
+        "example_en": "Kelin va kuyov, baxtli boʻlinglar!",
+        "example_gloss": {
+          "ru": "Невеста и жених, будьте счастливы!",
+          "uz": ""
+        }
+      }
+    ]
+  }
+]

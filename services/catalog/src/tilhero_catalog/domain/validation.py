@@ -33,6 +33,22 @@
 PINYIN_SUSPECT — **предупреждение** (`check(...)` → warnings), публикацию не блокирует: слог или тон расходится со
 словарём pypinyin.
 
+Спринт 11 — узбекский (INTERNAL_API спринта 11 §3.3, §3.4). Правила текста — только общий модуль `tilhero_common.uz`
+(своих копий правил апострофов здесь нет).
+- **Локали контента** (К5, §3.3): Localized контента курса пары (курс, модуль, урок, навык, набор слов — по паре курса,
+  сценарий — по `pair_id`) проверяются по `pair.ui_locales`: LOCALE_MISSING, LOCALE_SCRIPT и LOCALE_NOT_CHECKED —
+  только по ним; текст в локали вне списка — LOCALE_NOT_ALLOWED (ru-uz: поле UZ пустое). Отметка локали вне пары не
+  требуется: `locale_state` ставит ей `checked` (система). Рубрики, медиа, тексты для чтения — RU+UZ, как раньше.
+- **Текст изучаемого языка uz** (`en`, `*_en`, варианты и ответы заданий, имя персонажа, формы слова набора):
+  UZ_SCRIPT (`script_issue`: кириллица, иероглифы, чужие буквы; вместо LOCALE_SCRIPT «EN-текст кириллицей»),
+  UZ_APOSTROPHE (`apostrophe_issues`: не-канонический знак, ʻ не после o/g); предупреждения UZ_SCRIPT_SUSPECT
+  (`script_suspect`: c не в ch, буква w) и UZ_APOSTROPHE_SUSPECT (ʼ после o/g вне исключений).
+- EXAMPLE_NO_WORD у ключевых слов урока и слов набора — с учётом аффиксов (`contains_word`, К3); формы слова набора —
+  его `forms`, у ключевого слова урока (у KeyWord форм нет) — `forms` того же слова в наборах курса (решение
+  координатора: формы глаголов с короткой основой de-, ye-, et- даёт контент); VOICE_MISMATCH — голос не uz-*;
+  FORMS_INVALID — форма не uz-текст; набор irregular — CATEGORY_MISMATCH (как zh). ITEM_TYPE_NOT_ALLOWED к uz не
+  применяется (все четыре типа заданий, К4).
+
 Ссылки:
 - «вниз» (зависимости: курс → модули → уроки → навыки/сценарий/рубрика, навык → предпосылки, упражнение → медиа) —
   при отправке ключ должен существовать (любая версия), при публикации — быть опубликованным;
@@ -69,11 +85,14 @@ from tilhero_catalog.domain.text import (
     without_spaces,
     word_count,
 )
+from tilhero_common import uz as uz_text
 
 Mode = Literal["submit", "publish"]
 Ref = tuple[str, str]
 
 LOCALES: Final = ("ru", "uz")
+# спринт 11 (§0): справочник пар без строки пары — для пары с изучаемым uz локали контента только ru
+UZ_TARGET_LOCALES: Final = ("ru",)
 _CYRILLIC: Final = re.compile("[Ѐ-ӿ]")
 # oʻ / gʻ — U+02BB, а не апостроф; исключение — английское o'clock внутри узбекского текста (ревью M9-4: пишется
 # ASCII ' или ’, как в ключах заданий; U+02BC в нём ученик перепишет и получит «неверно»)
@@ -106,7 +125,53 @@ KIDS_STOP_TOPICS: Final = frozenset({"work", "interview"})
 DEFAULT_PAIR: Final = "ru-en"
 ZH_ITEM_TYPES: Final = ("single_choice", "translate_choice", "order_words")  # К8: без ввода текста
 _LATIN_OR_CYRILLIC: Final = re.compile("[A-Za-zЀ-ӿ]")
-VOICE_PREFIX: Final[dict[str, str]] = {"en": "en-", "zh": "zh-"}
+VOICE_PREFIX: Final[dict[str, str]] = {"en": "en-", "zh": "zh-", "uz": "uz-"}
+LANG_LABELS: Final[dict[str, str]] = {"en": "EN", "zh": "ZH", "uz": "UZ"}
+# спринт 11: сообщения проверок узбекского текста (коды — content.ts / admin.ts «Спринт 11»)
+UZ_SCRIPT_MESSAGES: Final[dict[str, str]] = {
+    "cyrillic": "Узбекский текст — только латиницей, без кириллицы",
+    "hanzi": "В узбекском тексте не бывает иероглифов",
+    "foreign_letter": "Буквы вне узбекской латиницы (ş, ğ, ç, ö, ü, ı и другие с диакритикой): oʻ и gʻ пишутся с ʻ",
+}
+UZ_APOSTROPHE_MESSAGES: Final[dict[str, str]] = {
+    "non_canonical": "Апостроф не по канону: oʻ, gʻ — ʻ (U+02BB), тутук — ʼ (U+02BC) — «Привести апострофы»",
+    "okina_position": "ʻ (U+02BB) ставится только после o и g; тутук после других букв — ʼ (U+02BC)",
+}
+UZ_SUSPECT_MESSAGES: Final[dict[str, str]] = {
+    "c_not_ch": "Буква c в узбекском — только в ch (кроме имён и брендов): проверьте написание",
+    "letter_w": "Буквы w в узбекском нет (кроме имён и брендов): проверьте написание",
+    "tutuk_after_og": "ʼ после o/g — обычно это oʻ/gʻ (ʻ U+02BB); тутук после o — в moʼjiza, moʼtadil, moʼmin…",
+}
+
+
+def uz_text_issues(text: str) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """Спринт 11 (§3.4): (ошибки, предупреждения) узбекского текста — пары (код, сообщение) по tilhero_common.uz:
+    UZ_SCRIPT, UZ_APOSTROPHE; UZ_SCRIPT_SUSPECT, UZ_APOSTROPHE_SUSPECT. Пустой текст — без замечаний."""
+    errors: list[tuple[str, str]] = []
+    warnings: list[tuple[str, str]] = []
+    if not text.strip():
+        return errors, warnings
+    script = uz_text.script_issue(text)
+    if script is not None:
+        errors.append(("UZ_SCRIPT", UZ_SCRIPT_MESSAGES[script]))
+    apostrophes = uz_text.apostrophe_issues(text)
+    if apostrophes.errors:
+        errors.append(("UZ_APOSTROPHE", "; ".join(UZ_APOSTROPHE_MESSAGES[e] for e in apostrophes.errors)))
+    suspect = uz_text.script_suspect(text)
+    if suspect is not None:
+        warnings.append(("UZ_SCRIPT_SUSPECT", UZ_SUSPECT_MESSAGES[suspect]))
+    if apostrophes.warnings:
+        warnings.append(("UZ_APOSTROPHE_SUSPECT", UZ_SUSPECT_MESSAGES[apostrophes.warnings[0]]))
+    return errors, warnings
+
+
+def locale_not_allowed_message(pair_id: str | None, locale: str, allowed: tuple[str, ...]) -> str:
+    """LOCALE_NOT_ALLOWED (К5, §3.3)."""
+    names = {"ru": ("русском", "русский"), "uz": ("узбекском", "узбекский")}
+    only = " и ".join(names.get(a, (a.upper(), a.upper()))[0] for a in allowed)
+    target = names.get(locale, (locale.upper(), locale.upper()))[1]
+    return (f"Для пары {pair_id or '—'} тексты ученику — только на {only}: перевод на {target} выдаёт ответ (К5). "
+            f"Очистите поле {locale.upper()}")
 
 
 @dataclass(frozen=True)
@@ -131,11 +196,14 @@ class RefContext:
     pairs: set[str] = field(default_factory=set)
     # спринт 10: пара → изучаемый язык (нет в справочнике — по коду пары: ru-zh → zh)
     pair_targets: dict[str, str] = field(default_factory=dict)
+    # спринт 11 (§3.3): пара → локали контента (ui_locales); нет в справочнике — uz: ru, остальные: ru, uz
+    pair_locales: dict[str, list[str]] = field(default_factory=dict)
     blobs: set[str] = field(default_factory=set)
     # только mode=publish: мета проверяемой версии
     locale_checks: dict[str, str] | None = None
     rights_approved: bool = False
     test_run_ok: bool = False
+    _word_forms: dict[tuple[str, str], tuple[str, ...]] | None = field(default=None, init=False, repr=False)
 
     def down(self, kind: str, key: str) -> dict[str, Any] | None:
         """Зависимость: при публикации — только опубликованная версия, при отправке — любая последняя."""
@@ -146,24 +214,65 @@ class RefContext:
         return self.existing.get((kind, key)) or self.published.get((kind, key))
 
     def target_of(self, pair_id: str | None) -> Lang:
-        """Изучаемый язык пары: zh или en (остальные языки — по правилам en)."""
+        """Изучаемый язык пары: zh, uz или en (остальные языки — по правилам en)."""
         if not pair_id:
             return "en"
         target = self.pair_targets.get(pair_id) or pair_id.rsplit("-", 1)[-1]
-        return "zh" if target == "zh" else "en"
+        return "zh" if target == "zh" else "uz" if target == "uz" else "en"
+
+    def locales_of(self, pair_id: str | None) -> tuple[str, ...]:
+        """Спринт 11 (К5, §3.3): локали текстов контента пары — ui_locales справочника в порядке ru, uz; пары нет в
+        справочнике — для изучаемого uz только ru, иначе ru и uz."""
+        if not pair_id:
+            return LOCALES
+        known = self.pair_locales.get(pair_id)
+        if known is not None:
+            return tuple(lang for lang in LOCALES if lang in known) or LOCALES
+        return UZ_TARGET_LOCALES if self.target_of(pair_id) == "uz" else LOCALES
+
+    def word_forms(self, course_id: str, word: str) -> tuple[str, ...]:
+        """Спринт 11: формы слова (`forms`) из наборов слов курса (последние и опубликованные версии в контексте) —
+        для ключевого слова урока uz (у KeyWord своих форм нет). Слово сравнивается по ключу uz_key."""
+        if self._word_forms is None:
+            found: dict[tuple[str, str], list[str]] = {}
+            for source in (self.published, self.existing):
+                for (kind, _), payload in source.items():
+                    if kind != "word_set":
+                        continue
+                    for w in payload.get("words") or []:
+                        if not isinstance(w, dict) or not isinstance(w.get("en"), str):
+                            continue
+                        forms = found.setdefault((str(payload.get("course_id")), uz_text.uz_key(w["en"])), [])
+                        for f in w.get("forms") or []:
+                            if isinstance(f, str) and f not in forms:
+                                forms.append(f)
+            self._word_forms = {k: tuple(v) for k, v in found.items()}
+        return self._word_forms.get((course_id, uz_text.uz_key(word)), ())
+
+
+def content_pair(kind: str, p: dict[str, Any], ctx: RefContext) -> str | None:
+    """Пара контента: курс — его pair_id; урок, набор слов, навык, модуль — пара курса; сценарий — pair_id (нет —
+    ru-en); рубрика, медиа, чтение — без пары (None)."""
+    if kind in ("course", "scenario"):
+        return str(p.get("pair_id") or DEFAULT_PAIR)
+    if kind in ("lesson", "word_set", "skill", "module"):
+        course = ctx.up("course", str(p.get("course_id") or ""))
+        pair = course.get("pair_id") if course else None
+        return str(pair) if pair else None
+    return None
 
 
 def target_language(kind: str, p: dict[str, Any], ctx: RefContext) -> Lang:
     """Целевой язык тела (INTERNAL_API спринта 10 §1.3): курс — его пара; урок, набор слов, навык, модуль — пара курса;
     сценарий — pair_id (нет — ru-en); чтение и медиа — английский."""
-    if kind == "course":
-        return ctx.target_of(str(p.get("pair_id") or DEFAULT_PAIR))
-    if kind in ("lesson", "word_set", "skill", "module"):
-        course = ctx.up("course", str(p.get("course_id") or ""))
-        return ctx.target_of(str(course.get("pair_id") or "") if course else None)
-    if kind == "scenario":
-        return ctx.target_of(str(p.get("pair_id") or DEFAULT_PAIR))
+    if kind in ("course", "lesson", "word_set", "skill", "module", "scenario"):
+        return ctx.target_of(content_pair(kind, p, ctx))
     return "en"
+
+
+def content_locales(kind: str, p: dict[str, Any], ctx: RefContext) -> tuple[str, ...]:
+    """Спринт 11 (§3.3): локали текстов ученику в теле — по паре контента (без пары — ru, uz)."""
+    return ctx.locales_of(content_pair(kind, p, ctx))
 
 
 # ---------------------------------------------------------------- ссылки тела (для загрузки контекста)
@@ -278,13 +387,21 @@ def _walk_localized(value: Any, path: str) -> Iterator[tuple[str, Localized]]:
             yield from _walk_localized(item, f"{path}.{k}")
 
 
-def locale_issues(model: BaseModel) -> list[Issue]:
+def locale_issues(model: BaseModel, locales: tuple[str, ...] = LOCALES, pair_id: str | None = None) -> list[Issue]:
+    """LOCALE_MISSING / LOCALE_SCRIPT — по локалям контента пары; спринт 11 (К5): текст в локали вне них —
+    LOCALE_NOT_ALLOWED (ru-uz: поле UZ — пустое)."""
     issues: list[Issue] = []
     for path, loc in _walk_localized(model, "payload"):
         for lang in LOCALES:
             text = getattr(loc, lang)
-            if not text.strip():
+            if lang not in locales:
+                if text.strip():
+                    issues.append(Issue(f"{path}.{lang}", "LOCALE_NOT_ALLOWED",
+                                        locale_not_allowed_message(pair_id, lang, locales)))
+            elif not text.strip():
                 issues.append(Issue(f"{path}.{lang}", "LOCALE_MISSING", f"Пустой текст на {lang.upper()}"))
+        if "uz" not in locales:
+            continue
         if _CYRILLIC.search(loc.uz):
             issues.append(Issue(f"{path}.uz", "LOCALE_SCRIPT", "Узбекский текст — только латиницей"))
         elif _BAD_OKINA.search(loc.uz):
@@ -292,12 +409,13 @@ def locale_issues(model: BaseModel) -> list[Issue]:
     return issues
 
 
-def locale_state(model: BaseModel) -> dict[str, str]:
-    """Отметки локализаций черновика: missing — есть пустой текст на языке, иначе draft (ждёт проверки)."""
-    state = {lang: "draft" for lang in LOCALES}
+def locale_state(model: BaseModel, locales: tuple[str, ...] = LOCALES) -> dict[str, str]:
+    """Отметки локализаций черновика: missing — есть пустой текст на языке, иначе draft (ждёт проверки). Спринт 11
+    (§3.3): локаль вне локалей контента пары проверки сотрудником не ждёт — `checked` (ставит система)."""
+    state = {lang: "draft" if lang in locales else "checked" for lang in LOCALES}
     for _, loc in _walk_localized(model, "payload"):
-        for lang in LOCALES:
-            if not getattr(loc, lang).strip():
+        for lang in locales:
+            if lang in state and not getattr(loc, lang).strip():
                 state[lang] = "missing"
     return state
 
@@ -313,13 +431,30 @@ class _Checker:
         self.issues: list[Issue] = []
         self.warnings: list[Issue] = []
         self.lang: Lang = target_language(kind, p, ctx)
-        self.label = "EN" if self.lang == "en" else "ZH"  # подпись изучаемого языка в сообщениях
+        self.label = LANG_LABELS[self.lang]  # подпись изучаемого языка в сообщениях
 
     def add(self, path: str, code: str, message: str) -> None:
         self.issues.append(Issue(path, code, message))
 
     def warn(self, path: str, code: str, message: str) -> None:
         self.warnings.append(Issue(path, code, message))
+
+    # -------------------------------------------------------------- спринт 11: текст на узбекском (§3.4)
+
+    def uz(self, path: str, text: str) -> None:
+        """UZ_SCRIPT / UZ_APOSTROPHE и предупреждения UZ_SCRIPT_SUSPECT / UZ_APOSTROPHE_SUSPECT."""
+        errors, warnings = uz_text_issues(text)
+        for code, message in errors:
+            self.add(path, code, message)
+        for code, message in warnings:
+            self.warn(path, code, message)
+
+    def uz_has_word(self, path: str, word: str, example: str, forms: tuple[str, ...] | list[str] = ()) -> None:
+        """EXAMPLE_NO_WORD для uz — слово (варианты через « / ») или его формы с учётом аффиксов (К3)."""
+        if not example.strip() or not form_key(word, "uz"):
+            return
+        if not uz_text.contains_word(example, word, forms):
+            self.add(path, "EXAMPLE_NO_WORD", f"В примере нет слова «{word}» или его формы (с учётом аффиксов)")
 
     # -------------------------------------------------------------- спринт 10: текст на китайском (§1.3)
 
@@ -533,6 +668,8 @@ class _Checker:
             self.required(f"payload.key_words[{i}].example_en", kw["example_en"], f"пример ({self.label})")
             if self.lang == "zh":
                 self._zh_key_word(f"payload.key_words[{i}]", kw)
+            elif self.lang == "uz":
+                self._uz_key_word(f"payload.key_words[{i}]", kw)
         self.count("payload.examples", p["examples"], 2, 8, "Примеров")
         for i, ex in enumerate(p["examples"]):
             self.required(f"payload.examples[{i}].en", ex["en"], f"пример ({self.label})")
@@ -540,6 +677,8 @@ class _Checker:
                 path = f"payload.examples[{i}]"
                 self.zh_text(f"{path}.en", f"{path}.pinyin", ex["en"], ex.get("pinyin"))
                 self.tokens(f"{path}.tokens", ex["en"], ex.get("tokens"))
+            elif self.lang == "uz":
+                self.uz(f"payload.examples[{i}].en", ex["en"])
         self.count("payload.hints", p["hints"], 0, 5, "Подсказок")
         if p["scenario_id"] is not None:
             scenario = self.ref_down("payload.scenario_id", "scenario", p["scenario_id"])
@@ -557,6 +696,14 @@ class _Checker:
         self.zh_text(f"{path}.example_en", f"{path}.example_pinyin", kw["example_en"], kw.get("example_pinyin"))
         self.tokens(f"{path}.example_tokens", kw["example_en"], kw.get("example_tokens"))
         self.example_has_word(f"{path}.example_en", kw["en"], kw["example_en"])
+
+    def _uz_key_word(self, path: str, kw: dict[str, Any]) -> None:
+        """Ключевое слово урока uz: письмо и апострофы слова и примера; слово в примере — с учётом аффиксов и форм
+        этого слова в наборах курса."""
+        self.uz(f"{path}.en", kw["en"])
+        self.uz(f"{path}.example_en", kw["example_en"])
+        forms = self.ctx.word_forms(str(self.p["course_id"]), kw["en"])
+        self.uz_has_word(f"{path}.example_en", kw["en"], kw["example_en"], forms)
 
     def _stages(self) -> None:
         p = self.p
@@ -587,6 +734,8 @@ class _Checker:
             options, answer, kind = it["options"], it["answer"], it["type"]
             if self.lang == "zh":
                 self._zh_control_item(path, it)
+            elif self.lang == "uz":
+                self._uz_control_item(path, it)
             if kind in ("single_choice", "translate_choice"):
                 if len(options) < 2:
                     self.add(f"{path}.options", "ANSWER_INVALID", "Нужно не меньше двух вариантов")
@@ -616,6 +765,15 @@ class _Checker:
         for j, option in enumerate(it["options"]):
             self.hanzi(f"{path}.options[{j}]", option)
         self.pinyin_list(f"{path}.options_pinyin", it["options"], it.get("options_pinyin"), "вариантов")
+
+    def _uz_control_item(self, path: str, it: dict[str, Any]) -> None:
+        """Задание uz (все четыре типа, К4): текст задания, варианты и допустимые ответы — узбекская латиница."""
+        self.uz(f"{path}.prompt_en", it["prompt_en"])
+        for j, option in enumerate(it["options"]):
+            self.uz(f"{path}.options[{j}]", option)
+        if isinstance(it["answer"], list):
+            for j, answer in enumerate(it["answer"]):
+                self.uz(f"{path}.answer[{j}]", answer)
 
     def rubric(self) -> None:
         p = self.p
@@ -647,6 +805,8 @@ class _Checker:
             self.required(f"{path}.line_en", node["line_en"], f"реплика ({self.label})")
             if self.lang == "zh":
                 self.zh_text(f"{path}.line_en", f"{path}.line_pinyin", node["line_en"], node.get("line_pinyin"))
+            elif self.lang == "uz":
+                self.uz(f"{path}.line_en", node["line_en"])
             if node["end"] is not None and node["transitions"]:
                 self.add(f"{path}.transitions", "END_HAS_TRANSITIONS", "У конечного узла не бывает переходов")
             for i, t in enumerate(node["transitions"]):
@@ -655,6 +815,8 @@ class _Checker:
                     self.required(f"{path}.transitions[{i}].examples_en[{j}]", ex, f"образец реплики ({self.label})")
                     if self.lang == "zh":
                         self.hanzi(f"{path}.transitions[{i}].examples_en[{j}]", ex)
+                    elif self.lang == "uz":
+                        self.uz(f"{path}.transitions[{i}].examples_en[{j}]", ex)
                 if self.lang == "zh":
                     self.pinyin_list(f"{path}.transitions[{i}].examples_pinyin", t["examples_en"],
                                      t.get("examples_pinyin"), "образцов реплик")
@@ -672,13 +834,16 @@ class _Checker:
                      "Нужен успешный тестовый прогон этой версии (после последней правки)")
 
     def _scenario_pair(self) -> None:
-        """Спринт 10: пара сценария существует; голоса персонажей — языка пары (en-* / zh-*)."""
+        """Спринт 10: пара сценария существует; голоса персонажей — языка пары (en-* / zh-*; спринт 11 — uz-*); имя
+        персонажа uz — узбекская латиница."""
         p = self.p
         pair_id = p.get("pair_id")
         if pair_id is not None and pair_id not in self.ctx.pairs:
             self.add("payload.pair_id", "UNKNOWN_REF", f"Языковая пара «{pair_id}» не существует")
         prefix = VOICE_PREFIX[self.lang]
         for i, c in enumerate(p["characters"]):
+            if self.lang == "uz":
+                self.uz(f"payload.characters[{i}].name", c["name"])
             if not str(c["voice"]).startswith(prefix):
                 self.add(f"payload.characters[{i}].voice", "VOICE_MISMATCH",
                          f"Голос «{c['voice']}» — не того языка: нужен {prefix}*")
@@ -924,9 +1089,10 @@ class _Checker:
         if not WORD_SET_WORDS_MIN <= len(words) <= WORD_SET_WORDS_MAX:
             self.add("payload.words", "WORDS_COUNT",
                      f"Слов в наборе: {len(words)}, нужно {WORD_SET_WORDS_MIN}..{WORD_SET_WORDS_MAX}")
-        if self.lang == "zh" and p["icon"] == IRREGULAR_ICON:
+        if self.lang in ("zh", "uz") and p["icon"] == IRREGULAR_ICON:
+            language = "китайском" if self.lang == "zh" else "узбекском"
             self.add("payload.icon", "CATEGORY_MISMATCH",
-                     "Неправильных глаголов в китайском нет — выберите другую иконку")
+                     f"Неправильных глаголов в {language} нет — выберите другую иконку")
         ids: set[str] = set()
         ens: set[str] = set()
         for i, w in enumerate(words):
@@ -960,6 +1126,9 @@ class _Checker:
         self.required(f"{path}.example_en", w["example_en"], f"пример ({self.label})")
         if self.lang == "zh":
             self._zh_word(path, w)
+            return
+        if self.lang == "uz":
+            self._uz_word(path, w)
             return
         self._english(f"{path}.en", w["en"], "Слово")
         self._english(f"{path}.example_en", w["example_en"], "Пример")
@@ -998,6 +1167,29 @@ class _Checker:
         self._text_limit(f"{path}.gloss", w["gloss"], WORD_GLOSS_MAX, "Перевод слова")
         self._text_limit(f"{path}.example_gloss", w["example_gloss"], WORD_EXAMPLE_GLOSS_MAX, "Перевод примера")
 
+    def _uz_word(self, path: str, w: dict[str, Any]) -> None:
+        """Спринт 11: слово набора на узбекском — письмо и апострофы слова и примера; формы — только реальные формы с
+        изменением основы (≤ 4, каждая — uz-текст); слово в примере — с учётом аффиксов и форм (К3)."""
+        p = self.p
+        self.uz(f"{path}.en", w["en"])
+        self.uz(f"{path}.example_en", w["example_en"])
+        if p["category"] == "pos" and p["part_of_speech"] is not None and w["part_of_speech"] != p["part_of_speech"]:
+            self.add(f"{path}.part_of_speech", "POS_MISMATCH",
+                     f"Часть речи слова «{w['part_of_speech']}» ≠ части речи набора «{p['part_of_speech']}»")
+        forms = w["forms"]
+        if len(forms) > WORD_FORMS_MAX:
+            self.add(f"{path}.forms", "FORMS_INVALID", f"Форм: {len(forms)}, не больше {WORD_FORMS_MAX}")
+        for j, form in enumerate(forms):
+            errors, _ = uz_text_issues(form)
+            if not form_key(form, "uz"):
+                self.add(f"{path}.forms[{j}]", "FORMS_INVALID", "Форма — слово (UZ), не пустая")
+            elif errors:
+                self.add(f"{path}.forms[{j}]", "FORMS_INVALID",
+                         "Форма — узбекская латиница в каноне апострофов: " + "; ".join(m for _, m in errors))
+        self.uz_has_word(f"{path}.example_en", w["en"], w["example_en"], forms)
+        self._text_limit(f"{path}.gloss", w["gloss"], WORD_GLOSS_MAX, "Перевод слова")
+        self._text_limit(f"{path}.example_gloss", w["example_gloss"], WORD_EXAMPLE_GLOSS_MAX, "Перевод примера")
+
 
 def _strings(value: Any, path: str) -> Iterator[tuple[str, str]]:
     if isinstance(value, str):
@@ -1023,20 +1215,22 @@ def kids_issues(kind: str, p: dict[str, Any]) -> list[Issue]:
 
 
 def check(kind: str, payload: dict[str, Any], ctx: RefContext) -> tuple[list[Issue], list[Issue]]:
-    """Полная проверка тела: (ошибки, предупреждения). Ошибки: схема → локализации → правила вида → (publish)
-    отметки локализаций. Предупреждения (спринт 10: PINYIN_SUSPECT) публикацию не блокируют."""
+    """Полная проверка тела: (ошибки, предупреждения). Ошибки: схема → локализации (спринт 11 — по локалям контента
+    пары) → правила вида → (publish) отметки локализаций. Предупреждения (спринт 10: PINYIN_SUSPECT; спринт 11:
+    UZ_SCRIPT_SUSPECT, UZ_APOSTROPHE_SUSPECT) публикацию не блокируют."""
     model, issues = parse_schema(kind, payload)
     if model is None:
         return issues, []
-    issues = locale_issues(model)
     body = normalized(model)
+    locales = content_locales(kind, body, ctx)
+    issues = locale_issues(model, locales, content_pair(kind, body, ctx))
     checker = _Checker(kind, body, ctx)
     getattr(checker, kind)()
     issues.extend(checker.issues)
     issues.extend(kids_issues(kind, body))
     if ctx.mode == "publish":
         checks = ctx.locale_checks or {}
-        for lang in LOCALES:
+        for lang in locales:
             if checks.get(lang) != "checked":
                 issues.append(Issue(f"locale_checks.{lang}", "LOCALE_NOT_CHECKED",
                                     f"Локализация {lang.upper()} не проверена"))

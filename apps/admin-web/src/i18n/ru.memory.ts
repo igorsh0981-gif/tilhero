@@ -212,6 +212,9 @@ export const ruMemory = {
   "glf.uz_script": "Узбекский перевод — только латиницей",
   "glf.uz_okina": "oʻ и gʻ пишутся с ʻ (U+02BB), а не с апострофом",
   "glf.en_only": "Только на изучаемом языке",
+  // sprint 11: an Uzbek pair — the lemma, forms and example in the Uzbek Latin canon; ru-uz — RU only
+  "glf.uz_text": "Узбекская латиница в каноне апострофов: oʻ, gʻ — ʻ, тутук — ʼ, без кириллицы",
+  "glf.not_allowed": "Для этой пары перевод только на русском — очистите поле UZ",
   "pos.noun": "существительное",
   "pos.verb": "глагол",
   "pos.adjective": "прилагательное",

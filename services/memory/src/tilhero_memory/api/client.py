@@ -17,9 +17,9 @@ from fastapi.responses import JSONResponse, Response
 
 from tilhero_memory.api.common import idempotency_key, learner_ctx, pair_param
 from tilhero_memory.audio import audio_of
-from tilhero_memory.domain import cards, glossary, learners, pronunciation, review, word_sets
+from tilhero_memory.domain import cards, glossary, learners, pairs, pronunciation, review, word_sets
 from tilhero_memory.domain.context import Ctx
-from tilhero_memory.domain.normalize import normalize
+from tilhero_memory.domain.normalize import card_key
 from tilhero_memory.schemas import AddCardIn, HintIn, LookupIn, ReviewAnswerIn, TranslateIn, WordSetLearnIn
 
 router = APIRouter(prefix="/internal/v1", tags=["client"])
@@ -239,9 +239,10 @@ async def translate(body: TranslateIn, pair_id: str | None = Depends(pair_param)
         prof = await learners.profile(db, ctx.learner, ctx.settings, pair_id)
     resolved = await glossary.resolve(ctx, prof, body.text, ref)
     entry = resolved.entry
-    keys = [normalize(body.text)]
+    lang = pairs.suffix_lang(prof.pair_id)  # спринт 11: ключ карточки по языку пары (узбекский — uz_key)
+    keys = [card_key(body.text, lang)]
     if entry is not None and isinstance(entry.get("lemma"), str):
-        keys.append(normalize(entry["lemma"]))
+        keys.append(card_key(entry["lemma"], lang))
     async with ctx.rt.transaction() as db:
         card_id = await cards.in_dictionary(db, ctx.user_id, prof.pair_id, keys)
     return glossary.word_gloss(body.text, entry, card_id, resolved.note)
@@ -251,7 +252,8 @@ async def translate(body: TranslateIn, pair_id: str | None = Depends(pair_param)
     **_COMMON, 403: {"description": "VOICE_CONSENT_REQUIRED {who: self | guardian} | CALLER_NOT_ALLOWED"},
     404: {"description": "CARD_NOT_FOUND | CONTENT_NOT_FOUND"},
     422: {"description": "AUDIO_INVALID {reason: format | too_short | too_long | too_large} | REFERENCE_INVALID | "
-                         "LANGUAGE_NOT_SUPPORTED {language} (спринт 10: китайский)"},
+                         "LANGUAGE_NOT_SUPPORTED {language} (спринт 10: китайский; спринт 11: узбекский — проверка "
+                         "произношения только у английского)"},
     503: {"description": "SPEECH_UNAVAILABLE | CATALOG_UNAVAILABLE"}})
 async def assess_pronunciation(request: Request,
                                target_kind: Literal["card", "sentence"] | None = Query(default=None),

@@ -240,7 +240,8 @@ describe("словарь курса (catalog)", () => {
       { ...NEW_ENTRY, forms: [] },
       { ...NEW_ENTRY, forms: Array.from({ length: 9 }, (_, i) => `f${i}`) },
       { ...NEW_ENTRY, lemma: "x".repeat(61) },
-      { ...NEW_ENTRY, gloss: { ru: "чек", uz: "" } },
+      // спринт 11 (К5): пустой UZ проверяет catalog по паре (GLOSSARY_INVALID LOCALE_MISSING / ru-uz — допустим); RU — обязателен
+      { ...NEW_ENTRY, gloss: { ru: "", uz: "chek" } },
       { ...NEW_ENTRY, gloss: { ru: "ч".repeat(81), uz: "chek" } },
       { ...NEW_ENTRY, part_of_speech: "noun_phrase" },
       { ...NEW_ENTRY, example_en: "e".repeat(201) },

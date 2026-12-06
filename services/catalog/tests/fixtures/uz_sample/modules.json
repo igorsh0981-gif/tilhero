@@ -1,0 +1,19 @@
+[
+  {
+    "module_id": "uz-m0-alifbo",
+    "course_id": "uz-core",
+    "title": {
+      "ru": "Алфавит и звуки",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Прочитать узбекские слова и поздороваться",
+      "uz": ""
+    },
+    "theme": "small_talk",
+    "lesson_ids": [
+      "uz-l-a0-01-salom",
+      "uz-l-a0-02-tovushlar"
+    ]
+  }
+]

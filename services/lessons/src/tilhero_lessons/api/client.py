@@ -133,6 +133,17 @@ async def start_review(session_id: uuid.UUID, locale: str = Depends(locale_param
     return await _started(ctx, svc.start_review(ctx, session_id, locale, idempotency_key(key)))
 
 
+@router.post("/sessions/{session_id}/fix", status_code=201,
+             responses={**_START, 404: {"description": "SESSION_NOT_FOUND"},
+                        409: {"description": "SESSION_ACTIVE | NOTHING_TO_REVIEW (check.can_fix = false)"}})
+async def start_fix(session_id: uuid.UUID, locale: str = Depends(locale_param),
+                    key: str | None = Header(default=None, alias="Idempotency-Key"),
+                    ctx: Ctx = Depends(learner_ctx)) -> JSONResponse:
+    """Спринт 11 · поток R: «Исправить ошибки» — неверные задания «Проверки урока» ещё раз, правильность сразу, без
+    новой оценки → LessonSession kind review (ready); итог — LessonSummary.check с mode fix."""
+    return await _started(ctx, svc.start_fix(ctx, session_id, locale, idempotency_key(key)))
+
+
 @router.get("/sessions/active", responses={410: {"description": "USER_DELETED"}})
 async def active_session(ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
     """{session: LessonSession | null} — незавершённая сессия ученика."""

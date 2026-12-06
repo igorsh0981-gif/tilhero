@@ -88,7 +88,8 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(page.getByTestId("summary")).toBeVisible();
     await snap(page, "15_summary_top", scheme);
     await snap(page, "16_summary_errors", scheme, "sm-errors");
-    await snap(page, "17_summary_items", scheme, "sm-items");
+    // sprint 11 · stream R: the items of the check — «Проверка» (instead of «Задания с ошибкой»)
+    await snap(page, "17_summary_items", scheme, "sm-check");
     await snap(page, "18_summary_skills_next", scheme, "sm-next");
     await page.getByTestId("sm-appeal").scrollIntoViewIfNeeded();
     await snap(page, "19_summary_actions", scheme);

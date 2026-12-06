@@ -39,6 +39,9 @@ def solve(env: Env, step: dict[str, Any], lesson: dict[str, Any] | None) -> dict
     examples = (lesson or {}).get("examples") or []
     if item.get("practice") and step["stage"] != "retrieval" and item.get("lang") == "zh":
         return solve_zh(item, words, examples)
+    # спринт 11: узбекский — английский путь; локали контента ru-uz — только RU (К5), «на слух» — без названий букв
+    lang = str(item.get("lang") or "en")
+    locales = ("ru",) if lang == "uz" else ("ru", "uz")
     if item.get("practice") and step["stage"] != "retrieval":
         if t == "meaning_choice":
             for x in [*words, *examples]:
@@ -50,7 +53,7 @@ def solve(env: Env, step: dict[str, Any], lesson: dict[str, Any] | None) -> dict
                     return {"answer": opts.index(w["en"])}
         if t == "listen_choice":
             for w in words:
-                if speech_text(w["en"]) == item["speech_text"]:
+                if speech_text(w["en"], lang) == item["speech_text"]:
                     return {"answer": opts.index(w["en"])}
         if t == "match_pairs":
             en2g = {w["en"]: _gl(w) for w in words}
@@ -58,7 +61,7 @@ def solve(env: Env, step: dict[str, Any], lesson: dict[str, Any] | None) -> dict
             return {"pairs": [[i, right.index(en2g[en])] for i, en in enumerate(item["pairs"]["left"])]}
         if t == "assemble":
             for e in examples:
-                src = assemble_source(e)
+                src = assemble_source(e, locales)
                 if src and f"«{src[1]['ru']}»" in item["instruction"]["ru"] and sorted(src[0].split()) == sorted(opts):
                     return {"answer": src[0].split()}
         if t == "gap_fill":
@@ -69,7 +72,18 @@ def solve(env: Env, step: dict[str, Any], lesson: dict[str, Any] | None) -> dict
     c = control_item(env, item["item_id"])
     if c["type"] == "gap_fill":
         return {"answer": c["answer"][0]}
+    if isinstance(c["answer"], int):  # ревью спринта 11 (M11-1): варианты показаны перемешанными — номер по тексту
+        return {"answer": shown_index(item, c)}
     return {"answer": c["answer"]}
+
+
+def shown_index(item: dict[str, Any], control: dict[str, Any]) -> int:
+    """Номер показанного варианта с текстом верного варианта контента (M11-1: lessons перемешивает варианты заданий с
+    выбором по seed сессии, ключ — индекс в порядке контента)."""
+    good = str(control["options"][int(control["answer"])])
+    shown = [str(o) for o in item["options"]]
+    assert good in shown, (item["item_id"], good, shown)
+    return shown.index(good)
 
 
 def solve_zh(item: dict[str, Any], words: list[dict[str, Any]], examples: list[dict[str, Any]]) -> dict[str, Any]:

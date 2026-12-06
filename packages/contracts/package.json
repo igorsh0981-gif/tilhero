@@ -11,6 +11,12 @@
     "./events/*": "./events/*",
     "./content": "./src/content.ts",
     "./ai": "./src/ai.ts",
-    "./anti-steering.json": "./anti-steering.json"
+    "./uz": "./src/uz.ts",
+    "./anti-steering.json": "./anti-steering.json",
+    "./uz-text-cases.json": "./uz-text-cases.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
   }
 }

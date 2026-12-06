@@ -7,6 +7,7 @@ import { uzSocial } from "./uz.social";
 import { uzBilling } from "./uz.billing";
 import { uzWords } from "./uz.words";
 import { uzZh } from "./uz.zh";
+import { uzUz } from "./uz.uz";
 
 /** Oʻzbekcha (lotin yozuvi). Exactly the keys of ru.ts; no Cyrillic (test/i18n.test.ts). Apostrophes: ʻ (U+02BB) in
  *  oʻ / gʻ, ʼ (U+02BC) for the tutuq belgisi. Draft translation — checked by the methodologist (prototype note). */
@@ -19,6 +20,7 @@ export const uz: Record<MessageKey, string> = {
   ...uzBilling,
   ...uzWords,
   ...uzZh,
+  ...uzUz,
   // ---- common ----
   "c.continue": "Davom etish",
   "c.back": "Orqaga",

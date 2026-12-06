@@ -8,12 +8,17 @@
 
 Спринт 10 (INTERNAL_API §1.1): письменность `Hans`; у пары — аудитории `audiences` (null — всем; ru-zh — teens,
 adults): их отдают и `GET /internal/v1/pairs`, и карточка пары; правка — PUT пары (пустой список — 422 PAIR_INVALID).
+
+Спринт 11 (INTERNAL_API §3.1, §3.3, §3.6): справочник пар для сервисов (`GET /internal/v1/pairs`, PairDirectoryItem)
+— с голосом пары `voice` = `languages[target].tts.provider` (server | device; tts не задан или другой провайдер —
+null, К7); готовность пары `locales_checked_pct` — по локалям контента пары (`ui_locales`); у пары с курсом смена
+`ui_locales` — 422 PAIR_INVALID {field: "ui_locales"} (локали контента меняются только вместе с контентом, К5).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +41,23 @@ def pair_view(r: LanguagePairRow) -> dict[str, Any]:
             "explanation_locales": r.explanation_locales, "ui_locales": r.ui_locales, "title": r.title,
             "status": r.status, "release_at": r.release_at, "course_id": r.course_id,
             "audiences": list(r.audiences) if r.audiences is not None else None}
+
+
+PAIR_VOICES: Final = ("server", "device")
+
+
+def voice_of(language: LanguageRow | None) -> str | None:
+    """Голос пары (§0): `tts.provider` изучаемого языка — server | device; tts не задан или провайдер другой — None."""
+    tts = language.tts if language is not None else None
+    provider = tts.get("provider") if isinstance(tts, dict) else None
+    return provider if provider in PAIR_VOICES else None
+
+
+async def pair_directory(session: AsyncSession) -> list[dict[str, Any]]:
+    """PairDirectoryItem[] (content.ts, спринт 11): пары кроме archived + голос пары `voice`."""
+    rows = await list_pairs(session, include_archived=False)
+    langs = {r.code: r for r in (await session.execute(select(LanguageRow))).scalars().all()}
+    return [{**pair_view(r), "voice": voice_of(langs.get(r.target))} for r in rows]
 
 
 async def list_languages(session: AsyncSession) -> list[dict[str, Any]]:
@@ -106,8 +128,8 @@ class ReadinessIndex:
         rubric_ids = ({r.payload.get("rubric_id") for r in lessons + skills + scenarios})
         rubrics = [r for r in self.by_kind["rubric"] if r.key in rubric_ids]
         entities = courses + modules + lessons + skills
-        checked = [r for r in entities if r.locale_checks.get("ru") == "checked"
-                   and r.locale_checks.get("uz") == "checked"]
+        locales = [str(x) for x in pair.ui_locales or []] or ["ru", "uz"]  # спринт 11: локали контента пары
+        checked = [r for r in entities if all(r.locale_checks.get(lang) == "checked" for lang in locales)]
         pct = round(100 * len(checked) / len(entities), 1) if entities else 0
         return {"skills": len(skills), "lessons_published": len(lessons), "scenarios_published": len(scenarios),
                 "rubrics_published": len(rubrics), "media_published": self._media(pair, skill_ids),
@@ -165,6 +187,11 @@ async def put_pair(session: AsyncSession, pair_id: str, body: LanguagePair, reas
             raise unprocessable("PAIR_INVALID", "Курс относится к другой языковой паре", {"field": "course_id"})
     row = (await session.execute(select(LanguagePairRow).where(LanguagePairRow.pair_id == pair_id)
                                  .with_for_update())).scalar_one_or_none()
+    if row is not None and (row.course_id is not None or body.course_id is not None) \
+            and set(body.ui_locales) != set(row.ui_locales or []):
+        # спринт 11 (К5): локали контента пары с курсом меняются только вместе с контентом
+        raise unprocessable("PAIR_INVALID", "У пары с курсом локали контента не меняются: тексты курса проверены "
+                                            "по ним — сначала контент", {"field": "ui_locales"})
     data = {**body.model_dump(mode="json"), "audiences": audiences}
     before = None if row is None else {"status": row.status, "course_id": row.course_id, "audiences": row.audiences}
     now = utcnow()

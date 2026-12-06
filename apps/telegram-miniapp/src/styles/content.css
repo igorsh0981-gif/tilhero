@@ -48,6 +48,9 @@
   }
   .listen-btn:disabled { opacity: .42; cursor: not-allowed; }
   .listen-btn.playing { outline: 4px solid var(--pen-soft); }
+  /* sprint 11 (F11-1): the place of the button while the voice is found out; the phrase as text when Uzbek cannot sound */
+  .listen-ph { background: var(--line); box-shadow: none; cursor: default; animation: fadeIn 1s ease-in-out infinite alternate; }
+  .listen-text .listen-phrase { display: block; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
 
   /* ---------- children: bigger targets, friendlier rhythm ---------- */
   .app[data-learner="child"] .dx .opt { min-height: 64px; font-size: 17px; }

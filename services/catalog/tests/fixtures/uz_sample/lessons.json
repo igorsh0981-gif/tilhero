@@ -1,0 +1,526 @@
+[
+  {
+    "course_id": "uz-core",
+    "module_id": "uz-m0-alifbo",
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "secondary_skill_ids": [],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "rubric_id": "r-lesson-core",
+    "lesson_id": "uz-l-a0-01-salom",
+    "title": {
+      "ru": "Привет! Salom!",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Поздороваться, поблагодарить и попрощаться",
+      "uz": ""
+    },
+    "primary_skill_id": "uz.a0.function.greet",
+    "scenario_id": "uz-sc-a0-01-qoshni",
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните, как здороваются по-русски с соседом и с другом.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Assalomu alaykum — вежливое «здравствуйте», ответ — Vaalaykum assalom. С другом — просто Salom. Ударение в узбекском — на последний слог: rahMAT, salOM.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы переехали в новый дом. Поздоровайтесь с соседом Азизом и назовите себя.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ и соберите фразу.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: Salom! Rahmat! Xayr!",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "salom",
+        "gloss": {
+          "ru": "привет",
+          "uz": ""
+        },
+        "example_en": "Salom, Aziz!"
+      },
+      {
+        "en": "rahmat",
+        "gloss": {
+          "ru": "спасибо",
+          "uz": ""
+        },
+        "example_en": "Katta rahmat!"
+      },
+      {
+        "en": "ha",
+        "gloss": {
+          "ru": "да",
+          "uz": ""
+        },
+        "example_en": "Ha, men Jasurman."
+      },
+      {
+        "en": "yoʻq",
+        "gloss": {
+          "ru": "нет",
+          "uz": ""
+        },
+        "example_en": "Yoʻq, rahmat."
+      },
+      {
+        "en": "kechirasiz",
+        "gloss": {
+          "ru": "извините",
+          "uz": ""
+        },
+        "example_en": "Kechirasiz, ismingiz nima?"
+      },
+      {
+        "en": "iltimos",
+        "gloss": {
+          "ru": "пожалуйста",
+          "uz": ""
+        },
+        "example_en": "Choy bering, iltimos."
+      },
+      {
+        "en": "xayr",
+        "gloss": {
+          "ru": "до свидания",
+          "uz": ""
+        },
+        "example_en": "Xayr, Dilnoza!"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Assalomu alaykum!",
+        "gloss": {
+          "ru": "Здравствуйте!",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Vaalaykum assalom!",
+        "gloss": {
+          "ru": "И вам здравствуйте!",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Yaxshimisiz?",
+        "gloss": {
+          "ru": "Как вы?",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Rahmat, yaxshi.",
+        "gloss": {
+          "ru": "Спасибо, хорошо.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Xayr, koʻrishguncha!",
+        "gloss": {
+          "ru": "До свидания, до встречи!",
+          "uz": ""
+        }
+      }
+    ],
+    "control_items": [
+      {
+        "item_id": "uz-l-a0-01-salom-c1",
+        "type": "single_choice",
+        "skill_id": "uz.a0.function.greet",
+        "instruction": {
+          "ru": "Выберите ответ на приветствие.",
+          "uz": ""
+        },
+        "prompt_en": "Aziz: Assalomu alaykum!",
+        "options": [
+          "Vaalaykum assalom!",
+          "Xayr!",
+          "Yoʻq."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a0-01-salom-c2",
+        "type": "translate_choice",
+        "skill_id": "uz.a0.function.greet",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «спасибо»?",
+          "uz": ""
+        },
+        "prompt_en": "Dilnoza: Mana, choy.",
+        "options": [
+          "Rahmat!",
+          "Xayr!",
+          "Kechirasiz!"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a0-01-salom-c3",
+        "type": "order_words",
+        "skill_id": "uz.a0.function.greet",
+        "instruction": {
+          "ru": "Соберите ответ из слов.",
+          "uz": ""
+        },
+        "prompt_en": "Aziz: Yaxshimisiz?",
+        "options": [
+          "yaxshi.",
+          "Rahmat,"
+        ],
+        "answer": [
+          "Rahmat,",
+          "yaxshi."
+        ]
+      },
+      {
+        "item_id": "uz-l-a0-01-salom-c4",
+        "type": "single_choice",
+        "skill_id": "uz.a0.function.greet",
+        "instruction": {
+          "ru": "Что ответить на «спасибо»?",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Rahmat!",
+        "options": [
+          "Arzimaydi!",
+          "Salom!",
+          "Ha."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a0-01-salom-c5",
+        "type": "gap_fill",
+        "skill_id": "uz.a0.function.greet",
+        "instruction": {
+          "ru": "Впишите пропущенное слово: «нет».",
+          "uz": ""
+        },
+        "prompt_en": "— Choy ichasizmi? — ___, rahmat.",
+        "options": [],
+        "answer": [
+          "yoʻq"
+        ]
+      }
+    ],
+    "hints": [
+      {
+        "ru": "С незнакомыми и старшими — на «вы» (siz).",
+        "uz": ""
+      },
+      {
+        "ru": "Ударение — на последний слог: rahMAT.",
+        "uz": ""
+      }
+    ]
+  },
+  {
+    "course_id": "uz-core",
+    "module_id": "uz-m0-alifbo",
+    "level": "A0",
+    "kind": "core",
+    "audience": [
+      "teens",
+      "adults"
+    ],
+    "goals": [
+      "daily",
+      "travel"
+    ],
+    "topics": [
+      "small_talk"
+    ],
+    "secondary_skill_ids": [
+      "uz.a0.vocabulary.first-words"
+    ],
+    "prerequisite_skill_ids": [],
+    "duration_min": 15,
+    "rubric_id": "r-lesson-core",
+    "lesson_id": "uz-l-a0-02-tovushlar",
+    "title": {
+      "ru": "Звуки oʻ, gʻ, q, x",
+      "uz": ""
+    },
+    "goal": {
+      "ru": "Различать звуки, которых нет в русском",
+      "uz": ""
+    },
+    "primary_skill_id": "uz.a0.speaking.sounds",
+    "scenario_id": "uz-sc-a0-02-dokon",
+    "stages": [
+      {
+        "type": "retrieval",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Вспомните, как здороваются по-русски с соседом и с другом.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "explanation",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Assalomu alaykum — вежливое «здравствуйте», ответ — Vaalaykum assalom. С другом — просто Salom. Ударение в узбекском — на последний слог: rahMAT, salOM.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "roleplay",
+        "minutes": 5,
+        "instructions": {
+          "ru": "Ролевая игра: вы в книжном магазине. Попросите книгу и поблагодарите продавщицу.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "assessment",
+        "minutes": 3,
+        "instructions": {
+          "ru": "Проверка без подсказок: выберите ответ и соберите фразу.",
+          "uz": ""
+        }
+      },
+      {
+        "type": "summary",
+        "minutes": 2,
+        "instructions": {
+          "ru": "Скажите вслух: Salom! Rahmat! Xayr!",
+          "uz": ""
+        }
+      }
+    ],
+    "key_words": [
+      {
+        "en": "oʻn",
+        "gloss": {
+          "ru": "десять",
+          "uz": ""
+        },
+        "example_en": "Menda oʻn kitob bor."
+      },
+      {
+        "en": "kitob",
+        "gloss": {
+          "ru": "книга",
+          "uz": ""
+        },
+        "example_en": "Men kitobni oʻqidim."
+      },
+      {
+        "en": "qiz",
+        "gloss": {
+          "ru": "девочка; дочь",
+          "uz": ""
+        },
+        "example_en": "Bu qiz — Malika."
+      },
+      {
+        "en": "togʻ",
+        "gloss": {
+          "ru": "гора",
+          "uz": ""
+        },
+        "example_en": "Bu baland togʻ."
+      },
+      {
+        "en": "oʻgʻil",
+        "gloss": {
+          "ru": "сын",
+          "uz": ""
+        },
+        "example_en": "Mening oʻgʻlim bor."
+      },
+      {
+        "en": "demoq",
+        "gloss": {
+          "ru": "сказать",
+          "uz": ""
+        },
+        "example_en": "U «rahmat» dedi."
+      },
+      {
+        "en": "maʼno",
+        "gloss": {
+          "ru": "смысл, значение",
+          "uz": ""
+        },
+        "example_en": "Bu soʻzning maʼnosi nima?"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Bu kitob.",
+        "gloss": {
+          "ru": "Это книга.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Bu qiz Malika.",
+        "gloss": {
+          "ru": "Эта девочка — Малика.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Mening oʻgʻlim bor.",
+        "gloss": {
+          "ru": "У меня есть сын.",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Toʻgʻri!",
+        "gloss": {
+          "ru": "Правильно!",
+          "uz": ""
+        }
+      },
+      {
+        "en": "Sanʼat — bu goʻzallik.",
+        "gloss": {
+          "ru": "Искусство — это красота.",
+          "uz": ""
+        }
+      }
+    ],
+    "control_items": [
+      {
+        "item_id": "uz-l-a0-02-tovushlar-c1",
+        "type": "translate_choice",
+        "skill_id": "uz.a0.speaking.sounds",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «десять»?",
+          "uz": ""
+        },
+        "prompt_en": "Aziz: Menda ___ kitob bor.",
+        "options": [
+          "oʻn",
+          "on",
+          "un"
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a0-02-tovushlar-c2",
+        "type": "single_choice",
+        "skill_id": "uz.a0.vocabulary.first-words",
+        "instruction": {
+          "ru": "Выберите ответ.",
+          "uz": ""
+        },
+        "prompt_en": "Malika: Bu kim?",
+        "options": [
+          "Bu mening oʻgʻlim.",
+          "Rahmat.",
+          "Xayr."
+        ],
+        "answer": 0
+      },
+      {
+        "item_id": "uz-l-a0-02-tovushlar-c3",
+        "type": "order_words",
+        "skill_id": "uz.a0.vocabulary.first-words",
+        "instruction": {
+          "ru": "Соберите ответ из слов.",
+          "uz": ""
+        },
+        "prompt_en": "Jasur: Bu nima?",
+        "options": [
+          "kitob.",
+          "Bu"
+        ],
+        "answer": [
+          "Bu",
+          "kitob."
+        ]
+      },
+      {
+        "item_id": "uz-l-a0-02-tovushlar-c4",
+        "type": "gap_fill",
+        "skill_id": "uz.a0.speaking.sounds",
+        "instruction": {
+          "ru": "Впишите слово «гора».",
+          "uz": ""
+        },
+        "prompt_en": "Bu baland ___.",
+        "options": [],
+        "answer": [
+          "togʻ"
+        ]
+      },
+      {
+        "item_id": "uz-l-a0-02-tovushlar-c5",
+        "type": "translate_choice",
+        "skill_id": "uz.a0.speaking.sounds",
+        "instruction": {
+          "ru": "Как сказать по-узбекски: «девочка»?",
+          "uz": ""
+        },
+        "prompt_en": "Dilnoza: Bu ___ — Malika.",
+        "options": [
+          "qiz",
+          "kiz",
+          "giz"
+        ],
+        "answer": 0
+      }
+    ],
+    "hints": [
+      {
+        "ru": "oʻ — звук между «о» и «у»; gʻ — мягкое фрикативное «г», как в южнорусском «ага».",
+        "uz": ""
+      },
+      {
+        "ru": "q — глубокое «к» из горла; x — как русское «х», h — лёгкий выдох.",
+        "uz": ""
+      }
+    ]
+  }
+]

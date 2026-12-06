@@ -9,7 +9,7 @@ import { Btn, ErrorLine, Margin, NoBreakHyphens, Skeleton } from "../../ui/kit";
 import { Bar } from "../../ui/shell";
 import { useStartSession } from "./startSession";
 import { useStudy } from "../../state/study";
-import { zhInline } from "../../ui/zh";
+import { fallbackLang, Lc } from "../../ui/lc";
 
 /**
  * The lesson card (APP-LESS-01, AT-39): topic, goal, level, duration, skill, the five stages with their minutes and
@@ -21,7 +21,7 @@ import { zhInline } from "../../ui/zh";
  */
 export function LessonCardScreen({ id, replaces }: { id: string; replaces?: string }) {
   const { bff, nav, session } = useApp();
-  const { t, l } = useI18n();
+  const { t, l, lang } = useI18n();
   const study = useStudy();
   const kid = session.learner.kind === "child";
   const card = useLoad(() => bff.lessonCard(id), [id, session.learner.learner_id]);
@@ -47,12 +47,12 @@ export function LessonCardScreen({ id, replaces }: { id: string; replaces?: stri
           <div className="stack loose">
             <div className="pad stack tight">
               <div className="cap">{t("lc.cap", { level: study.level(c.level), n: minutes })}</div>
-              <h1 className="h1"><NoBreakHyphens text={l(c.title)} /></h1>
+              <h1 className="h1" lang={fallbackLang(lang, c.title)} data-testid="lc-title"><NoBreakHyphens text={l(c.title)} /></h1>
             </div>
             <div className="pad">
               <div className="card lc-kv" data-testid="lc-facts">
-                <div className="kv"><span>{t("lc.goal")}</span><span>{zhInline(l(c.goal))}</span></div>
-                <div className="kv"><span>{t("lc.skill")}</span><span>{zhInline(l(c.primary_skill.title))}</span></div>
+                <div className="kv"><span>{t("lc.goal")}</span><span><Lc v={c.goal} /></span></div>
+                <div className="kv"><span>{t("lc.skill")}</span><span><Lc v={c.primary_skill.title} /></span></div>
                 <div className="kv"><span>{t("lc.level")}</span><span>{study.level(c.level)} — {t(`band.${c.level}` as MessageKey)}</span></div>
                 <div className="kv"><span>{t("lc.duration")}</span><span>{t("c.minutesN", { n: minutes })}</span></div>
                 <div className="kv" data-testid="lc-format"><span>{t("lc.format")}</span><span>{format}</span></div>
@@ -78,7 +78,7 @@ export function LessonCardScreen({ id, replaces }: { id: string; replaces?: stri
                   <Margin key={s.type} note={`${s.from}–${s.to}`} tone="b">
                     <div className="card lc-stage" data-testid={`lc-stage-${s.type}`}>
                       <b className="h3">{t(`st.${s.type}` as MessageKey)}</b>
-                      <p className="sub">{text || t(`st.hint.${s.type}` as MessageKey)}</p>
+                      <p className="sub" lang={text && s.instructions ? fallbackLang(lang, s.instructions) : undefined}>{text || t(`st.hint.${s.type}` as MessageKey)}</p>
                     </div>
                   </Margin>
                 );

@@ -12,6 +12,11 @@
 проекции плана); у карточки китайского — пиньинь слова и примера (из ключевого слова урока, слова набора, статьи
 словаря курса), вид word/phrase — по иероглифам (`domain/zh.py`). Карточек ошибок у китайского нет: объяснения кодов
 ошибок — английская грамматика, а заданий с вводом у китайского нет (К8).
+
+Спринт 11 (INTERNAL_API спринта 11 §5.2): у карточки узбекского ключ — `uz_key` (тот же, что у форм словаря catalog:
+`maʼno`, `oʻqimoq` с любым апострофом — одна карточка; слова наборов находят карточки уроков). Карточки ошибок у
+узбекского есть (ввод — К4), объяснения кодов — справочник узбекского (`explanations.UZ_ERROR_CODES`, RU). Медиа —
+только английский.
 """
 
 from __future__ import annotations
@@ -26,6 +31,7 @@ from typing import Any, Final
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tilhero_common import uz as uzt
 from tilhero_common.app import Runtime
 from tilhero_common.errors import ApiError, TransientError, conflict
 from tilhero_common.messaging import Envelope
@@ -48,7 +54,7 @@ from tilhero_memory.domain.common import (
 )
 from tilhero_memory.domain.context import Ctx, now_of, settings_of
 from tilhero_memory.domain.glossary import resolve
-from tilhero_memory.domain.normalize import normalize, split_alternatives, word_count
+from tilhero_memory.domain.normalize import UZ, card_key, normalize, split_alternatives, word_count
 from tilhero_memory.domain.views import dictionary_card, snapshot, strength
 from tilhero_memory.models import (
     Card,
@@ -92,11 +98,13 @@ class CardSpec:
     # спринт 10: пиньинь слова и примера (китайский)
     pinyin: str | None = None
     example_pinyin: str | None = None
+    # спринт 11: изучаемый язык пары — ключ карточки (uz — uz_key)
+    lang: str = pairs.EN
 
     @property
     def key(self) -> str:
         text = self.error["correction"] if self.error is not None else self.text_en
-        return normalize(text)[:200]
+        return card_key(text, self.lang)[:200]
 
 
 def _loc(value: Any) -> Localized | None:
@@ -110,10 +118,11 @@ def _cut(value: Any, n: int) -> str | None:
 
 
 def card_kind(text: str, lang: str) -> str:
-    """word | phrase: английский — по словам, китайский — по иероглифам и знакам (спринт 10)."""
+    """word | phrase: английский — по словам, китайский — по иероглифам и знакам (спринт 10), узбекский — по словам
+    ключа uz_key (спринт 11: `tez-tez` — одно слово)."""
     if lang == zh.ZH:
         return zh.kind_of(text)
-    return "word" if word_count(text) == 1 else "phrase"
+    return "word" if word_count(text, lang) == 1 else "phrase"
 
 
 def _merge_unique(base: list[Any], extra: list[Any], key: Any, limit: int) -> list[Any]:
@@ -180,9 +189,9 @@ async def upsert_card(session: AsyncSession, user_id: uuid.UUID, pair_id: str, s
         card.example_pinyin = _cut(spec.example_pinyin, 300)
     if spec.pinyin and not card.pinyin:
         card.pinyin = _cut(spec.pinyin, 200)
-    card.answers_en = _merge_unique(list(card.answers_en), answers, lambda a: normalize(a), MAX_ANSWERS)
+    card.answers_en = _merge_unique(list(card.answers_en), answers, lambda a: card_key(a, spec.lang), MAX_ANSWERS)
     card.distractors = _merge_unique(list(card.distractors), spec.distractors,
-                                     lambda d: normalize(str(d.get("en", ""))), MAX_DISTRACTORS)
+                                     lambda d: card_key(str(d.get("en", "")), spec.lang), MAX_DISTRACTORS)
     if card.origin_lesson_id is None and spec.origin_lesson_id:
         card.origin_lesson_id = spec.origin_lesson_id
     if spec.error is not None and card.error is not None:
@@ -256,7 +265,7 @@ def specs_from_lesson(payload: dict[str, Any], key: str, version: int, at: str,
     example_pinyin = {str(kw.get("en")): kw.get("example_pinyin") for kw in kws if zh_lang}
     out = []
     for en, gloss in words:
-        if not normalize(en):
+        if not card_key(en, lang):
             continue
         example = examples.get(en)
         out.append(CardSpec(
@@ -264,7 +273,7 @@ def specs_from_lesson(payload: dict[str, Any], key: str, version: int, at: str,
             example_en=str(example)[:200] if isinstance(example, str) and example.strip() else None,
             answers=split_alternatives(en), distractors=_siblings(words, en, pinyin),
             source={"kind": "lesson", "key": key, "version": version, "at": at}, origin_lesson_id=key,
-            pinyin=pinyin.get(en), example_pinyin=_cut(example_pinyin.get(en), 300)))
+            pinyin=pinyin.get(en), example_pinyin=_cut(example_pinyin.get(en), 300), lang=lang))
     return out
 
 
@@ -296,26 +305,27 @@ def specs_from_media(payload: dict[str, Any], key: str, version: int, at: str) -
 
 
 def error_specs(errors: Any, evaluation_id: str, session_id: str | None, content: dict[str, Any] | None,
-                origin_lesson: str | None, at: str) -> list[CardSpec]:
+                origin_lesson: str | None, at: str, lang: str = pairs.EN) -> list[CardSpec]:
     """Подтверждённые ошибки текста ученика (turn_id реплики T{n} или открытого ответа OA{n} / O{n}) → карточки
-    error; ошибки закрытых заданий (item_id) не входят — их повторяет очередь lessons."""
+    error; ошибки закрытых заданий (item_id) не входят — их повторяет очередь lessons. Спринт 11: коды и объяснения —
+    справочник изучаемого языка пары (узбекский — UzEvaluatorErrorCode, неизвестный код — other)."""
     out: list[CardSpec] = []
     for e in errors if isinstance(errors, list) else []:
         if not isinstance(e, dict) or not isinstance(e.get("turn_id"), str) or not TURN_RE.match(e["turn_id"]):
             continue
         correction = e.get("correction")
-        if not isinstance(correction, str) or not normalize(correction):
+        if not isinstance(correction, str) or not card_key(correction, lang):
             continue
-        code = explanations.known_code(e.get("error_code") if isinstance(e.get("error_code"), str) else None)
+        code = explanations.known_code(e.get("error_code") if isinstance(e.get("error_code"), str) else None, lang)
         evidence = e.get("evidence") if isinstance(e.get("evidence"), str) and e["evidence"].strip() else None
         error = {"correction": correction[:200], "evidence": evidence[:120] if evidence else None, "error_code": code,
                  "severity": e.get("severity") if e.get("severity") in SEVERITIES else "medium",
                  "evaluation_id": evaluation_id, "turn_id": e["turn_id"],
                  "sessions": [session_id] if session_id else []}
         source = content or {"kind": "evaluation", "key": evaluation_id, "version": None, "at": at}
-        out.append(CardSpec(kind="error", text_en=correction[:200], gloss=explanations.label(code),
+        out.append(CardSpec(kind="error", text_en=correction[:200], gloss=explanations.label(code, lang),
                             gloss_source="course", example_en=None, answers=[correction[:200]],
-                            source={**source, "at": at}, origin_lesson_id=origin_lesson, error=error))
+                            source={**source, "at": at}, origin_lesson_id=origin_lesson, error=error, lang=lang))
     return out
 
 
@@ -373,7 +383,7 @@ async def on_assessment_event(rt: Runtime, catalog: CatalogGateway, session: Asy
             key, ver = refs["lesson"]
             origin_lesson, content = key, {"kind": "lesson", "key": key, "version": ver}
             specs = specs_from_lesson(await catalog.version("lesson", key, ver), key, ver, at, lang)
-        elif kind == "media" and "media_asset" in refs and lang != zh.ZH:  # медиа — только английский (§1.2)
+        elif kind == "media" and "media_asset" in refs and lang == pairs.EN:  # медиа — только английский (§1.2)
             key, ver = refs["media_asset"]
             content = {"kind": "media", "key": key, "version": ver}
             specs = specs_from_media(await catalog.version("media_asset", key, ver), key, ver, at)
@@ -385,18 +395,19 @@ async def on_assessment_event(rt: Runtime, catalog: CatalogGateway, session: Asy
         specs = []
     except ApiError:
         raise TransientError("catalog unavailable") from None
-    # спринт 10: у китайского карточек ошибок нет (объяснения кодов — английская грамматика; ввода текста нет, К8)
-    errors = error_specs(feed.get("errors"), feed_eval, feed_session, content, origin_lesson, at) \
+    # спринт 10: у китайского карточек ошибок нет (объяснения кодов — английская грамматика; ввода текста нет, К8);
+    # спринт 11: у узбекского есть (ввод — К4), объяснения — справочник узбекского
+    errors = error_specs(feed.get("errors"), feed_eval, feed_session, content, origin_lesson, at, lang) \
         if kind in FEED_KINDS and lang != zh.ZH else []
     if errors and await _is_kid(rt, session, user_id):
         errors = []
-    if specs and lang != zh.ZH:  # формы слова — у английского (у китайского нет словоизменения, forms пусты)
-        entries = await catalog.forms(pair_id, [normalize(a) for s in specs for a in s.answers])
+    if specs and lang != zh.ZH:  # формы слова — у английского и узбекского (у китайского нет словоизменения)
+        entries = await catalog.forms(pair_id, [card_key(a, lang) for s in specs for a in s.answers])
         for s in specs:
-            own = {normalize(a) for a in s.answers}
+            own = {card_key(a, lang) for a in s.answers}
             for entry in entries:
                 forms = [f for f in entry.get("forms") or [] if isinstance(f, str)]
-                if own & {normalize(f) for f in forms}:
+                if own & {card_key(f, lang) for f in forms}:
                     s.answers = list(dict.fromkeys([*s.answers, *forms]))
     await lock_user(session, user_id)
     # повторная проверка под блокировкой: сага могла удалить ученика, пока шли запросы к assessment и catalog
@@ -487,7 +498,7 @@ async def add_manual(ctx: Ctx, text_en: str, source: dict[str, Any], idem_key: s
                     answers=[*split_alternatives(surface), *forms],
                     source={"kind": CONTENT_TO_SOURCE[ref["kind"]], "key": ref["key"], "version": ref["version"],
                             "at": iso(ctx.now)},
-                    origin_lesson_id=ref["key"] if ref["kind"] == "lesson" else None)
+                    origin_lesson_id=ref["key"] if ref["kind"] == "lesson" else None, lang=lang)
     async with ctx.rt.transaction() as db:
         await lock_user(db, ctx.user_id)
         await learners.ensure_not_deleted(db, ctx.user_id)
@@ -570,6 +581,11 @@ async def archive(ctx: Ctx, card_id: uuid.UUID) -> None:
 # ---------------------------------------------------------------- словарь, карточка, журнал ошибок
 
 
+def _like(text: str) -> str:
+    """Шаблон LIKE «содержит» с экранированием \\ % _."""
+    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
 async def dictionary(ctx: Ctx, *, kind: str | None, status: str | None, q: str | None, cursor: str | None,
                      limit: int, pair_hint: str | None = None) -> dict[str, Any]:
     """Словарь пары (спринт 10: `pair_id`, по умолчанию — пара проекции плана); q — и по пиньиню."""
@@ -583,12 +599,19 @@ async def dictionary(ctx: Ctx, *, kind: str | None, status: str | None, q: str |
             stmt = stmt.where(Card.kind == kind)
         if status:
             stmt = stmt.where(Card.status == status)
+        uz_like: str | None = None
+        if q and q.strip() and pairs.suffix_lang(prof.pair_id) == UZ:
+            # ревью спринта 11 (🟢8): и по ключу карточки (uz_key: апостроф по позиции) — «mo'jiza» находит «moʼjiza»
+            # (canon сохраняет только явный тутук, а контент пишет его в moʼjiza, maʼno)
+            uz_like = _like(uzt.uz_key(q)) if uzt.uz_key(q) else None
+            q = uzt.canon(q)  # спринт 11: поиск по узбекскому слову с любым апострофом (o'qimoq → oʻqimoq)
         if q and q.strip():
-            like = "%" + q.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            like = _like(q.strip().lower())
             stmt = stmt.where(or_(func.lower(Card.text_en).like(like, escape="\\"),
                                   func.lower(Card.gloss["ru"].astext).like(like, escape="\\"),
                                   func.lower(Card.gloss["uz"].astext).like(like, escape="\\"),
-                                  func.lower(Card.pinyin).like(like, escape="\\")))
+                                  func.lower(Card.pinyin).like(like, escape="\\"),
+                                  *([Card.key.like(uz_like, escape="\\")] if uz_like else [])))
         if after is not None:
             stmt = stmt.where(or_(Card.created_at < after[0], and_(Card.created_at == after[0],
                                                                    Card.card_id < after[1])))
@@ -648,7 +671,8 @@ async def detail(ctx: Ctx, card_id: uuid.UUID) -> dict[str, Any]:
     body.update({
         "example_en": card.example_en,
         "error": {"correction": err.get("correction"), "evidence": err.get("evidence"),
-                  "error_code": card.error_code or "other", "explanation": explanations.label(card.error_code)}
+                  "error_code": card.error_code or "other",
+                  "explanation": explanations.label(card.error_code, pairs.suffix_lang(card.pair_id))}
         if err is not None else None,
         "sources": await _source_views(ctx, list(card.sources)),
         "history": [{"at": iso(h.created_at), "grade": h.grade, "mode": h.answer_mode} for h in history],
@@ -684,7 +708,8 @@ async def errors_journal(ctx: Ctx, *, cursor: str | None, limit: int, kids: bool
                 lesson_title = await ctx.catalog.title(SOURCE_TITLE_KIND[str(s["kind"])], s["key"])
                 break
         items.append({"card_id": str(c.card_id), "correction": err.get("correction") or c.text_en,
-                      "error_code": c.error_code or "other", "explanation": explanations.label(c.error_code),
+                      "error_code": c.error_code or "other",
+                      "explanation": explanations.label(c.error_code, pairs.suffix_lang(c.pair_id)),
                       "severity": err.get("severity") if err.get("severity") in SEVERITIES else "medium",
                       "strength": strength(c, ctx.now), "lesson_title": lesson_title, "created_at": iso(c.created_at)})
     nxt = encode_cursor(rows[limit - 1].created_at.isoformat(), str(rows[limit - 1].card_id)) \
@@ -703,11 +728,13 @@ async def in_dictionary(db: AsyncSession, user_id: uuid.UUID, pair_id: str, keys
 
 async def lookup(ctx: Ctx, texts: list[str], pair_hint: str | None) -> dict[str, Any]:
     """POST /internal/v1/cards/lookup: есть ли слова в словаре ученика (нормализация §1.6; любые карточки, кроме
-    archived) — для ReadingView.glossary[].in_dictionary."""
+    archived) — для ReadingView.glossary[].in_dictionary. Спринт 11: ключ — по языку пары (узбекский — uz_key; язык
+    ключа — по коду пары, без запроса справочника)."""
     async with ctx.rt.transaction() as db:
         await learners.ensure_not_deleted(db, ctx.user_id)
         prof = await learners.profile(db, ctx.learner, ctx.settings, pair_hint, remember=False)
-        keys = {t: normalize(t)[:200] for t in texts}
+        lang = pairs.suffix_lang(prof.pair_id)
+        keys = {t: card_key(t, lang)[:200] for t in texts}
         wanted = [k for k in dict.fromkeys(keys.values()) if k]
         found: dict[str, uuid.UUID] = {}
         if wanted:

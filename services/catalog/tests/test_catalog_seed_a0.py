@@ -30,6 +30,7 @@ import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
+from catalog_kit import migration_seed_dir
 from conftest import SERVICE_DIR, make_settings
 from pydantic import ValidationError
 from sqlalchemy.engine import make_url
@@ -366,9 +367,11 @@ async def _fetch(url: str, schema: str, query: str, *args: Any) -> list[asyncpg.
 
 
 @pytest.fixture
-async def seeded():
-    """Миграции под владельцем с полным сидом методистов (0003 + 0005 + 0006), рантайм — под ролью сервиса."""
-    async with migrated_under_roles(SERVICE_DIR, lambda **kw: make_settings(seed_dir=None, **kw),
+async def seeded(tmp_path: Path):
+    """Миграции под владельцем с полным сидом методистов (0003 + 0005 + 0006), рантайм — под ролью сервиса. Спринт 11:
+    пока seed/uz неполный — копия сида без него (migration_seed_dir)."""
+    seed_dir = migration_seed_dir(tmp_path)
+    async with migrated_under_roles(SERVICE_DIR, lambda **kw: make_settings(seed_dir=seed_dir, **kw),
                                     "catalog_a0") as (settings, roles):
         yield settings, roles
 
@@ -402,7 +405,7 @@ async def test_migration_0006_publishes_a0_first_in_course(seeded) -> None:
     assert "word_set" in checks[0]["d"]
     sets = await _fetch(roles.runtime_url, roles.schema,
                         "SELECT count(*) AS n FROM content_versions WHERE kind = 'word_set' AND status = 'published' "
-                        "AND key NOT LIKE 'zh-%'")  # спринт 10: наборы китайского — 0008
+                        "AND key NOT LIKE 'zh-%' AND key NOT LIKE 'uz-%'")  # наборы zh — 0008, uz — 0010
     assert sets[0]["n"] == (len(word_sets()) if WORD_SET_KIND else 0)
     # словарь курса: статьи из ключевых слов уроков A0, события изменений словаря — в outbox и по схеме
     refs = await _fetch(roles.runtime_url, roles.schema,
@@ -438,19 +441,22 @@ async def test_migration_0006_publishes_a0_first_in_course(seeded) -> None:
         assert {p["scenario_id"] for p in of_kind("scenario")} <= {i["scenario_id"] for i in kids["items"]}
 
 
-async def test_migration_0006_downgrade_restores_course_and_upgrade_again(seeded) -> None:
+async def test_migration_0006_downgrade_restores_course_and_upgrade_again(seeded, tmp_path: Path) -> None:
     _, roles = seeded
-    owner = make_settings(database_url=roles.owner_url, db_schema=roles.schema, seed_dir=None)
+    owner = make_settings(database_url=roles.owner_url, db_schema=roles.schema,
+                          seed_dir=migration_seed_dir(tmp_path))
     cfg = Config(str(Path(SERVICE_DIR) / "alembic.ini"))
     cfg.set_main_option("script_location", str(Path(SERVICE_DIR) / "migrations"))
     cfg.attributes["settings"] = owner
     skill_ids = [p["skill_id"] for p in of_kind("skill")]
-    # спринт 10: откат к 0005 снимает и сид китайского (0008) — счёт по английскому (ключи не zh-*, пара ru-en)
-    count_sql = ("SELECT (SELECT count(*) FROM content_versions WHERE key NOT LIKE 'zh%') AS versions, "
-                 "(SELECT count(*) FROM content_pointers WHERE key NOT LIKE 'zh%') AS pointers, "
+    # спринт 10: откат к 0005 снимает и сид китайского (0008) — счёт по английскому (ключи не zh-*, пара ru-en);
+    # спринт 11: и узбекского (0010, ключи uz-*)
+    count_sql = ("SELECT (SELECT count(*) FROM content_versions WHERE key NOT LIKE 'zh%' AND key NOT LIKE 'uz%') "
+                 "AS versions, "
+                 "(SELECT count(*) FROM content_pointers WHERE key NOT LIKE 'zh%' AND key NOT LIKE 'uz%') AS pointers, "
                  "(SELECT count(*) FROM glossary_entries WHERE pair_id = 'ru-en') AS entries, "
                  "(SELECT count(*) FROM glossary_forms WHERE pair_id = 'ru-en') AS forms, "
-                 "(SELECT count(*) FROM scenario_test_runs WHERE key NOT LIKE 'zh%') AS runs, "
+                 "(SELECT count(*) FROM scenario_test_runs WHERE key NOT LIKE 'zh%' AND key NOT LIKE 'uz%') AS runs, "
                  # статьи только из сида 0006: уроки A0 и наборы слов (вид word_set — поток B)
                  "(SELECT count(*) FROM glossary_entries e WHERE e.pair_id = 'ru-en' AND NOT EXISTS (SELECT 1 FROM "
                  "jsonb_array_elements(e.refs) r WHERE NOT ((r->>'kind' = 'lesson' AND r->>'key' LIKE 'l-a0-%') "

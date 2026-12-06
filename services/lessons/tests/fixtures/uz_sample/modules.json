@@ -1,0 +1,8 @@
+[
+  {"module_id": "uz-m0-alifbo", "course_id": "uz-core", "title": {"ru": "Алфавит и звуки", "uz": ""},
+   "goal": {"ru": "Звуки и первые слова", "uz": ""}, "theme": "small_talk", "lesson_ids": ["uz-l-a0-01-salom"]},
+  {"module_id": "uz-m1-tanishuv", "course_id": "uz-core", "title": {"ru": "Знакомство", "uz": ""},
+   "goal": {"ru": "Рассказать о себе", "uz": ""}, "theme": "small_talk", "lesson_ids": ["uz-l-a1-01-tanishuv"]},
+  {"module_id": "uz-m9-sayohat", "course_id": "uz-core", "title": {"ru": "Путешествие", "uz": ""},
+   "goal": {"ru": "Дорога и впечатления", "uz": ""}, "theme": "travel", "lesson_ids": ["uz-l-b1-01-sayohat"]}
+]

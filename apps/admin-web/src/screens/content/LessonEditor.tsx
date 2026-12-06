@@ -7,6 +7,11 @@
  * Sprint 10: a lesson of a Chinese course (target zh) has the pinyin next to every text of the target language (key
  * word and its example, example, prompt and options of an item) and the split of each example into words; control
  * items are choice and word order only; the preview shows hanzi with pinyin (`lang="zh-Hans"`).
+ * Sprint 11: a lesson of an Uzbek course (target uz) — every text of the target language (key word and its example,
+ * example, prompt, options, accepted answers, words of the order) shows its script and apostrophes as typed with
+ * «Привести апострофы» (uzFields.tsx UzLive), all four item types (К4: a gap is typed in); the RU-only content of ru-uz
+ * (К5) — the UZ tab is gone (Workspace); the preview shows the RU texts in both interfaces and the steps of the short
+ * lesson as the learner gets them (uzFields.tsx UzLessonSteps: «на слух» only with the server voice, К7).
  */
 import { useState } from "react";
 import type { ControlItem, LessonPayload, Localized } from "@tilhero/contracts/content";
@@ -19,6 +24,8 @@ import { CheckGroup, ItemHead, LocField, moveIn, NumField, PathIssues, RefList, 
 import { answerText, AUDIENCES, BANDS, CONTROL_TYPES, DURATIONS, GOALS, L, splitAnswers, splitWords, STAGE_ORDER, stagesSum, TOPICS } from "./model";
 import { useRefs, withCurrent } from "./refs";
 import type { TargetLang } from "./text";
+import { LOCALES_ALL, UZ_LANG_TAG } from "./uz";
+import { LocText, UzLessonSteps, UzLive, UzNote } from "./uzFields";
 import { ZH_ITEM_TYPES } from "./zh";
 import { alignPinyin, HanziPinyin, PINYIN_LANG, PinyinField, TokensField, ZhNote } from "./zhFields";
 import type { EditorProps } from "./Workspace";
@@ -30,6 +37,7 @@ export function LessonEditor({ payload: p, set }: EditorProps<P>) {
   const refs = useRefs();
   const target = useTarget();
   const zh = target === "zh";
+  const uz = target === "uz";
   const tl = targetTag(target);
   const up = <K extends keyof P>(k: K, v: P[K]) => set((x) => ({ ...x, [k]: v }));
   const sum = stagesSum(p.stages);
@@ -37,6 +45,7 @@ export function LessonEditor({ payload: p, set }: EditorProps<P>) {
   return (
     <div className="ed" data-testid="lesson-editor" data-target={target}>
       {zh && <ZhNote />}
+      {uz && <UzNote />}
       <Sec path="payload" title={t("le.basics")}>
         <div className="form-grid">
           <SelectField path="payload.course_id" label={t("le.course")} value={p.course_id} options={withCurrent(refs.options("course"), p.course_id)} onChange={(v) => up("course_id", v)} required />
@@ -92,15 +101,15 @@ export function LessonEditor({ payload: p, set }: EditorProps<P>) {
         </ol>
       </Sec>
 
-      <Sec path="payload.key_words" title={t("le.words")} aside={<CountPill n={p.key_words.length} lo={4} hi={12} />} testId="le-words">
+      <Sec path="payload.key_words" title={t("le.words")} aside={<CountPill n={p.key_words.length} lo={4} hi={12} />} sub={uz ? t("uz.exampleHint") : undefined} testId="le-words">
         {p.key_words.map((k, i) => (
           <div key={i} className="item" data-path={`payload.key_words[${i}]`}>
             <ItemHead n={i + 1} title={k.en || t("le.word")} onUp={i > 0 ? () => up("key_words", moveIn(p.key_words, i, -1)) : undefined} onDown={i < p.key_words.length - 1 ? () => up("key_words", moveIn(p.key_words, i, 1)) : undefined} onRemove={() => up("key_words", removeAt(p.key_words, i))} removeLabel={t("ct.removeN", { n: i + 1 })} />
             <div className="form-grid">
-              <TextField path={`payload.key_words[${i}].en`} label={t("le.wordEn")} value={k.en} max={60} required lang={tl} onChange={(v) => up("key_words", setAt(p.key_words, i, { ...k, en: v }))} testId={`le-word-${i}`} />
+              <TextField path={`payload.key_words[${i}].en`} label={t("le.wordEn")} value={k.en} max={60} required lang={tl} learn onChange={(v) => up("key_words", setAt(p.key_words, i, { ...k, en: v }))} testId={`le-word-${i}`} />
               {zh && <PinyinField path={`payload.key_words[${i}].pinyin`} label={t("le.pinyin")} value={k.pinyin} text={k.en} onChange={(v) => up("key_words", setAt(p.key_words, i, { ...k, pinyin: v }))} testId={`le-word-py-${i}`} />}
               <LocField path={`payload.key_words[${i}].gloss`} label={t("le.gloss")} value={k.gloss} max={120} onChange={(v) => up("key_words", setAt(p.key_words, i, { ...k, gloss: v }))} />
-              <TextField className="span-2" path={`payload.key_words[${i}].example_en`} label={t("le.exampleEn")} value={k.example_en} max={160} required lang={tl} onChange={(v) => up("key_words", setAt(p.key_words, i, { ...k, example_en: v }))} testId={`le-word-ex-${i}`} />
+              <TextField className="span-2" path={`payload.key_words[${i}].example_en`} label={t("le.exampleEn")} value={k.example_en} max={160} required lang={tl} learn onChange={(v) => up("key_words", setAt(p.key_words, i, { ...k, example_en: v }))} testId={`le-word-ex-${i}`} />
               {zh && (
                 <>
                   <PinyinField path={`payload.key_words[${i}].example_pinyin`} label={t("le.examplePinyin")} value={k.example_pinyin} text={k.example_en} onChange={(v) => up("key_words", setAt(p.key_words, i, { ...k, example_pinyin: v }))} testId={`le-word-expy-${i}`} />
@@ -118,7 +127,7 @@ export function LessonEditor({ payload: p, set }: EditorProps<P>) {
           <div key={i} className="item" data-path={`payload.examples[${i}]`}>
             <ItemHead n={i + 1} title={x.en || t("le.example")} onRemove={() => up("examples", removeAt(p.examples, i))} removeLabel={t("ct.removeN", { n: i + 1 })} />
             <div className="form-grid">
-              <TextField path={`payload.examples[${i}].en`} label={t("le.exampleEn")} value={x.en} max={200} required lang={tl} onChange={(v) => up("examples", setAt(p.examples, i, { ...x, en: v }))} testId={`le-ex-${i}`} />
+              <TextField path={`payload.examples[${i}].en`} label={t("le.exampleEn")} value={x.en} max={200} required lang={tl} learn onChange={(v) => up("examples", setAt(p.examples, i, { ...x, en: v }))} testId={`le-ex-${i}`} />
               <LocField path={`payload.examples[${i}].gloss`} label={t("le.gloss")} value={x.gloss} max={240} onChange={(v) => up("examples", setAt(p.examples, i, { ...x, gloss: v }))} />
               {zh && (
                 <>
@@ -187,6 +196,7 @@ function ControlItemEditor({ i, it, n, skills, target = "en", onChange, onRemove
   const { editable } = useEd();
   const path = `payload.control_items[${i}]`;
   const zh = target === "zh";
+  const uz = target === "uz";
   const tl = targetTag(target);
   const choice = it.type === "single_choice" || it.type === "translate_choice";
   const setType = (type: ControlItem["type"]) => {
@@ -212,7 +222,7 @@ function ControlItemEditor({ i, it, n, skills, target = "en", onChange, onRemove
         <SelectField path={`${path}.type`} label={t("le.itemType")} value={it.type} options={CONTROL_TYPES.map((x) => ({ v: x, label: t(`cit.${x}` as MessageKey), disabled: zh && !(ZH_ITEM_TYPES as readonly string[]).includes(x) && x !== it.type }))} onChange={setType} testId={`le-item-type-${i}`} />
         <SelectField className="span-2" path={`${path}.skill_id`} label={t("le.itemSkill")} value={it.skill_id} options={withCurrent(skills, it.skill_id, t("ct.choose"))} onChange={(v) => onChange({ ...it, skill_id: v })} required />
         <LocField path={`${path}.instruction`} label={t("le.instruction")} value={it.instruction} max={200} onChange={(v: Localized) => onChange({ ...it, instruction: v })} testId={`le-item-ins-${i}`} />
-        <TextField path={`${path}.prompt_en`} label={t("le.prompt")} value={it.prompt_en} max={240} required lang={tl} onChange={(v) => onChange({ ...it, prompt_en: v })} testId={`le-item-prompt-${i}`} hint={it.type === "gap_fill" ? t("le.gapHint") : undefined} />
+        <TextField path={`${path}.prompt_en`} label={t("le.prompt")} value={it.prompt_en} max={240} required lang={tl} learn onChange={(v) => onChange({ ...it, prompt_en: v })} testId={`le-item-prompt-${i}`} hint={it.type === "gap_fill" ? t("le.gapHint") : undefined} />
         {zh && <PinyinField path={`${path}.prompt_pinyin`} label={t("zh.promptPinyin")} value={it.prompt_pinyin} text={it.prompt_en} onChange={(v) => onChange({ ...it, prompt_pinyin: v })} testId={`le-item-prompt-py-${i}`} />}
       </div>
       {choice && (
@@ -225,7 +235,18 @@ function ControlItemEditor({ i, it, n, skills, target = "en", onChange, onRemove
                   <input type="radio" name={`ans-${i}`} checked={it.answer === j} disabled={!editable} onChange={() => onChange({ ...it, answer: j })} aria-label={t("le.correctN", { x: String.fromCharCode(65 + j) })} data-path={`${path}.answer`} data-testid={`le-ans-${i}-${j}`} />
                   <span className="mono">{String.fromCharCode(65 + j)}</span>
                 </label>
-                <input className="input" value={o} disabled={!editable} lang={tl} aria-label={t("le.optionN", { x: String.fromCharCode(65 + j) })} data-path={`${path}.options[${j}]`} onChange={(e) => onChange({ ...it, options: setAt(it.options, j, e.target.value) })} data-testid={`le-opt-${i}-${j}`} />
+                <input
+                  className="input"
+                  value={o}
+                  disabled={!editable}
+                  lang={tl}
+                  spellCheck={uz ? false : undefined}
+                  aria-label={t("le.optionN", { x: String.fromCharCode(65 + j) })}
+                  aria-describedby={uz ? `le-opt-uz-${i}-${j}` : undefined}
+                  data-path={`${path}.options[${j}]`}
+                  onChange={(e) => onChange({ ...it, options: setAt(it.options, j, e.target.value) })}
+                  data-testid={`le-opt-${i}-${j}`}
+                />
                 {zh && (
                   <input
                     className={cx("input zh-py", ((it.options_pinyin?.length ?? 0) !== it.options.length || !it.options_pinyin?.[j]?.trim()) && "is-soft")}
@@ -249,8 +270,9 @@ function ControlItemEditor({ i, it, n, skills, target = "en", onChange, onRemove
                     onClick={() => setOptions(removeAt(it.options, j), { answer: typeof it.answer === "number" ? (it.answer === j ? 0 : it.answer > j ? it.answer - 1 : it.answer) : 0 })}
                   />
                 )}
-                {zh && <PathIssues path={`${path}.options[${j}]`} />}
+                {(zh || uz) && <PathIssues path={`${path}.options[${j}]`} />}
                 {zh && <PathIssues path={`${path}.options_pinyin[${j}]`} />}
+                {uz && <UzLive id={`le-opt-uz-${i}-${j}`} value={o} editable={editable} onFix={(v) => onChange({ ...it, options: setAt(it.options, j, v) })} testId={`le-opt-${i}-${j}-uz`} compact />}
               </li>
             ))}
           </ol>
@@ -261,13 +283,19 @@ function ControlItemEditor({ i, it, n, skills, target = "en", onChange, onRemove
         </fieldset>
       )}
       {it.type === "gap_fill" && (
-        <TextField path={`${path}.answer`} label={t("le.accepted")} value={Array.isArray(it.answer) ? it.answer.join(", ") : ""} max={200} hint={t("le.acceptedHint")} onChange={(v) => onChange({ ...it, answer: splitAnswers(v) })} testId={`le-gap-${i}`} />
+        <TextField path={`${path}.answer`} label={t("le.accepted")} value={Array.isArray(it.answer) ? it.answer.join(", ") : ""} max={200} lang={uz ? UZ_LANG_TAG : undefined} learn hint={uz ? `${t("le.acceptedHint")} ${t("uz.gapHint")}` : t("le.acceptedHint")} onChange={(v) => onChange({ ...it, answer: splitAnswers(v) })} testId={`le-gap-${i}`} />
       )}
       {it.type === "order_words" && (
         <div className="form-grid">
-          <TextField path={`${path}.options`} label={t("le.shuffled")} value={it.options.join(" ")} max={200} lang={tl} hint={t("le.wordsHint")} onChange={(v) => setOptions(splitWords(v))} testId={`le-shuffled-${i}`} />
-          <TextField path={`${path}.answer`} label={t("le.order")} value={Array.isArray(it.answer) ? it.answer.join(" ") : ""} max={200} lang={tl} hint={t("le.wordsHint")} onChange={(v) => onChange({ ...it, answer: splitWords(v) })} testId={`le-order-${i}`} />
+          <TextField path={`${path}.options`} label={t("le.shuffled")} value={it.options.join(" ")} max={200} lang={tl} learn hint={t("le.wordsHint")} onChange={(v) => setOptions(splitWords(v))} testId={`le-shuffled-${i}`} />
+          <TextField path={`${path}.answer`} label={t("le.order")} value={Array.isArray(it.answer) ? it.answer.join(" ") : ""} max={200} lang={tl} learn hint={t("le.wordsHint")} onChange={(v) => onChange({ ...it, answer: splitWords(v) })} testId={`le-order-${i}`} />
         </div>
+      )}
+      {uz && !choice && (
+        <>
+          {it.type === "order_words" && it.options.map((_, j) => <PathIssues key={`o${j}`} path={`${path}.options[${j}]`} />)}
+          {Array.isArray(it.answer) && it.answer.map((_, j) => <PathIssues key={`a${j}`} path={`${path}.answer[${j}]`} />)}
+        </>
       )}
       {it.type === "order_words" && zh && it.options.length > 0 && (
         <fieldset className="field fs" data-path={`${path}.options_pinyin`}>
@@ -288,7 +316,7 @@ function ControlItemEditor({ i, it, n, skills, target = "en", onChange, onRemove
         </fieldset>
       )}
       <p className="xs key-line" data-testid={`le-key-${i}`}>
-        <b>{t("le.key")}</b> <span className="mono" lang={zh ? "zh-Hans" : undefined}>{answerText(it.type, it.options, it.answer)}</span>
+        <b>{t("le.key")}</b> <span className="mono" lang={zh ? "zh-Hans" : uz ? UZ_LANG_TAG : undefined}>{answerText(it.type, it.options, it.answer)}</span>
       </p>
     </div>
   );
@@ -296,8 +324,9 @@ function ControlItemEditor({ i, it, n, skills, target = "en", onChange, onRemove
 
 /* ---------------------------------------------------------------- learner preview */
 
-export function LessonPreview({ payload: p, target = "en" }: { payload: P; target?: TargetLang }) {
+export function LessonPreview({ payload: p, target = "en", locales = LOCALES_ALL }: { payload: P; target?: TargetLang; locales?: readonly UiLang[] }) {
   const { t } = useI18n();
+  const tl = targetTag(target);
   const [lang, setLang] = useState<UiLang>("ru");
   const [dark, setDark] = useState(false);
   const total = stagesSum(p.stages);
@@ -314,9 +343,9 @@ export function LessonPreview({ payload: p, target = "en" }: { payload: P; targe
           </div>
           <div className="mx-card" data-testid="lesson-pv-card">
             <span className="mx-pill">{lt(lang, p.kind === "core" ? "ls.core" : "ls.optional")}</span>
-            <Maybe text={p.title[lang]} lang={lang} className="mx-t" />
+            <LocText value={p.title} lang={lang} locales={locales} className="mx-t" />
             <div className="mx-sub">{lt(lang, "ls.goal")}</div>
-            <Maybe text={p.goal[lang]} lang={lang} className="mx-text" />
+            <LocText value={p.goal} lang={lang} locales={locales} className="mx-text" />
           </div>
           <div className="mx-sec-h">{lt(lang, "ls.stages")}</div>
           <ol className="mx-stages">
@@ -325,7 +354,7 @@ export function LessonPreview({ payload: p, target = "en" }: { payload: P; targe
                 <span className="mx-dot" aria-hidden="true" />
                 <span className="grow">
                   <b>{lt(lang, `ls.st.${s.type}`)}</b>
-                  <Maybe text={s.instructions[lang]} lang={lang} className="mx-text block" />
+                  <LocText value={s.instructions} lang={lang} locales={locales} className="mx-text block" />
                 </span>
                 <span className="mx-sub">{lt(lang, "ls.min", { n: s.minutes })}</span>
               </li>
@@ -342,8 +371,8 @@ export function LessonPreview({ payload: p, target = "en" }: { payload: P; targe
                       <HanziPinyin hz={k.en} py={k.pinyin} /> <Maybe text={k.gloss[lang]} lang={lang} />
                     </span>
                   ) : (
-                    <span key={i} className="mx-word">
-                      <b lang="en">{k.en}</b> <Maybe text={k.gloss[lang]} lang={lang} />
+                    <span key={i} className="mx-word" data-testid={`lesson-pv-word-${i}`}>
+                      <b lang={tl}>{k.en}</b> <LocText value={k.gloss} lang={lang} locales={locales} />
                     </span>
                   ),
                 )}
@@ -355,8 +384,8 @@ export function LessonPreview({ payload: p, target = "en" }: { payload: P; targe
               <div className="mx-sec-h">{lt(lang, "ls.examples")}</div>
               {p.examples.slice(0, 3).map((x, i) => (
                 <div key={i} className="mx-ex">
-                  {target === "zh" ? <HanziPinyin hz={x.en} py={x.pinyin} className="block" /> : <b lang="en">{x.en}</b>}
-                  <Maybe text={x.gloss[lang]} lang={lang} className="mx-text block" />
+                  {target === "zh" ? <HanziPinyin hz={x.en} py={x.pinyin} className="block" /> : <b lang={tl}>{x.en}</b>}
+                  <LocText value={x.gloss} lang={lang} locales={locales} className="mx-text block" />
                 </div>
               ))}
             </>
@@ -365,6 +394,7 @@ export function LessonPreview({ payload: p, target = "en" }: { payload: P; targe
         </div>
       </Phone>
       <p className="xs muted">{t("le.previewNote")}</p>
+      {target === "uz" && <UzLessonSteps payload={p} />}
     </div>
   );
 }

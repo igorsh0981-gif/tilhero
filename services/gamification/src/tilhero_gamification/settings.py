@@ -14,6 +14,7 @@ MIN_MEMBER_ID_KEY_LEN = 32
 _DEV_MEMBER_ID_KEY = "dev-member-id-key-change-me-0000000000"
 # адреса доменов, которые вызывает gamification (спринт 7, INTERNAL_API §0): в stage/prod задаются явно
 REQUIRED_URLS = ("social_url", "lessons_url", "diagnostics_url", "identity_consent_url")
+PairId = Annotated[str, Field(pattern=r"^[a-z]{2,3}-[a-z]{2,3}$")]
 
 
 class Settings(ServiceSettings):
@@ -56,10 +57,14 @@ class Settings(ServiceSettings):
     league_timezone: str = "Asia/Tashkent"
     # пара ученика без диагностики (лига, дуэль по умолчанию)
     default_pair_id: str = Field(default="ru-en", pattern=r"^[a-z]{2,3}-[a-z]{2,3}$")
-    # спринт 10 (PLAN «Не входит»): пары без дуэльных наборов заданий — вызов по ним 409 DUELS_NOT_AVAILABLE
-    # (JSON-список в окружении: NO_DUEL_PAIRS='["ru-zh"]')
-    no_duel_pairs: list[Annotated[str, Field(pattern=r"^[a-z]{2,3}-[a-z]{2,3}$")]] = Field(
-        default_factory=lambda: ["ru-zh"], max_length=50)
+    # Спринт 11 (К11, INTERNAL_API спринта 11 §5.4, Уточнение 8): дуэли — только по парам из списка разрешённых
+    # DUEL_PAIRS (по умолчанию ru-en: новая пара — ru-zh, ru-uz, будущие — дуэлей не открывает, пока её не добавят
+    # явно); вызов по другой паре — 409 DUELS_NOT_AVAILABLE {pair_id}. NO_DUEL_PAIRS (спринт 10) — прежний список
+    # запрещённых, совместимость: заданный в окружении, он по-прежнему закрывает свои пары поверх DUEL_PAIRS (пара
+    # доступна, если она в DUEL_PAIRS и не в NO_DUEL_PAIRS); по умолчанию пуст — аварийный рычаг.
+    # JSON-списки в окружении: DUEL_PAIRS='["ru-en"]', NO_DUEL_PAIRS='["ru-zh"]'
+    duel_pairs: list[PairId] = Field(default_factory=lambda: ["ru-en"], max_length=50)
+    no_duel_pairs: list[PairId] = Field(default_factory=list, max_length=50)
     # дуэль после play_deadline завершается tick'ом не раньше чем через N минут: lessons успевает закрыть
     # незаконченные сессии со счётом по отвеченному (§3.1)
     duel_finish_grace_minutes: int = Field(default=30, ge=0, le=24 * 60)
@@ -112,6 +117,10 @@ class Settings(ServiceSettings):
         if self.is_secure_env and (key == _DEV_MEMBER_ID_KEY or len(key) < MIN_MEMBER_ID_KEY_LEN):
             raise ValueError(f"MEMBER_ID_KEY is required (>= {MIN_MEMBER_ID_KEY_LEN} chars) in stage/prod")
         return self
+
+    def duels_available(self, pair_id: str) -> bool:
+        """Спринт 11: дуэль по паре — пара в DUEL_PAIRS и не в NO_DUEL_PAIRS (иначе 409 DUELS_NOT_AVAILABLE)."""
+        return pair_id in self.duel_pairs and pair_id not in self.no_duel_pairs
 
 
 @lru_cache

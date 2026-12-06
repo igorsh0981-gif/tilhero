@@ -7,6 +7,7 @@ import { useApp } from "../../state/app";
 import { haptic, useBackButton } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, ErrorLine, HERO, Hero, Skeleton } from "../../ui/kit";
+import { fallbackLang } from "../../ui/lc";
 import { Sheet, showToast } from "../../ui/overlays";
 import { canSayTooHard, isLevelResult, partHeader } from "../../domain/micro";
 import { ChatList, RoleplayView, type Cast } from "./Roleplay";
@@ -257,7 +258,7 @@ export function LessonPlayer({ sessionId, duelId }: { sessionId: string; duelId?
           <Icon name="close" size={24} stroke={2} />
         </button>
         <div className="lp-head">
-          <h1 className="sr">{st.session ? l(st.session.title) : t("pl.menuTitle")}</h1>
+          <h1 className="sr" lang={st.session ? fallbackLang(lang, st.session.title) : undefined}>{st.session ? l(st.session.title) : t("pl.menuTitle")}</h1>
           {parts ? (
             <>
               <p className="h3" data-testid="pl-stage">{partName(t, parts.part)}</p>

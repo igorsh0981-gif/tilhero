@@ -17,7 +17,7 @@ import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
-from catalog_kit import CONTENT_MANAGER, PUBLISHER, REVIEWER, RIGHTS, skill
+from catalog_kit import CONTENT_MANAGER, PUBLISHER, REVIEWER, RIGHTS, migration_seed_dir, skill
 from conftest import SERVICE_DIR, make_settings
 from sqlalchemy.engine import make_url
 
@@ -26,9 +26,12 @@ from tilhero_catalog.domain.common import SEED_ACTOR_ID
 from tilhero_catalog.domain.seed import (
     SeedInvalid,
     apply_seed,
+    lang_entries,
+    load_lang_seed,
     load_readings,
     load_seed_dir,
     load_zh_seed,
+    missing_seed_parts,
     zh_entries,
 )
 from tilhero_catalog.domain.text import forms_of, normalize_form
@@ -66,10 +69,26 @@ def _zh_seed() -> list[tuple[str, dict[str, Any]]]:
     return zh_entries(load_zh_seed(REAL_SEED))
 
 
+UZ_STREAMS = ("a0_a1", "a2", "b1")
+
+
+def _uz_state() -> tuple[bool, bool]:
+    """Спринт 11: (каталог seed/uz есть, сид полный) — 0010 публикует только полный сид, на неполном падает."""
+    seed = load_lang_seed(REAL_SEED, "uz")
+    return seed.present, seed.present and not missing_seed_parts(REAL_SEED, seed, UZ_STREAMS)
+
+
+def _uz_seed() -> list[tuple[str, dict[str, Any]]]:
+    """Что публикует 0010 из seed/uz: полный сид — всё (курс uz-core), иначе ничего."""
+    return lang_entries(load_lang_seed(REAL_SEED, "uz")) if _uz_state()[1] else []
+
+
 def _all_seed() -> list[tuple[str, dict[str, Any]]]:
     """Сид методистов по миграциям: 0003 (спринт 3), 0005 (тексты), 0006 (модуль A0, наборы слов), 0008 (китайский,
-    спринт 10). Курс en-core публикуется дважды: v1 — 0003, v2 — 0006 (m0-start первым)."""
-    return load_seed_dir(REAL_SEED) + load_readings(REAL_SEED) + load_seed_dir(A0_SEED) + _word_sets() + _zh_seed()
+    спринт 10), 0010 (узбекский, спринт 11 — только полный). Курс en-core публикуется дважды: v1 — 0003, v2 — 0006
+    (m0-start первым)."""
+    return (load_seed_dir(REAL_SEED) + load_readings(REAL_SEED) + load_seed_dir(A0_SEED) + _word_sets() + _zh_seed()
+            + _uz_seed())
 
 
 def _course_v2() -> dict[str, Any]:
@@ -99,10 +118,12 @@ async def _execute(url: str, schema: str, query: str, *args: Any) -> None:
 
 
 @pytest.fixture
-async def roles_env():
+async def roles_env(tmp_path: Path):
     """Миграции под владельцем (полный сид методистов), рантайм — под ролью сервиса."""
+    seed_dir = migration_seed_dir(tmp_path)
+
     def make(**kw: Any):
-        return make_settings(seed_dir=None, **kw)
+        return make_settings(seed_dir=seed_dir, **kw)
 
     async with migrated_under_roles(SERVICE_DIR, make, "catalog_roles") as (settings, roles):
         yield settings, roles
@@ -123,7 +144,8 @@ async def test_real_seed_loaded_as_published(roles_env) -> None:
     entries = _all_seed()
     expected = Counter(kind for kind, _ in entries)
     zh = 1 if _zh_seed() else 0  # курс zh-core (0008) — v1
-    assert expected["course"] == 1 + zh and expected["scenario"] >= 20 and expected["media_asset"] >= 1
+    uz = 1 if _uz_seed() else 0  # курс uz-core (0010) — v1
+    assert expected["course"] == 1 + zh + uz and expected["scenario"] >= 20 and expected["media_asset"] >= 1
     published = sum(expected.values()) + 1  # курс en-core: v1 (0003) и v2 (0006)
     rows = await _fetch(roles.runtime_url, roles.schema,
                         "SELECT kind, key, version, status, author_id, reviewer_id, published_by, locale_checks, "
@@ -241,9 +263,10 @@ async def test_runtime_role_flows_and_db_immutability(roles_env) -> None:
                                "WHERE key = 'en.func.roles'")
 
 
-async def test_seed_migration_is_reversible_and_idempotent(roles_env) -> None:
+async def test_seed_migration_is_reversible_and_idempotent(roles_env, tmp_path: Path) -> None:
     _, roles = roles_env
-    owner = make_settings(database_url=roles.owner_url, db_schema=roles.schema, seed_dir=None)
+    owner = make_settings(database_url=roles.owner_url, db_schema=roles.schema,
+                          seed_dir=migration_seed_dir(tmp_path))
     cfg = Config(str(Path(SERVICE_DIR) / "alembic.ini"))
     cfg.set_main_option("script_location", str(Path(SERVICE_DIR) / "migrations"))
     cfg.attributes["settings"] = owner
@@ -305,7 +328,11 @@ async def test_real_seed_glossary_built_and_readings_served(roles_env) -> None:
     a0_forms |= {f for text in zh_texts for f in forms_of(text, "zh")}
     outbox = await _fetch(roles.runtime_url, roles.schema,
                           "SELECT envelope FROM outbox WHERE event_type = 'catalog.glossary.changed.v1'")
-    assert outbox and all(set(json.loads(r["envelope"])["payload"]["forms"]) <= a0_forms for r in outbox)
+    events = [json.loads(r["envelope"])["payload"] for r in outbox]
+    # спринт 11: 0010 публикует полный сид узбекского — события статей пары ru-uz (их формы и статьи проверяет
+    # test_catalog_seed_uz.py); здесь — только пары английского и китайского сида
+    ours = [p for p in events if p["pair_id"] != "ru-uz"]
+    assert ours and all(set(p["forms"]) <= a0_forms for p in ours)
     history = await _fetch(roles.runtime_url, roles.schema,
                            "SELECT count(*) AS n FROM glossary_history WHERE action = 'created' AND by IS NULL")
     assert history[0]["n"] == stats[0]["n"]
@@ -330,13 +357,14 @@ async def test_real_seed_glossary_built_and_readings_served(roles_env) -> None:
         assert r.json()["entry"] is not None and sentence["s_id"]
 
 
-async def test_readings_seed_migration_downgrade(roles_env) -> None:
+async def test_readings_seed_migration_downgrade(roles_env, tmp_path: Path) -> None:
     """Откат 0005: тексты сида и статьи словаря, построенные только из них, удаляются; статьи уроков и медиа
     остаются (ссылки на тексты сняты); повторный подъём восстанавливает то же."""
     _, roles = roles_env
     if not load_readings(REAL_SEED):
         pytest.skip("migrations/seed/readings.json ещё нет")
-    owner = make_settings(database_url=roles.owner_url, db_schema=roles.schema, seed_dir=None)
+    owner = make_settings(database_url=roles.owner_url, db_schema=roles.schema,
+                          seed_dir=migration_seed_dir(tmp_path))
     cfg = Config(str(Path(SERVICE_DIR) / "alembic.ini"))
     cfg.set_main_option("script_location", str(Path(SERVICE_DIR) / "migrations"))
     cfg.attributes["settings"] = owner

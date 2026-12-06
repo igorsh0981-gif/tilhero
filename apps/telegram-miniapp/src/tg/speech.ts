@@ -6,11 +6,14 @@
  * Voices load asynchronously in Chrome / Android WebView: wait for `voiceschanged` (bounded).
  */
 export type EnVariant = "en-GB" | "en-US";
-/** Sprint 10: the voice of the server speech — English or Chinese (zh-CN female, zh-CN-m male; К12). */
-export type SpeechVariant = EnVariant | "zh-CN" | "zh-CN-m";
+/** Sprint 10: the voice of the server speech — English or Chinese (zh-CN female, zh-CN-m male; К12); sprint 11 — Uzbek
+ *  (uz-UZ, uz-UZ-m: the second voice of dialogues; a model with one speaker sounds the same). */
+export type SpeechVariant = EnVariant | "zh-CN" | "zh-CN-m" | "uz-UZ" | "uz-UZ-m";
 export const isZhVariant = (v: string | undefined): v is "zh-CN" | "zh-CN-m" => v === "zh-CN" || v === "zh-CN-m";
-/** BCP 47 language of a variant for the device synthesis (zh-CN-m is the male voice of the server only). */
-export const deviceLangOf = (v: SpeechVariant): string => (isZhVariant(v) ? "zh-CN" : v);
+/** Sprint 11: a voice of Uzbek (the text is Latin). */
+export const isUzVariant = (v: string | undefined): v is "uz-UZ" | "uz-UZ-m" => v === "uz-UZ" || v === "uz-UZ-m";
+/** BCP 47 language of a variant for the device synthesis (zh-CN-m / uz-UZ-m are the male voices of the server only). */
+export const deviceLangOf = (v: SpeechVariant): string => (isZhVariant(v) ? "zh-CN" : isUzVariant(v) ? "uz-UZ" : v);
 
 interface VoiceLike {
   lang: string;
@@ -68,9 +71,26 @@ export function pickChineseVoice<V extends VoiceLike>(voices: readonly V[]): V |
   return [...zh].sort((a, b) => score(a) - score(b))[0] ?? null;
 }
 
-/** The device voice for a variant: Chinese for zh-*, English otherwise. */
+/** Sprint 11: an Uzbek device voice — uz-Latn-UZ / uz-UZ first, then any uz-* except the Cyrillic one (uz-Cyrl: the
+ *  course is Latin); local voices first. Few devices have one (К7: no voice — the button is hidden). */
+export function pickUzbekVoice<V extends VoiceLike>(voices: readonly V[]): V | null {
+  const uz = voices.filter((v) => /^uz([-_]|$)/.test(norm(v.lang)) && !norm(v.lang).includes("cyrl"));
+  if (!uz.length) return null;
+  const score = (v: V) => (norm(v.lang) === "uz-latn-uz" || norm(v.lang) === "uz-uz" ? 0 : 1) * 2 + (v.localService === false ? 1 : 0);
+  return [...uz].sort((a, b) => score(a) - score(b))[0] ?? null;
+}
+
+/** The device voice for a variant — by the language of the variant: Chinese for zh-*, Uzbek for uz-*, English otherwise
+ *  (an English voice never reads Chinese or Uzbek). */
 export function pickVoice<V extends VoiceLike>(voices: readonly V[], variant: SpeechVariant): V | null {
-  return isZhVariant(variant) ? pickChineseVoice(voices) : pickEnglishVoice(voices, variant);
+  if (isZhVariant(variant)) return pickChineseVoice(voices);
+  if (isUzVariant(variant)) return pickUzbekVoice(voices);
+  return pickEnglishVoice(voices, variant);
+}
+
+/** Sprint 11: is there a device voice for this variant (Uzbek — К7: the button only with it)? */
+export async function hasVoiceFor(variant: SpeechVariant, timeoutMs?: number): Promise<boolean> {
+  return pickVoice(await loadVoices(timeoutMs), variant) !== null;
 }
 
 /** Is there an English voice on this device? */

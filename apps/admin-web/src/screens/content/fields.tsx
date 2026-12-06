@@ -6,6 +6,10 @@
  * (or after a save attempt) and shows the other language as a reference under the field.
  * Sprint 10: the state carries the target language of the payload (`target`: en | zh — the editors show pinyin and the
  * split for zh) and the warnings of the last dry run (`warnings`, PINYIN_SUSPECT: shown under the field, not blocking).
+ * Sprint 11: the state carries the content locales of the pair (`locales`, К5): ru-uz — RU only; a UZ text left in such
+ * a payload is shown under the RU field as LOCALE_NOT_ALLOWED with «Очистить UZ». A text of the target language
+ * (`TextField learn`) of an Uzbek course shows its script and apostrophes as the methodist types (uzFields.tsx UzLive)
+ * with «Привести апострофы».
  */
 import { createContext, useContext, useId, useState, type ReactNode } from "react";
 import type { Localized } from "@tilhero/contracts/content";
@@ -16,6 +20,8 @@ import { Btn, cx } from "../../ui/kit";
 import type { Issue, IssueMap } from "./model";
 import { CONTROL_RE } from "./model";
 import type { TargetLang } from "./text";
+import { LOCALES_ALL, UZ_LANG_TAG, uzState } from "./uz";
+import { UzLive } from "./uzFields";
 
 export interface EdState {
   lang: UiLang;
@@ -28,13 +34,17 @@ export interface EdState {
   target?: TargetLang;
   /** sprint 10: warnings of the last dry run by exact path (PINYIN_SUSPECT) — shown, never blocking */
   warnings?: IssueMap;
+  /** sprint 11 (К5): the content locales of the pair (no value — RU and UZ) */
+  locales?: readonly UiLang[];
 }
 export const EdCtx = createContext<EdState>({ lang: "ru", editable: false, issues: {}, tried: false });
 export const useEd = () => useContext(EdCtx);
 /** The target language of the edited payload (sprint 10). */
 export const useTarget = (): TargetLang => useContext(EdCtx).target ?? "en";
-/** `lang` of a text in the target language: zh — simplified hanzi (system CJK fonts, К18), else English. */
-export const targetTag = (target: TargetLang): string => (target === "zh" ? "zh-Hans" : "en");
+/** `lang` of a text in the target language: zh — simplified hanzi (system CJK fonts, К18), uz — Uzbek Latin, else English. */
+export const targetTag = (target: TargetLang): string => (target === "zh" ? "zh-Hans" : target === "uz" ? UZ_LANG_TAG : "en");
+/** The content locales of the edited payload (sprint 11, К5). */
+export const useLocales = (): readonly UiLang[] => useContext(EdCtx).locales ?? LOCALES_ALL;
 
 export const fieldId = (path: string) => `f-${path.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
 
@@ -103,11 +113,14 @@ export function LocField({
 }) {
   const { t } = useI18n();
   const { lang, editable, issues, tried } = useEd();
+  const locales = useLocales();
   const other: UiLang = lang === "ru" ? "uz" : "ru";
   const p = `${path}.${lang}`;
   const id = fieldId(p);
   const v = value?.[lang] ?? "";
-  const ov = value?.[other] ?? "";
+  // sprint 11 (К5): the other language is a reference only when the pair has it; a text in a locale outside the pair
+  const ov = locales.includes(other) ? (value?.[other] ?? "") : "";
+  const banned = LOCALES_ALL.filter((l) => !locales.includes(l) && !!value?.[l]?.trim());
   const bad = hasIssue(issues, p);
   const missing = required && !v.trim() && (tried || !!ov.trim() || bad);
   const over = v.length > max;
@@ -156,6 +169,20 @@ export function LocField({
         </span>
       )}
       <PathIssues path={p} />
+      {banned.map((l) => (
+        <span key={l} className="loc-banned" data-testid={tid ? `${testId}-${l}-banned` : undefined}>
+          <span className="err" role="alert">
+            <Icon name="alertCircle" />
+            <span>
+              {t("ci.LOCALE_NOT_ALLOWED")}{" "}
+              <q className="wrap-any" lang={l === "uz" ? "uz-Latn" : "ru"}>
+                {value[l]}
+              </q>
+            </span>
+          </span>
+          {editable && <Btn size="xs" icon="x" label={t("uz.clearLocale", { l: l.toUpperCase() })} onClick={() => onChange({ ...value, [l]: "" })} testId={tid ? `${testId}-${l}-clear` : undefined} />}
+        </span>
+      ))}
     </div>
   );
 }
@@ -177,6 +204,7 @@ export function TextField({
   disabled,
   testId,
   className,
+  learn,
 }: {
   path: string;
   label: string;
@@ -193,13 +221,17 @@ export function TextField({
   disabled?: boolean;
   testId?: string;
   className?: string;
+  /** sprint 11: a text of the target language — for uz the live check of script and apostrophes («Привести апострофы») */
+  learn?: boolean;
 }) {
   const { t } = useI18n();
-  const { editable, issues } = useEd();
+  const { editable, issues, target } = useEd();
   const id = fieldId(path);
   const bad = hasIssue(issues, path);
   const ctrl = CONTROL_RE.test(value);
   const over = value.length > max;
+  const uz = !!learn && target === "uz";
+  const uzLive = uz && uzState(value) != null;
   const common = {
     id,
     value,
@@ -209,9 +241,10 @@ export function TextField({
     maxLength: max + 200,
     "aria-invalid": bad || ctrl || over || undefined,
     "aria-required": required || undefined,
-    "aria-describedby": [bad ? `${id}-err` : null, hint || ctrl ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined,
+    "aria-describedby": [bad ? `${id}-err` : null, hint || ctrl ? `${id}-hint` : null, uzLive ? `${id}-uz` : null].filter(Boolean).join(" ") || undefined,
     "data-path": path,
     "data-testid": testId,
+    ...(uz ? { spellCheck: false, autoComplete: "off", autoCapitalize: "off", autoCorrect: "off" } : {}),
   };
   return (
     <div className={cx("field", className)} data-path={path}>
@@ -235,6 +268,7 @@ export function TextField({
           {ctrl ? t("fx.control") : hint}
         </span>
       )}
+      {uz && <UzLive id={`${id}-uz`} value={value} onFix={onChange} editable={editable && !disabled} testId={testId ? `${testId}-uz` : undefined} />}
       <PathIssues path={path} />
     </div>
   );

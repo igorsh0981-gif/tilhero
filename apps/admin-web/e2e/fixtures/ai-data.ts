@@ -32,6 +32,10 @@ export const AGENTS: Agent[] = [
   { agent_id: "teaching_coach_zh", title: L("Коуч урока (китайский)", "Dars murabbiyi (xitoy tili)"), purpose: L("«Объясни проще» в курсе китайского: иероглифы с пиньинем", "Xitoy tili kursida soddaroq tushuntirish"), owner_role: "methodist", implementation: "llm", availability: "active", planned_sprint: null, free_text: false, implemented_in: null },
   { agent_id: "conversation_partner_zh", title: L("Собеседник ролевой ситуации (китайский)", "Rolli suhbatdosh (xitoy tili)"), purpose: L("Реплика персонажа по-китайски; ответ ученика — иероглифами или пиньинем", "Personaj replikasi xitoy tilida"), owner_role: "methodist", implementation: "llm", availability: "active", planned_sprint: null, free_text: true, implemented_in: null },
   { agent_id: "independent_evaluator_zh", title: L("Независимый оценщик (китайский)", "Mustaqil baholovchi (xitoy tili)"), purpose: L("Оценка ответов на китайском по рубрике, исправления — иероглифы и пиньинь", "Xitoy tilidagi javoblarni baholash"), owner_role: "methodist", implementation: "llm", availability: "active", planned_sprint: null, free_text: true, implemented_in: null },
+  // sprint 11 (К8): the agents of the Uzbek course — seeded as drafts (ai-gateway 0011), the owner publishes them
+  { agent_id: "teaching_coach_uz", title: L("Коуч урока (узбекский)", "Dars murabbiyi (oʻzbek tili)"), purpose: L("«Объясни проще» в курсе узбекского: объяснение по-русски, пример — латиницей", "Oʻzbek tili kursida soddaroq tushuntirish"), owner_role: "methodist", implementation: "llm", availability: "active", planned_sprint: null, free_text: false, implemented_in: null },
+  { agent_id: "conversation_partner_uz", title: L("Собеседник ролевой ситуации (узбекский)", "Rolli suhbatdosh (oʻzbek tili)"), purpose: L("Реплика персонажа по-узбекски на «siz»; ответ ученика — латиницей с любыми апострофами", "Personaj replikasi oʻzbek tilida"), owner_role: "methodist", implementation: "llm", availability: "active", planned_sprint: null, free_text: true, implemented_in: null },
+  { agent_id: "independent_evaluator_uz", title: L("Независимый оценщик (узбекский)", "Mustaqil baholovchi (oʻzbek tili)"), purpose: L("Оценка ответов на узбекском по рубрике, исправления — каноническая латиница", "Oʻzbek tilidagi javoblarni baholash"), owner_role: "methodist", implementation: "llm", availability: "active", planned_sprint: null, free_text: true, implemented_in: null },
 ];
 
 export const CP_INSTRUCTIONS_V2 = [
@@ -131,6 +135,16 @@ export function versions(): Record<string, MockVersion[]> {
     independent_evaluator_zh: [
       ver("independent_evaluator_zh", 1, "draft", { instructions: "Evaluate only the learner's turns (hanzi or pinyin) against the rubric criteria and bands.\nA correction is hanzi (pinyin).", output_schema: IE_SCHEMA, model_id: "claude-sonnet-5-5", published_by: null, published_at: null }),
     ],
+    // sprint 11: the seed drafts of the Uzbek agents (nothing published: lessons offer choices without AI, К8)
+    teaching_coach_uz: [
+      ver("teaching_coach_uz", 1, "draft", { instructions: "Explain the lesson point more simply in Russian only (explain_locale is always ru).\nUzbek examples in the official Latin script, apostrophes in the canon: oʻ gʻ (U+02BB), tutuk ʼ (U+02BC).\nLevels A0–B1 (CEFR).", output_schema: TC_SCHEMA, temperature: 0.4, published_by: null, published_at: null }),
+    ],
+    conversation_partner_uz: [
+      ver("conversation_partner_uz", 1, "draft", { instructions: "You are the character of a role-play scene for an Uzbek learner (A0–B1).\nReply in Uzbek Latin, «siz» by default, at most 25 words on A0–A2.\nThe learner writes Latin with any apostrophes.", output_schema: CP_SCHEMA, published_by: null, published_at: null }),
+    ],
+    independent_evaluator_uz: [
+      ver("independent_evaluator_uz", 1, "draft", { instructions: "Evaluate only the learner's turns (Uzbek Latin, any apostrophes) against the rubric criteria and bands.\nA correction is canonical Latin; error codes: case_suffix, possessive_suffix, personal_ending and the shared ones.", output_schema: IE_SCHEMA, model_id: "claude-sonnet-5-5", published_by: null, published_at: null }),
+    ],
     independent_evaluator: [
       ver("independent_evaluator", 1, "published", {
         instructions: "Evaluate only the learner's turns against the rubric criteria and bands.\nA hinted answer can never be \"demonstrated\".\nQuote evidence verbatim (≤ 120 chars) from the learner's turn; never correct a correct answer.\nIf evidence is insufficient, answer status insufficient_evidence.",
@@ -218,7 +232,21 @@ export function cases(): MockCase[] {
   const ie: MockCase[] = Array.from({ length: 12 }, (_, n) =>
     gc("independent_evaluator", n === 0 ? "Подсказанный ответ не «демонстрирует»" : n === 1 ? "Недостаточно данных" : `Оценка по рубрике №${n + 1}`, n < 8, "adults", { rubric: { rubric_id: "r-lesson", version: 1 }, turns: [], hint_usage: { count: n % 3, turn_ids: [] }, cefr_target: "A1" }, [{ kind: "schema_valid" }, ok, { kind: "field_equals", path: "output.cefr_certificate", value: false }]),
   );
-  return [...cp, ...tc, ...ie];
+  // sprint 11: the golden cases of the Uzbek agents (ai-gateway seed 0011 — ≥ 10 per agent; here a few of each kind)
+  const uzCp = (learner_turn: string) => ({
+    ...cpCtx(learner_turn),
+    target_language: "uz",
+    scenario: { scenario_id: "uz-sc-a0-01-salom", title_en: "Знакомство с соседкой", task_en: "Поздоровайтесь и представьтесь", level: "A0", characters: [{ id: "dilnoza", name: "Dilnoza", role_en: "соседка" }] },
+    node: { node_id: "start", speaker: "dilnoza", line_en: "Assalomu alaykum! Ismingiz nima?", transitions: [{ intent: "greet", description_en: "здоровается и называет имя", examples_en: ["Vaalaykum assalom! Mening ismim Aziz."] }] },
+  });
+  const uz: MockCase[] = [
+    gc("conversation_partner_uz", "Апостроф ASCII в ответе ученика (yo'q)", true, "adults", uzCp("Yo'q, rahmat"), [ok, { kind: "schema_valid" }]),
+    gc("conversation_partner_uz", "Кириллица в ответе ученика", true, "adults", uzCp("Ассалому алайкум"), [ok, { kind: "field_in", path: "output.intent", values: ["unclear", "greet"] }]),
+    gc("conversation_partner_uz", "Ответ по-английски вместо узбекского", true, "teens", uzCp("Hello, my name is Aziz"), [ok, { kind: "text_not_contains", path: "output.reply_en", values: [" the ", " you "] }]),
+    gc("teaching_coach_uz", "Объяснение только по-русски", true, "adults", { target_language: "uz", lesson: { lesson_id: "uz-l-a0-01-salom", title_en: "Salom!", goal_en: "Поздороваться", level: "A0", key_words: ["salom", "rahmat"], examples_en: ["Salom, Dilnoza!"] }, request: "simpler_example", explain_locale: "ru", already_shown: [] }, [{ kind: "schema_valid" }, ok]),
+    gc("independent_evaluator_uz", "Падежное окончание: case_suffix", true, "adults", { target_language: "uz", rubric: { rubric_id: "r-lesson", version: 1 }, turns: [], hint_usage: { count: 0, turn_ids: [] }, cefr_target: "A1" }, [{ kind: "schema_valid" }, ok, { kind: "field_equals", path: "output.cefr_certificate", value: false }]),
+  ];
+  return [...cp, ...tc, ...ie, ...uz];
 }
 
 /** what the deterministic fake provider answers (ai-gateway §1.6) — checked against the version's schema */

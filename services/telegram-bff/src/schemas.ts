@@ -709,6 +709,9 @@ export const CONTENT_ID_PATTERN = "^[a-z0-9][a-z0-9._-]{1,63}$";
 const ContentId = Type.String({ pattern: CONTENT_ID_PATTERN });
 
 // ---------- Языки ----------
+/** Спринт 11: голос пары (content.ts PairVoice): server — озвучка tts, device — голос устройства, null — нет (К7). */
+const PairVoice = Enum(["server", "device"]);
+assertSame<Same<Static<typeof PairVoice> | null, K.PairVoice>>();
 export const LanguagePairDomainSchema = Type.Object({
   pair_id: Type.String(),
   source: Type.String(),
@@ -718,6 +721,10 @@ export const LanguagePairDomainSchema = Type.Object({
   course_id: Nullable(Type.String()),
   // спринт 10: кому доступна пара (null или нет поля — всем)
   audiences: Type.Optional(Nullable(Type.Array(Enum(["kids", "teens", "adults"])))),
+  // спринт 11 (content.ts PairDirectoryItem, INTERNAL_API §3.6): локали текстов контента пары (ru-uz — только ru) и
+  // голос пары (languages[target].tts.provider); нет поля (catalog до спринта 11) — PAIR_VOICE_DEFAULT
+  ui_locales: Type.Optional(Type.Array(Type.String())),
+  voice: Type.Optional(Nullable(PairVoice)),
 });
 /** Спринт 10: подписи полос уровня курса (content.ts CourseLevelLabels). */
 const LevelLabel = Type.Optional(Nullable(Localized));
@@ -744,6 +751,9 @@ export const MyLanguagesSchema = Type.Object({
       available: Type.Boolean(),
       level_labels: Nullable(CourseLevelLabelsSchema),
       features: PairFeaturesSchema,
+      // спринт 11 (раздел «Спринт 11 · поток F»): голос пары; BFF отдаёт всегда (нет у справочника — server для en,
+      // null для прочих), поле необязательное в контракте — Mini App читает и ответ BFF до спринта 11
+      voice: Type.Optional(Nullable(PairVoice)),
     }),
   ),
   // спринт 10 (F10-2): возраст не выбран, а 14+ открыто больше одной пары — только true
@@ -1100,12 +1110,12 @@ assertSame<Same<Static<typeof LessonPartMinutesSchema>, C.LessonPartMinutes>>();
 const Outcome = Enum(["success", "alt_success", "fail"]);
 /** Голос английского контента (медиа, чтение). */
 const EnVoice = Enum(["en-GB", "en-US"]);
-/** Спринт 10: голос персонажа и задания — и китайский (zh-CN, zh-CN-m). */
-export const VOICES = ["en-GB", "en-US", "zh-CN", "zh-CN-m"] as const;
+/** Спринт 10: голос персонажа и задания — и китайский (zh-CN, zh-CN-m); спринт 11 — узбекский (uz-UZ, uz-UZ-m). */
+export const VOICES = ["en-GB", "en-US", "zh-CN", "zh-CN-m", "uz-UZ", "uz-UZ-m"] as const;
 const Voice = Enum(VOICES);
 assertSame<Same<Static<typeof Voice>, K.Voice>>();
-/** Спринт 10: изучаемый язык занятия / задания (нет поля — en). */
-const TargetLanguage = Enum(["en", "zh"]);
+/** Спринт 10: изучаемый язык занятия / задания (нет поля — en); спринт 11 — + uz. */
+const TargetLanguage = Enum(["en", "zh", "uz"]);
 assertSame<Same<Static<typeof TargetLanguage>, C.TargetLanguage>>();
 const OptPinyin = () => Type.Optional(Nullable(Type.String()));
 const RubricCriterionCode = Enum(["task", "vocabulary", "grammar", "independence", "pronunciation", "fluency", "comprehension"]);
@@ -1533,7 +1543,30 @@ export const EvaluationViewSchema = Type.Object({
 });
 assertSame<Same<Static<typeof EvaluationViewSchema>, C.EvaluationView>>();
 
-export const LessonSummarySchema = Type.Object({
+/** Спринт 11 · поток R: «Проверка урока» (LessonCheck). */
+export const LessonCheckItemSchema = Type.Object({
+  item_id: Type.String(),
+  prompt_en: Type.String(),
+  instruction: Localized,
+  your_answer: Nullable(Type.String()),
+  correct: Type.Boolean(),
+  hinted: Type.Boolean(),
+  correct_answer: Nullable(Type.String()),
+  error_type: Nullable(Type.String({ maxLength: 64 })),
+});
+assertSame<Same<Static<typeof LessonCheckItemSchema>, C.LessonCheckItem>>();
+export const LessonCheckSchema = Type.Object({
+  mode: Enum(["lesson", "fix"]),
+  total: Type.Integer({ minimum: 0 }),
+  correct: Type.Integer({ minimum: 0 }),
+  rule: Nullable(Localized),
+  items: Type.Array(LessonCheckItemSchema),
+  can_fix: Type.Boolean(),
+  lang: Type.Optional(TargetLanguage),
+});
+assertSame<Same<Static<typeof LessonCheckSchema>, C.LessonCheck>>();
+
+const LESSON_SUMMARY_PROPS = {
   session_id: Uuid,
   kind: SessionKind,
   title: Localized,
@@ -1545,8 +1578,12 @@ export const LessonSummarySchema = Type.Object({
   key_words: Type.Array(Type.Object({ en: Type.String(), gloss: Localized, pinyin: OptPinyin() })),
   next_lesson: Nullable(LessonCardSchema),
   can_review: Type.Boolean(),
-});
+  check: Nullable(LessonCheckSchema),
+};
+export const LessonSummarySchema = Type.Object(LESSON_SUMMARY_PROPS);
 assertSame<Same<Static<typeof LessonSummarySchema>, C.LessonSummary>>();
+/** Итоги от lessons: check — спринт 11 · поток R (lessons до выкладки поля не присылает — null). */
+export const LessonSummaryDomainSchema = Type.Object({ ...LESSON_SUMMARY_PROPS, check: Type.Optional(Nullable(LessonCheckSchema)) });
 
 export const LessonHistoryItemSchema = Type.Object({
   session_id: Uuid,

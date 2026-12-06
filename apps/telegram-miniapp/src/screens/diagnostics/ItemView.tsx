@@ -8,7 +8,9 @@ import { haptic, playSpeech, prefetchSpeech, SpeechUnavailableError, stopSpeech,
 import { hasHan, joinWords, textLangOf, voiceOf, type Target } from "../../domain/zh";
 import { Tl } from "../../ui/zh";
 import { Icon } from "../../ui/Icon";
-import { Btn, cx, ErrorLine, Opt } from "../../ui/kit";
+import { Btn, cx, ErrorLine, Opt, Skeleton } from "../../ui/kit";
+import { Lc } from "../../ui/lc";
+import { useSpeechMode } from "../../state/speechMode";
 
 export type Answer = number | string[] | null;
 
@@ -29,17 +31,20 @@ export function ItemView(props: {
   /** the chosen answer (controlled: the actions live in the pinned footer of the runner) */
   draft: Answer;
   onDraft: (a: Answer) => void;
+  /** sprint 11: the studied language of the test (its pair) — the language and the voice of the item; none — by its texts */
+  target?: Target;
 }) {
   const { item, kid, draft } = props;
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   const setDraft = props.onDraft;
   const qId = `dx-q-${item.item_id}`;
-  // sprint 10: the test of ru-zh — characters (pinyin where the item has it: A0–A1; A2–B1 — recognition without it)
-  const zt = diagTarget(item);
+  // sprint 10: the test of ru-zh — characters (pinyin where the item has it: A0–A1; A2–B1 — recognition without it);
+  // sprint 11: the language of the item is the language of the test's pair (Uzbek is Latin — not told by its letters)
+  const zt = props.target ?? diagTarget(item);
 
   return (
     <section className="stack" aria-labelledby={qId} data-testid={`dx-item-${item.type}`} data-item={item.item_id}>
-      <p className="dx-instr">{l(item.instruction)}</p>
+      <p className="dx-instr"><Lc v={item.instruction} /></p>
       {item.type === "read_choice" && item.passage_en ? (
         <div className="card passage" aria-label={t("dx.read.passage")} data-testid="dx-passage">
           <Tl text={item.passage_en} target={zt} pinyin={item.passage_pinyin} />
@@ -125,16 +130,23 @@ function Listen({ text, kid, blocked, onUnavailable, variant = LISTEN_VARIANT }:
   const alive = useRef(true);
   // children 6–13 hear the phrase slower
   const speed: SpeechSpeed = kid ? "slow" : "normal";
+  // sprint 11 (К7, INTERNAL_API §4.3): the test of Uzbek without the server voice — the device voice; without one,
+  // listening is reported unavailable at once (the area is not assessed), not after a tap that plays nothing
+  const mode = useSpeechMode(variant);
+  useEffect(() => {
+    if (mode === "none" && !blocked) onUnavailable();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, blocked]);
   useEffect(() => {
     alive.current = true;
     // the item is on screen: fetch its MP3 now, so the first tap plays at once (a blocked item is never played)
-    if (text && !blocked) void prefetchSpeech(text, variant, speed);
+    if (text && !blocked && mode === "server") void prefetchSpeech(text, variant, speed);
     return () => {
       alive.current = false;
       stopSpeech();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, speed]);
+  }, [text, speed, mode]);
   const left = MAX_LISTENS - plays;
   /** Synchronous in the tap handler: iOS lets the shared audio element play only from a user gesture. */
   const play = () => {
@@ -144,6 +156,7 @@ function Listen({ text, kid, blocked, onUnavailable, variant = LISTEN_VARIANT }:
     setPhase("waiting");
     playSpeech(text, variant, {
       speed,
+      deviceOnly: mode === "device",
       // a listening is spent only when the sound actually started (not on a tap that played nothing)
       onStart: () => {
         if (!alive.current) return;
@@ -160,7 +173,8 @@ function Listen({ text, kid, blocked, onUnavailable, variant = LISTEN_VARIANT }:
         if (alive.current) setPhase("idle");
       });
   };
-  if (blocked) {
+  if (mode === "checking" && !blocked) return <Skeleton lines={1} />;
+  if (blocked || mode === "none") {
     return (
       <div className="card warn notice" role="status" data-testid="dx-listen-blocked">
         <Icon name="info" size={20} />

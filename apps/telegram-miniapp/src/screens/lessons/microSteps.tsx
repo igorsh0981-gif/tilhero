@@ -5,13 +5,15 @@ import { byTarget, useI18n, type MessageKey } from "../../i18n";
 import { haptic, playSpeech, stopSpeech } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, HERO, Hero } from "../../ui/kit";
-import { SpeakButton } from "../memory/parts";
+import { ListenAsText, ListenWait, SpeakButton, useListenView } from "../memory/parts";
 import { SLOT, StepFrame, WithText, type StepProps } from "./steps";
 import { textLangOf, type Target } from "../../domain/zh";
 import type { Voice } from "@tilhero/contracts/content";
-import { PinyinSwitch, Tl, zhInline } from "../../ui/zh";
+import { PinyinSwitch, Tl } from "../../ui/zh";
 import { hanChars, targetOf, voiceOf } from "../../domain/zh";
 import { StrokesButton } from "./StrokesButton";
+import { quietSpeechFailure } from "../../state/speechMode";
+import { Lc } from "../../ui/lc";
 
 /**
  * Steps of a short lesson (sprint 9, bff.ts «Спринт 9 · поток C»): the introduction of a group of words (a big word,
@@ -26,7 +28,7 @@ export const partName = (t: (k: MessageKey) => string, p: LessonPart): string =>
 
 /* ---------------------------------------------------------------- word introduction */
 export function WordIntroView({ api, step, kid, top, error }: StepProps<Extract<LessonStep, { type: "word_intro" }>>) {
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   // sprint 10: Chinese — the characters with pinyin (by the switch), the voice zh-CN, «Как пишется»
   const zt = targetOf(step.lang);
   return (
@@ -57,11 +59,11 @@ export function WordIntroView({ api, step, kid, top, error }: StepProps<Extract<
                 ) : null}
               </span>
             </div>
-            <span className="wi-gloss">{zhInline(l(w.gloss))}</span>
+            <span className="wi-gloss"><Lc v={w.gloss} /></span>
             {w.example_en ? (
               <span className="wi-ex">
                 <Tl text={w.example_en} target={zt} pinyin={w.example_pinyin} />
-                {w.example_gloss ? <span className="sub small">{zhInline(l(w.example_gloss))}</span> : null}
+                {w.example_gloss ? <span className="sub small"><Lc v={w.example_gloss} /></span> : null}
               </span>
             ) : null}
           </li>
@@ -73,7 +75,7 @@ export function WordIntroView({ api, step, kid, top, error }: StepProps<Extract<
 
 /* ---------------------------------------------------------------- tip of the part «Фразы» */
 export function TipView({ api, step, top, error }: StepProps<Extract<LessonStep, { type: "tip" }>>) {
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   const zt = targetOf(step.lang);
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
@@ -106,7 +108,7 @@ export function TipView({ api, step, top, error }: StepProps<Extract<LessonStep,
     >
       <div className="card pen tip-card">
         <span className="cap"><Icon name="spark" size={16} /> {t("mc.tip.cap")}</span>
-        <p className="lp-rule" data-testid="pl-tip-text">{zhInline(l(step.text))}</p>
+        <p className="lp-rule" data-testid="pl-tip-text"><Lc v={step.text} /></p>
       </div>
       {step.examples.length ? (
         <section className="stack tight" aria-labelledby="pl-tip-ex">
@@ -125,7 +127,7 @@ export function TipView({ api, step, top, error }: StepProps<Extract<LessonStep,
                 <span className="en">
                   <Tl text={e.en} target={zt} pinyin={e.pinyin} />
                 </span>
-                {open.has(i) ? <span className="gloss">{zhInline(l(e.gloss))}</span> : null}
+                {open.has(i) ? <span className="gloss"><Lc v={e.gloss} /></span> : null}
               </button>
             ))}
           </div>
@@ -134,11 +136,11 @@ export function TipView({ api, step, top, error }: StepProps<Extract<LessonStep,
       {api.st.simpler.map((s, i) => (
         <div className="card pen simpler" key={i} data-testid="pl-simpler-card">
           <span className="cap">{t("pl.ex.simplerTitle")} · {t(`pl.ex.source.${s.source}` as MessageKey)}</span>
-          {s.explanation ? <p className="sub ink">{zhInline(l(s.explanation))}</p> : null}
+          {s.explanation ? <p className="sub ink"><Lc v={s.explanation} /></p> : null}
           <b>
             <Tl text={s.example_en} target={zt} pinyin={s.example_pinyin} />
           </b>
-          <span className="sub">{zhInline(l(s.example_gloss))}</span>
+          <span className="sub"><Lc v={s.example_gloss} /></span>
         </div>
       ))}
     </StepFrame>
@@ -189,17 +191,34 @@ export function PartDoneView({ api, step, kid, top, error, onLater }: StepProps<
 }
 
 /* ---------------------------------------------------------------- «Послушай и выбери» */
-/** Plays the word once when the item shows (no tap needed where the browser allows it), then by the big button. */
-export function ListenPrompt({ text, kid, voice = "en-GB" }: { text: string; kid: boolean; voice?: Voice }) {
+/** Plays the word once when the item shows (no tap needed where the browser allows it), then by the big button.
+ *  Sprint 11 (F11-1): Uzbek that cannot sound now (the server voice failed, the phrase is not prepared, no device
+ *  voice) — the phrase as text with a note, never «Послушать ещё раз» without a button. */
+export function ListenPrompt({ text, kid, voice = "en-GB", target = "en" }: { text: string; kid: boolean; voice?: Voice; target?: Target }) {
   const { t } = useI18n();
   const played = useRef(false);
+  // sprint 11 (К7): Uzbek without the server voice — the device voice (no step «на слух» comes from lessons then)
+  const { view, mode } = useListenView(voice, text);
   useEffect(() => {
-    if (played.current || !text) return;
+    if (played.current || !text || mode === "checking" || mode === "none") return;
     played.current = true;
+    let settled = false;
     // autoplay may be refused (iOS without a gesture): the button stays
-    void playSpeech(text, voice, { speed: kid ? "slow" : "normal" }).catch(() => undefined);
-    return () => stopSpeech();
-  }, [text, kid, voice]);
+    void playSpeech(text, voice, { speed: kid ? "slow" : "normal", deviceOnly: mode === "device" }).then(
+      () => void (settled = true),
+      (e: unknown) => {
+        settled = true;
+        quietSpeechFailure(voice, e, text);
+      },
+    );
+    return () => {
+      stopSpeech();
+      // stopped before it sounded or failed (the remount of StrictMode): it may start once more (the request is shared)
+      if (!settled) played.current = false;
+    };
+  }, [text, kid, voice, mode]);
+  if (view === "text") return <ListenAsText text={text} target={target} testId="pl-listen-text" />;
+  if (view === "wait") return <ListenWait testId="pl-listen" />;
   return (
     <div className="listen" data-testid="pl-listen">
       <SpeakButton big text={text} voice={voice} kid={kid} label={t("mc.listen.again")} testId="pl-listen-again" />

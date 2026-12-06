@@ -127,8 +127,10 @@ class EvaluationRequestIn(_In):
     practice_only: StrictBool = False
     # спринт 9: учебные задания короткого урока — не оцениваются (PracticeIn)
     practice: list[PracticeIn] = Field(default_factory=list, max_length=120)
-    # спринт 10 (INTERNAL_API §2.3): изучаемый язык — zh: порядок слов склеивается без пробелов, оценщик — *_zh
-    target_language: Literal["en", "zh"] = "en"
+    # спринт 10 (INTERNAL_API §2.3): изучаемый язык — zh: порядок слов склеивается без пробелов, оценщик — *_zh;
+    # спринт 11 (§4.2): uz — gap_fill по ключу uz_key (любой апостроф и регистр), оценщик — *_uz, коды ошибок —
+    # UzEvaluatorErrorCode (ai.ts)
+    target_language: Literal["en", "zh", "uz"] = "en"
 
     @field_validator("content_refs", mode="before")
     @classmethod

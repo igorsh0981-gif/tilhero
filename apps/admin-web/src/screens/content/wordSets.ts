@@ -12,10 +12,19 @@
  * in the example by substring, a Chinese word has no forms (FORMS_INVALID), the icon «irregular» is not for Chinese
  * (CATEGORY_MISMATCH); LOCALE_SCRIPT of the target language is replaced by HANZI_SCRIPT. The id of a new word follows
  * its pinyin (学习 xuéxí → «xuexi», as the seed). English sets — unchanged.
+ *
+ * Sprint 11 (Uzbek, INTERNAL_API §3.4, §12.3): a set of a course with the target language uz — the word, its forms and
+ * the example are Uzbek Latin in the canon of apostrophes (UZ_SCRIPT, UZ_APOSTROPHE via uz.ts / `@tilhero/contracts/uz`;
+ * a bad form — FORMS_INVALID), the word is found in its example with its affixes and forms (`containsWord`, К3: kitob →
+ * kitobni; forms only for the stems the rules miss — short verb stems, alternations: oʻgʻil → oʻgʻli, demoq → dedi),
+ * the icon «irregular» is not for Uzbek (CATEGORY_MISMATCH). The id of a new word: ASCII without apostrophes
+ * (oʻgʻil → «ogil», as the seed).
  */
 import type { AudienceSegment, PartOfSpeech, TopicCode, WordSetCategory, WordSetIcon, WordSetPayload, WordSetWord, WordTopicExtra } from "@tilhero/contracts/content";
 import type { Issue } from "./model";
+import { containsWord, MIN_STEM } from "@tilhero/contracts/uz";
 import { contains, formKey, splitAlternatives, type TargetLang } from "./text";
+import { UzChecks } from "./uz";
 import { ZhChecks } from "./zh";
 
 export { splitAlternatives };
@@ -52,6 +61,7 @@ const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\
  *  zh — by substring (a Chinese word has no forms). */
 export function exampleHasWord(w: Pick<WordSetWord, "en" | "forms" | "example_en">, lang: TargetLang = "en"): boolean {
   if (lang === "zh") return splitAlternatives(w.en).some((v) => !!formKey(v, "zh") && contains(w.example_en, v, "zh"));
+  if (lang === "uz") return containsWord(w.example_en, w.en, w.forms);
   return [...splitAlternatives(w.en), ...w.forms].some((v) => !!formKey(v) && contains(w.example_en, v));
 }
 
@@ -66,7 +76,8 @@ export const splitForms = (s: string): string[] =>
  *  zh (sprint 10) — from the pinyin, without tones, spaces and apostrophes, as the seed: «bú kèqi» → «bukeqi»,
  *  «nǚ'ér» → «nuer». */
 export function wordIdBase(en: string, lang: TargetLang = "en"): string {
-  const src = lang === "zh" ? en.normalize("NFKD").replace(/\p{M}/gu, "").replace(/[\s'’]+/g, "") : en;
+  // sprint 11: uz — apostrophes dropped (oʻgʻil → ogil, sanʼat → sanat), as the seed (INTERNAL_API §12.1)
+  const src = lang === "zh" ? en.normalize("NFKD").replace(/\p{M}/gu, "").replace(/[\s'’]+/g, "") : lang === "uz" ? en.replace(/['‘’`´ʻʼ]/g, "") : en;
   const base = src
     .normalize("NFKD")
     .toLowerCase()
@@ -153,7 +164,7 @@ export function wordSetIssues(p: WordSetPayload, lang: TargetLang = "en"): Issue
   if (p.audience.includes("kids") && p.topic != null && KIDS_STOP_TOPICS.includes(p.topic)) add("payload.topic", "KIDS_CONTENT");
   if (!Number.isInteger(p.order) || p.order < 0 || p.order > W.orderMax) add("payload.order", "SCHEMA_INVALID");
   if (p.words.length < W.wordsMin || p.words.length > W.wordsMax) add("payload.words", "WORDS_COUNT");
-  if (lang === "zh" && p.icon === IRREGULAR_ICON) add("payload.icon", "CATEGORY_MISMATCH");
+  if ((lang === "zh" || lang === "uz") && p.icon === IRREGULAR_ICON) add("payload.icon", "CATEGORY_MISMATCH");
   const ids = new Set<string>();
   const ens = new Set<string>();
   p.words.forEach((w, i) => {
@@ -165,6 +176,7 @@ export function wordSetIssues(p: WordSetPayload, lang: TargetLang = "en"): Issue
     if (key && ens.has(key)) add(`${path}.en`, "WORD_DUPLICATE");
     ens.add(key);
     if (lang === "zh") zhWordIssues(p, w, path, add);
+    else if (lang === "uz") uzWordIssues(p, w, path, add);
     else wordIssues(p, w, path, add);
   });
   return out;
@@ -220,6 +232,43 @@ function zhWordIssues(p: WordSetPayload, w: WordSetWord, path: string, add: (pat
     if (w.gloss[l].length > W.glossMax) add(`${path}.gloss.${l}`, "TEXT_TOO_LONG");
     if (w.example_gloss[l].length > W.exampleGlossMax) add(`${path}.example_gloss.${l}`, "TEXT_TOO_LONG");
   }
+}
+
+/** A word of an Uzbek set (catalog `_uz_word`): the word and the example — Uzbek Latin in the canon, forms only real
+ *  forms with a changed stem (≤ 4, each an Uzbek word), the word in the example with its affixes and forms (К3). The
+ *  schema-like checks of the texts (empty, control characters, length) stay as for English. */
+function uzWordIssues(p: WordSetPayload, w: WordSetWord, path: string, add: (path: string, code: string) => void): void {
+  const W = WORD_SET;
+  const uz = new UzChecks(add);
+  const text = (field: "en" | "example_en", max: number) => {
+    const v = w[field];
+    if (!v.trim()) add(`${path}.${field}`, "VALUE_REQUIRED");
+    else if (CONTROL_RE.test(v)) add(`${path}.${field}`, "SCHEMA_INVALID");
+    else if (v.length > max) add(`${path}.${field}`, "TEXT_TOO_LONG");
+    uz.text(`${path}.${field}`, v);
+  };
+  text("en", W.enMax);
+  text("example_en", W.exampleMax);
+  if (p.category === "pos" && p.part_of_speech != null && w.part_of_speech !== p.part_of_speech) add(`${path}.part_of_speech`, "POS_MISMATCH");
+  if (w.forms.length > W.formsMax) add(`${path}.forms`, "FORMS_INVALID");
+  w.forms.forEach((f, j) => uz.form(`${path}.forms[${j}]`, f));
+  uz.exampleHasWord(`${path}.example_en`, w.en, w.example_en, w.forms);
+  for (const l of ["ru", "uz"] as const) {
+    if (w.gloss[l].length > W.glossMax) add(`${path}.gloss.${l}`, "TEXT_TOO_LONG");
+    if (w.example_gloss[l].length > W.exampleGlossMax) add(`${path}.example_gloss.${l}`, "TEXT_TOO_LONG");
+  }
+}
+
+/** Sprint 11: why a word of an Uzbek set may need `forms` (the hint of the forms cell): a verb with a short stem
+ *  (de-, ye-: the stem is shorter than 3 letters) or a word whose example does not show it even with the rules of stems
+ *  (an alternation the rules miss). null — the rules find the word, forms are not needed. */
+export function uzFormsHint(w: Pick<WordSetWord, "en" | "forms" | "example_en" | "part_of_speech">): "short_stem" | "not_found" | null {
+  const en = w.en.trim();
+  if (!en) return null;
+  const stem = en.toLowerCase().endsWith("moq") ? Array.from(en).length - 3 : null;
+  if (w.part_of_speech === "verb" && stem != null && stem < MIN_STEM && !w.forms.length) return "short_stem";
+  if (w.example_en.trim() && !containsWord(w.example_en, en, w.forms)) return "not_found";
+  return null;
 }
 
 /** A new word of a Chinese set (pinyin and split empty for the methodist to fill). */

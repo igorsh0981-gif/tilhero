@@ -12,8 +12,9 @@ import { countProblem, problem } from "./pinyin";
 import { contains, formKey, hasHanzi, joinTokens, LATIN_OR_CYRILLIC, splitAlternatives, withoutSpaces } from "./text";
 
 export const ZH_ITEM_TYPES = ["single_choice", "translate_choice", "order_words"] as const;
-/** The voices of a scenario character by the target language of its pair (catalog VOICE_PREFIX). */
-export const VOICES_OF = { en: ["en-GB", "en-US"], zh: ["zh-CN", "zh-CN-m"] } as const;
+/** The voices of a scenario character by the target language of its pair (catalog VOICE_PREFIX); sprint 11 — uz. The
+ *  order matters: a voice keeps its index when the pair of a scenario changes (ScenarioEditor `swapVoice`). */
+export const VOICES_OF = { en: ["en-GB", "en-US"], zh: ["zh-CN", "zh-CN-m"], uz: ["uz-UZ", "uz-UZ-m"] } as const;
 
 type Add = (path: string, code: string) => void;
 

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ApiError, errorText } from "../../api/errors";
 import { cardIds, levelCheckState, levelChoices, partsMinutes, STATUS_TONE } from "../../domain/micro";
 import { useI18n, type MessageKey } from "../../i18n";
+import { fallbackLang } from "../../ui/lc";
 import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { haptic } from "../../tg";
@@ -95,6 +96,7 @@ function LevelSection(props: {
   lvl: (b: Band) => string;
 }) {
   const { level: lv, parts, t, l, lvl } = props;
+  const { lang } = useI18n();
   const chk = levelCheckState(lv);
   return (
     <section className="pad stack tight" aria-labelledby={`al-h-${lv.band}`} data-testid={`al-level-${lv.band}`}>
@@ -114,14 +116,14 @@ function LevelSection(props: {
       ) : null}
       {lv.modules.map((m) => (
         <div className="stack tight" key={m.module_id} data-testid={`al-module-${m.module_id}`}>
-          <h3 className="cap">{l(m.title)}</h3>
+          <h3 className="cap" lang={fallbackLang(lang, m.title)}>{l(m.title)}</h3>
           <div className="list">
             {m.lessons.map((c) => {
               const p = parts.get(c.lesson_id);
               return (
                 <button type="button" className="row al-row" key={c.lesson_id} onClick={() => props.onOpen(c.lesson_id)} data-testid={`al-lesson-${c.lesson_id}`} data-status={c.status}>
                   <span className="t">
-                    <b><NoBreakHyphens text={l(c.title)} /></b>
+                    <b lang={fallbackLang(lang, c.title)}><NoBreakHyphens text={l(c.title)} /></b>
                     <span>{t("al.lessonMeta", { n: partsMinutes(p?.parts, c.duration_min) })}</span>
                     <span className="pills">
                       <Pill tone={STATUS_TONE[c.status]}>

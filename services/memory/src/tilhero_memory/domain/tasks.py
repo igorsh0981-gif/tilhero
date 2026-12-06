@@ -14,6 +14,13 @@
 иероглифы по переводу, pinyin_choice — пиньинь по иероглифам; верно без раскрытия — good: у китайского это высшая
 ступень задания). В содержимом задания китайского — `lang: "zh"`, пиньинь (`prompt.pinyin`, `prompt.example_pinyin`,
 `options_pinyin`); у английского содержимое не меняется.
+
+Спринт 11 (К4, К7, INTERNAL_API спринта 11 §5.2): узбекский — задания английского пути (знакомство → узнавание →
+typed / cloze с вводом; ошибки — error_fix / typed), в содержимом и ключе — `lang: "uz"`. Узнавание на слух
+(listen_choice) — только если у пары голос server (`listen`, фиксируется при старте сессии); иначе — meaning_choice.
+Сравнение ввода, пропуск в cloze и подсказка «первая буква» — по правилам узбекского (`domain/normalize.py`:
+uz_key, «почти» при пропущенном апострофе; первая буква — oʻ, gʻ, sh, ch целиком). Объяснения ошибок — справочник
+узбекского (`explanations.UZ_ERROR_CODES`).
 """
 
 from __future__ import annotations
@@ -22,9 +29,11 @@ import re
 from dataclasses import dataclass
 from typing import Any, Final
 
+from tilhero_common import uz as uzt
 from tilhero_memory.domain import explanations, zh
 from tilhero_memory.domain.common import digest, seeded_order, seeded_pick
 from tilhero_memory.domain.normalize import (
+    card_key,
     check_gap,
     check_order,
     compare,
@@ -47,6 +56,9 @@ ANSWER_MODE: Final = {"meaning_choice": "choice", "listen_choice": "listen", "ty
                       "error_fix": "typed", "assemble": "assemble", "intro": "manual", "hanzi_choice": "choice",
                       "pinyin_choice": "choice"}
 EN: Final = "en"
+UZ: Final = "uz"
+# спринт 11: буквы узбекского алфавита из двух знаков — подсказка «первая буква» показывает их целиком
+UZ_DIGRAPHS: Final = ("sh", "ch")
 MAX_OPTIONS: Final = 4
 CHECK_CHOICE: Final = frozenset({"single_choice", "translate_choice"})
 MAX_LETTER_TILES: Final = 12
@@ -81,10 +93,11 @@ def zh_production(card: Card, seed: str) -> str:
     return "pinyin_choice" if card.pinyin and seeded_pick(seed + ":prod", 2) == 1 else "hanzi_choice"
 
 
-def card_task_type(card: Card, *, young: bool, seed: str, lang: str = EN) -> str:
+def card_task_type(card: Card, *, young: bool, seed: str, lang: str = EN, listen: bool = True) -> str:
     """Тип задания по стадии: new → intro; learning / review с S < 3 → узнавание; review с S ≥ 3 → воспроизведение
     (дети 6–9 — сборка); карточка ошибки → error_fix (цитата стёрта — typed по исправлению с объяснением).
-    Спринт 10: китайский — только выбор (воспроизведение — hanzi_choice / pinyin_choice)."""
+    Спринт 10: китайский — только выбор (воспроизведение — hanzi_choice / pinyin_choice). Спринт 11: listen=False (у
+    пары нет голоса server, К7) — узнавание только переводом (meaning_choice)."""
     if lang == zh.ZH:
         if card.fsrs_state == "new":
             return "intro"
@@ -98,12 +111,12 @@ def card_task_type(card: Card, *, young: bool, seed: str, lang: str = EN) -> str
     if card.fsrs_state == "new":
         return "intro"
     if card.fsrs_state == "learning" or (card.stability or 0) < RECOGNITION_STABILITY:
-        return "meaning_choice" if seeded_pick(seed + ":rec", 2) == 0 else "listen_choice"
+        return "meaning_choice" if not listen or seeded_pick(seed + ":rec", 2) == 0 else "listen_choice"
     if young:
         if card.kind == "phrase" or 0 < len(letters_of(card.text_en)) <= MAX_LETTER_TILES:
             return "assemble"
         return "meaning_choice"
-    if _cloze(card) is not None and seeded_pick(seed + ":prod", 2) == 1:
+    if _cloze(card, lang) is not None and seeded_pick(seed + ":prod", 2) == 1:
         return "cloze"
     return "typed"
 
@@ -124,18 +137,19 @@ def _display(card: Card) -> str:
     return str(card.error["correction"]) if card.error is not None else card.text_en
 
 
-def _cloze(card: Card) -> tuple[str, str] | None:
+def _cloze(card: Card, lang: str = EN) -> tuple[str, str] | None:
     """(пример с пропуском, вырезанный фрагмент) — режется исходная строка по найденной позиции; если ответ всё ещё
-    виден в примере (повтор слова) — пропуска нет: задание не должно показывать ответ."""
+    виден в примере (повтор слова) — пропуска нет: задание не должно показывать ответ. Спринт 11: узбекский — только
+    точное слово (словоформа `kitobni` для `kitob` не ищется — Уточнение 3)."""
     if not card.example_en:
         return None
     sentence = card.example_en
-    span = locate(sentence, _answers(card))
+    span = locate(sentence, _answers(card), lang)
     if span is None:
         return None
     fragment = sentence[span[0]:span[1]]
     gapped = sentence[:span[0]] + GAP + sentence[span[1]:]
-    if locate(gapped, [fragment]) is not None:
+    if locate(gapped, [fragment], lang) is not None:
         return None
     return gapped, fragment
 
@@ -144,15 +158,20 @@ def _gloss_text(gloss: Any, locale: str) -> str:
     return str(gloss.get(locale) or gloss.get("ru") or "") if isinstance(gloss, dict) else ""
 
 
-def _options(card: Card, pool: list[dict[str, Any]], seed: str, *, english: bool, locale: str) -> tuple[list[str], int]:
+def _options(card: Card, pool: list[dict[str, Any]], seed: str, *, english: bool, locale: str,
+             lang: str = EN) -> tuple[list[str], int]:
     """4 варианта: верный + до 3 отвлекающих (варианты карточки — ключевые слова того же урока — и карточки ученика),
-    без дублей; порядок — по seed."""
+    без дублей; порядок — по seed. english — варианты на изучаемом языке (дубли — по ключу карточки языка)."""
     right = card.text_en if english else _gloss_text(card.gloss, locale)
-    seen = {normalize(right)}
+
+    def key(text: str) -> str:
+        return card_key(text, lang) if english else normalize(text)
+
+    seen = {key(right)}
     candidates: list[str] = []
     for d in [*card.distractors, *pool]:
         text = str(d.get("en") or "") if english else _gloss_text(d.get("gloss"), locale)
-        n = normalize(text)
+        n = key(text)
         if text and n and n not in seen:
             seen.add(n)
             candidates.append(text)
@@ -170,6 +189,16 @@ def _shuffle_tiles(tiles: list[str], seed: str) -> list[str]:
         if out != tiles or len(set(tiles)) <= 1:
             return out
     return list(reversed(tiles))
+
+
+def _shuffle_choice(options: list[str], answer: Any, seed: str) -> tuple[list[str], list[int], Any]:
+    """Ревью спринта 11 (M11-1): варианты контрольного задания с выбором — в порядке seed задания (верный вариант
+    контента почти всегда первый). → (варианты для показа, их номера в контенте, индекс верного среди показанных).
+    Ключ задания хранит показанный порядок: проверка и «верный ответ» — по нему."""
+    order = [i for i, _ in seeded_order(f"{seed}:choice", list(enumerate(options)), key=lambda it: str(it[0]))]
+    shown = [options[i] for i in order]
+    valid = isinstance(answer, int) and not isinstance(answer, bool) and 0 <= answer < len(options)
+    return shown, order, order.index(answer) if valid else answer
 
 
 def _assemble_target(text: str, phrase: bool) -> list[str]:
@@ -254,11 +283,25 @@ def build_zh_task(card: Card, task_type: str, *, seed: str, locale: str, pool: l
     return Built(typ, payload, {"correct": correct, "display": options[correct], "lang": zh.ZH})
 
 
+def _tagged(b: Built, lang: str) -> Built:
+    """Спринт 11: задание не-английского языка общего пути (uz) — `lang` в содержимом и ключе (сравнение ответа,
+    подсказка, голос задания); у английского содержимое и ключ не меняются."""
+    if lang != EN:
+        b.payload["lang"] = lang
+        b.key["lang"] = lang
+    return b
+
+
 def build_card_task(card: Card, task_type: str, *, seed: str, locale: str, pool: list[dict[str, Any]],
                     lang: str = EN) -> Built:
     if lang == zh.ZH:
         return build_zh_task(card, task_type if task_type in ZH_TASKS else "hanzi_choice", seed=seed, locale=locale,
                              pool=pool)
+    return _tagged(_build_card_task(card, task_type, seed=seed, locale=locale, pool=pool, lang=lang), lang)
+
+
+def _build_card_task(card: Card, task_type: str, *, seed: str, locale: str, pool: list[dict[str, Any]],
+                     lang: str) -> Built:
     gloss = dict(card.gloss)
     reveal_only = ["reveal"]
     full = ["first_letter", "reveal"]
@@ -267,7 +310,7 @@ def build_card_task(card: Card, task_type: str, *, seed: str, locale: str, pool:
                                          answer_kind="none", hints=[]), {})
     if task_type in CHOICE_TASKS:
         english = task_type == "listen_choice"
-        options, correct = _options(card, pool, seed, english=english, locale=locale)
+        options, correct = _options(card, pool, seed, english=english, locale=locale, lang=lang)
         p = prompt(speech_text=card.text_en) if english else prompt(text_en=card.text_en)
         return Built(task_type, _payload(p, answer_kind="choice", hints=reveal_only, options=options),
                      {"correct": correct, "display": options[correct]})
@@ -277,15 +320,15 @@ def build_card_task(card: Card, task_type: str, *, seed: str, locale: str, pool:
         target = _assemble_target(text, phrase)
         tiles = _shuffle_tiles(target, seed)
         p = prompt(gloss=gloss if card.kind != "error" else None,
-                   explanation=explanations.explanation(card.error_code) if card.kind == "error" else None)
+                   explanation=explanations.explanation(card.error_code, lang) if card.kind == "error" else None)
         return Built(task_type, _payload(p, answer_kind="order", hints=full, tiles=tiles),
                      {"target": target, "display": text, "unit": "word" if phrase else "letter"})
     if task_type == "error_fix":
         # цитата ученика в задании не хранится (стирается через 90 дней в карточке) — подставляется при выдаче
-        p = prompt(explanation=explanations.explanation(card.error_code))
+        p = prompt(explanation=explanations.explanation(card.error_code, lang))
         return Built(task_type, _payload(p, answer_kind="text", hints=full),
                      {"answers": _answers(card), "display": _display(card)})
-    cloze = _cloze(card) if card.kind != "error" else None
+    cloze = _cloze(card, lang) if card.kind != "error" else None
     if task_type == "cloze" and cloze is not None:
         gapped, fragment = cloze
         p = prompt(example_gap=gapped, gloss=gloss)
@@ -293,7 +336,7 @@ def build_card_task(card: Card, task_type: str, *, seed: str, locale: str, pool:
                      {"answers": list(dict.fromkeys([fragment, *_answers(card)])), "display": fragment})
     # typed (cloze без найденного пропуска — тоже typed)
     if card.kind == "error":
-        p = prompt(gloss=gloss, explanation=explanations.explanation(card.error_code))
+        p = prompt(gloss=gloss, explanation=explanations.explanation(card.error_code, lang))
     else:
         p = prompt(gloss=gloss, example_gap=cloze[0] if cloze else None)
     return Built("typed", _payload(p, answer_kind="text", hints=full),
@@ -303,7 +346,19 @@ def build_card_task(card: Card, task_type: str, *, seed: str, locale: str, pool:
 def build_check_task(item: dict[str, Any], *, check_id: str, skill_title: dict[str, str] | None, position: int,
                      of: int, seed: str, lang: str = EN) -> Built:
     """Контрольное задание урока без подсказок; верный ответ — только в конце блока проверки. Спринт 10: у китайского
-    — пиньинь задания и вариантов (ControlItem.prompt_pinyin / options_pinyin), сборка — без пробелов."""
+    — пиньинь задания и вариантов (ControlItem.prompt_pinyin / options_pinyin), сборка — без пробелов. Спринт 11:
+    узбекский — как английский (все виды заданий, К4), gap_fill — по ключу uz_key (`lang` в ключе). Ревью спринта 11
+    (M11-1): варианты выбора (и их пиньинь) — в порядке seed задания, в ключе — показанные варианты и индекс верного
+    среди них (задания, выданные до выкладки, проверяются своим ключом — как были показаны)."""
+    if lang != zh.ZH:
+        return _tagged(_build_check_task(item, check_id=check_id, skill_title=skill_title, position=position,
+                                         of=of, seed=seed, lang=lang), lang)
+    return _build_check_task(item, check_id=check_id, skill_title=skill_title, position=position, of=of, seed=seed,
+                             lang=lang)
+
+
+def _build_check_task(item: dict[str, Any], *, check_id: str, skill_title: dict[str, str] | None, position: int,
+                      of: int, seed: str, lang: str) -> Built:
     typ = str(item["type"])
     options = [str(o) for o in item.get("options") or []]
     check = {"check_id": check_id, "skill_title": skill_title, "position": position, "of": of}
@@ -316,15 +371,20 @@ def build_check_task(item: dict[str, Any], *, check_id: str, skill_title: dict[s
         prompt_py = item.get("prompt_pinyin") if isinstance(item.get("prompt_pinyin"), str) else None
         p = zh_prompt(instruction=item.get("instruction"), prompt_en=item.get("prompt_en"), pinyin=prompt_py)
         if typ in CHECK_CHOICE:
-            return Built("check_item", _zh_payload(p, answer_kind="choice", hints=[], options=options,
-                                                   options_pinyin=opt_py, check=check), key)
+            shown, order, key["answer"] = _shuffle_choice(options, item.get("answer"), seed)
+            key["options"] = shown
+            return Built("check_item", _zh_payload(p, answer_kind="choice", hints=[], options=shown,
+                                                   options_pinyin=[opt_py[i] for i in order] if opt_py else [],
+                                                   check=check), key)
         target = [str(w) for w in item.get("answer") or []]
         shown = _shuffle_tiles(options or target, seed)
         key["options"] = shown
         return Built("check_item", _zh_payload(p, answer_kind="order", hints=[], options=shown, check=check), key)
     p = prompt(instruction=item.get("instruction"), prompt_en=item.get("prompt_en"))
     if typ in CHECK_CHOICE:
-        return Built("check_item", _payload(p, answer_kind="choice", hints=[], options=options, check=check), key)
+        shown, _, key["answer"] = _shuffle_choice(options, item.get("answer"), seed)
+        key["options"] = shown
+        return Built("check_item", _payload(p, answer_kind="choice", hints=[], options=shown, check=check), key)
     if typ == "order_words":
         target = [str(w) for w in item.get("answer") or []]
         shown = _shuffle_tiles(options or target, seed)
@@ -389,7 +449,7 @@ def check_answer(task_type: str, payload: dict[str, Any], key: dict[str, Any], b
         return Checked("correct" if choice == key["correct"] else "incorrect", payload["options"][choice])
     if given == "text":
         text = str(body["text"])
-        return Checked(compare(text, key["answers"]) if text.strip() else "incorrect", text[:200])
+        return Checked(compare(text, key["answers"], _lang(key)) if text.strip() else "incorrect", text[:200])
     seq = _sequence(payload["tiles"], body["order"])
     return Checked("correct" if check_order(seq, key["target"]) else "incorrect", None)
 
@@ -411,9 +471,15 @@ def _check_item(key: dict[str, Any], body: dict[str, Any], given: str) -> Checke
         return Checked("correct" if choice == key["answer"] else "incorrect", options[choice][:200])
     if typ == "gap_fill":
         text = str(body["text"])
-        return Checked("correct" if check_gap(text, key["answer"]) else "incorrect", text[:200])
+        return Checked("correct" if check_gap(text, key["answer"], _lang(key)) else "incorrect", text[:200])
     seq = _sequence(options, body["order"])
     return Checked("correct" if check_order(seq, key["answer"]) else "incorrect", _joiner(key).join(seq)[:200])
+
+
+def _lang(key: dict[str, Any]) -> str:
+    """Язык задания из ключа (спринт 10–11: zh, uz; нет — английский)."""
+    value = key.get("lang")
+    return value if isinstance(value, str) and value else EN
 
 
 def _joiner(key: dict[str, Any]) -> str:
@@ -443,6 +509,17 @@ def grade_for(task_type: str, result: str, hints: list[str]) -> str:
     return "good"
 
 
+def _uz_first_letter(display: str) -> str | None:
+    """Первая буква узбекского слова: oʻ, gʻ (апостроф любого вида — канон ʻ), sh, ch — целиком."""
+    i = next((n for n, ch in enumerate(display) if ch.isalpha() and ch not in uzt.APOSTROPHE_LIKE), None)
+    if i is None:
+        return None
+    head = display[i:i + 2]
+    if head[:1].lower() in ("o", "g") and head[1:2] and head[1:2] in uzt.APOSTROPHE_LIKE:
+        return head[:1] + uzt.OKINA
+    return head if head.lower() in UZ_DIGRAPHS else display[i]
+
+
 def hint_text(kind: str, key: dict[str, Any]) -> str:
     display = str(key.get("display") or "")
     if kind == "reveal":
@@ -450,6 +527,8 @@ def hint_text(kind: str, key: dict[str, Any]) -> str:
     if key.get("unit") == "word":
         first = display.split(" ")[0] if display else ""
         return f"{first}…"
+    if _lang(key) == UZ and (uz_first := _uz_first_letter(display)) is not None:
+        return f"{uz_first}…"
     letters = [ch for ch in display if ch.isalpha()]
     return f"{letters[0] if letters else display[:1]}…"
 

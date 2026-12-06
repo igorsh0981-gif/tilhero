@@ -1,7 +1,7 @@
 import type { ActivePairSessionActive, MyLanguages } from "@tilhero/contracts/bff";
 import { useState } from "react";
 import { ApiError, errorText } from "../../api/errors";
-import { availablePairs, targetOfPair, type PairRow } from "../../domain/zh";
+import { availablePairs, glyphLangOf, targetOfPair, type PairRow } from "../../domain/zh";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useApp } from "../../state/app";
 import { useStudy } from "../../state/study";
@@ -130,10 +130,12 @@ export function PairCard({ p, active, onLearn, switching }: { p: PairRow; active
   return (
     <div className={cx("lang-card", active && "on")} data-testid={`pair-${p.pair_id}`} data-active={active ? "1" : "0"}>
       <div className="lang-top">
-        <span className="glyph" aria-hidden="true" lang={p.target === "zh" ? "zh-Hans" : undefined}>{langGlyph(t, p.target)}</span>
+        <span className="glyph" aria-hidden="true" lang={glyphLangOf(p.target)}>{langGlyph(t, p.target)}</span>
         <span className="t">
           <b>{langName(t, p, l)}</b>
           <span>{note}</span>
+          {/* sprint 11 (К5): the course of ru-uz explains and translates in Russian — with any interface */}
+          {p.target === "uz" && p.source === "ru" ? <span data-testid={`pair-${p.pair_id}-ru`}>{t("uz.langs.ruOnly")}</span> : null}
         </span>
         {active ? (
           <Pill tone="ok"><Icon name="check" size={14} stroke={3} />{t("zh.langs.learning")}</Pill>
@@ -146,7 +148,7 @@ export function PairCard({ p, active, onLearn, switching }: { p: PairRow; active
   );
 }
 
-/** The head of «Уроки»: «中 Китайский ▾» when the learner can study more than one language. */
+/** The head of «Уроки»: «中 Китайский ▾» / «Oʻ Узбекский ▾» when the learner can study more than one language. */
 export function LanguageHead() {
   const { langs } = useApp();
   const { t, l } = useI18n();
@@ -159,7 +161,7 @@ export function LanguageHead() {
   return (
     <div className="ls-head">
       <button type="button" className="lang-btn" onClick={() => setOpen(true)} aria-label={t("zh.langs.headAria", { lang: name })} aria-haspopup="dialog" data-testid="lang-head">
-        <span className="flag" aria-hidden="true" lang={study.target === "zh" ? "zh-Hans" : undefined}>{langGlyph(t, study.target)}</span>
+        <span className="flag" aria-hidden="true" lang={glyphLangOf(study.target)}>{langGlyph(t, study.target)}</span>
         <span>{name}</span>
         <Icon name="chevron" size={16} stroke={2} className="rot90" />
       </button>

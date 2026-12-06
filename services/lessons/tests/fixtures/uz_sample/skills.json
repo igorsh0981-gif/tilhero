@@ -1,0 +1,17 @@
+[
+  {"skill_id": "uz.a0.function.greetings", "course_id": "uz-core", "area": "function",
+   "title": {"ru": "Приветствия", "uz": ""}, "description": {"ru": "Поздороваться, поблагодарить, попрощаться", "uz": ""},
+   "level": "A0", "prerequisites": [], "rubric_id": "r-lesson-core", "diagnostic_tags": ["uz.voc.greetings"]},
+  {"skill_id": "uz.a1.function.introduce", "course_id": "uz-core", "area": "function",
+   "title": {"ru": "Рассказ о себе", "uz": ""}, "description": {"ru": "Имя, страна, занятие", "uz": ""},
+   "level": "A1", "prerequisites": ["uz.a0.function.greetings"], "rubric_id": "r-lesson-core",
+   "diagnostic_tags": ["uz.gram.personal-endings"]},
+  {"skill_id": "uz.a1.writing.spelling", "course_id": "uz-core", "area": "writing",
+   "title": {"ru": "Буквы oʻ, gʻ и тутук на письме", "uz": ""}, "description": {"ru": "Апострофы в словах", "uz": ""},
+   "level": "A1", "prerequisites": ["uz.a0.function.greetings"], "rubric_id": "r-lesson-core",
+   "diagnostic_tags": ["uz.spelling"]},
+  {"skill_id": "uz.b1.function.travel", "course_id": "uz-core", "area": "function",
+   "title": {"ru": "Рассказ о поездке", "uz": ""}, "description": {"ru": "Билеты, дорога, впечатления", "uz": ""},
+   "level": "B1", "prerequisites": ["uz.a1.writing.spelling"], "rubric_id": "r-lesson-core",
+   "diagnostic_tags": ["uz.voc.travel"]}
+]

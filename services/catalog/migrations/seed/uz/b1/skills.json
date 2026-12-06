@@ -1,0 +1,986 @@
+[
+  {
+    "skill_id": "uz.b1.vocabulary.home",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Квартира и вещи",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Называть комнаты, этажи, мебель и технику, говорить об аренде",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.grammar.bor-yoq"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.house"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.participle-gan",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Причастие -gan",
+      "uz": ""
+    },
+    "description": {
+      "ru": "«Который сделал»: men tugʻilgan uy, biz koʻchib kelgan kvartira",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.grammar.case-da"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.participles"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.participle-adigan",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Причастие -adigan",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Назначение и будущее: kitob qoʻyadigan javon, keladigan mehmon",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.participle-gan",
+      "uz.a1.grammar.present-future"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.participles"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.converb-ib",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Деепричастие -ib",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Цепочка действий: idishlarni yuvib, choy ichaman",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.grammar.present-future"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.converb"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.housework",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Дела по дому",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Договориться о домашних делах: уборка, стирка, мусор",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.vocabulary.home"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.house"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.participle-yotgan",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Причастие -yotgan",
+      "uz": ""
+    },
+    "description": {
+      "ru": "«Который делает сейчас»: yuqorida yashayotgan qoʻshni",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.participle-gan"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.participles"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.neighbours",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Разговор с соседями",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Познакомиться с соседом, извиниться за беспокойство, вежливо попросить не шуметь",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.function.introduce"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.func.social"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.passive",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Страдательный залог -il-",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Что сделано: buyurtma qabul qilindi, pul toʻlandi",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.grammar.case-ni"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.passive"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.online-order",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Заказ в интернете",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Понять сообщения магазина, объяснить проблему с заказом, вернуть товар",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.function.ask-price"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.shopping"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.causative",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Понудительный залог",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Поручить сделать: kranni tuzattirdim, devorni boʻyatdik",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.passive"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.causative"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.repairs",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Ремонт: вызвать мастера",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Описать поломку, договориться с мастером о времени и цене",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.vocabulary.home"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.house"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.guncha",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Пока не: -guncha",
+      "uz": ""
+    },
+    "description": {
+      "ru": "«Пока не»: Imtihon tugaguncha gapirmang; soʻzlarni yodlaguncha takrorlayman",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.grammar.present-future"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.guncha"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.vocabulary.study",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Учёба и экзамены",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Экзамены и оценки, вопросы и ответы, подготовка и результат",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.vocabulary.jobs"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.study"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.reported-speech",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Чужая речь с deb",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Пересказать слова: Rahbar majlis ertaga boʻladi, dedi; … deb aytdi",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.grammar.personal-endings"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.reported-speech"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.vocabulary.office",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Офис",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Совещание и коллеги, отчёт и проект, задание и срок",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.vocabulary.jobs"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.work"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.ganda",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Когда: -ganda",
+      "uz": ""
+    },
+    "description": {
+      "ru": "«Когда»: Men kelganimda, uchrashuv boshlandi; tirbandlik boʻlganda …",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.participle-gan"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.ganda"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.apologize",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Опоздание и извинения",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Извиниться, объяснить причину опоздания, пообещать предупредить",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.function.tell-time"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.func.apologize"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.polite-sangiz",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Вежливая просьба -sangiz",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Вежливо попросить: Hujjatni tekshirsangiz; tekshirib bersangiz; Mumkin boʻlsa, …",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.grammar.present-future"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.requests"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.office-requests",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Просьбы в офисе",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Вежливо попросить напечатать, проверить, подписать и отправить документ",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.vocabulary.office"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.func.requests"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.verbal-noun",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Отглагольное -ish",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Глагол как существительное: boʻlishni xohlayman, borishga qaror qildim; -moqchi edim «хотел»",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.grammar.moqchi"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.verbal-noun"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.plans",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Планы и мечты",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рассказать о цели, мечте и решении на будущее",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.function.talk-job"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.func.plans"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.cause",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Причина: chunki, -gani uchun",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Назвать причину: …, chunki …; Tajribam boʻlgani uchun, …",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.participle-gan"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.cause"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.job-interview",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Собеседование",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рассказать об опыте, объяснить выбор, спросить о зарплате",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.function.talk-job"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.work"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.tickets",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Вокзал и билеты",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Купить билет на поезд: время, вагон и место",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.function.ask-price"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.travel"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.permission-sa",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Можно ли: -sam boʻladimi?",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Спросить разрешения: Chipta olsam boʻladimi? Oʻtirsam boʻladimi?",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.polite-sangiz"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.conditional"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.vocabulary.airport",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Аэропорт",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рейс и регистрация, паспорт и багаж, контроль, вылет и посадка",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.vocabulary.places"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.travel"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.sequence",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "До и после: -gandan keyin, -ishdan oldin",
+      "uz": ""
+    },
+    "description": {
+      "ru": "После того как и перед тем как: roʻyxatdan oʻtgandan keyin …; uchishdan oldin …",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.verbal-noun",
+      "uz.b1.grammar.participle-gan"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.sequence"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.experience-gan",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Опыт: -ganmisiz? -ganman",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Спросить и рассказать об опыте: Samarqandda boʻlganmisiz? Hali koʻrmaganman",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.participle-gan"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.perfect"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.vocabulary.sights",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Достопримечательности",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Медресе, мавзолеи, минареты, туристы и экскурсии",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.vocabulary.places"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.sights"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.past-perfect",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Давнее прошлое: -gan edi",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Что было раньше: Ilgari bu yerda karvonsaroy boʻlgan edi; oʻqigan edim",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.experience-gan"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.gan-edi"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.impressions",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Впечатления",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рассказать о поездке: что видели, что удивило и понравилось",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.vocabulary.sights"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.func.impressions"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.purpose",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Цель: -ish uchun, -gani",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Назвать цель: choy ichish uchun toʻxtaymiz; non olgani toʻxtadik",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.verbal-noun"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.purpose"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.road-trip",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "В дороге",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Спланировать поездку: маршрут, расстояние, остановки, кто за рулём",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.function.directions"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.travel"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.compound-verbs",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Сложные глаголы с -ib",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Как прошло действие: yoʻqolib qoldi, qoldirib ketdim, qidirib koʻrdik",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.converb-ib"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.converb"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.travel-problems",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Проблемы в пути",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Сообщить о потере, попросить помощи, оставить контакты",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.func.problems"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.habitual-past",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Бывало: -ar edi",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Как бывало раньше: buvim sumalak pishirar edi; har bahor qishloqqa borar edik",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.past-perfect"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.ar-edi"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.vocabulary.holidays",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Праздники и традиции",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Навруз и сумаляк, традиции и песни, свадьба и торжество",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.vocabulary.days"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.culture"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.conditional",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Условие: agar … -sa",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Условие «если»: Agar mehmon kelsa, dasturxon yozamiz; vaqtingiz boʻlsa, keling",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.permission-sa"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.conditional"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.hospitality",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Гости и угощение",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Принять приглашение, договориться о визите, быть вежливым гостем",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.function.order-food"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.culture"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.vocabulary.feelings",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Чувства",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Радость и грусть, страх и волнение, обида и гнев, настроение",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.a1.function.likes"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.feelings"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.emotion-cause",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Причина чувства: -ganidan, -gani uchun",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Причина чувства: sizni koʻrganimdan xursandman; doʻstim kelmagani uchun xafa boʻldim",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.cause"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.cause"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.opinion",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Мнение: menimcha, deb oʻylayman",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Высказать мнение, согласиться и возразить, предположить: -sa kerak",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.reported-speech"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.func.opinion"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.vocabulary.abstract",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Оценки и мнения",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Важный, полезный и вредный; мнение, тема, согласие и спор",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.opinion"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.evidential",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Оказывается, говорят: ekan, -ibdi",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Пересказать с чужих слов: ertaga yomgʻir yogʻar ekan; gazetada maqola chiqibdi",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.converb-ib"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.evidential"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.vocabulary.media",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Новости и СМИ",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Новости, газета и статья, журналист, соцсети, реклама, объявление",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.media"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.grammar.unreal-conditional",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Если бы: -sa … -ar edi, -sa edi",
+      "uz": ""
+    },
+    "description": {
+      "ru": "«Если бы» и «вот бы»: vaqtim boʻlsa, borar edim; qani endi hamma kelsa edi!",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.grammar.conditional",
+      "uz.b1.grammar.habitual-past"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.conditional"
+    ]
+  },
+  {
+    "skill_id": "uz.b1.function.congratulate",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Поздравления и пожелания",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Поздравить, пожелать счастья, поддержать разговор на празднике",
+      "uz": ""
+    },
+    "level": "B1",
+    "prerequisites": [
+      "uz.b1.vocabulary.holidays"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.func.wishes"
+    ]
+  }
+]

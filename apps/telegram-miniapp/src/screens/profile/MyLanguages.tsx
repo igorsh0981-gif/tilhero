@@ -12,7 +12,8 @@ import { BusySheet, PairCard, useLanguageSwitch } from "./languageSwitch";
  * Profile → «Мои языки» (APP-LANG-01/02, AT-31; sprint 10 — AT-117): the pairs of the learner's audience (children do
  * not see Chinese), the active one — «Учу сейчас», the others — «Учить» (the plan of that pair; an unfinished session of
  * the current pair — «Продолжить занятие» / «Отменить и сменить язык»); unpublished pairs — «скоро». The switch
- * «Показывать пиньинь» — when Chinese is available.
+ * «Показывать пиньинь» — when Chinese is available. Sprint 11: a third language (Uzbek; children do not see it either —
+ * the BFF shows a pair only to its audiences).
  */
 export function MyLanguages() {
   const { nav, langs, reloadLangs } = useApp();
@@ -23,12 +24,14 @@ export function MyLanguages() {
   const available = data ? data.pairs.filter((p) => p.available) : [];
   const soon = data ? data.pairs.filter((p) => !p.available) : [];
   const zh = available.some((p) => p.target === "zh");
+  // sprint 11: a language beyond English and Chinese (Uzbek) — the text names no languages
+  const many = available.some((p) => p.target !== "en" && p.target !== "zh");
   return (
     <>
       <Bar title={t("langs.title")} onBack={nav.back} />
       <main className="scroll" data-testid="my-languages">
         <div className="pad stack">
-          <p className="sub">{available.length > 1 ? t("zh.langs.text") : t("langs.text")}</p>
+          <p className="sub">{available.length > 1 ? t(many ? "uz.langs.text" : "zh.langs.text") : t("langs.text")}</p>
           {!data ? (
             <LoadOrRetry reload={reloadLangs} />
           ) : available.length < 2 ? (

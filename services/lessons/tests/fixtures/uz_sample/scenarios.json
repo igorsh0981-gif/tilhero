@@ -1,0 +1,91 @@
+[
+  {
+    "scenario_id": "uz-sc-a0-01-salom", "pair_id": "ru-uz",
+    "title": {"ru": "Первая встреча", "uz": ""},
+    "task": {"ru": "Дилноза здоровается с вами. Ответьте ей.", "uz": ""},
+    "goals": ["daily"], "topics": ["small_talk"], "level": "A0", "difficulty": 1,
+    "audience": ["teens", "adults"], "access": "free",
+    "characters": [
+      {"id": "dilnoza", "name": "Dilnoza", "role": {"ru": "Соседка", "uz": ""}, "voice": "uz-UZ"}
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "dilnoza", "line_en": "Salom! Yaxshimisiz?",
+        "gloss": {"ru": "Привет! Как дела?", "uz": ""},
+        "hint": {"ru": "Поздоровайтесь: Salom!", "uz": ""}, "recovery_point": true, "event": null,
+        "transitions": [
+          {"intent": "greet", "description": {"ru": "Поздоровайтесь", "uz": ""},
+           "examples_en": ["Salom! Rahmat, yaxshi."], "to": "end_ok"},
+          {"intent": "thank", "description": {"ru": "Поблагодарите и попрощайтесь", "uz": ""},
+           "examples_en": ["Rahmat, xayr!"], "to": "end_alt"}
+        ],
+        "end": null
+      },
+      "end_ok": {
+        "speaker": "dilnoza", "line_en": "Juda yaxshi!", "gloss": {"ru": "Очень хорошо!", "uz": ""},
+        "hint": null, "recovery_point": false, "event": null, "transitions": [],
+        "end": {"outcome": "success", "summary": {"ru": "Вы поздоровались.", "uz": ""}}
+      },
+      "end_alt": {
+        "speaker": "dilnoza", "line_en": "Xayr!", "gloss": {"ru": "До свидания!", "uz": ""},
+        "hint": null, "recovery_point": false, "event": null, "transitions": [],
+        "end": {"outcome": "alt_success", "summary": {"ru": "Вы попрощались.", "uz": ""}}
+      }
+    },
+    "completion": {"criteria": {"ru": "Поздороваться в ответ.", "uz": ""}},
+    "skill_ids": ["uz.a0.function.greetings"], "rubric_id": "r-roleplay"
+  },
+  {
+    "scenario_id": "uz-sc-a1-01-tanishuv", "pair_id": "ru-uz",
+    "title": {"ru": "Знакомство в университете", "uz": ""},
+    "task": {"ru": "Дилноза и Жасур знакомятся с вами. Скажите, как вас зовут и откуда вы.", "uz": ""},
+    "goals": ["daily", "study"], "topics": ["small_talk"], "level": "A1", "difficulty": 1,
+    "audience": ["teens", "adults"], "access": "free",
+    "characters": [
+      {"id": "dilnoza", "name": "Dilnoza", "role": {"ru": "Студентка", "uz": ""}, "voice": "uz-UZ"},
+      {"id": "jasur", "name": "Jasur", "role": {"ru": "Преподаватель", "uz": ""}, "voice": "uz-UZ-m"}
+    ],
+    "start_node": "start",
+    "nodes": {
+      "start": {
+        "speaker": "dilnoza", "line_en": "Salom! Men Dilnoza. Ismingiz nima?",
+        "gloss": {"ru": "Привет! Я Дилноза. Как вас зовут?", "uz": ""},
+        "hint": {"ru": "Ответьте: Mening ismim …", "uz": ""}, "recovery_point": true, "event": null,
+        "transitions": [
+          {"intent": "say_name", "description": {"ru": "Назовите своё имя", "uz": ""},
+           "examples_en": ["Mening ismim Aziz.", "Salom! Men Aziz."], "to": "country"},
+          {"intent": "student", "description": {"ru": "Скажите, что вы студент", "uz": ""},
+           "examples_en": ["Men talabaman."], "to": "country"}
+        ],
+        "end": null
+      },
+      "country": {
+        "speaker": "jasur", "line_en": "Siz qayerliksiz?",
+        "gloss": {"ru": "Откуда вы?", "uz": ""},
+        "hint": {"ru": "Ответьте: Men …likman.", "uz": ""}, "recovery_point": true, "event": null,
+        "transitions": [
+          {"intent": "from_tashkent", "description": {"ru": "Скажите, что вы из Ташкента", "uz": ""},
+           "examples_en": ["Men toshkentlikman."], "to": "end_ok"},
+          {"intent": "from_russia", "description": {"ru": "Скажите, что вы из России", "uz": ""},
+           "examples_en": ["Men Rossiyadanman."], "to": "end_alt"}
+        ],
+        "end": null
+      },
+      "end_ok": {
+        "speaker": "dilnoza", "line_en": "Juda yaxshi! Tanishganimdan xursandman.",
+        "gloss": {"ru": "Очень хорошо! Рада знакомству.", "uz": ""},
+        "hint": null, "recovery_point": false, "event": null, "transitions": [],
+        "end": {"outcome": "success", "summary": {"ru": "Вы назвали имя и рассказали, откуда вы.", "uz": ""}}
+      },
+      "end_alt": {
+        "speaker": "jasur", "line_en": "Qiziq! Oʻzbekistonga xush kelibsiz!",
+        "gloss": {"ru": "Интересно! Добро пожаловать в Узбекистан!", "uz": ""},
+        "hint": null, "recovery_point": false, "event": null, "transitions": [],
+        "end": {"outcome": "alt_success", "summary": {"ru": "Вы рассказали, что вы из России.", "uz": ""}}
+      }
+    },
+    "completion": {"criteria": {"ru": "Назвать имя и сказать, откуда вы.", "uz": ""}},
+    "skill_ids": ["uz.a1.function.introduce"], "rubric_id": "r-roleplay"
+  }
+]

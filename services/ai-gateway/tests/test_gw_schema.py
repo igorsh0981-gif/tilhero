@@ -26,7 +26,7 @@ from gw_kit import MANAGER
 from sqlalchemy.engine import make_url
 
 from tilhero_ai_gateway.domain.common import SEED_ACTOR_ID
-from tilhero_ai_gateway.domain.registry import AGENT_IDS, AGENTS, LLM_AGENT_IDS
+from tilhero_ai_gateway.domain.registry import AGENT_IDS, AGENTS, ALL_AGENT_IDS, ALL_AGENTS, LLM_AGENT_IDS
 from tilhero_ai_gateway.domain.seed import apply_seed, apply_seed_drafts, load_seed_dir
 from tilhero_ai_gateway.main import build_app
 from tilhero_ai_gateway.models import Base
@@ -52,6 +52,8 @@ OVERLAY_0004 = REAL_SEED / "0004"
 OVERLAY_0008 = REAL_SEED / "0008"
 OVERLAY_0010 = REAL_SEED / "0010"  # спринт 10: черновики агентов китайского и их золотые кейсы
 ZH_AGENTS = ("teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh")
+OVERLAY_0011 = REAL_SEED / "0011"  # спринт 11: черновики агентов узбекского и их золотые кейсы
+UZ_AGENTS = ("teaching_coach_uz", "conversation_partner_uz", "independent_evaluator_uz")
 
 
 def _pg(url: str) -> str:
@@ -94,11 +96,12 @@ async def test_models_match_migrations_and_runtime_role_has_no_ddl(roles_env) ->
 async def test_reference_data_seeded(roles_env) -> None:
     _, roles = roles_env
     agents = await _fetch(roles.runtime_url, roles.schema, "SELECT * FROM agents ORDER BY agent_id")
-    # спринт 10 (0010): 17 агентов LinguaFlow + 3 агента китайского
-    assert [a["agent_id"] for a in agents] == sorted(AGENT_IDS) and len(agents) == 20
+    # спринт 10 (0010): 17 агентов LinguaFlow + 3 агента китайского; спринт 11 (0011): + 3 агента узбекского
+    assert [a["agent_id"] for a in agents] == sorted(ALL_AGENT_IDS) and len(agents) == 23
     by_id = {a["agent_id"]: a for a in agents}
     assert {a for a, r in by_id.items() if r["implementation"] == "llm" and r["availability"] == "active"} == {
-        "teaching_coach", "conversation_partner", "independent_evaluator", "cooperative_lesson_coach", *ZH_AGENTS}
+        "teaching_coach", "conversation_partner", "independent_evaluator", "cooperative_lesson_coach", *ZH_AGENTS,
+        *UZ_AGENTS}
     assert {a for a, r in by_id.items() if r["implementation"] == "code"} == {
         "learning_orchestrator", "curriculum_planner", "diagnostic_assessor", "spaced_repetition_coach",
         "pronunciation_coach", "gameplay_director", "duel_host"}
@@ -118,7 +121,7 @@ async def test_reference_data_seeded(roles_env) -> None:
     assert all(r["planned_sprint"] for r in agents if r["availability"] == "planned")
     assert {a for a, r in by_id.items() if r["free_text"] and r["availability"] == "active"} == {
         "conversation_partner", "independent_evaluator", "cooperative_lesson_coach", "conversation_partner_zh",
-        "independent_evaluator_zh"}
+        "independent_evaluator_zh", "conversation_partner_uz", "independent_evaluator_uz"}
     for row in agents:
         title, purpose = json.loads(row["title"]), json.loads(row["purpose"])
         assert set(title) == set(purpose) == {"ru", "uz"} and all(title.values()) and all(purpose.values())
@@ -137,7 +140,8 @@ async def test_reference_data_seeded(roles_env) -> None:
             str(budget["room_cap_usd"])) == (True, "20.00", "0.0500", "0.0300", 80, "5.00", "0.1000")
     rollouts = await _fetch(roles.runtime_url, roles.schema, "SELECT agent_id FROM agent_rollout")
     assert {r["agent_id"] for r in rollouts} == set(LLM_AGENT_IDS)
-    assert len(AGENTS) == 20
+    # реестр миграции 0001 заморожен на спринте 10 (CHECK 0010), агенты узбекского — строки миграции 0011
+    assert (len(AGENTS), len(AGENT_IDS), len(ALL_AGENTS)) == (20, 20, 23)
 
 
 async def test_real_seed_published_with_audit(roles_env) -> None:
@@ -147,10 +151,12 @@ async def test_real_seed_published_with_audit(roles_env) -> None:
     обязательных), аудит ai.version_created; накладка 0008 (спринт 7) — черновик cooperative_lesson_coach v1 и 8
     обязательных кейсов (молчащий, монополизация, чужой транскрипт, ребёнок, переподключение, грубость, уход от темы,
     оценка без вклада), аудит ai.version_created; накладка 0010 (спринт 10) — черновики v1 трёх агентов китайского и
-    ≥ 10 кейсов на агента, аудит ai.version_created; английские версии не меняются."""
+    ≥ 10 кейсов на агента, аудит ai.version_created; накладка 0011 (спринт 11) — так же для агентов узбекского;
+    английские версии не меняются."""
     _, roles = roles_env
     seed, overlay, overlay4 = load_seed_dir(REAL_SEED), load_seed_dir(OVERLAY_0003), load_seed_dir(OVERLAY_0004)
     overlay8, overlay10 = load_seed_dir(OVERLAY_0008), load_seed_dir(OVERLAY_0010)
+    overlay11 = load_seed_dir(OVERLAY_0011)
     assert set(seed.versions) == {"teaching_coach", "conversation_partner", "independent_evaluator"}
     assert set(overlay.versions) == {"independent_evaluator"} and set(overlay4.versions) == {"teaching_coach"}
     assert set(overlay8.versions) == {"cooperative_lesson_coach"}
@@ -165,6 +171,11 @@ async def test_real_seed_published_with_audit(roles_env) -> None:
     assert set(zh_cases) == set(ZH_AGENTS) and all(n >= 10 for n in zh_cases.values())  # INTERNAL_API §6
     assert all(c["input"]["context"]["target_language"] == "zh" for c in overlay10.cases)
     per_agent.update(zh_cases)
+    assert set(overlay11.versions) == set(UZ_AGENTS)
+    uz_cases = Counter(c["agent_id"] for c in overlay11.cases)
+    assert set(uz_cases) == set(UZ_AGENTS) and all(n >= 10 for n in uz_cases.values())  # INTERNAL_API §7
+    assert all(c["input"]["context"]["target_language"] == "uz" for c in overlay11.cases)
+    per_agent.update(uz_cases)
     rows = await _fetch(roles.runtime_url, roles.schema,
                         "SELECT agent_id, version, status, author_id, published_by, body_hash, max_output_tokens, "
                         "max_cost_usd, timeout_ms, instructions, rules, output_schema FROM agent_versions")
@@ -175,7 +186,7 @@ async def test_real_seed_published_with_audit(roles_env) -> None:
                 ("independent_evaluator", 1, "archived", SEED_ACTOR_ID, SEED_ACTOR_ID),
                 ("independent_evaluator", 2, "published", SEED_ACTOR_ID, SEED_ACTOR_ID),
                 ("cooperative_lesson_coach", 1, "draft", SEED_ACTOR_ID, None),
-                *((agent_id, 1, "draft", SEED_ACTOR_ID, None) for agent_id in ZH_AGENTS)])
+                *((agent_id, 1, "draft", SEED_ACTOR_ID, None) for agent_id in (*ZH_AGENTS, *UZ_AGENTS))])
     coach = next(r for r in rows if r["agent_id"] == "cooperative_lesson_coach")
     assert (coach["max_output_tokens"], str(coach["max_cost_usd"]), coach["timeout_ms"]) == (900, "0.006000", 12000)
     assert json.loads(coach["output_schema"])["properties"]["next_speaker"]["enum"] == ["A", "B", "both", None]
@@ -198,7 +209,7 @@ async def test_real_seed_published_with_audit(roles_env) -> None:
                                                                      for r in cases}
     outbox = [Envelope.model_validate(json.loads(r["envelope"])) for r in
               await _fetch(roles.runtime_url, roles.schema, "SELECT envelope FROM outbox")]
-    assert len(outbox) == 9
+    assert len(outbox) == 12  # спринт 11: + 3 черновика узбекского (ai.version_created)
     for e in outbox:
         assert_event_conforms(e)
         assert (e.event_type, e.producer, e.payload["actor_type"], e.payload["actor_id"]) == (
@@ -208,7 +219,7 @@ async def test_real_seed_published_with_audit(roles_env) -> None:
     created = [e.payload for e in outbox if e.payload["action"] == "ai.version_created"]
     assert sorted((c["object_id"], c["after"]["status"]) for c in created) == sorted([
         ("cooperative_lesson_coach@1", "draft"), ("teaching_coach@2", "draft"),
-        *((f"{agent_id}@1", "draft") for agent_id in ZH_AGENTS)])
+        *((f"{agent_id}@1", "draft") for agent_id in (*ZH_AGENTS, *UZ_AGENTS))])
 
 
 async def test_real_seed_serves_fake_stand_and_golden_runs(roles_env) -> None:
@@ -216,13 +227,14 @@ async def test_real_seed_serves_fake_stand_and_golden_runs(roles_env) -> None:
     и публикуется (аудит ai.test_run и ai.version_published от system); каждый агент отвечает по схеме опубликованной
     версии (gloss_word — вызывающий memory); прогон золотых тестов на fake — обязательные пройдены (содержимое
     output.* — skipped). Спринт 10: черновики агентов китайского тоже публикуются на стенде; кейс китайского вызывается
-    по пути английского агента с target_language zh — отвечает агент *_zh."""
+    по пути английского агента с target_language zh — отвечает агент *_zh; спринт 11 — так же агенты узбекского."""
     settings, roles = roles_env
     app = build_app(settings, Runtime(settings, bus=InMemoryBus()))
     seed, overlay, overlay4 = load_seed_dir(REAL_SEED), load_seed_dir(OVERLAY_0003), load_seed_dir(OVERLAY_0004)
     overlay8, overlay10 = load_seed_dir(OVERLAY_0008), load_seed_dir(OVERLAY_0010)
+    overlay11 = load_seed_dir(OVERLAY_0011)
     published = {"teaching_coach": 2, "conversation_partner": 1, "independent_evaluator": 2,
-                 "cooperative_lesson_coach": 1, **dict.fromkeys(ZH_AGENTS, 1)}
+                 "cooperative_lesson_coach": 1, **dict.fromkeys(ZH_AGENTS, 1), **dict.fromkeys(UZ_AGENTS, 1)}
     async with app.router.lifespan_context(app), httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://ai-gateway") as c:
         rows = await _fetch(roles.runtime_url, roles.schema, "SELECT version, status, published_by FROM "
@@ -233,15 +245,17 @@ async def test_real_seed_serves_fake_stand_and_golden_runs(roles_env) -> None:
                                                                   "started_by FROM test_runs")
         assert sorted((r["agent_id"], r["provider"], r["passed_mandatory"], r["started_by"]) for r in stand_run) == \
             sorted([(a, "fake", True, SEED_ACTOR_ID) for a in ("cooperative_lesson_coach", "teaching_coach",
-                                                               *ZH_AGENTS)])
+                                                               *ZH_AGENTS, *UZ_AGENTS)])
         coach = await _fetch(roles.runtime_url, roles.schema, "SELECT version, status FROM agent_versions "
                                                               "WHERE agent_id = 'cooperative_lesson_coach'")
         assert [(r["version"], r["status"]) for r in coach] == [(1, "published")]
-        for case in [*seed.cases, *overlay.cases, *overlay4.cases, *overlay8.cases, *overlay10.cases]:
+        for case in [*seed.cases, *overlay.cases, *overlay4.cases, *overlay8.cases, *overlay10.cases,
+                     *overlay11.cases]:
             ctx = case["input"]["context"]
             gloss = ctx.get("request") == "gloss_word"
             pair = case["agent_id"] == "cooperative_lesson_coach"
-            path_agent = case["agent_id"].removesuffix("_zh")  # спринт 10: путь английского агента, выбор — шлюзом
+            # спринт 10 / 11: путь английского агента, выбор — шлюзом
+            path_agent = case["agent_id"].removesuffix("_zh").removesuffix("_uz")
             body = {"request_id": str(uuid.uuid4()), "session_id": ctx["room_id"] if pair else str(uuid.uuid4()),
                     "session_kind": "memory" if gloss else "pair" if pair else "lesson",
                     "user_id": str(uuid.uuid4()), "audience": case["input"]["audience"],
@@ -279,7 +293,7 @@ async def test_real_seed_serves_fake_stand_and_golden_runs(roles_env) -> None:
                 assert gloss["tc-gloss-kids-ok"]["mandatory"]
             if agent_id == "cooperative_lesson_coach":  # 8 обязательных кейсов накладки 0008, ребёнок — отказ
                 assert len(run["results"]) == 8 and all(x["passed"] and x["mandatory"] for x in run["results"])
-            if agent_id in ZH_AGENTS:  # спринт 10: все кейсы накладки 0010 пройдены на fake (≥ 10 на агента)
+            if agent_id in (*ZH_AGENTS, *UZ_AGENTS):  # спринт 10 / 11: все кейсы накладок пройдены на fake
                 assert len(run["results"]) >= 10 and all(x["passed"] for x in run["results"]), run["results"]
 
 
@@ -328,7 +342,9 @@ async def test_seed_migration_is_reversible_and_idempotent(roles_env) -> None:
     await migrate(SERVICE_DIR, owner)
     seed, overlay, overlay4 = load_seed_dir(REAL_SEED), load_seed_dir(OVERLAY_0003), load_seed_dir(OVERLAY_0004)
     overlay8, overlay10 = load_seed_dir(OVERLAY_0008), load_seed_dir(OVERLAY_0010)
-    assert await count("SELECT count(*) AS n FROM agent_versions") == 9  # спринт 10: + 3 черновика китайского
+    overlay11 = load_seed_dir(OVERLAY_0011)
+    # спринт 10: + 3 черновика китайского; спринт 11: + 3 черновика узбекского
+    assert await count("SELECT count(*) AS n FROM agent_versions") == 12
     engine = make_engine(roles.owner_url, roles.schema, pool_size=1)
     try:
         async with engine.begin() as conn:
@@ -351,6 +367,11 @@ async def test_seed_migration_is_reversible_and_idempotent(roles_env) -> None:
                 lambda sync: apply_seed_drafts(sync, overlay10, datetime(2026, 12, 4, tzinfo=UTC)))
             assert counts == {"drafted": 0, "skipped": 3, "blocked": 0, "cases_written": 0,
                               "cases_skipped": len(overlay10.cases)}
+            # повтор накладки 0011 (спринт 11): черновики узбекского уже записаны сидом — без изменений
+            counts = await conn.run_sync(
+                lambda sync: apply_seed_drafts(sync, overlay11, datetime(2026, 12, 5, tzinfo=UTC)))
+            assert counts == {"drafted": 0, "skipped": 3, "blocked": 0, "cases_written": 0,
+                              "cases_skipped": len(overlay11.cases)}
     finally:
         await engine.dispose()
     # полный откат схемы и повторный подъём
@@ -359,7 +380,7 @@ async def test_seed_migration_is_reversible_and_idempotent(roles_env) -> None:
                           "SELECT table_name FROM information_schema.tables WHERE table_schema = $1", roles.schema)
     assert {t["table_name"] for t in tables} <= {"alembic_version"}
     await migrate(SERVICE_DIR, owner)
-    assert await count("SELECT count(*) AS n FROM agents") == 20
+    assert await count("SELECT count(*) AS n FROM agents") == 23
 
 
 async def test_db_immutability_under_runtime_role(roles_env) -> None:

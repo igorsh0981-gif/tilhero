@@ -347,7 +347,7 @@ class Env:
 
 @asynccontextmanager
 async def make_env(*, lesson_format: str = "classic", with_a0: bool = False, with_zh: bool = False,
-                   **settings_kw: Any) -> AsyncIterator[Env]:
+                   with_uz: bool = False, **settings_kw: Any) -> AsyncIterator[Env]:
     """lesson_format — формат новых сессий урока (настройка LESSON_FORMAT): тесты спринтов 4–8 проверяют классический
     урок (сессии, начатые до выкладки спринта 9, доигрываются по-старому — R4); micro — короткий урок спринта 9.
     Сменить формат посреди теста (выкладка) — app.state.lesson_format."""
@@ -357,7 +357,7 @@ async def make_env(*, lesson_format: str = "classic", with_a0: bool = False, wit
     await migrate(SERVICE_DIR, settings)
     bus = InMemoryBus()
     runtime = Runtime(settings, bus=bus)
-    catalog = FakeCatalog(with_a0=with_a0, with_zh=with_zh)
+    catalog = FakeCatalog(with_a0=with_a0, with_zh=with_zh, with_uz=with_uz)
     ai = FakeAI()
     assessment = FakeAssessment(catalog)
     plan = FakePlan(catalog)
@@ -411,6 +411,14 @@ async def zh_env():
     """Спринт 10: курс zh-core (фикстура) и пара ru-zh рядом с английским; LESSON_FORMAT=classic — китайский всё
     равно короткий (К20)."""
     async with make_env(lesson_format="classic", with_a0=True, with_zh=True) as e:
+        yield e
+
+
+@pytest.fixture
+async def uz_env():
+    """Спринт 11: курс uz-core (фикстура) и опубликованная пара ru-uz рядом с английским и китайским;
+    LESSON_FORMAT=classic — узбекский всё равно короткий (К13)."""
+    async with make_env(lesson_format="classic", with_a0=True, with_zh=True, with_uz=True) as e:
         yield e
 
 

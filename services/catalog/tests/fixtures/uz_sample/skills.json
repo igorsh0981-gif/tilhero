@@ -1,0 +1,61 @@
+[
+  {
+    "skill_id": "uz.a0.function.greet",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Приветствие и прощание",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Поздороваться, поблагодарить и попрощаться: salom, rahmat, xayr",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.a0.greet"
+    ]
+  },
+  {
+    "skill_id": "uz.a0.speaking.sounds",
+    "course_id": "uz-core",
+    "area": "speaking",
+    "title": {
+      "ru": "Звуки oʻ, gʻ, q, x, h и тутук",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Различать oʻ и o, gʻ и g, q и k; разделительная пауза (тутук)",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.a0.sounds"
+    ]
+  },
+  {
+    "skill_id": "uz.a0.vocabulary.first-words",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Первые слова",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Семья, вещи вокруг, первые глаголы",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [
+      "uz.a0.function.greet"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.a0.vocabulary"
+    ]
+  }
+]

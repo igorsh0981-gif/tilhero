@@ -78,9 +78,12 @@ async def test_models_match_migrations_and_runtime_role() -> None:
         assert [e.payload["domain"] for e in bus.of_type("user.domain.deleted.v1")] == ["diagnostics"]
         assert len(bus.of_type("diagnostics.completed.v1")) == 1
         # сид: опубликованные версии и запись аудита на каждую (actor seed); спринт 10 (INTERNAL_API §2.4) — миграция
-        # 0004 публикует тест китайского dx-zh-adult@1
+        # 0004 публикует тест китайского dx-zh-adult@1; спринт 11 (§4.3) — 0005 публикует dx-uz-adult@1 (банк U4)
         seeded = [e for e in bus.of_type("admin.audit.recorded.v1") if e.payload["actor_id"] == "seed"]
-        assert sorted(e.payload["object_id"] for e in seeded) == ["dx-en-adult@1", "dx-en-kids@1", "dx-zh-adult@1"]
+        uz = ["dx-uz-adult@1"] if (Path(SERVICE_DIR) / "migrations" / "seed" / "uz" / "dx-uz-adult.v1.json").exists() \
+            else []
+        assert sorted(e.payload["object_id"] for e in seeded) == sorted(["dx-en-adult@1", "dx-en-kids@1",
+                                                                         "dx-zh-adult@1", *uz])
         for e in seeded:
             assert_event_conforms(e)
             assert e.producer == "diagnostics" and e.payload["action"] == "diagnostics.test_published"

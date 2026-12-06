@@ -24,6 +24,7 @@ import type {
 } from "@tilhero/contracts/bff";
 import type { GlossarySource, Localized, WordSetPayload, WordSetWord } from "@tilhero/contracts/content";
 import type { MockLessons, ReadingQuestionDef, Res } from "./lessons";
+import { stripApostrophes, uzKey } from "@tilhero/contracts/uz";
 
 /**
  * Sprint 5 part of the mock telegram-bff (bff.ts «Спринт 5»): the dictionary (cards, filters, search, pages, «Знаю
@@ -96,6 +97,38 @@ export const ZH_WORD_SETS: SetDef[] = [
     icon: "numbers",
     order: 2,
     words: [ZW("yi", "一", "yī", "один", "bir", "一个人。", "yí gè rén.", ["一", "个", "人", "。"], "other"), ZW("er", "二", "èr", "два", "ikki", "二月。", "èryuè.", ["二月", "。"], "other")],
+  },
+];
+/** Sprint 11: a word set of Uzbek (pair ru-uz, К5): the words in the canon of apostrophes (oʻ gʻ — U+02BB), the
+ *  translations — Russian only (`uz` empty: a translation into Uzbek would give the answer away). */
+const UW = (word_id: string, en: string, ru: string, ex: string, exRu: string, pos: WordSetWord["part_of_speech"] = "noun"): WordSetWord => ({
+  word_id,
+  en,
+  part_of_speech: pos,
+  forms: [],
+  gloss: { ru, uz: "" },
+  example_en: ex,
+  example_gloss: { ru: exRu, uz: "" },
+});
+export const UZ_WORD_SETS: SetDef[] = [
+  {
+    set_id: "uz-ws-a1-oila",
+    version: 1,
+    title: L("Семья", "Oila"),
+    description: { ru: "Мама, папа, сын, дочь — семья по-узбекски.", uz: "" },
+    category: "topic",
+    part_of_speech: null,
+    topic: "family",
+    level: "A1",
+    audience: ["teens", "adults"],
+    icon: "family",
+    order: 1,
+    words: [
+      UW("ogil", "oʻgʻil", "сын", "Bu oʻgʻil bola.", "Это мальчик."),
+      UW("qiz", "qiz", "дочь, девочка", "Bu qiz — Malika.", "Эта девочка — Малика."),
+      UW("ona", "ona", "мама", "Ona va bola.", "Мама и ребёнок."),
+      UW("ota", "ota", "папа", "Ota va oʻgʻil.", "Отец и сын."),
+    ],
   },
 ];
 export const WORD_SETS: SetDef[] = [
@@ -227,6 +260,8 @@ interface CardRec {
 interface TaskDef {
   /** sprint 10: a task of Chinese — the pinyin of the options (or []) */
   zh?: { options_pinyin: string[] };
+  /** sprint 11: a task of Uzbek (lang uz, the voice uz-UZ, the typed answer by uzKey) */
+  uz?: boolean;
   type: ReviewTask["type"];
   card_id: string | null;
   prompt: Partial<ReviewTask["prompt"]>;
@@ -392,6 +427,24 @@ function lev(a: string, b: string): number {
 }
 
 /** INTERNAL_API §1.6: exact (normalised, I'd = I would…) → correct; one word ≥ 5 letters one edit away → almost. */
+/** Sprint 11: the example with the word itself replaced by ___ (the exact word, as memory: no affixes parsed). */
+function uzGap(example: string, word: string): string {
+  const key = uzKey(word);
+  return example
+    .split(" ")
+    .map((tok) => (uzKey(tok.replace(/[.,!?—]+$/, "")) === key ? `___${/[.,!?]+$/.exec(tok)?.[0] ?? ""}` : tok))
+    .join(" ");
+}
+
+/** Sprint 11 (memory §5.2): the typed answer of Uzbek — by uzKey of both sides (any apostrophe, any case — correct);
+ *  the apostrophe left out (oʻgʻil → ogil) — «почти» (hard, the right spelling shown, Уточнение 2). */
+export function compareTypedUz(text: string, accepted: readonly string[]): "correct" | "almost" | "incorrect" {
+  const got = uzKey(text);
+  if (accepted.some((a) => uzKey(a) === got)) return "correct";
+  if (accepted.some((a) => stripApostrophes(uzKey(a)) === stripApostrophes(got))) return "almost";
+  return "incorrect";
+}
+
 export function compareTyped(text: string, accepted: readonly string[]): "correct" | "almost" | "incorrect" {
   const exp = (s: string) => norm(s).replace(/\bi'd\b/g, "i would").replace(/\bi'm\b/g, "i am").replace(/\bdon't\b/g, "do not").replace(/[,]/g, "");
   const got = exp(text);
@@ -417,6 +470,8 @@ export class MockMemory {
   private seq = 1;
   private doneFor = new Set<string>();
   private readonly lessons: MockLessons;
+  /** sprint 11: the voice of the pair ru-uz (К7: «на слух» only with server) — set by the mock BFF */
+  uzVoice: "server" | "device" | null = null;
   /** sprint 9: the cards of the words of a set: `${owner}:${set_id}:${word_id}` → card_id */
   setCards = new Map<string, string>();
   /** sprint 9: a set taken off publication (404 WORD_SET_NOT_FOUND; its cards stay in the dictionary) */
@@ -638,7 +693,8 @@ export class MockMemory {
       answer_kind: t.answer_kind,
       hints: [...t.hints],
       hints_used: [...t.hints_used],
-      voice: t.zh ? "zh-CN" : "en-GB",
+      voice: t.zh ? "zh-CN" : t.uz ? "uz-UZ" : "en-GB",
+      ...(t.uz ? { lang: "uz" as const } : {}),
       ...(t.zh ? { lang: "zh" as const, options_pinyin: [...t.zh.options_pinyin], prompt: { ...blank, pinyin: null, example_pinyin: null, ...t.prompt } } : {}),
     };
   }
@@ -668,7 +724,7 @@ export class MockMemory {
       t.answer = options[i] ?? null;
     } else if (t.answer_kind === "text") {
       t.answer = (b.text ?? "").slice(0, 200);
-      res = compareTyped(t.answer, t.key as string[]);
+      res = t.uz ? compareTypedUz(t.answer, t.key as string[]) : compareTyped(t.answer, t.key as string[]);
       if (t.type === "check_item" && res === "almost") res = "incorrect";
     } else {
       const order = Array.isArray(b.order) ? b.order : [];
@@ -742,6 +798,7 @@ export class MockMemory {
 
   private setsFor(kid: boolean, pair = "ru-en"): SetDef[] {
     if (pair === "ru-zh") return kid ? [] : ZH_WORD_SETS;
+    if (pair === "ru-uz") return kid ? [] : UZ_WORD_SETS;
     return WORD_SETS.filter((x) => !this.hiddenSets.has(x.set_id) && (kid ? x.audience.includes("kids") : x.audience.includes("adults")));
   }
 
@@ -818,6 +875,17 @@ export class MockMemory {
           tasks.push(this.run({ zh: { options_pinyin: [] }, type: "pinyin_choice", card_id: c.card_id, prompt: { text_en: w.en }, options: py, tiles: [], answer_kind: "choice", hints: ["reveal"], key: py.indexOf(pyOf(w)), right: pyOf(w) }));
           continue;
         }
+        if (ctx.pair === "ru-uz") {
+          // sprint 11 (К4, К5, К7): Uzbek — as English: the introduction, the meaning (translations in Russian — the
+          // locale of the content of ru-uz), «на слух» only with the server voice, the typed word (any apostrophe)
+          tasks.push(this.run({ uz: true, type: "intro", card_id: c.card_id, prompt: { text_en: w.en, gloss: w.gloss, example_en: w.example_en }, options: [], tiles: [], answer_kind: "none", hints: [], key: "", right: "" }));
+          // review M11-1: the right option second (memory orders the options by its seed — never «the first is right»)
+          const second = <T,>(a: T[]): T[] => (a.length > 1 ? [a[1]!, a[0]!, ...a.slice(2)] : a);
+          tasks.push(this.run({ uz: true, type: "meaning_choice", card_id: c.card_id, prompt: { text_en: w.en }, options: () => second(opts).map((g) => g.ru), tiles: [], answer_kind: "choice", hints: ["reveal"], key: opts.length > 1 ? 1 : 0, right: w.gloss.ru }));
+          if (this.uzVoice === "server") tasks.push(this.run({ uz: true, type: "listen_choice", card_id: c.card_id, prompt: { speech_text: w.en }, options: second(enOpts), tiles: [], answer_kind: "choice", hints: ["reveal"], key: enOpts.length > 1 ? 1 : 0, right: w.en }));
+          tasks.push(this.run({ uz: true, type: "typed", card_id: c.card_id, prompt: { gloss: w.gloss, example_gap: uzGap(w.example_en, w.en) }, options: [], tiles: [], answer_kind: "text", hints: ["first_letter", "reveal"], key: [w.en], right: w.en }));
+          continue;
+        }
         tasks.push(this.run({ type: "intro", card_id: c.card_id, prompt: { text_en: w.en, gloss: w.gloss, example_en: w.example_en }, options: [], tiles: [], answer_kind: "none", hints: [], key: "", right: "" }));
         tasks.push(this.run({ type: "meaning_choice", card_id: c.card_id, prompt: { text_en: w.en }, options: (lang) => opts.map((g) => g[lang]), tiles: [], answer_kind: "choice", hints: ["reveal"], key: 0, right: w.gloss.ru }));
         tasks.push(this.run({ type: "listen_choice", card_id: c.card_id, prompt: { speech_text: w.en }, options: enOpts, tiles: [], answer_kind: "choice", hints: ["reveal"], key: 0, right: w.en }));
@@ -827,7 +895,7 @@ export class MockMemory {
         kid: ctx.kid,
         tasks,
         summary: null,
-        view: { session_id: this.id("5e5510e0"), status: "active", total_tasks: tasks.length, done_tasks: 0, cards: fresh.length, new_cards: fresh.length, checks: 0, started_at: iso(Date.now()), finished_at: null, minutes: 0, mode: "learn", word_set_id: set.set_id, ...(ctx.pair === "ru-zh" ? { pair_id: "ru-zh" } : {}) },
+        view: { session_id: this.id("5e5510e0"), status: "active", total_tasks: tasks.length, done_tasks: 0, cards: fresh.length, new_cards: fresh.length, checks: 0, started_at: iso(Date.now()), finished_at: null, minutes: 0, mode: "learn", word_set_id: set.set_id, ...(ctx.pair === "ru-zh" || ctx.pair === "ru-uz" ? { pair_id: ctx.pair } : {}) },
       };
       this.sessions.set(s.view.session_id, s);
       this.idem.set(ik, s.view.session_id);

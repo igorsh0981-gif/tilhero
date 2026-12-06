@@ -97,6 +97,10 @@ ILLUSTRATIONS: Final[dict[str, tuple[int, int]]] = {
     "s9-words-kids": (1200, 675),
     # спринт 10: китайский язык — только 14+ (курс китайского детям недоступен, К15)
     "s10-zh": (1200, 675),
+    # спринт 11: узбекский язык — только 14+ (курс узбекского детям недоступен, К11, К12); проверка урока — 14+ и дети
+    # (одна иллюстрация на обе заметки, s11-check и s11-check-kids)
+    "s11-uz": (1200, 675),
+    "s11-check": (1200, 675),
 }
 ILLUSTRATION_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
 SLUG_PATTERN = r"^[0-9A-Za-z][0-9A-Za-z.-]{0,31}$"
@@ -117,7 +121,7 @@ Route = Literal["home", "lessons", "review", "progress", "profile", "schedule", 
 IconName = Literal["spark", "hero", "calendar", "clock", "bell", "book", "chat", "mic", "star", "flame", "users",
                    "gift", "shield", "globe", "trophy", "news"]
 Illustration = Literal["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids", "s9-words",
-                       "s9-words-kids", "s10-zh"]
+                       "s9-words-kids", "s10-zh", "s11-uz", "s11-check"]
 
 # управляющие C0/C1, разделители строк, невидимые и bidi: U+061C, U+200B–U+200F (ZWSP, ZWNJ, ZWJ, LRM, RLM),
 # U+2028–U+202E (в т. ч. LRE…RLO), U+2060–U+2064, U+2066–U+2069 (изоляты), U+FEFF (BOM)
@@ -300,7 +304,12 @@ def decode_cursor(cursor: str) -> int:
 
 
 def encode_feed_cursor(n: ReleaseNote) -> str:
-    raw = json.dumps({"p": iso_z(n.published_at), "s": n.seq}, separators=(",", ":"))
+    """Курсор ленты — (published_at, seq) последней заметки страницы. Время — с микросекундами, как в БД: с
+    миллисекундами (iso_z) заметки той же миллисекунды после курсора выпадали (релиз 11 публикует три заметки одним
+    временем — s11-uz и s11-check в одной ленте 14+)."""
+    assert n.published_at is not None  # лента — только опубликованные
+    published = n.published_at.astimezone(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
+    raw = json.dumps({"p": published, "s": n.seq}, separators=(",", ":"))
     return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
 
 

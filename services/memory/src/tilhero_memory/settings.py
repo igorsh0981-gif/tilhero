@@ -41,14 +41,18 @@ class Settings(ServiceSettings):
     default_pair_id: str = "ru-en"
     # «пара → курс» (наборы слов) и изучаемый язык пары. Спринт 10 (§4): источник — справочник пар catalog
     # (GET /internal/v1/pairs, кеш как в learning-plan — domain/pairs.py); PAIR_COURSES — запасной вариант, когда
-    # catalog недоступен и кеша ещё нет
-    pair_courses: dict[str, str] = Field(default_factory=lambda: {"ru-en": "en-core", "ru-zh": "zh-core"})
+    # catalog недоступен и кеша ещё нет. Спринт 11: + ru-uz → uz-core
+    pair_courses: dict[str, str] = Field(default_factory=lambda: {"ru-en": "en-core", "ru-zh": "zh-core",
+                                                                  "ru-uz": "uz-core"})
     # кеш списка наборов (и справочника пар) без перепроверки; событие публикации помечает его устаревшим сразу
     word_sets_max_age_seconds: int = Field(default=300, ge=0, le=86_400)
     default_timezone: str = "Asia/Tashkent"
     review_voice: str = Field(default="en-US", pattern="^(en-GB|en-US)$")
     # спринт 10: голос заданий «Повторения» на китайском (варианты tts: zh-CN — женский, zh-CN-m — мужской)
     review_voice_zh: str = Field(default="zh-CN", pattern="^(zh-CN|zh-CN-m)$")
+    # спринт 11: голос заданий «Повторения» на узбекском (варианты tts: uz-UZ — основной, uz-UZ-m — второй). Шаги
+    # «на слух» у узбекского — только при голосе пары server в справочнике catalog (К7, рычаг «Языки»)
+    review_voice_uz: str = Field(default="uz-UZ", pattern="^(uz-UZ|uz-UZ-m)$")
 
     # Вход n8n `memory-tick`: `Authorization: Bearer <SCHEDULER_TOKEN>`. Пусто — вход выключен.
     scheduler_token: SecretStr = SecretStr("")

@@ -11,7 +11,8 @@
 import type { AudienceSegment, Band, Localized } from "./content.js";
 
 /** 17 агентов LinguaFlow (agent_id постоянен, меняются только версии); спринт 10 — + 3 агента китайского языка `*_zh`
- *  (раздел «Спринт 10» ниже): у каждого свои версии и золотые тесты, английские агенты не меняются. */
+ *  (раздел «Спринт 10» ниже): у каждого свои версии и золотые тесты, английские агенты не меняются; спринт 11 — + 3
+ *  агента узбекского языка `*_uz` (раздел «Спринт 11»). */
 export type AgentId =
   | "learning_orchestrator"
   | "diagnostic_assessor"
@@ -33,7 +34,11 @@ export type AgentId =
   // спринт 10 (К13): агенты китайского языка — выбираются шлюзом по context.target_language = "zh"
   | "teaching_coach_zh"
   | "conversation_partner_zh"
-  | "independent_evaluator_zh";
+  | "independent_evaluator_zh"
+  // спринт 11 (К8): агенты узбекского языка — выбираются шлюзом по context.target_language = "uz"
+  | "teaching_coach_uz"
+  | "conversation_partner_uz"
+  | "independent_evaluator_uz";
 
 /** llm — инструкции и модель через ai-gateway; rules — детерминированные правила; code — логика сервиса. */
 export type AgentImplementation = "llm" | "rules" | "code";
@@ -135,9 +140,10 @@ export interface ConversationPartnerContext {
   };
   /** последние ≤ 6 реплик сцены */
   history: Array<{ speaker: "learner" | "character"; text: string }>;
-  learner_turn: string; // ≤ 500; спринт 10, zh — иероглифы или пиньинь
+  learner_turn: string; // ≤ 500; спринт 10, zh — иероглифы или пиньинь; спринт 11, uz — латиница после canon()
   attempts_on_node: number;
-  /** спринт 10 (раздел «Спринт 10»): язык пары; "zh" — шлюз вызывает conversation_partner_zh. Нет поля — "en" */
+  /** спринт 10 (раздел «Спринт 10»): язык пары; "zh" — шлюз вызывает conversation_partner_zh; спринт 11: "uz" —
+   *  conversation_partner_uz. Нет поля — "en" */
   target_language?: TargetLanguage;
 }
 export interface ConversationPartnerOutput {
@@ -165,9 +171,10 @@ export interface TeachingCoachContext {
     examples_pinyin?: string[] | null;
   };
   request: "simpler_example" | "explain_again";
-  explain_locale: "ru" | "uz";
+  explain_locale: "ru" | "uz"; // спринт 11: у teaching_coach_uz — только "ru" (иначе 422 CONTEXT_INVALID)
   already_shown: string[]; // примеры, уже показанные ученику
-  /** спринт 10: язык пары; "zh" — шлюз вызывает teaching_coach_zh. Нет поля — "en" (gloss_word — только английский) */
+  /** спринт 10: язык пары; "zh" — шлюз вызывает teaching_coach_zh; спринт 11: "uz" — teaching_coach_uz. Нет поля — "en"
+   *  (gloss_word — только английский) */
   target_language?: TargetLanguage;
 }
 /** teaching_coach v2 (спринт 5): перевод слова или выражения из опубликованного контента, которого нет в словаре курса.
@@ -214,14 +221,15 @@ export interface IndependentEvaluatorContext {
   turns: Array<{ turn_id: string; speaker: "learner" | "character" | "task"; text: string }>;
   hint_usage: { count: number; turn_ids: string[] };
   cefr_target: Band;
-  /** спринт 10: язык пары; "zh" — шлюз вызывает independent_evaluator_zh. Нет поля — "en" */
+  /** спринт 10: язык пары; "zh" — шлюз вызывает independent_evaluator_zh; спринт 11: "uz" — independent_evaluator_uz.
+   *  Нет поля — "en" */
   target_language?: TargetLanguage;
 }
 export interface ConfirmedError {
   turn_id: string; // T{n} реплики ученика или item_id задания
   evidence: string; // цитата из ответа ученика ≤ 120 — должна встречаться в нём дословно
   correction: string; // ≤ 200
-  error_code: string; // missing_be, wrong_tense, article, word_order, vocabulary, …
+  error_code: string; // missing_be, wrong_tense, article, word_order, vocabulary, …; спринт 11, uz — UzEvaluatorErrorCode
   severity: "low" | "medium" | "high";
 }
 export interface IndependentEvaluatorOutput {
@@ -656,5 +664,49 @@ export interface AiProviderStatus {
 //    для китайского.
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Изучаемый язык пары в контексте агента (спринт 10); по умолчанию "en". */
-export type TargetLanguage = "en" | "zh";
+/** Изучаемый язык пары в контексте агента (спринт 10; спринт 11 — + "uz"); по умолчанию "en". */
+export type TargetLanguage = "en" | "zh" | "uz";
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Спринт 11 · поток E — узбекский язык (docs/sprint11/INTERNAL_API.md §7, К8). Агенты `teaching_coach_uz`,
+// `conversation_partner_uz`, `independent_evaluator_uz` — по схеме спринта 10 (свои agent_id, версии, канарейка,
+// золотые тесты ≥ 10 на агента; английские и китайские агенты не меняются). Контексты и выводы — те же формы, различие —
+// `context.target_language: "uz"`:
+//  - выбор агента — по языку (словарь агентов языка в шлюзе: zh → `*_zh`, uz → `*_uz`); прямой вызов
+//    `/agents/<id>_uz/invoke` — только с `target_language: "uz"` (иначе 422 CONTEXT_INVALID); полей `*_pinyin` у uz
+//    нет (переданы — 422 CONTEXT_INVALID); `explain_locale` у `*_uz` — только "ru" (422 CONTEXT_INVALID на "uz": локаль
+//    контента ru-uz — RU, К5); `locale` вызова оценщика (AgentInvokeRequest) — из запроса assessment (lessons шлёт "ru");
+//  - поля `*_en` с текстом изучаемого языка (line_en, examples_en, key_words, examples_en урока, реплики history /
+//    turns, learner_turn) — узбекская латиница; ответ ученика — латиницей с любыми апострофами (lessons приводит
+//    canon() ./uz.ts); описательные `*_en` — русская локализация, как раньше;
+//  - агент без опубликованной версии (сид 0011 — черновики, публикует владелец после золотых тестов) → `refused:
+//    agent_not_active` без вызова провайдера: урок идёт вариантами (К8);
+//  - промпты: уровни A0–B1 по CEFR; реплики собеседника — по-узбекски, на «siz» по умолчанию, на A0–A2 ≤ 25 слов;
+//    исправления `correction` — каноническая латиница; объяснения коуча и `example_gloss` — только RU; коды ошибок
+//    оценщика — UzEvaluatorErrorCode;
+//  - safety_quality_gate для uz (проверки — после canon() полей изучаемого языка; это единственное изменение вывода):
+//    reply_en / example_en / correction — есть латинская буква, нет кириллицы и иероглифов; wrong_language — доля слов
+//    из списка английских служебных (the is are you and to of what this that do have please i am a my it) > 0,25 —
+//    копия: ai-gateway domain/safety.py EN_FUNCTION_WORDS (i am a my it — интеграция: «I am a doctor» не ловился;
+//    узбекское «it» — «собака», короткая «Bu it.» уйдёт в повтор с ограничениями — TECH_DEBT); объяснение —
+//    доля кириллицы ≥ 0,5 (как en); evidence с кириллицей — ошибка отбрасывается (`evidence_dropped`). Повтор с
+//    ограничениями — тексты правил для узбекского (CONSTRAINTS_UZ). Fake-провайдер стенда отвечает uz-текстом.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Коды ошибок узбекской грамматики (новые, Уточнение 10): падежное окончание, притяжательный аффикс, личное окончание
+ *  глагола. Объяснение ученику — memory explanations.py (RU; UZ-текст не нужен: локаль контента ru-uz — RU). */
+export type UzGrammarErrorCode = "case_suffix" | "possessive_suffix" | "personal_ending";
+
+/** ConfirmedError.error_code оценщика independent_evaluator_uz: три кода узбекской грамматики + общие коды. */
+export type UzEvaluatorErrorCode =
+  | "case_suffix"
+  | "possessive_suffix"
+  | "personal_ending"
+  | "word_order"
+  | "vocabulary"
+  | "spelling"
+  | "plural"
+  | "verb_form"
+  | "question_form"
+  | "pronoun"
+  | "other";

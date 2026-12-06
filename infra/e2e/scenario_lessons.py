@@ -111,7 +111,10 @@ LLM_ACTIVE = (*LLM_AGENTS, "cooperative_lesson_coach")
 # спринт 10 (ai-gateway 0010): агенты китайского — llm/active, сид — черновики (на стенде публикуются после золотых
 # тестов на fake, как teaching_coach v2); английские агенты и их версии не меняются
 ZH_LLM = ("teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh")
-AGENTS_TOTAL = 17 + len(ZH_LLM)
+# спринт 11 (ai-gateway 0011, registry.AGENTS_0011): агенты узбекского — тоже llm/active, сид — черновики (на стенде
+# публикует сам шлюз при старте, domain/stand.py)
+UZ_LLM = ("teaching_coach_uz", "conversation_partner_uz", "independent_evaluator_uz")
+AGENTS_TOTAL = 17 + len(ZH_LLM) + len(UZ_LLM)
 LESSON_STAGES = ["retrieval", "explanation", "roleplay", "assessment", "summary"]
 # спринт 9 (INTERNAL_API §2.1): новые сессии урока — короткий формат; этапы плана сессии по частям
 # «Слова» (retrieval, words), «Фразы» (phrases), «Диалог и проверка» (roleplay, assessment, summary)
@@ -239,9 +242,15 @@ def item_keys(content: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def right_answer(view: dict[str, Any], key: dict[str, Any]) -> Any:
+    """Верный ответ по ключу catalog. Выбор — номер показанного варианта с текстом верного (ревью спринта 11, M11-1:
+    lessons перемешивает варианты заданий с выбором по seed сессии; ключ — индекс в порядке контента)."""
     t, opts, k = view["item_type"], view["options"], key["answer"]
     if t in CHOICE_TYPES:
-        return int(k)
+        src = [str(o) for o in key.get("options") or []]
+        good = src[int(k)] if 0 <= int(k) < len(src) else None
+        shown = [str(o) for o in opts]
+        check(good is None or good in shown, f"задание {view.get('item_id')}: верного варианта нет среди {shown}")
+        return shown.index(good) if good is not None else int(k)
     if t in GAP_TYPES:
         return str(k[0] if isinstance(k, list) else k)
     return [opts[i] if isinstance(i, int) else str(i) for i in k]
@@ -709,7 +718,8 @@ def s_stand(c: s2.Ctx) -> None:
     for line in cleanup_leftovers():
         print(f"      уборка: {line}", flush=True)
     # сид ai-gateway: 17 агентов, 4 LLM (3 спринта 4 с опубликованной версией + коуч парного урока спринта 7),
-    # ≥ 49 золотых кейсов; ИИ включён, провайдер — fake; спринт 10 — ещё 3 LLM-агента китайского (*_zh)
+    # ≥ 49 золотых кейсов; ИИ включён, провайдер — fake; спринт 10 — ещё 3 LLM-агента китайского (*_zh), спринт 11 —
+    # 3 узбекского (*_uz)
     seed = pj("SELECT json_build_object('agents', (SELECT count(*) FROM ai_gateway.agents), 'llm', (SELECT "
               "json_agg(agent_id ORDER BY agent_id) FROM ai_gateway.agents WHERE implementation = 'llm' AND "
               "availability = 'active'), 'published', (SELECT json_object_agg(agent_id, published_version) FROM "
@@ -719,7 +729,7 @@ def s_stand(c: s2.Ctx) -> None:
               "'fake', (SELECT row_to_json(m) FROM ai_gateway.models m WHERE model_id = 'fake'))")
     coach = pj("SELECT coalesce(json_agg(status ORDER BY version), '[]') FROM ai_gateway.agent_versions WHERE "
                "agent_id = 'cooperative_lesson_coach' AND version = 1") or []
-    check(seed["agents"] == AGENTS_TOTAL and sorted(seed["llm"] or []) == sorted((*LLM_ACTIVE, *ZH_LLM))
+    check(seed["agents"] == AGENTS_TOTAL and sorted(seed["llm"] or []) == sorted((*LLM_ACTIVE, *ZH_LLM, *UZ_LLM))
           and set(seed["published"] or {}) >= set(LLM_AGENTS) and coach in (["draft"], ["published"]),
           f"сид агентов: {seed['agents']} {seed['llm']} {seed['published']}; cooperative_lesson_coach v1: {coach}")
     golden = seed["golden"] or {}
@@ -1175,6 +1185,19 @@ def s_assessment(c: s2.Ctx) -> None:
     check(not bad, f"правильность не по ключам catalog: {bad}")
     check(all((i["correct_answer"] is None) == i["correct"] and i["your_answer"] is not None and i["hinted"] is False
               for i in items.values()), f"верный ответ показан не только для ошибок: {list(items.values())}")
+    # спринт 11 · поток R: «Проверка урока» в итогах — отметки по ключу сразу после finish, ✓/✗ — как ответил сценарий
+    # (с учётом оценки), у верного — без ответа и типа ошибки; есть ошибки — «Исправить ошибки» доступно
+    chk = s1_.get("check")
+    check(isinstance(chk, dict) and chk["mode"] == "lesson" and chk["total"] == len(order)
+          and chk["correct"] == sum(expected.values()) and chk["can_fix"] is (not all(expected.values())),
+          f"проверка урока в итогах: {str(chk)[:400]}")
+    by_id = {i["item_id"]: i for i in chk["items"]}
+    check(set(by_id) == set(order) and all(by_id[i]["correct"] is ok for i, ok in expected.items()),
+          f"✓/✗ проверки урока не по ответам сценария: { {i: x['correct'] for i, x in by_id.items()} }")
+    check(all(x["your_answer"] and (x["correct_answer"] is None) == x["correct"]
+              and (x["error_type"] is None) == x["correct"] for x in by_id.values()),
+          f"проверка урока: ответ, верный ответ и тип ошибки — {list(by_id.values())}")
+    m["check_wrong"] = sorted(i for i, ok in expected.items() if not ok)
     errs = ev["key_errors"]
     learner = [norm(x) for x in m["learner_strings"]]
     check(1 <= len(errs) <= 3, f"ключевых ошибок {len(errs)} (нужно 1–3)")
@@ -1198,6 +1221,47 @@ def s_assessment(c: s2.Ctx) -> None:
     print(f"      оценка {ev['status']}, зачёт {ev['passed']}, баллы "
           f"{ {x['code']: x['score'] for x in ev['scores']} }, ошибок {len(errs)}, минут {s1_['minutes']}", flush=True)
     check(not dev, "; ".join(dev))
+
+
+# ---------------------------------------------------------------- спринт 11 · поток R: «Исправить ошибки»
+
+
+def s_fix(c: s2.Ctx) -> None:
+    """«Исправить ошибки» из итогов урока: только неверные задания «Проверки урока», правильность сразу (без оценки и
+    подсказок), итог — «Исправлено N из M» (check.mode fix); навыки не меняются."""
+    need(c, "main_eval")
+    la = c.lc.users["LA"]
+    m = c.data["main"]
+    wrong = list(m.get("check_wrong") or [])
+    check(len(wrong) >= 1, "в уроке сценария нет ошибок для «Исправить ошибки»")
+    fx = la.ok("POST", f"/v1/sessions/{m['sid']}/fix", 201, idem=True)
+    fid = fx["session_id"]
+    check(fx["kind"] == "review" and fx["ai_mode"] == "choices" and fx["lesson_id"] == m["lesson_id"],
+          f"сессия «Исправить ошибки»: {str(fx)[:300]}")
+    keys = item_keys(content_of(fid))
+    step = cur(la, fid)
+    seen: list[str] = []
+    while step["type"] == "item":
+        it = step["item"]
+        check(step["graded_later"] is False and step["hint_available"] is False and it.get("practice") is True,
+              f"задание «Исправить ошибки» — правильность сразу, без подсказок: {str(step)[:300]}")
+        ok = bool(seen)  # первое — снова с ошибкой: «Исправлено M−1 из M»
+        seen.append(it["item_id"])
+        r = post_step(la, fid, step, {"answer": (right_answer if ok else wrong_answer)(it, keys[it["item_id"]])})
+        fb = r["feedback"]
+        check(fb is not None and fb["correct"] is ok and (fb["correct_answer"] is None) is ok,
+              f"«Исправить ошибки»: обратная связь {fb} (ожидалось {'верно' if ok else 'неверно'})")
+        step = r["next"]
+    check(sorted(seen) == wrong, f"«Исправить ошибки» — задания с ошибкой {wrong}, показаны {seen}")
+    done = finish(la, fid)
+    chk = done["check"]
+    check(done["evaluation"] is None and done["skills"] == [] and chk["mode"] == "fix"
+          and (chk["correct"], chk["total"]) == (len(wrong) - 1, len(wrong))
+          and chk["can_fix"] is True, f"итог «Исправлено N из M»: {str(done)[:400]}")
+    first = next(i for i in chk["items"] if i["item_id"] == seen[0])
+    check(first["correct"] is False and first["correct_answer"] and first["error_type"],
+          f"«Исправить ошибки»: неверное задание без верного ответа: {first}")
+    print(f"      «Исправлено {chk['correct']} из {chk['total']}»", flush=True)
 
 
 # ---------------------------------------------------------------- AT-46 карта навыков и план
@@ -1699,7 +1763,7 @@ def s_agents(c: s2.Ctx) -> None:
     rows = {x["agent_id"]: x for x in expect(b.get("/admin/v1/ai/agents"), 200)["items"]}
     check(len(rows) == AGENTS_TOTAL, f"реестр агентов: {len(rows)}")
     llm = sorted(k for k, x in rows.items() if x["implementation"] == "llm" and x["availability"] == "active")
-    check(llm == sorted((*LLM_ACTIVE, *ZH_LLM)) and rows["learning_orchestrator"]["implementation"] == "code"
+    check(llm == sorted((*LLM_ACTIVE, *ZH_LLM, *UZ_LLM)) and rows["learning_orchestrator"]["implementation"] == "code"
           and rows["safety_quality_gate"]["implementation"] == "rules"
           and all(x["planned_sprint"] for x in rows.values() if x["availability"] == "planned")
           and rows[agent]["free_text"] is True, f"типы агентов: llm {llm}")
@@ -2265,6 +2329,8 @@ STEPS: list[tuple[str, Callable[[s2.Ctx], None], bool]] = [
      s_skills_plan, False),
     ("L10 AT-48 практика: повтор ошибок (practice_only, навыки не меняются), «Разыграть» сценарий, упражнения к медиа",
      s_practice, False),
+    ("L10a спринт 11 · поток R: «Исправить ошибки» → только неверные задания, правильность сразу → «Исправлено N "
+     "из M»", s_fix, False),
     ("L11 AT-41 авто-истечение паузы > 72 ч: lessons:tick → cancelled (expired), событие отмены", s_expiry, False),
     ("L12 AT-38/48 ребёнок: только детские уроки, choices, текст → 403 KIDS_NOT_ALLOWED, вызовов ИИ нет",
      s_kids, False),

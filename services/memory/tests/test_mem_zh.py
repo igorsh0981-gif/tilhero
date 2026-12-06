@@ -200,7 +200,10 @@ async def test_zh_retention_check_no_text_input(env, user) -> None:
     assert len(checks) == 3 and {c["answer_kind"] for c in checks} == {"choice", "order"}  # gap_fill не взят
     single = next(c for c in checks if c["prompt"]["prompt_en"] == "你叫什么名字？")
     assert single["lang"] == "zh" and single["prompt"]["pinyin"] == "Nǐ jiào shénme míngzi?"
-    assert single["options_pinyin"] == ["Wǒ jiào Ānnà.", "Xièxie!", "Zàijiàn!"]
+    # ревью спринта 11 (M11-1): варианты в порядке seed задания, пиньинь — вместе с ними
+    pinyin = {"我叫安娜。": "Wǒ jiào Ānnà.", "谢谢！": "Xièxie!", "再见！": "Zàijiàn!"}
+    assert sorted(single["options"]) == sorted(pinyin)
+    assert single["options_pinyin"] == [pinyin[o] for o in single["options"]]
     items = res["check_result"]["items"]
     assert res["check_result"]["passed"] is True
     assert {i["correct_answer"] for i in items} >= {"我是学生"}  # сборка — без пробелов

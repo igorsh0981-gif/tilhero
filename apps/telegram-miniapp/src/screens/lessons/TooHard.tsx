@@ -7,6 +7,7 @@ import { useApp } from "../../state/app";
 import { haptic } from "../../tg";
 import { Icon } from "../../ui/Icon";
 import { Btn, Chip, ErrorLine, NoBreakHyphens } from "../../ui/kit";
+import { fallbackLang } from "../../ui/lc";
 import { Sheet } from "../../ui/overlays";
 import { useParts } from "./useParts";
 import { useStudy } from "../../state/study";
@@ -55,14 +56,14 @@ function ToWordSets() {
 }
 
 function Suggested({ card, onOpen }: { card: LessonCard; onOpen: () => void }) {
-  const { t, l } = useI18n();
+  const { t, l, lang } = useI18n();
   const study = useStudy();
   // the minutes by the parts — as in «Мой план» and «Все уроки» (F9-6)
   const parts = useParts([card.lesson_id]);
   return (
     <div className="card lift stack tight" data-testid="th-suggested">
       <span className="cap" data-testid="th-suggested-meta">{t("th.suggested")} · {t("plan.meta", { level: study.level(card.level), n: partsMinutes(parts.get(card.lesson_id)?.parts, card.duration_min) })}</span>
-      <b className="h3"><NoBreakHyphens text={l(card.title)} /></b>
+      <b className="h3" lang={fallbackLang(lang, card.title)}><NoBreakHyphens text={l(card.title)} /></b>
       <Btn variant="secondary" onClick={onOpen} data-testid="th-open">
         <Icon name="lessons" size={18} />
         {t("th.openSuggested")}

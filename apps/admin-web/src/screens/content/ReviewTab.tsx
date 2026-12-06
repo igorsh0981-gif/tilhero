@@ -19,6 +19,7 @@ import { useToast } from "../../ui/toasts";
 import { errText } from "../../ui/errors";
 import { useIssueText } from "./fields";
 import { diffPayload, KINDS, type Issue } from "./model";
+import { useContentLocales } from "./refs";
 import { STATUS_TONE } from "./Workspace";
 
 const TAB_OF: Record<ContentKind, string> = { course: "course", module: "course", skill: "course", lesson: "lessons", scenario: "scenarios", rubric: "rubrics", media_asset: "media", media_exercise: "exercises", reading: "readings", word_set: "wordsets" };
@@ -157,6 +158,8 @@ function ReviewScreen({ kind, entityKey }: { kind: ContentKind; entityKey: strin
   }, [load]);
 
   const diff = useMemo(() => (ver ? diffPayload(pub?.payload ?? null, ver.payload) : []), [ver, pub]);
+  // sprint 11 (К5): the localisation marks of the pair only — ru-uz has no UZ texts (the system marks UZ as checked)
+  const locales = useContentLocales(kind, ver?.payload ?? null);
   const shown = diff.filter((d) => filter === "all" || (filter === "other" ? !d.lang : d.lang === filter));
   const mine = !!ver && !!me && ver.author_id === me.staff.staff_id;
 
@@ -170,15 +173,15 @@ function ReviewScreen({ kind, entityKey }: { kind: ContentKind; entityKey: strin
       setErr(t("cr.noteErr"));
       return;
     }
-    if (decision === "approve" && !(checks.ru && checks.uz)) {
+    if (decision === "approve" && !locales.every((l) => checks[l])) {
       setErr(t("cr.checksErr"));
       return;
     }
     setBusy(decision);
     setErr(null);
-    const lc = (b: boolean): LocaleCheck => (b ? "checked" : "draft");
+    const lc = (l: "ru" | "uz"): LocaleCheck => (!locales.includes(l) || checks[l] ? "checked" : "draft");
     try {
-      const v = await Content.review(kind, entityKey, ver.version, { decision, note: note.trim(), locale_checks: { ru: lc(checks.ru), uz: lc(checks.uz) } });
+      const v = await Content.review(kind, entityKey, ver.version, { decision, note: note.trim(), locale_checks: { ru: lc("ru"), uz: lc("uz") } });
       toast(t(decision === "approve" ? "cr.approved" : "cr.returned", { key: v.key, v: v.version }), "ok", decision === "approve" ? "content.reviewed" : "content.returned");
       back();
     } catch (e) {
@@ -253,8 +256,7 @@ function ReviewScreen({ kind, entityKey }: { kind: ContentKind; entityKey: strin
                 testId="rv-filter"
                 items={[
                   { v: "all", label: t("cr.f.all"), cnt: diff.length },
-                  { v: "ru", label: "RU", cnt: diff.filter((d) => d.lang === "ru").length },
-                  { v: "uz", label: "UZ", cnt: diff.filter((d) => d.lang === "uz").length },
+                  ...locales.map((l) => ({ v: l, label: l.toUpperCase(), cnt: diff.filter((d) => d.lang === l).length })),
                   { v: "other", label: t("cr.f.other"), cnt: diff.filter((d) => !d.lang).length },
                 ]}
               />
@@ -329,14 +331,14 @@ function ReviewScreen({ kind, entityKey }: { kind: ContentKind; entityKey: strin
             <fieldset className="fs field">
               <legend className="field-label">{t("cr.locales")}</legend>
               <div className="row">
-                {(["ru", "uz"] as const).map((l) => (
+                {locales.map((l) => (
                   <label key={l} className="check">
                     <input type="checkbox" checked={checks[l]} onChange={(e) => setChecks((c) => ({ ...c, [l]: e.target.checked }))} data-testid={`rv-check-${l}`} />
                     <span>{t("cr.localeChecked", { l: l.toUpperCase() })}</span>
                   </label>
                 ))}
               </div>
-              <span className="hint">{t("cr.localesHint")}</span>
+              <span className="hint">{locales.includes("uz") ? t("cr.localesHint") : t("uz.reviewRuOnly")}</span>
             </fieldset>
             <div className="field">
               <label htmlFor="rv-note" className="req">

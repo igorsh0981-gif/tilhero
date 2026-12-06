@@ -30,6 +30,23 @@ def loc(ru: str, uz: str) -> Localized:
     return {"ru": ru, "uz": uz}
 
 
+# спринт 11 (INTERNAL_API §0, К5): локали текстов контента пары по умолчанию (ru-en, ru-zh); у ru-uz — только ru
+UI_LOCALES: tuple[str, ...] = ("ru", "uz")
+# изучаемые языки сессии (plan.lang): нет поля — английский
+TARGET_LANGS: tuple[str, ...] = ("en", "zh", "uz")
+
+
+def content_locale(locale: str, locales: tuple[str, ...] = UI_LOCALES) -> str:
+    """Локаль контента сессии (§0): локаль интерфейса, если она есть у пары, иначе первая локаль пары (ru-uz — ru).
+    Ей выбираются переводы в вариантах, explain_locale коуча и locale оценщика (ответ не раскрывается переводом)."""
+    return locale if locale in locales else (locales[0] if locales else "ru")
+
+
+def script_invalid() -> ApiError:
+    """Спринт 11 (Уточнение 7, AnswerInvalidScriptDetails): свободный ответ занятия uz не латиницей."""
+    return ApiError(422, "ANSWER_INVALID", "Пишите латиницей", {"field": "text", "reason": "script"})
+
+
 # ---------------------------------------------------------------- ошибки
 
 

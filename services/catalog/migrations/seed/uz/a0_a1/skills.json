@@ -1,0 +1,710 @@
+[
+  {
+    "skill_id": "uz.a0.listening.vowels",
+    "course_id": "uz-core",
+    "area": "listening",
+    "title": {
+      "ru": "Гласные и ударение",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Слышать и произносить шесть гласных, ставить ударение на последний слог",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.sounds"
+    ]
+  },
+  {
+    "skill_id": "uz.a0.reading.special-letters",
+    "course_id": "uz-core",
+    "area": "reading",
+    "title": {
+      "ru": "Буквы oʻ и gʻ",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Читать и различать o — oʻ, g — gʻ; понимать, что апостроф меняет слово",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [
+      "uz.a0.listening.vowels"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.sounds.letters"
+    ]
+  },
+  {
+    "skill_id": "uz.a0.listening.consonants",
+    "course_id": "uz-core",
+    "area": "listening",
+    "title": {
+      "ru": "Звуки q, x и h",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Различать k и q, x и h на слух и в словах",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [
+      "uz.a0.reading.special-letters"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.sounds"
+    ]
+  },
+  {
+    "skill_id": "uz.a0.reading.letter-pairs",
+    "course_id": "uz-core",
+    "area": "reading",
+    "title": {
+      "ru": "Sh, ch, ng и знак ʼ",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Читать сочетания sh, ch, ng и слова с разделительным знаком ʼ",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [
+      "uz.a0.listening.consonants"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.sounds.letters"
+    ]
+  },
+  {
+    "skill_id": "uz.a0.vocabulary.first-words",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Первые слова",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Узнавать и называть первые слова: семья, дом, еда, природа",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.first-words"
+    ]
+  },
+  {
+    "skill_id": "uz.a0.function.greetings",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Приветствия и вежливые слова",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Здороваться, благодарить, извиняться, отвечать «да» и «нет» и прощаться",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [
+      "uz.a0.listening.vowels"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.greetings"
+    ]
+  },
+  {
+    "skill_id": "uz.a0.function.introduce",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Представиться",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Назвать своё имя и спросить имя: Mening ismim… Ismingiz nima?",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [
+      "uz.a0.function.greetings"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.func.introduce"
+    ]
+  },
+  {
+    "skill_id": "uz.a0.grammar.question-mi",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Вопрос с -mi",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Задавать вопрос «да или нет» частицей -mi и отвечать ha / yoʻq",
+      "uz": ""
+    },
+    "level": "A0",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.mi"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.personal-endings",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Личные окончания -man, -san, -miz, -siz",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить «я студент», «вы готовы» одним словом с личным окончанием",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.personal-endings"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.negation-emas",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Отрицание emas",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить «я не студент» с emas и личным окончанием",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.grammar.personal-endings"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.emas"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.introduce",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Рассказать о себе",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Сказать, кто вы, и спросить собеседника",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a0.function.introduce"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.func.introduce"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.where-from",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Откуда вы",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Сказать, откуда вы родом и на каком языке говорите",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.function.introduce"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.countries"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.suffix-lik",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Суффикс -lik",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Образовывать «ташкентец», «самаркандец» суффиксом -lik",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.lik"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.vocabulary.jobs",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Профессии",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Называть профессии и места работы",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.jobs"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.talk-job",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Поговорить о работе",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Спросить о профессии и сказать, где вы работаете или учитесь",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.function.introduce"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.jobs"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.possessive",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Притяжательные окончания",
+      "uz": ""
+    },
+    "description": {
+      "ru": "«Мой, твой, ваш, его»: -im, -ing, -ingiz, -i / -si",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.possessive"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.talk-family",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Рассказать о семье",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рассказать о семье и спросить о родных собеседника",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.function.introduce",
+      "uz.a1.grammar.possessive"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.family"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.vocabulary.numbers",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Числа",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Считать до ста и называть количество с -ta",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a0.vocabulary.first-words"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.numbers"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.age",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Возраст",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Спросить и сказать возраст: Necha yoshdasiz?",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.numbers"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.question-words",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Вопросительные слова",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Задавать вопросы с qayer, qachon, qaysi, nechta, qancha",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.questions"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.tell-time",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Который час",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Спросить и назвать время: Soat necha? Soat uch yarim, soat yettida",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.time"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.vocabulary.days",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Дни недели",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Называть дни недели и говорить «в понедельник» — dushanba kuni",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.time"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.daily-plans",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Планы на день",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Рассказать о сегодня, завтра и вчера: bugun, ertaga, kecha … edi",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.vocabulary.days"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.time"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.present-future",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Настоящее-будущее время",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Основа + -a / -y + личное окончание: boraman, ishlaydi, ichmayman",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.present-future"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.case-da",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Падеж -da (где?)",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить, где кто-то или что-то: maktabda, menda",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.case-da"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.vocabulary.places",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Места в городе",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Называть места в городе: школа, аптека, остановка, метро",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.places"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.case-ga",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Падеж -ga (куда? кому?)",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить, куда и кому: bekatga, qishloqqa, menga",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.grammar.case-da"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.case-ga"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.directions",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Объяснить дорогу",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Спросить и объяснить дорогу: toʻgʻriga, oʻngga, chapga, yaqin, uzoq",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.vocabulary.places"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.places"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.bor-yoq",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Bor и yoʻq",
+      "uz": ""
+    },
+    "description": {
+      "ru": "«У меня есть / нет»: Menda … bor / yoʻq, Sizda … bormi?",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.grammar.case-da"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.bor-yoq"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.vocabulary.food",
+    "course_id": "uz-core",
+    "area": "vocabulary",
+    "title": {
+      "ru": "Еда и напитки",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Называть блюда, продукты и напитки, завтрак, обед и ужин",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.voc.food"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.case-ni",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Падеж -ni (кого? что?)",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Определённый предмет действия: Tuzni bering, oshni pishiradi",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.case-ni"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.ask-price",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Спросить цену",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Спросить цену, понять ответ в сумах, поторговаться и заплатить",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.vocabulary.numbers"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.shopping"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.grammar.moqchi",
+    "course_id": "uz-core",
+    "area": "grammar",
+    "title": {
+      "ru": "Хочу сделать: -moqchi",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить о желании и намерении: olmoqchiman, yemoqchimisiz?",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.grammar.present-future"
+    ],
+    "rubric_id": "r-lesson-core",
+    "diagnostic_tags": [
+      "uz.gram.moqchi"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.likes",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Нравится и люблю",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Говорить «мне нравится» и «я люблю»: Menga … yoqadi / yoqmaydi, …ni yaxshi koʻraman",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.grammar.case-ga"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.gram.yoqadi"
+    ]
+  },
+  {
+    "skill_id": "uz.a1.function.order-food",
+    "course_id": "uz-core",
+    "area": "function",
+    "title": {
+      "ru": "Заказ в чайхане",
+      "uz": ""
+    },
+    "description": {
+      "ru": "Заказать еду, попросить ещё и счёт",
+      "uz": ""
+    },
+    "level": "A1",
+    "prerequisites": [
+      "uz.a1.vocabulary.food"
+    ],
+    "rubric_id": "r-roleplay",
+    "diagnostic_tags": [
+      "uz.voc.food"
+    ]
+  }
+]

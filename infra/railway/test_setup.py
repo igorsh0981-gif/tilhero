@@ -366,3 +366,37 @@ def test_bot_token_only_bot_gateway_and_telegram_bff():
         for line in text.splitlines():  # ни под каким другим именем: значение ссылки — только shared.BOT_TOKEN
             if "shared.BOT_TOKEN" in line:
                 assert line == "BOT_TOKEN=${{shared.BOT_TOKEN}}", (name, line)
+
+
+def test_uzbek_sprint11():
+    """Спринт 11 (INTERNAL_API §6, §13–14; DEPLOYMENT §17): новых сервисов и вызовов нет. tts — узбекский выключен до
+    выбора модели (К7), хранилище озвучки — том /data/tts; memory — голос «на слух» узбекского; gamification — дуэли
+    только по списку DUEL_PAIRS (ru-zh, ru-uz закрыты, К11), NO_DUEL_PAIRS пуст. Переменные — только у своих сервисов."""
+    _, files = build()
+    tts = env_of(files, "tts")
+    assert (tts["TTS_UZ_ENABLED"], tts["TTS_UZ_ENGINE"], tts["TTS_UZ_LIVE"]) == ("false", "remote", "true")
+    assert tts["TTS_UZ_ENGINE_URL"] == "" and tts["TTS_UZ_MODEL"] == ""  # модель выбирает владелец (поток V)
+    assert tts["TTS_UZ_STORE_DIR"] == "/data/tts"
+    assert "TTS_UZ_ENGINE=fake" not in files["tts.env"]  # fake в stage/prod запрещён (settings tts)
+    assert "том `/data/tts`" in files["services.md"]
+    # ревью 🟡2: том Railway монтируется от root, tts работает от app — владельца каталога меняет точка входа образа
+    # (root только на подготовку тома, затем setpriv → app); RAILWAY_RUN_UID=0 у tts не задаётся
+    assert "RAILWAY_RUN_UID" not in tts and env_of(files, "n8n")["RAILWAY_RUN_UID"] == "0"
+    assert int(tts["TTS_UZ_STORE_MAX_MB"]) == rs.TTS_UZ_STORE_MAX_MB
+    assert rs.TTS_UZ_VOLUME_GB * 1024 >= rs.TTS_UZ_STORE_MAX_MB * 1.2  # том — лимит хранилища + запас
+    assert f"не меньше {rs.TTS_UZ_VOLUME_GB} ГБ" in files["services.md"]
+    dockerfile = (ROOT / "services/tts/Dockerfile").read_text(encoding="utf-8")
+    entrypoint = (ROOT / "services/tts/entrypoint.sh").read_text(encoding="utf-8")
+    assert 'ENTRYPOINT ["/app/entrypoint.sh"]' in dockerfile and "\nUSER " not in dockerfile
+    assert "COPY --chmod=0555 services/tts/entrypoint.sh /app/entrypoint.sh" in dockerfile
+    assert "setpriv --reuid=" in entrypoint and "--no-new-privs" in entrypoint and "/data/?*" in entrypoint
+    assert env_of(files, "memory")["REVIEW_VOICE_UZ"] == "uz-UZ"
+    game = env_of(files, "gamification")
+    assert json.loads(game["DUEL_PAIRS"]) == ["ru-en"] and json.loads(game["NO_DUEL_PAIRS"]) == []
+    owners = {"TTS_UZ_ENABLED": {"tts"}, "TTS_UZ_STORE_DIR": {"tts"}, "TTS_UZ_STORE_MAX_MB": {"tts"},
+              "REVIEW_VOICE_UZ": {"memory"},
+              "DUEL_PAIRS": {"gamification"}, "NO_DUEL_PAIRS": {"gamification"}}
+    for var, want in owners.items():
+        assert {s.name for s in rs.SERVICES if var in env_of(files, s.name)} == want, var
+    # новых сервисов нет; tts по-прежнему вызывает только catalog
+    assert rs.by_name("tts").calls == ("catalog",) and "tts-uz" not in {s.name for s in rs.SERVICES}

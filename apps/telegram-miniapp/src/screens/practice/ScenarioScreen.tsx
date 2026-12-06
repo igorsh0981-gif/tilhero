@@ -4,6 +4,7 @@ import { useApp } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { Icon } from "../../ui/Icon";
 import { Btn, cx, ErrorLine, Skeleton } from "../../ui/kit";
+import { Lc } from "../../ui/lc";
 import { Bar } from "../../ui/shell";
 import { useStartSession } from "../lessons/startSession";
 import { langOfText, targetOfText } from "../../domain/zh";
@@ -50,8 +51,8 @@ export function ScenarioScreen({ id }: { id: string }) {
               <ul className="stack tight">
                 {d.characters.map((c, i) => (
                   <li key={i} className="hrow">
-                    <span className="av s" aria-hidden="true" lang={langOfText(c.name)}>{c.name.charAt(0)}</span>
-                    <span><b lang={langOfText(c.name)}>{c.name}</b> — <span className="sub">{l(c.role)}</span></span>
+                    <span className="av s" aria-hidden="true" lang={langOfText(c.name, study.target)}>{c.name.charAt(0)}</span>
+                    <span><b lang={langOfText(c.name, study.target)}>{c.name}</b> — <span className="sub"><Lc v={c.role} /></span></span>
                   </li>
                 ))}
               </ul>
@@ -60,9 +61,9 @@ export function ScenarioScreen({ id }: { id: string }) {
             <section className="stack tight" aria-labelledby="sc-open">
               <h2 className="sec" id="sc-open">{t("sc.opening")}</h2>
               <div className="card stack tight" data-testid="sc-opening">
-                <span className="cap" lang={langOfText(d.opening.speaker)}>{d.opening.speaker}</span>
+                <span className="cap" lang={langOfText(d.opening.speaker, study.target)}>{d.opening.speaker}</span>
                 <p className="line-en">
-                  <Tl text={d.opening.line_en} target={targetOfText(d.opening.line_en)} pinyin={d.opening.line_pinyin} testId="sc-line" />
+                  <Tl text={d.opening.line_en} target={targetOfText(d.opening.line_en, study.target)} pinyin={d.opening.line_pinyin} testId="sc-line" />
                 </p>
                 {gloss ? <p className="gloss" data-testid="sc-gloss">{l(d.opening.gloss)}</p> : null}
                 <Btn variant="link" onClick={() => setGloss(!gloss)} aria-expanded={gloss} data-testid="sc-translate">
@@ -77,7 +78,7 @@ export function ScenarioScreen({ id }: { id: string }) {
                       <b>{l(r.description)}</b>
                       {/* Chinese — its own line without «»: the quotes would part from the block «pinyin above the
                           characters» (the pinyin line is wider); English — in «» as before */}
-                      {r.example_en && targetOfText(r.example_en) === "zh" ? (
+                      {r.example_en && targetOfText(r.example_en, study.target) === "zh" ? (
                         <span className="sc-ex-zh">
                           <Tl text={r.example_en} target="zh" pinyin={r.example_pinyin} testId={`sc-reply-${i}`} />
                         </span>

@@ -23,6 +23,12 @@
   английский (пример — следующий не показанный, объяснение на ru/uz с ключевыми словами и их пиньинем);
   independent_evaluator_zh — правила английского, ошибки — по словарю типичных ошибок HSK 1–2 (是很, 有…岁, 二个,
   不…过, 一个书) с цитатой из реплики и исправлением «иероглифы (пиньинь)».
+- спринт 11, агенты узбекского `*_uz`: conversation_partner_uz — намерение по пересечению слов реплики с examples_en
+  (ключ `tilhero_common.uz.uz_key`: любой апостроф и регистр, без служебных слов men, siz, va…), реплика — узбекский
+  шаблон («Yaxshi, rahmat!» / «Kechirasiz, tushunmadim. Yana bir marta ayting.»); teaching_coach_uz — как английский,
+  объяснение только по-русски (К5); independent_evaluator_uz — правила английского, ошибки — по словарю типичных
+  ошибок A1–A2 (личное окончание «Men talaba», падеж «maktabda boraman», притяжательный аффикс «Mening ism») с цитатой
+  из реплики и исправлением в каноне апострофов (коды UzEvaluatorErrorCode).
 """
 
 from __future__ import annotations
@@ -34,6 +40,7 @@ from collections.abc import Callable
 from typing import Any, Final
 
 from tilhero_ai_gateway.providers.base import ProviderError, ProviderName, ProviderRequest, ProviderResponse
+from tilhero_common.uz import canon, uz_key
 
 WORD_RE: Final = re.compile(r"[a-z0-9']+")
 STOPWORDS: Final = frozenset({
@@ -325,6 +332,90 @@ def independent_evaluator_zh(ctx: dict[str, Any]) -> dict[str, Any]:
     return {**out, "scores": scores, "confirmed_errors": found}
 
 
+# ---------------------------------------------------------------- спринт 11: агенты узбекского (*_uz)
+
+UZ_WORD_RE: Final = re.compile(r"[^\W_]+")
+UZ_STOPWORDS: Final = frozenset({"men", "sen", "siz", "u", "biz", "ular", "va", "ham", "bu", "shu", "bir", "iltimos",
+                                 "mi", "da", "ga"})
+REPLY_RECOGNIZED_UZ: Final = "Yaxshi, rahmat!"
+REPLY_UNCLEAR_UZ: Final = "Kechirasiz, tushunmadim. Yana bir marta ayting."
+_APOS: Final = "['‘’`´ʻʼ]?"
+
+
+def _uz_words(text: str) -> set[str]:
+    """Слова по ключу сравнения узбекского (любой апостроф, регистр) без служебных."""
+    return {w for w in UZ_WORD_RE.findall(uz_key(text)) if w not in UZ_STOPWORDS}
+
+
+def classify_intent_uz(learner_turn: str, transitions: list[dict[str, Any]]) -> str:
+    said = _uz_words(learner_turn)
+    best, best_score = "unclear", 0.0
+    for t in transitions:
+        for example in t.get("examples_en", []):
+            expected = _uz_words(str(example))
+            if not expected:
+                continue
+            score = len(said & expected) / len(expected)
+            if score > best_score:
+                best, best_score = str(t.get("intent")), score
+    return best if best_score >= MATCH_THRESHOLD else "unclear"
+
+
+def conversation_partner_uz(ctx: dict[str, Any]) -> dict[str, Any]:
+    transitions = (ctx.get("node") or {}).get("transitions", [])
+    intent = classify_intent_uz(str(ctx.get("learner_turn", "")), transitions)
+    unclear = intent == "unclear"
+    return {"intent": intent, "reply_en": REPLY_UNCLEAR_UZ if unclear else REPLY_RECOGNIZED_UZ,
+            "hint_offered": unclear and int(ctx.get("attempts_on_node", 0)) >= 1}
+
+
+def teaching_coach_uz(ctx: dict[str, Any]) -> dict[str, Any]:
+    lesson = ctx.get("lesson") or {}
+    examples = [str(e) for e in lesson.get("examples_en", [])]
+    shown = set(ctx.get("already_shown", []))
+    example = next((e for e in examples if e not in shown), examples[0] if examples else "Salom!")
+    words = ", ".join(str(w) for w in lesson.get("key_words", [])[:3])
+    explanation = "Посмотрите на пример и повторите его вслух, обращая внимание на окончания, — так проще запомнить."
+    if words:
+        explanation += f" Ключевые слова: {words}."
+    return {"explanation": explanation[:400], "example_en": canon(example)[:160], "example_gloss": "Пример из урока"}
+
+
+def _with_im(word: str) -> str:
+    return word + ("m" if word[-1:] in "aeiou" else "im")
+
+
+# (шаблон, исправление по совпадению, error_code, severity) — типичные ошибки A1–A2 узбекского (UzEvaluatorErrorCode)
+ERRORS_UZ: Final[tuple[tuple[re.Pattern[str], Callable[[re.Match[str]], str], str, str], ...]] = (
+    (re.compile(rf"\b([Mm]en) (talaba|shifokor|muhandis|haydovchi|o{_APOS}qituvchi)(?=[\s.,!?]|$)"),
+     lambda m: canon(f"{m.group(1)} {m.group(2)}man"), "personal_ending", "medium"),
+    (re.compile(rf"\b(maktab|uy|bozor|ish|universitet|shahar|do{_APOS}kon)da (boraman|bordim|boramiz|bordik)\b"),
+     lambda m: canon(f"{m.group(1)}ga {m.group(2)}"), "case_suffix", "medium"),
+    (re.compile(rf"\b([Mm]ening) (ism|kitob|uy|ona|ota|do{_APOS}st)(?=[\s.,!?]|$)"),
+     lambda m: canon(f"{m.group(1)} {_with_im(m.group(2))}"), "possessive_suffix", "low"),
+)
+
+
+def independent_evaluator_uz(ctx: dict[str, Any]) -> dict[str, Any]:
+    # баллы и статус — правилами английского (английские ошибки в узбекском тексте не найдутся)
+    out = independent_evaluator(ctx)
+    if out["status"] != "ok":
+        return out
+    found: list[dict[str, Any]] = []
+    for turn in ctx.get("turns", []):
+        if turn.get("speaker") != "learner":
+            continue
+        for pattern, fix, code, severity in ERRORS_UZ:
+            for m in pattern.finditer(str(turn.get("text", ""))):
+                if len(found) < 5:
+                    found.append({"turn_id": str(turn.get("turn_id")), "evidence": m.group(0)[:120],
+                                  "correction": fix(m)[:200], "error_code": code, "severity": severity})
+    scores = dict(out["scores"])
+    if "grammar" in scores:
+        scores["grammar"] = max(1, 3 - len(found))
+    return {**out, "scores": scores, "confirmed_errors": found}
+
+
 AGENTS: Final[dict[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {
     "conversation_partner": conversation_partner,
     "teaching_coach": teaching_coach,
@@ -334,6 +425,10 @@ AGENTS: Final[dict[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {
     "conversation_partner_zh": conversation_partner_zh,
     "teaching_coach_zh": teaching_coach_zh,
     "independent_evaluator_zh": independent_evaluator_zh,
+    # спринт 11
+    "conversation_partner_uz": conversation_partner_uz,
+    "teaching_coach_uz": teaching_coach_uz,
+    "independent_evaluator_uz": independent_evaluator_uz,
 }
 
 

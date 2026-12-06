@@ -329,6 +329,7 @@ describe("the rewards on the summaries: only right after the player (fresh)", ()
     key_words: [],
     next_lesson: null,
     can_review: false,
+    check: null,
   };
   it("a lesson / scenario / media / reading just finished: the rewards are polled and shown", async () => {
     const f = mount(<LessonSummaryScreen sessionId={SESSION_ID} initial={LESSON} fresh />, { "GET /v1/game/rewards": [200, READY], "GET /v1/game/summary": [200, SUMMARY] });

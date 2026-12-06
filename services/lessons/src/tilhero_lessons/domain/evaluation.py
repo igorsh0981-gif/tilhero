@@ -15,9 +15,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tilhero_lessons.clients import Evaluation
-from tilhero_lessons.domain import flow
+from tilhero_lessons.domain import flow, lesson_check
 from tilhero_lessons.domain.common import iso
-from tilhero_lessons.domain.content import Bundle, find_control_item
+from tilhero_lessons.domain.content import Bundle, content_answer, find_control_item
 from tilhero_lessons.models import Session, Step, Turn
 from tilhero_lessons.settings import Settings
 
@@ -39,9 +39,10 @@ async def turns_of(db: AsyncSession, s: Session) -> list[Turn]:
 
 def build_request(s: Session, steps: list[Step], turns: list[Turn]) -> dict[str, Any]:
     """EvaluationRequest (INTERNAL_API §3.2). Ответы — только проверки без подсказок / упражнений / повтора
-    (повторение и проверка понимания на освоение не влияют). answer — как дал ученик: индекс варианта в порядке
-    контента | строка пропуска | слова/реплики по порядку (строки) | null («не знаю»). hinted — подсказка на шаге или
-    верный ответ, уже показанный ученику в итогах прошлой сессии урока (R2-01, ref.key_seen)."""
+    (повторение и проверка понимания на освоение не влияют). answer — индекс варианта в порядке контента (показанный
+    индекс переводится по ref.options_order — M11-1) | строка пропуска | слова/реплики по порядку (строки) | null
+    («не знаю»). hinted — подсказка на шаге или верный ответ, уже показанный ученику в итогах прошлой сессии урока
+    (R2-01, ref.key_seen)."""
     answers = []
     open_answer = None
     roleplay_hints = 0
@@ -51,7 +52,7 @@ def build_request(s: Session, steps: list[Step], turns: list[Turn]) -> dict[str,
         if step.type == "item" and step.ref.get("src") in ("lesson", "exercise", "reading"):
             a = step.answer if isinstance(step.answer, dict) else {}
             answers.append({"item_id": step.payload["item"]["item_id"],
-                            "answer": None if a.get("dont_know") else a.get("answer"),
+                            "answer": None if a.get("dont_know") else content_answer(step.ref, a.get("answer")),
                             "hinted": step.hints > 0 or bool(step.ref.get("key_seen")),
                             "dont_know": bool(a.get("dont_know"))})
         elif step.type == "open_answer" and isinstance(step.answer, dict) and step.answer.get("text"):
@@ -68,7 +69,8 @@ def build_request(s: Session, steps: list[Step], turns: list[Turn]) -> dict[str,
         refs["reading"] = cv["reading"]
     return {
         "session_id": str(s.session_id), "user_id": str(s.user_id), "kind": s.kind, "pair_id": s.pair_id,
-        "audience": s.audience, "locale": s.locale,
+        # спринт 11 (К5): локаль контента пары — у ru-uz всегда ru (en, zh — локаль сессии, как раньше)
+        "audience": s.audience, "locale": flow.content_loc(s),
         "content_refs": refs,
         "answers": answers,
         "turns": [{"turn_id": t.turn_id, "speaker": t.speaker, "text": t.text, "mode": t.mode, "hinted": t.hinted,
@@ -80,8 +82,8 @@ def build_request(s: Session, steps: list[Step], turns: list[Turn]) -> dict[str,
         # оценивает); у классического урока поля нет (совместимость со старым assessment)
         **({"practice": practice} if practice else {}),
         # спринт 10 (INTERNAL_API §2.3): китайский — порядок слов склеивается без пробелов, оценщик — *_zh; у
-        # английского поля нет (тело запроса прежнее)
-        **({"target_language": "zh"} if flow.is_zh(s) else {}),
+        # английского поля нет (тело запроса прежнее); спринт 11 — "uz" (gap_fill по uz_key, оценщик *_uz)
+        **({"target_language": flow.lang(s)} if flow.lang(s) != "en" else {}),
     }
 
 
@@ -193,8 +195,10 @@ async def apply(db: AsyncSession, s: Session, b: Bundle, result: Evaluation, bef
                                     settings=settings)
 
 
-def summary_view(s: Session, next_lesson: dict[str, Any] | None) -> dict[str, Any]:
-    """LessonSummary (bff.ts)."""
+def summary_view(s: Session, next_lesson: dict[str, Any] | None, *, check_enabled: bool = True) -> dict[str, Any]:
+    """LessonSummary (bff.ts). Спринт 11 · поток R: check — «Проверка урока» (урок и «Исправить ошибки», с первого
+    ответа finish; сессии до выкладки и другие виды занятий — null). check_enabled — LESSON_CHECK_ENABLED (ревью
+    спринта 11 🟢4): false — check null и у сохранённых проверок (кнопки «Исправить ошибки» нет)."""
     summary = s.summary or {}
     return {
         "session_id": str(s.session_id), "kind": s.kind, "title": s.title, "status": s.status,
@@ -204,6 +208,8 @@ def summary_view(s: Session, next_lesson: dict[str, Any] | None) -> dict[str, An
         "key_words": list(summary.get("key_words") or []),
         "next_lesson": next_lesson,
         "can_review": bool(summary.get("can_review")) and s.status == "completed",
+        "check": (lesson_check.view(summary.get("check"), s.evaluation, completed=s.status == "completed")
+                  if check_enabled else None),
     }
 
 

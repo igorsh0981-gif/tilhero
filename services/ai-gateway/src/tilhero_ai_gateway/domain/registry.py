@@ -1,5 +1,10 @@
-"""Реестр агентов: 17 агентов LinguaFlow (ai.ts `AgentId`, INTERNAL_API §1.1) и 3 агента китайского (спринт 10:
-`*_zh`, строки добавляет миграция 0010). Источник сида таблицы `agents` (миграция 0001).
+"""Реестр агентов: 17 агентов LinguaFlow (ai.ts `AgentId`, INTERNAL_API §1.1), 3 агента китайского (спринт 10:
+`*_zh`, строки добавляет миграция 0010) и 3 агента узбекского (спринт 11: `*_uz`, миграция 0011).
+
+`AGENTS` / `AGENT_IDS` — реестр, который на новой БД вставляет миграция 0001 (агенты по спринт 10 включительно); он
+**заморожен**: миграция 0010 ставит CHECK ровно на эти 20 agent_id, лишняя строка из 0001 её бы сломала. Агенты
+следующих спринтов — свои кортежи строк (`AGENTS_0011` — строки, которые добавляет миграция 0011), полный реестр шлюза
+(модели, проверка сида, API) — `ALL_AGENTS` / `ALL_AGENT_IDS`.
 
 `llm` + `active` — агенты спринта через ai-gateway (`teaching_coach`, `conversation_partner`, `independent_evaluator`);
 `code` — логика сервисов (`learning_orchestrator` — lessons, `curriculum_planner` — learning-plan,
@@ -49,8 +54,13 @@ AGENT_IDS: Final[tuple[str, ...]] = (
     "conversation_partner_zh",
     "independent_evaluator_zh",
 )
+# Спринт 11 (К8, миграция 0011): агенты узбекского языка — отдельные версии и золотые тесты, английские и китайские не
+# меняются. Не в AGENT_IDS: его читает миграция 0001 (см. выше)
+SPRINT11_UZ_AGENTS: Final = ("teaching_coach_uz", "conversation_partner_uz", "independent_evaluator_uz")
+ALL_AGENT_IDS: Final[tuple[str, ...]] = (*AGENT_IDS, *SPRINT11_UZ_AGENTS)
 ACTIVE_LLM: Final = ("teaching_coach", "conversation_partner", "independent_evaluator", "cooperative_lesson_coach",
-                     "teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh")
+                     "teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh",
+                     *SPRINT11_UZ_AGENTS)
 
 
 def _a(agent_id: str, title: tuple[str, str], purpose: tuple[str, str], owner_role: str, implementation: str,
@@ -142,8 +152,27 @@ AGENTS: Final[tuple[dict[str, Any], ...]] = (
        "methodist", "llm", free_text=True),
 )
 
-LLM_AGENT_IDS: Final[frozenset[str]] = frozenset(a["agent_id"] for a in AGENTS if a["implementation"] == "llm")
-FREE_TEXT_AGENT_IDS: Final[frozenset[str]] = frozenset(a["agent_id"] for a in AGENTS if a["free_text"])
+# Спринт 11 (миграция 0011): строки реестра агентов узбекского — их вставляет 0011 (не 0001)
+AGENTS_0011: Final[tuple[dict[str, Any], ...]] = (
+    # узбекский язык (A0–B1, латиница) — те же формы контекста и вывода, что у английских
+    _a("teaching_coach_uz", ("Преподаватель (узбекский)", "Oʻqituvchi (oʻzbek tili)"),
+       ("Объясняет проще и даёт пример из урока узбекского: падежи и аффиксы, объяснения на русском",
+        "Oʻzbek tili darsidan soddaroq tushuntiradi va misol beradi: kelishiklar va qoʻshimchalar, izohlar rus tilida"),
+       "methodist", "llm"),
+    _a("conversation_partner_uz", ("Собеседник (узбекский)", "Suhbatdosh (oʻzbek tili)"),
+       ("Ведёт ролевую ситуацию на узбекском; ответ ученика — латиницей",
+        "Oʻzbek tilida rolli vaziyatni olib boradi; oʻquvchi lotin yozuvida javob beradi"),
+       "methodist", "llm", free_text=True),
+    _a("independent_evaluator_uz", ("Независимый оценщик (узбекский)", "Mustaqil baholovchi (oʻzbek tili)"),
+       ("Оценивает ответы на узбекском по рубрике и доказательствам; исправления — каноническая латиница",
+        "Oʻzbek tilidagi javoblarni rubrika va dalillar boʻyicha baholaydi; tuzatishlar — kanonik lotin yozuvi"),
+       "methodist", "llm", free_text=True),
+)
+# Полный реестр шлюза: строки 0001 и добавленные миграциями поздних спринтов
+ALL_AGENTS: Final[tuple[dict[str, Any], ...]] = (*AGENTS, *AGENTS_0011)
+
+LLM_AGENT_IDS: Final[frozenset[str]] = frozenset(a["agent_id"] for a in ALL_AGENTS if a["implementation"] == "llm")
+FREE_TEXT_AGENT_IDS: Final[frozenset[str]] = frozenset(a["agent_id"] for a in ALL_AGENTS if a["free_text"])
 
 # Снимок строк реестра до миграции 0004 (откат 0004 возвращает их и маршрутизацию версий этих агентов)
 AGENTS_SPRINT4: Final[tuple[dict[str, Any], ...]] = (
@@ -185,6 +214,8 @@ SPRINT7_NOT_LLM: Final = ("duel_host", "referral_integrity_reviewer")
 # Спринт 10 (миграция 0010, INTERNAL_API §6): агенты китайского — строки реестра добавляются миграцией (до неё их не
 # было; откат удаляет строки, версии, кейсы и вызовы этих агентов); версии 1 — черновики сида (накладка 0010)
 SPRINT10_ZH_AGENTS: Final = ("teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh")
+# Спринт 11 (миграция 0011, INTERNAL_API §7): агенты узбекского (SPRINT11_UZ_AGENTS, AGENTS_0011) — так же: строки
+# реестра добавляет миграция, версии 1 — черновики сида (накладка 0011), откат удаляет строки, версии, кейсы и вызовы
 
 # Модели и цены по умолчанию (PLAN «Модели по умолчанию», прайс Anthropic на 19.11.2026), $ за 1 млн токенов
 MODELS: Final[tuple[dict[str, Any], ...]] = (

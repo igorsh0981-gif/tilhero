@@ -27,6 +27,8 @@ export const ruWords = {
   "mc.choice.meaning": "Что это значит?",
   "mc.listen.instr": "Послушайте и выберите слово",
   "mc.listen.again": "Послушать ещё раз",
+  // sprint 11 (F11-1): Uzbek cannot sound now — the phrase of «на слух» as text
+  "mc.listen.noVoice": "Озвучка сейчас недоступна — прочитайте и найдите это среди вариантов:",
   "mc.pairs.left": "Английский",
   "mc.pairs.right": "Перевод",
   "mc.pairs.note": "Нажмите слово, потом его перевод. Нажмите пару ещё раз, чтобы её убрать.",

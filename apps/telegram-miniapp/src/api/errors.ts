@@ -125,6 +125,11 @@ export function consentRequiredPurpose(e: unknown): string | null {
 }
 const SERVER_FAULT = /^(INTERNAL_|ACTOR_|CALLER_)/;
 
+/** Sprint 11: 422 ANSWER_INVALID {field: "text", reason: "script"} — the free answer of Uzbek is not Latin (К8). */
+export function isScriptInvalid(e: unknown): boolean {
+  return e instanceof ApiError && e.code === "ANSWER_INVALID" && e.details.reason === "script";
+}
+
 /** The dictionary code an error is shown with (see ALIAS / SERVER_FAULT). */
 export function displayCode(err: ApiError): KnownCode {
   if (SERVER_FAULT.test(err.code)) return "SERVICE_UNAVAILABLE";
@@ -137,6 +142,8 @@ export function displayCode(err: ApiError): KnownCode {
 export function errorText(err: unknown, t: (key: MessageKey, vars?: Vars) => string, mmss: (s: number) => string): string {
   if (!(err instanceof ApiError)) return t("err.UNKNOWN");
   if (err.code === "RATE_LIMITED") return err.retryAfter != null ? t("err.RATE_LIMITED.wait", { n: Math.ceil(err.retryAfter) }) : t("err.RATE_LIMITED");
+  // sprint 11 (bff.ts AnswerInvalidScriptDetails): a free answer of Uzbek not in the Latin script
+  if (isScriptInvalid(err)) return t("err.ANSWER_INVALID.script");
   const code = displayCode(err);
   if (code === "PIN_INVALID" && err.remaining == null) return t("err.PIN_INVALID.plain");
   if (code === "RESET_CODE_INVALID" && err.remaining == null) return t("err.RESET_CODE_INVALID.plain");

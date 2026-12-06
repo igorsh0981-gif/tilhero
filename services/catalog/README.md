@@ -65,7 +65,7 @@ diagnostics); готовность теста диагностики при пе
 ## API для сервисов (`/internal/v1`, без actor)
 | Метод | Путь | Кто | Ответ |
 |---|---|---|---|
-| GET | `/pairs` | telegram-bff, learning-plan, diagnostics, lessons | `{items: LanguagePair[]}` (кроме archived) |
+| GET | `/pairs` | telegram-bff, learning-plan, diagnostics, lessons, memory | `{items: PairDirectoryItem[]}` (кроме archived; спринт 11 — `voice`: server \| device \| null = `languages[target].tts.provider`, `ui_locales` — локали контента пары) |
 | GET | `/courses/{course_id}/snapshot` | telegram-bff, learning-plan, diagnostics, lessons | `CourseSnapshot`; `ETag` = snapshot_version, `If-None-Match` → 304; 404 `COURSE_NOT_FOUND` |
 | GET | `/scenarios?audience=&goal=&level=&topic=&cursor=&limit=` | telegram-bff, lessons | `Page<ScenarioCard>` |
 | GET | `/scenarios/{id}?audience=` | telegram-bff, lessons | `ScenarioDetail` (без полного графа); 404 `SCENARIO_NOT_FOUND` |
@@ -189,6 +189,25 @@ goodbye, bye; многоточие-место убирается: «My name is �
 (`kind: reading`), затем статьи словаря из глоссариев. Нет файла — миграция ничего не делает. Откат 0005 снимает тексты
 сида и статьи, построенные только из них.
 
+## Спринт 11 — узбекский (INTERNAL_API спринта 11 §3)
+- **Язык и пара** (0009): `uz` — вариант `uz-UZ`, без голоса (`tts null`, К7); `ru-uz` — `ui_locales ["ru"]` (К5),
+  аудитории teens, adults; `en.tts.provider` — `server` (если не правили). Голос пары в `/pairs` — из «Языков»:
+  `languages.uz.tts = {provider: "server", voices: ["uz-UZ", "uz-UZ-m"]}` включает шаги «на слух» (шаг владельца).
+  У пары с курсом смена `ui_locales` — 422 `PAIR_INVALID {field: "ui_locales"}`.
+- **Локали контента** (К5): Localized контента пары проверяются по `ui_locales` — ru-uz только RU, текст в UZ —
+  `LOCALE_NOT_ALLOWED`; отметка UZ у ru-uz — `checked` (ставит система), методист отмечает только RU; готовность пары —
+  по её локалям. Статьи словаря ru-uz — перевод только RU (`gloss.uz` пустой).
+- **Проверки узбекского** — только через `tilhero_common.uz`: `UZ_SCRIPT`, `UZ_APOSTROPHE` (ошибки),
+  `UZ_SCRIPT_SUSPECT`, `UZ_APOSTROPHE_SUSPECT` (предупреждения сухой проверки), `EXAMPLE_NO_WORD` с учётом аффиксов
+  (`contains_word`; формы ключевого слова урока — из наборов курса), `VOICE_MISMATCH` (uz-*), `FORMS_INVALID`,
+  `CATEGORY_MISMATCH` (irregular). Ключ формы словаря — `uz_key`; перевод по тапу — точная форма, иначе самая длинная
+  форма статьи, с которой начинается словоформа (≥ 3 знаков: `kitobni` → `kitob`).
+- **Сид** (0010): `seed/uz/course.json` + `seed/uz/{a0_a1,a2,b1}/{modules,skills,lessons,scenarios,word_sets}.json`
+  (потоки U1–U3), публикация пары ru-uz. Каталога `seed/uz` нет — 0010 ничего не делает; каталог есть, но сид неполный
+  — **0010 падает** с перечнем недостающего (`UzSeedIncomplete`): курс публикуется только целиком. Проверка сида —
+  `tests/test_catalog_seed_uz.py` (черновик потока: `CATALOG_UZ_SEED_ROOT=<каталог с uz/>`); образец формата —
+  `tests/fixtures/uz_sample`. Откат — DEPLOYMENT §17 (вниз не делать).
+
 ## Настройки
 `SCHEDULER_TOKEN` (вход n8n; пусто — выключен; stage/prod ≥ 32), `MEDIA_EXTERNAL_SOURCES=false` (флаг
 media.external_sources: licensed / platform_embed), `RIGHTS_WARNING_DAYS=14`, `TIMEZONE=Asia/Tashkent`,
@@ -198,6 +217,8 @@ media.external_sources: licensed / platform_embed), `RIGHTS_WARNING_DAYS=14`, `T
 - Медиа «пропало» у учеников — проверьте `rights.valid_to` (Ташкент) и статус версии: `suspended` (`rights_expired`)
   ставит `catalog:tick`; продление — новая версия с новыми правами → подтверждение прав → проверка → публикация.
 - Миграция 0003 упала — в тексте ошибки список `kind:key: path CODE сообщение`; исправьте сид и повторите.
+- Миграция 0010 упала с «сид узбекского … неполный» — не все потоки контента сдали `seed/uz/*`; с ошибками
+  проверки — список `kind:key: path CODE`; прогоните `tests/test_catalog_seed_uz.py`.
 - Опубликованное правится только новой версией; откат — `rollback` к прежде опубликованной архивной версии.
 - Перевод слова «не тот» — карточка статьи: у course — `override` (или новая версия контента-источника), у methodist —
   правка, у ai — решение `correct`. Memory сбросит кеш по событию `catalog.glossary.changed.v1`.

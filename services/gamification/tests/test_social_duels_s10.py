@@ -69,7 +69,9 @@ async def test_duel_without_plan_projection_and_pair_switch(env: Env) -> None:
 
 
 async def test_chinese_pair_with_duel_sets_setting(env: Env) -> None:
-    """Настройка: пара с дуэльными наборами (NO_DUEL_PAIRS пуст) — вызов проходит по паре плана (полосы — по ней)."""
+    """Настройка: пара с дуэльными наборами — вызов проходит по паре плана (полосы — по ней). Спринт 11 (Уточнение 8,
+    решение координатора): пара открывается списком разрешённых DUEL_PAIRS (раньше — пустым NO_DUEL_PAIRS); ожидание
+    то же, меняется только рычаг."""
     a, b = uuid.uuid4(), uuid.uuid4()
     await pair(env, a, b)
     await env.plan(a, pair="ru-zh")
@@ -77,6 +79,6 @@ async def test_chinese_pair_with_duel_sets_setting(env: Env) -> None:
     await env.diag(b, "A2", pair="ru-zh")
     out = await env.challenge(a, b, 409)
     assert out["code"] == "DUELS_NOT_AVAILABLE" and out["details"] == {"pair_id": "ru-zh"}
-    env.settings.no_duel_pairs = []
+    env.settings.duel_pairs = ["ru-en", "ru-zh"]
     d = await env.challenge(a, b)
     assert d["pair_id"] == "ru-zh" and d["level_band"] == "A2"

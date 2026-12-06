@@ -36,7 +36,7 @@
  * по общим маршрутам шагов; finish / summary такой сессии — LevelCheckResult.
  */
 import { randomUUID } from "node:crypto";
-import { Type } from "@fastify/type-provider-typebox";
+import { Type, type Static } from "@fastify/type-provider-typebox";
 import type * as C from "@tilhero/contracts/bff";
 import type { ConfirmedError } from "@tilhero/contracts/ai";
 import type { Localized } from "@tilhero/contracts/content";
@@ -79,7 +79,7 @@ import {
   LessonSessionSchema,
   LocaleQuerySchema,
   LessonStepSchema,
-  LessonSummarySchema,
+  LessonSummaryDomainSchema,
   STEP_SCHEMAS,
   SimplerExplanationSchema,
   StepAnswerSchema,
@@ -419,6 +419,34 @@ export function summaryView(s: C.LessonSummary): C.LessonSummary {
     key_words: s.key_words.map((k) => ({ en: k.en, gloss: loc(k.gloss), ...opt("pinyin", k.pinyin) })),
     next_lesson: s.next_lesson ? lessonCardView(s.next_lesson) : null,
     can_review: s.can_review,
+    check: s.check ? checkView(s.check) : null,
+  };
+}
+
+/** Итоги от lessons: check — спринт 11 · поток R (lessons до выкладки поля не присылает — null). */
+const summaryOfLesson = (d: Static<typeof LessonSummaryDomainSchema>): C.LessonSummary => summaryView({ ...d, check: d.check ?? null });
+
+/** Спринт 11 · поток R: «Проверка урока» — только поля контракта; у верного задания нет верного ответа и типа ошибки. */
+export function checkView(c: C.LessonCheck): C.LessonCheck {
+  const items = c.items.map((i) => ({
+    item_id: i.item_id,
+    prompt_en: i.prompt_en,
+    instruction: loc(i.instruction),
+    your_answer: i.your_answer,
+    correct: i.correct,
+    hinted: i.hinted,
+    correct_answer: i.correct ? null : i.correct_answer,
+    error_type: i.correct ? null : i.error_type,
+  }));
+  const correct = items.filter((i) => i.correct).length;
+  return {
+    mode: c.mode,
+    total: items.length,
+    correct,
+    rule: c.rule ? loc(c.rule) : null,
+    items,
+    can_fix: c.can_fix && correct < items.length,
+    ...opt("lang", c.lang),
   };
 }
 
@@ -452,7 +480,7 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
   const summaryOf = (raw: unknown): C.LessonSummary | C.LevelCheckResult =>
     raw && typeof raw === "object" && !("kind" in raw) && "band" in raw
       ? levelCheckView(expectShape(log, LESSONS, "level_check_result", LevelCheckResultSchema, raw))
-      : summaryView(expectShape(log, LESSONS, "lesson_summary", LessonSummarySchema, raw));
+      : summaryOfLesson(expectShape(log, LESSONS, "lesson_summary", LessonSummaryDomainSchema, raw));
 
   /**
    * Спринт 9 (бэклог QA спринта 4): ключ идемпотентности «Объясни проще» для lessons. Нажатие получает новый ключ; если
@@ -864,6 +892,30 @@ export function lessonsRoutes(app: App, ctx: BffContext): void {
       const key = idempotencyKey(req, true)!;
       const { kids, ro } = await asLearnerOf(authOf(req));
       return reply.code(201).send(sessionOf(await lessons.json("POST", `${sess(req.params.id)}/review`, { ...ro, idempotencyKey: key }), kids));
+    },
+  );
+
+  // ---------------------------------------------------------------- спринт 11 · поток R: «Исправить ошибки»
+  app.post(
+    "/v1/sessions/:id/fix",
+    {
+      config: user,
+      schema: {
+        tags: ["lessons"],
+        summary: "«Исправить ошибки» из итогов — неверные задания «Проверки урока» ещё раз, правильность сразу, без новой оценки",
+        description:
+          "Idempotency-Key (UUID) обязателен. → LessonSession kind review; итог (finish) — LessonSummary.check с mode fix " +
+          "(«Исправлено N из M»). 409 SESSION_ACTIVE; 409 NOTHING_TO_REVIEW — исправлять нечего (check.can_fix = false).",
+        security: BEARER,
+        params: IdParamsSchema,
+        headers: IdempotencyHeadersSchema,
+        response: { 201: LessonSessionSchema, ...errorResponses(401, 404, 409, 410, 423) },
+      },
+    },
+    async (req, reply) => {
+      const key = idempotencyKey(req, true)!;
+      const { kids, ro } = await asLearnerOf(authOf(req), req);
+      return reply.code(201).send(sessionOf(await lessons.json("POST", `${sess(req.params.id)}/fix`, { ...ro, idempotencyKey: key }), kids));
     },
   );
 

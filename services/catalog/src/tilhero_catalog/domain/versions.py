@@ -13,6 +13,10 @@ rollback {to_version} — опубликовать прежде опублико
 событие catalog.version.published.v1. Публикация и откат урока, медиа, текста для чтения и набора слов (спринт 9)
 строят статьи словаря курса (domain/glossary_build.py, та же транзакция) — изменения статей →
 catalog.glossary.changed.v1. Снятие с публикации словарь не меняет (статьи и выученные карточки остаются).
+
+Спринт 11 (К5, INTERNAL_API §3.3): отметки локалей черновика и проверки методиста — по локалям контента пары
+(`ui_locales`; ru-uz — только RU); локаль вне пары хранится как `checked` (ставит система). Урок курса uz получает в
+контекст проверки наборы слов своего курса: их `forms` — формы ключевых слов урока для EXAMPLE_NO_WORD.
 """
 
 from __future__ import annotations
@@ -53,15 +57,18 @@ from tilhero_catalog.domain.glossary_build import build_for_version, emit_change
 from tilhero_catalog.domain.scenario_test import run_test
 from tilhero_catalog.domain.validation import (
     DOWN_REFS,
+    LOCALES,
     Issue,
     Mode,
     Ref,
     RefContext,
+    content_pair,
     down_refs_of,
     locale_state,
     normalized,
     parse_schema,
     refs_of,
+    target_language,
     validate,
 )
 from tilhero_catalog.domain.validation import check as check_payload
@@ -191,6 +198,38 @@ async def published_payloads(session: AsyncSession, refs: Iterable[Ref],
     return out
 
 
+async def course_word_sets(session: AsyncSession, course_id: str) -> dict[Ref, dict[str, Any]]:
+    """Спринт 11: последние версии наборов слов курса (любой статус)."""
+    out: dict[Ref, tuple[int, dict[str, Any]]] = {}
+    rows = (await session.execute(select(CV.key, CV.version, CV.payload).where(
+        CV.kind == "word_set", CV.payload["course_id"].astext == course_id))).all()
+    for key, version, payload in rows:
+        cur = out.get(("word_set", key))
+        if cur is None or version > cur[0]:
+            out[("word_set", key)] = (version, payload)
+    return {ref: payload for ref, (_, payload) in out.items()}
+
+
+async def content_locales_of(session: AsyncSession, kind: str, payload: dict[str, Any]) -> tuple[str, ...]:
+    """Спринт 11 (К5, §3.3): локали текстов ученику тела — ui_locales пары контента (курс, модуль, урок, навык, набор —
+    по паре курса; сценарий — pair_id); у рубрик, медиа, текстов — ru, uz. Для отметок локалей черновика."""
+    if kind not in PAIR_AWARE_KINDS:
+        return LOCALES
+    ctx = RefContext(mode="submit", today=date.today())
+    if kind in ("lesson", "word_set", "skill", "module"):
+        course_id = str(payload.get("course_id") or "")
+        ctx.existing = await latest_payloads(session, [("course", course_id)])
+    pair_id = content_pair(kind, payload, ctx)
+    if pair_id is None:
+        return LOCALES
+    row = (await session.execute(select(LanguagePairRow.target, LanguagePairRow.ui_locales)
+                                 .where(LanguagePairRow.pair_id == pair_id))).one_or_none()
+    if row is not None:
+        ctx.pair_targets = {pair_id: str(row.target)}
+        ctx.pair_locales = {pair_id: [str(x) for x in row.ui_locales or []]}
+    return ctx.locales_of(pair_id)
+
+
 async def latest_test_run(session: AsyncSession, row: ContentVersion) -> dict[str, Any] | None:
     """Последний прогон этой версии, если он сделан по текущему телу (иначе устарел → null)."""
     if row.kind != "scenario":
@@ -211,10 +250,16 @@ async def load_context(session: AsyncSession, kind: str, payload: dict[str, Any]
                      existing=await latest_payloads(session, refs, all_of),
                      published=await published_payloads(session, refs, all_of))
     if kind in PAIR_AWARE_KINDS:
-        # курс — пара существует; сценарий (спринт 10) — тоже; урок, набор слов — изучаемый язык пары курса
-        rows = (await session.execute(select(LanguagePairRow.pair_id, LanguagePairRow.target))).all()
+        # курс — пара существует; сценарий (спринт 10) — тоже; урок, набор слов — изучаемый язык пары курса;
+        # спринт 11 — локали контента пары (ui_locales, К5)
+        rows = (await session.execute(select(LanguagePairRow.pair_id, LanguagePairRow.target,
+                                             LanguagePairRow.ui_locales))).all()
         ctx.pairs = {str(r.pair_id) for r in rows}
         ctx.pair_targets = {str(r.pair_id): str(r.target) for r in rows}
+        ctx.pair_locales = {str(r.pair_id): [str(x) for x in r.ui_locales or []] for r in rows}
+        if kind == "lesson" and target_language(kind, payload, ctx) == "uz":
+            # спринт 11: формы ключевых слов урока uz — из наборов слов курса (у KeyWord форм нет)
+            ctx.existing.update(await course_word_sets(session, str(payload.get("course_id") or "")))
     blob = payload.get("audio_blob_id") if kind == "media_asset" else None
     if isinstance(blob, str):
         try:
@@ -357,9 +402,10 @@ async def create(session: AsyncSession, kind: str, raw_payload: Any, actor: Acto
         raise conflict("CONTENT_KEY_EXISTS", f"{kind} «{key}» уже существует — создайте новую версию",
                        {"kind": kind, "key": key})
     now = utcnow()
+    locales = await content_locales_of(session, kind, payload)
     row = CV(id=uuid.uuid4(), kind=kind, key=key, version=1, status="draft", payload=payload,
              payload_hash=payload_hash(payload), author_id=actor.id, editors=[actor.id], created_at=now,
-             updated_by=actor.id, updated_at=now, locale_checks=locale_state(model))
+             updated_by=actor.id, updated_at=now, locale_checks=locale_state(model, locales))
     session.add(row)
     await session.execute(insert(ContentPointer).values(kind=kind, key=key, published_version=None,
                                                         previous_version=None)
@@ -379,7 +425,8 @@ async def new_version(session: AsyncSession, kind: str, key: str, from_version: 
                        {"version": open_version})
     max_version = int(await session.scalar(select(func.max(CV.version)).where(CV.kind == kind, CV.key == key)) or 0)
     model, _ = parse_schema(kind, src.payload)
-    checks = locale_state(model) if model is not None else {"ru": "draft", "uz": "draft"}
+    locales = await content_locales_of(session, kind, src.payload)
+    checks = locale_state(model, locales) if model is not None else {"ru": "draft", "uz": "draft"}
     now = utcnow()
     row = CV(id=uuid.uuid4(), kind=kind, key=key, version=max_version + 1, status="draft", payload=dict(src.payload),
              payload_hash=src.payload_hash, author_id=actor.id, editors=[actor.id], created_at=now,
@@ -413,7 +460,7 @@ async def update_draft(session: AsyncSession, kind: str, key: str, version: int,
     before_hash, rights_reset = row.payload_hash, row.rights_approved_at is not None
     row.payload = payload
     row.payload_hash = new_hash
-    row.locale_checks = locale_state(model)
+    row.locale_checks = locale_state(model, await content_locales_of(session, kind, payload))
     row.updated_by = actor.id
     row.updated_at = utcnow()
     if actor.id not in row.editors:
@@ -463,16 +510,19 @@ async def review(session: AsyncSession, kind: str, key: str, version: int, *, de
         raise conflict("VERSION_NOT_IN_REVIEW", "Версия не на проверке", {"status": row.status})
     if actor.id in (row.editors or []) or actor.id == row.author_id:
         raise conflict("SELF_REVIEW", "Автор не проверяет свою версию — нужен другой методист")
+    # спринт 11 (К5, §3.3): отметки — только по локалям контента пары; локаль вне пары — checked (система)
+    locales = await content_locales_of(session, kind, row.payload)
     if decision == "approve":
         missing = [Issue(f"locale_checks.{lang}", "LOCALE_NOT_CHECKED", f"Отметьте проверку {lang.upper()}")
-                   for lang in ("ru", "uz") if locale_checks.get(lang) != "checked"]
+                   for lang in locales if locale_checks.get(lang) != "checked"]
         if missing:
             raise content_invalid(missing)
         row.status = "approved"
-        row.locale_checks = {"ru": "checked", "uz": "checked"}
+        row.locale_checks = {lang: "checked" for lang in LOCALES}
     else:
         row.status = "draft"
-        row.locale_checks = {"ru": locale_checks.get("ru", "draft"), "uz": locale_checks.get("uz", "draft")}
+        row.locale_checks = {lang: locale_checks.get(lang, "draft") if lang in locales else "checked"
+                             for lang in LOCALES}
     row.reviewer_id = actor.id
     row.reviewed_at = utcnow()
     row.review_note = note

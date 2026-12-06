@@ -11,6 +11,7 @@ import { Btn, cx, Pill } from "../../ui/kit";
 import { joinWords, textLangOf, type Target } from "../../domain/zh";
 import { Tl } from "../../ui/zh";
 import { showToast } from "../../ui/overlays";
+import { quietSpeechFailure, useSpeechMode, type SpeechMode } from "../../state/speechMode";
 
 /** Strength of a card: bars AND a word (never colour alone); the full phrase for screen readers. */
 export function Strength({ value, compact }: { value: CardStrength; compact?: boolean }) {
@@ -70,13 +71,15 @@ export function SpeakButton(props: { text: string; voice?: SpeechVariant; label?
   const alive = useRef(true);
   const voice = props.voice ?? "en-GB";
   const speed: SpeechSpeed = props.kid ? "slow" : "normal";
+  // sprint 11 (К7): Uzbek without the server voice — the device voice, or no button at all (F11-1: per phrase)
+  const mode = useSpeechMode(voice, props.text);
   useEffect(() => {
     alive.current = true;
-    if (props.text) void prefetchSpeech(props.text, voice, speed);
+    if (props.text && mode === "server") void prefetchSpeech(props.text, voice, speed);
     return () => {
       alive.current = false;
     };
-  }, [props.text, voice, speed]);
+  }, [props.text, voice, speed, mode]);
   useEffect(() => () => stopSpeech(), []);
   /** Synchronous in the tap handler (iOS). */
   const play = () => {
@@ -85,15 +88,22 @@ export function SpeakButton(props: { text: string; voice?: SpeechVariant; label?
     setPhase("waiting");
     playSpeech(props.text, voice, {
       speed,
+      deviceOnly: mode === "device",
       onStart: () => {
         if (alive.current) setPhase("playing");
       },
     })
-      .catch((e: unknown) => showToast(e instanceof SpeechUnavailableError ? t("mem.noVoice") : errorText(e, t, fmt.mmss)))
+      .catch((e: unknown) => {
+        // sprint 11: Uzbek — 503 of tts and no device voice: no error, the button goes away (F11-1: VOICE_NOT_PREPARED —
+        // only this phrase)
+        if (quietSpeechFailure(voice, e, props.text)) return;
+        showToast(e instanceof SpeechUnavailableError ? t("mem.noVoice") : errorText(e, t, fmt.mmss));
+      })
       .finally(() => {
         if (alive.current) setPhase("idle");
       });
   };
+  if (mode === "none" || mode === "checking") return null;
   const label = props.label ?? t("mem.listen");
   if (props.big) {
     return (
@@ -115,6 +125,51 @@ export function SpeakButton(props: { text: string; voice?: SpeechVariant; label?
       <Icon name="volume" size={18} />
       {loading ? t("sp.loading") : label}
     </button>
+  );
+}
+
+/**
+ * Sprint 11 (review F11-1): how a step «на слух» shows its phrase — `sound` (the big button), `wait` (the mode is being
+ * found out: the device voice or a probe of the server), `text` (Uzbek cannot sound now: the server voice failed or this
+ * phrase is not prepared, and the device has no Uzbek voice). `text` sticks for the phrase: a probe that brings the
+ * voice back later does not swap the text under the learner. English and Chinese are always `sound`.
+ */
+export function useListenView(voice: SpeechVariant, text: string): { view: "sound" | "wait" | "text"; mode: SpeechMode } {
+  const mode = useSpeechMode(voice, text);
+  const [silentFor, setSilentFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (mode === "none") setSilentFor(text);
+  }, [mode, text]);
+  const view = mode === "none" || silentFor === text ? "text" : mode === "checking" ? "wait" : "sound";
+  return { view, mode };
+}
+
+/**
+ * Sprint 11 (review F11-1): the phrase of a step «на слух» as text, with a plain note — the step becomes reading instead
+ * of «Послушать ещё раз» without a button and a guess (lessons fix «на слух» in the plan at the start, so a failure of
+ * tts in the middle of a lesson or «Повторения» leaves such steps). The answer is checked by the server as usual.
+ */
+export function ListenAsText({ text, target, testId }: { text: string; target: Target; testId: string }) {
+  const { t } = useI18n();
+  return (
+    <div className="card pen notice listen-text" role="note" data-testid={testId}>
+      <Icon name="info" size={20} />
+      <div className="stack tight">
+        <p className="sub ink">{t("mc.listen.noVoice")}</p>
+        <b className="listen-phrase" lang={textLangOf(target)} data-testid={`${testId}-phrase`}>
+          {text}
+        </b>
+      </div>
+    </div>
+  );
+}
+
+/** The place of the big button while the mode is found out (no label without a button, no jump when it comes). */
+export function ListenWait({ testId }: { testId: string }) {
+  return (
+    <div className="listen" aria-busy="true" data-testid={testId}>
+      <span className="listen-btn listen-ph" aria-hidden="true" />
+    </div>
   );
 }
 

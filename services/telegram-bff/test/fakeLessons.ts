@@ -28,7 +28,8 @@ interface Sess {
   cursor: number;
   results: Map<string, { body: string; result: StepResult & Record<string, unknown> }>;
   retried: boolean;
-  summary: (LessonSummary & Record<string, unknown>) | (LevelCheckResult & Record<string, unknown>) | null;
+  /** итоги, как их присылает lessons (спринт 11 · поток R: check — только у lessons после выкладки) */
+  summary: (Omit<LessonSummary, "check"> & Record<string, unknown>) | (LevelCheckResult & Record<string, unknown>) | null;
   /** спринт 9: уровень урока, «Слишком сложно» и «Как вам урок?» */
   level: "A0" | "A1" | "A2";
   tooHard: boolean;
@@ -56,7 +57,7 @@ export const STAGES5 = [
 ];
 
 /** Итоги урока сессии (у «Проверки уровня» — LevelCheckResult, не итоги урока). */
-const lessonSummary = (s: Sess): LessonSummary | null => (s.summary && s.view.kind !== "level_check" ? (s.summary as LessonSummary) : null);
+const lessonSummary = (s: Sess): LessonSummary | null => (s.summary && s.view.kind !== "level_check" ? (s.summary as unknown as LessonSummary) : null);
 
 export class FakeLessons {
   readonly sessions = new Map<string, Sess>();
@@ -68,6 +69,8 @@ export class FakeLessons {
   leakFeedback = false;
   /** подмена ответа GET current (тест «не по контракту») */
   currentOverride: ((s: Sess) => unknown) | null = null;
+  /** спринт 11 · поток R: «Проверка урока» в итогах (как прислал lessons); undefined — lessons до выкладки (поля нет) */
+  summaryCheck: unknown = undefined;
   /** элементы истории не по контракту */
   badHistoryItem = false;
   /** «Объясни проще»: платные вызовы ИИ и ответы по Idempotency-Key (сессия:ключ) */
@@ -292,7 +295,7 @@ export class FakeLessons {
     return s;
   }
 
-  private summaryOf(s: Sess): LessonSummary & Record<string, unknown> {
+  private summaryOf(s: Sess): Omit<LessonSummary, "check"> & Record<string, unknown> {
     const evaluationId = randomUUID();
     const ev: EvaluationView & { owner: string; internal_note: string } = {
       evaluation_id: evaluationId,
@@ -339,6 +342,7 @@ export class FakeLessons {
       next_lesson: { lesson_id: "l-a1-02", module_id: "m-a1-01", title: L("Урок 2"), goal: L("Цель"), level: "A1", kind: "core", duration_min: 20, primary_skill_id: "en.func.greet", scenario_id: null, stages: STAGES5 },
       can_review: true,
       rubric_internal: { secret: SECRET },
+      ...(this.summaryCheck !== undefined ? { check: this.summaryCheck } : {}),
     };
   }
 
@@ -550,6 +554,17 @@ export class FakeLessons {
       if (!lessonSummary(s)?.can_review) return err(409, "NOTHING_TO_REVIEW");
       const rv = this.newSession(lrn, "review", kids, { lesson_id: s.view.lesson_id ?? undefined });
       this.idem.set(`${lrn}:${key}`, rv.view.session_id);
+      return json(201, rv.view);
+    }
+    // спринт 11 · поток R: «Исправить ошибки» — kind review, только при check.can_fix
+    if (action === "fix" && r.method === "POST") {
+      const key = r.headers["idempotency-key"];
+      if (!key) return err(400, "IDEMPOTENCY_KEY_REQUIRED");
+      const prev = this.idem.get(`${lrn}:fix:${key}`);
+      if (prev) return json(200, this.sessions.get(prev)!.view);
+      if (!lessonSummary(s)?.check?.can_fix) return err(409, "NOTHING_TO_REVIEW");
+      const rv = this.newSession(lrn, "review", kids, { lesson_id: s.view.lesson_id ?? undefined });
+      this.idem.set(`${lrn}:fix:${key}`, rv.view.session_id);
       return json(201, rv.view);
     }
     return err(404, "NOT_FOUND");

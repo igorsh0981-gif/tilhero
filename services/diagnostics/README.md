@@ -33,6 +33,11 @@
 - `0002_seed_tests` — `migrations/seed/*.json` → опубликованные v1 (автор `seed`) + запись аудита в outbox.
   Каждый файл проверяется валидатором `testdef.py` (тот же, что при публикации): невалидный файл — миграция падает.
   Банки: `dx-en-adult.v1.json` (90 заданий), `dx-en-kids.v1.json` (36) — от тестолога.
+- `0004_seed_zh_test` (спринт 10) — `migrations/seed/zh/*.json` → `dx-zh-adult@1` (пара ru-zh, adults).
+- `0005_seed_uz_test` (спринт 11) — `migrations/seed/uz/*.json` → `dx-uz-adult@1` (пара ru-uz, adults). Правила теста
+  пары `*-uz` в `testdef.py`: инструкция только RU (`uz: ""`, иначе `LOCALE_NOT_ALLOWED`), тексты задания — латиница в
+  каноне апострофов (`UZ_SCRIPT`, `UZ_APOSTROPHE` — `tilhero_common.uz`), пиньиня нет. Каталога или файла нет —
+  миграция ничего не публикует (банк пишет поток U4; к мержу файл обязателен, иначе нужна новая миграция).
 
 Формат файла: `{test_id, version, pair_id, audience: adults|kids, config: {areas, items_per_area, start_band,
 min_items_assessed, min_correct_per_band (по умолчанию 2), followup_items, retest_days, time_limit_min}, items: [{item_id,
