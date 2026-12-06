@@ -111,7 +111,10 @@ LLM_ACTIVE = (*LLM_AGENTS, "cooperative_lesson_coach")
 # спринт 10 (ai-gateway 0010): агенты китайского — llm/active, сид — черновики (на стенде публикуются после золотых
 # тестов на fake, как teaching_coach v2); английские агенты и их версии не меняются
 ZH_LLM = ("teaching_coach_zh", "conversation_partner_zh", "independent_evaluator_zh")
-AGENTS_TOTAL = 17 + len(ZH_LLM)
+# спринт 11 (ai-gateway 0011, registry.AGENTS_0011): агенты узбекского — тоже llm/active, сид — черновики (на стенде
+# публикует сам шлюз при старте, domain/stand.py)
+UZ_LLM = ("teaching_coach_uz", "conversation_partner_uz", "independent_evaluator_uz")
+AGENTS_TOTAL = 17 + len(ZH_LLM) + len(UZ_LLM)
 LESSON_STAGES = ["retrieval", "explanation", "roleplay", "assessment", "summary"]
 # спринт 9 (INTERNAL_API §2.1): новые сессии урока — короткий формат; этапы плана сессии по частям
 # «Слова» (retrieval, words), «Фразы» (phrases), «Диалог и проверка» (roleplay, assessment, summary)
@@ -709,7 +712,8 @@ def s_stand(c: s2.Ctx) -> None:
     for line in cleanup_leftovers():
         print(f"      уборка: {line}", flush=True)
     # сид ai-gateway: 17 агентов, 4 LLM (3 спринта 4 с опубликованной версией + коуч парного урока спринта 7),
-    # ≥ 49 золотых кейсов; ИИ включён, провайдер — fake; спринт 10 — ещё 3 LLM-агента китайского (*_zh)
+    # ≥ 49 золотых кейсов; ИИ включён, провайдер — fake; спринт 10 — ещё 3 LLM-агента китайского (*_zh), спринт 11 —
+    # 3 узбекского (*_uz)
     seed = pj("SELECT json_build_object('agents', (SELECT count(*) FROM ai_gateway.agents), 'llm', (SELECT "
               "json_agg(agent_id ORDER BY agent_id) FROM ai_gateway.agents WHERE implementation = 'llm' AND "
               "availability = 'active'), 'published', (SELECT json_object_agg(agent_id, published_version) FROM "
@@ -719,7 +723,7 @@ def s_stand(c: s2.Ctx) -> None:
               "'fake', (SELECT row_to_json(m) FROM ai_gateway.models m WHERE model_id = 'fake'))")
     coach = pj("SELECT coalesce(json_agg(status ORDER BY version), '[]') FROM ai_gateway.agent_versions WHERE "
                "agent_id = 'cooperative_lesson_coach' AND version = 1") or []
-    check(seed["agents"] == AGENTS_TOTAL and sorted(seed["llm"] or []) == sorted((*LLM_ACTIVE, *ZH_LLM))
+    check(seed["agents"] == AGENTS_TOTAL and sorted(seed["llm"] or []) == sorted((*LLM_ACTIVE, *ZH_LLM, *UZ_LLM))
           and set(seed["published"] or {}) >= set(LLM_AGENTS) and coach in (["draft"], ["published"]),
           f"сид агентов: {seed['agents']} {seed['llm']} {seed['published']}; cooperative_lesson_coach v1: {coach}")
     golden = seed["golden"] or {}
@@ -1699,7 +1703,7 @@ def s_agents(c: s2.Ctx) -> None:
     rows = {x["agent_id"]: x for x in expect(b.get("/admin/v1/ai/agents"), 200)["items"]}
     check(len(rows) == AGENTS_TOTAL, f"реестр агентов: {len(rows)}")
     llm = sorted(k for k, x in rows.items() if x["implementation"] == "llm" and x["availability"] == "active")
-    check(llm == sorted((*LLM_ACTIVE, *ZH_LLM)) and rows["learning_orchestrator"]["implementation"] == "code"
+    check(llm == sorted((*LLM_ACTIVE, *ZH_LLM, *UZ_LLM)) and rows["learning_orchestrator"]["implementation"] == "code"
           and rows["safety_quality_gate"]["implementation"] == "rules"
           and all(x["planned_sprint"] for x in rows.values() if x["availability"] == "planned")
           and rows[agent]["free_text"] is True, f"типы агентов: llm {llm}")
