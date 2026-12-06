@@ -184,6 +184,10 @@ describe("озвучка узбекского (AT-136, К7)", () => {
     h.fake.override("tts", "POST", "/internal/v1/speech", () => domainError(503, "INTERNAL_ERROR"));
     res = await post("/v1/speech", { text: "yaxshi", variant: "uz-UZ" });
     expect([res.statusCode, res.json().code]).toEqual([503, "SPEECH_UNAVAILABLE"]);
+    // английский и китайский — прежний SPEECH_UNAVAILABLE даже при коде голоса от tts (ревью бэкенда 🟢11)
+    h.fake.override("tts", "POST", "/internal/v1/speech", () => domainError(503, "VOICE_UNAVAILABLE", { variant: "zh-CN" }));
+    res = await post("/v1/speech", { text: "你好", variant: "zh-CN" });
+    expect([res.statusCode, res.json().code]).toEqual([503, "SPEECH_UNAVAILABLE"]);
   });
 });
 

@@ -105,8 +105,9 @@ export function speechRoutes(app: App, ctx: BffContext): void {
         resp = await tts.request("POST", "/internal/v1/speech", { subject: accountId, body });
       } catch (err) {
         if (err instanceof AppError && err.status === 422) throw textInvalid();
-        // спринт 11: голос uz выключен / текст не озвучен заранее — ответ tts как есть (Mini App: голос устройства)
-        if (err instanceof AppError && err.status === 503 && VOICE_CODES.has(err.code)) {
+        // спринт 11: голос uz выключен / текст не озвучен заранее — ответ tts как есть (Mini App: голос устройства);
+        // для английского и китайского — прежний SPEECH_UNAVAILABLE (ревью бэкенда 🟢11)
+        if (err instanceof AppError && err.status === 503 && VOICE_CODES.has(err.code) && UZ_VARIANTS.has(body.variant)) {
           throw new AppError(503, err.code, err.code === "VOICE_NOT_PREPARED" ? "Фраза ещё не озвучена" : "Голос временно недоступен", { variant: body.variant });
         }
         // 5xx, таймаут и сеть RawClient уже записал («domain unavailable»); прочие 4xx tts — здесь
