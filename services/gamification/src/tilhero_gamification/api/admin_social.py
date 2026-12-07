@@ -88,12 +88,13 @@ async def duel_stats(request: Request, period: Literal["today", "7d", "30d"] = Q
 @router.get("/duels", responses={**_AUTH, 400: {"description": "INVALID_CURSOR"}})
 async def duel_list(status: Literal["challenged", "declined", "expired", "accepted", "finished", "cancelled"] | None
                     = Query(default=None), cursor: str | None = Query(default=None, max_length=300),
+                    user_id: uuid.UUID | None = Query(default=None),
                     principal: Principal = Depends(staff_auth), rt: Runtime = Depends(get_runtime)
                     ) -> dict[str, Any]:
-    """Page<AdminDuelRow>, новые сверху."""
+    """Page<AdminDuelRow>, новые сверху; user_id — дуэли ученика (вызвал или вызвали) для карточки ученика."""
     require(principal, LEAGUE_READ)
     async with rt.transaction() as db:
-        return await duels.admin_list(db, status, cursor)
+        return await duels.admin_list(db, status, cursor, user_id)
 
 
 @router.get("/duels/{duel_id}", responses={**_AUTH, 404: {"description": "DUEL_NOT_FOUND"}})

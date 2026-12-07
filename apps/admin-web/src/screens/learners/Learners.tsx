@@ -10,6 +10,7 @@ import { Learners, Memory, type LearnerFilters } from "../../api/endpoints";
 import { SummaryCard } from "../memory/Summary";
 import { LearnerGameTab } from "../game/LearnerGame";
 import { LearnerSocialTab } from "../social/LearnerSocial";
+import { LearnerDuels } from "../social/LearnerDuels";
 import { LearnerBillingTab } from "../money/LearnerBilling";
 import { TIERS } from "../money/model";
 import { ApiError } from "../../api/errors";
@@ -138,6 +139,7 @@ export function LearnersPage({ openId = null }: { openId?: string | null }) {
                 <th scope="col">{t("lr.col.lang")}</th>
                 <th scope="col">{t("lr.tier")}</th>
                 <th scope="col">{t("lr.col.consent")}</th>
+                <th scope="col">{t("lr.f.created")}</th>
                 <th scope="col">{t("lr.col.activity")}</th>
                 <th scope="col" className="r">
                   {t("lr.col.tickets")}
@@ -169,6 +171,11 @@ export function LearnersPage({ openId = null }: { openId?: string | null }) {
                   <td>
                     <Pill tone={CONSENT_TONE[r.guardian_consent]}>{t(`gc.${r.guardian_consent}`)}</Pill>
                   </td>
+                  {/* the registration date (user-admin created_at — the profile from identity-consent) */}
+                  <td className="nowrap" data-testid={`lr-created-${r.user_id}`}>
+                    <div>{fmt.date(r.created_at)}</div>
+                    {Date.now() - Date.parse(r.created_at) < 30 * 86_400_000 && <div className="cell-sub">{fmt.rel(r.created_at)}</div>}
+                  </td>
                   <td className="nowrap">
                     <div>{r.last_activity_at ? fmt.rel(r.last_activity_at) : t("lr.never")}</div>
                     <div className="cell-sub">{r.onboarding_completed ? t("lr.onboarded") : t("lr.notOnboarded")}</div>
@@ -183,7 +190,7 @@ export function LearnersPage({ openId = null }: { openId?: string | null }) {
               ))}
               {!loading && !rows.length && !error && (
                 <tr>
-                  <td colSpan={8} className="empty-cell">
+                  <td colSpan={9} className="empty-cell">
                     <Empty icon="users" title={t("common.nothingFound")} text={t("common.changeFilters")} />
                   </td>
                 </tr>
@@ -640,7 +647,12 @@ export function LearnerCard({ id, onClose, onOpen }: { id: string; onClose: () =
             ))}
           {tab === "memory" && can("memory.read") && <LearnerMemoryTab id={card.user_id} />}
           {tab === "game" && can("game.read") && <LearnerGameTab id={card.user_id} />}
-          {tab === "social" && can("social.read") && <LearnerSocialTab id={card.user_id} />}
+          {tab === "social" && can("social.read") && (
+            <>
+              <LearnerSocialTab id={card.user_id} />
+              {can("league.read") && <LearnerDuels id={card.user_id} />}
+            </>
+          )}
           {tab === "billing" && can("billing.read") && <LearnerBillingTab id={card.user_id} child={card.kind === "child"} />}
           <p className="xs muted mt-16 row">
             <Icon name="shield" /> {t("lr.piiNote")}

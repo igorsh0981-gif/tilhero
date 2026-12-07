@@ -2466,7 +2466,8 @@ export interface AdminDuel extends AdminDuelRow {
   /** прежние результаты (переоценка сохраняет предыдущий) */
   history: Array<{ version: number; result: DuelResult; reason: string | null; by: StaffRef | null; at: string }>;
 }
-/** GET /admin/v1/game/duels?status=&cursor= (league.read) → Page<AdminDuelRow>
+/** GET /admin/v1/game/duels?status=&user_id=&cursor= (league.read) → Page<AdminDuelRow>; user_id — дуэли одного ученика
+ *    (вызвал или вызвали; вкладка «Сообщество» карточки ученика)
  *  GET /admin/v1/game/duels/{duel_id} → AdminDuel
  *  POST /admin/v1/game/duels/{duel_id}/reevaluate (league.manage, step-up) DuelReevaluateRequest → AdminDuel: только
  *    finished (иначе 409 RESULT_STATE); result_version + 1; награды исправляются обратными записями; событие

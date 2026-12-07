@@ -8,7 +8,7 @@
 import { expect, test } from "@playwright/test";
 import { openAs } from "./helpers";
 import { LEARNER } from "./fixtures/data";
-import { CASE, SANCTION } from "./fixtures/social-data";
+import { CASE, DUEL, SANCTION } from "./fixtures/social-data";
 
 test("from the learner card: «Сообщество» tab → the social card; requests without the other side; cases and sanctions", async ({ page }) => {
   const bff = await openAs(page, "support@tilhero.local", `#/users/${LEARNER.anya}`);
@@ -95,4 +95,26 @@ test("review: the learner card of a learner unknown to the community — «Уч�
   await expect(page.getByTestId("load-error")).toHaveCount(0);
   await expect(page.getByTestId("lc-social")).toHaveCount(0);
   expect(bff.calls("GET", `/social/users/${LEARNER.lola}`).length).toBeGreaterThanOrEqual(1);
+});
+
+test("the duels of a learner in the «Сообщество» tab (league.read): every side and status, the outcome for the learner; a row opens the duel", async ({ page }) => {
+  const bff = await openAs(page, "ops@tilhero.local", `#/users/${LEARNER.anya}`);
+  await page.getByTestId("lc-tab-social").click();
+  const box = page.getByTestId("lc-duels");
+  await expect(box).toContainText("Дуэли ученика");
+  await expect(page.getByTestId(`lc-duel-${DUEL.challenged}`)).toHaveAttribute("data-role", "challenger");
+  await expect(page.getByTestId(`lc-duel-${DUEL.challenged}`)).toContainText("ученик вызвал");
+  await expect(page.getByTestId(`lc-duel-${DUEL.running}`)).toContainText("ученика вызвали");
+  await expect(page.getByTestId(`lc-duel-${DUEL.won}`)).toContainText("6/10 : 8/10");
+  await expect(page.getByTestId(`lc-duel-${DUEL.won}`)).toContainText("поражение");
+  await expect(page.getByTestId(`lc-duel-${DUEL.technical}`)).toHaveCount(0); // not her duel
+  expect(bff.calls("GET", "/game/duels").length).toBeGreaterThan(0);
+  await page.getByTestId(`lc-duel-open-${DUEL.won}`).click();
+  await expect(page).toHaveURL(new RegExp(`#/leagues/duels/${DUEL.won}$`));
+});
+
+test("the learner list shows the registration date", async ({ page }) => {
+  await openAs(page, "admin@tilhero.local", "#/users");
+  await expect(page.getByTestId("learners-table").locator("thead")).toContainText("Регистрация");
+  await expect(page.getByTestId(`lr-created-${LEARNER.anya}`)).not.toBeEmpty();
 });

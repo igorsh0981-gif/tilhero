@@ -976,6 +976,12 @@ describe("лиги недели и дуэли (gamification)", () => {
     expect(page.next_cursor).toBe("d2");
     expect(page.items[1]).toMatchObject({ status: "challenged", scores: { challenger: null, opponent: null }, result: null });
     expect(h.fake.callsTo("gamification", "GET", `${IA}/game/duels`)[0]!.query).toEqual({ status: "finished", limit: "20" });
+    // дуэли ученика (карточка, вкладка «Сообщество»): user_id — в нижнем регистре; не UUID — 422 до gamification
+    const mine = await run(s, "GET /admin/v1/game/duels", { url: `${GM}/duels?user_id=${LEARNER_USER_ID.toUpperCase()}&limit=50` });
+    expect(mine.statusCode).toBe(200);
+    expect(h.fake.callsTo("gamification", "GET", `${IA}/game/duels`)[1]!.query).toEqual({ user_id: LEARNER_USER_ID.toLowerCase(), limit: "50" });
+    expect((await run(s, "GET /admin/v1/game/duels", { url: `${GM}/duels?user_id=abc` })).statusCode).toBe(422);
+    expect(h.fake.callsTo("gamification", "GET", `${IA}/game/duels`)).toHaveLength(2);
     for (const bad of [
       duelDomain({ scores: { challenger: { correct: 11, total: 10 }, opponent: null } }),
       duelDomain({ status: "running" }),

@@ -677,7 +677,8 @@ export const Leagues = {
   group: (id: string) => api.get<AdminLeagueGroup>(`/game/leagues/${enc(id)}`),
   reevaluate: (id: string, body: LeagueReevaluateRequest, idempotencyKey: string) => api.post<AdminLeagueGroup>(`/game/leagues/${enc(id)}/reevaluate`, body, { idempotencyKey }),
   release: (id: string, reason: string, idempotencyKey: string) => api.post<AdminLeagueGroup>(`/game/leagues/${enc(id)}/release-prizes`, { reason }, { idempotencyKey }),
-  duels: (status: DuelStatus | "", cursor?: string | null) => api.get<Page<AdminDuelRow>>("/game/duels", { query: { status, cursor, limit: 50 } }),
+  /** userId — the duels of one learner (challenged or was challenged): the «Сообщество» tab of the learner card */
+  duels: (status: DuelStatus | "", cursor?: string | null, userId?: string) => api.get<Page<AdminDuelRow>>("/game/duels", { query: { status, cursor, user_id: userId, limit: 50 } }),
   duel: (id: string) => api.get<AdminDuel>(`/game/duels/${enc(id)}`),
   reevaluateDuel: (id: string, body: DuelReevaluateRequest, idempotencyKey: string) => api.post<AdminDuel>(`/game/duels/${enc(id)}/reevaluate`, body, { idempotencyKey }),
 };
