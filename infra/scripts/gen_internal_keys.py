@@ -22,6 +22,7 @@ SERVICES = [
     "assessment",
     "ai-gateway",
     "tts",  # релиз 4.1: проверяет токены telegram-bff и ai-gateway; спринт 10: вызывает catalog (подсказки чтения)
+    "tts-uz",  # релиз 11.1: синтез узбекского (SpeechT5-uz + HiFi-GAN), принимает токены только от tts
     "memory",  # спринт 5: словарь, повторения FSRS, проверки удержания (вызывает catalog, assessment, ai-gateway, identity-consent)
     "gamification",  # спринт 6: игра и герои (сам никого не вызывает: начисления — по событиям)
     "billing",  # спринт 8: деньги (вызывает identity-consent, gamification, telegram-bot-gateway /stars/*)

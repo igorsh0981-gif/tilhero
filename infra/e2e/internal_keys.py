@@ -43,6 +43,7 @@ ISSUERS = (
     "memory",  # спринт 5: память и повторения (вызывает catalog, assessment, ai-gateway, identity-consent)
     "gamification",  # спринт 6: игра и герои (никого не вызывает; издатель событий game.*)
     "billing",  # спринт 8: деньги (вызывает identity-consent, gamification, bot-gateway /stars/*; издатель billing.*)
+    "tts-uz",  # релиз 11.1: синтез узбекского (на стенде не запускается — набор издателей совпадает с gen_internal_keys)
 )
 
 
