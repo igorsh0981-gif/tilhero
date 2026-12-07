@@ -249,6 +249,7 @@ TTS_UZ_VOLUME_GB = 3
 # сверяет с tilhero_tts_uz.settings) — у tts это же значение ссылкой на переменную tts-uz. Память — пик RSS стенда
 # ≈ 1,5–1,6 ГБ с запасом
 TTS_UZ_MODEL = "speecht5-uz-664ef00.hifigan-bb6f429.xv-slt-bdl"
+TTS_ZH_VOICES = ("zf_040", "zm_010")  # китайский: женский (zh-CN), мужской (zh-CN-m) — выбор владельца 07.12.2026
 TTS_UZ_VOICES = ("slt", "bdl")
 TTS_UZ_MEMORY_GB = 3
 
@@ -359,6 +360,9 @@ def service_env(svc: Service, sec: Secrets, *, env: str, app_link: str, bot_user
         lines += ["TTS_UZ_ENABLED=true", "TTS_UZ_ENGINE=remote", "TTS_UZ_MODEL=${{tts-uz.TTS_UZ_MODEL}}",
                   "TTS_VOICE_UZ_UZ=uz-UZ", "TTS_VOICE_UZ_UZ_M=uz-UZ-m", "TTS_UZ_AUTOWARM=true",
                   "TTS_UZ_STORE_DIR=/data/tts", f"TTS_UZ_STORE_MAX_MB={TTS_UZ_STORE_MAX_MB}", "TTS_UZ_LIVE=true"]
+        # 07.12.2026: женский голос китайского — zf_040 (выбор владельца по прослушиванию всех 100 дикторов Kokoro
+        # v1.1-zh), мужской — прежний zm_010; в коде по умолчанию — zf_001 / zm_010 (services/tts/README.md)
+        lines += [f"TTS_VOICE_ZH_CN={TTS_ZH_VOICES[0]}", f"TTS_VOICE_ZH_CN_M={TTS_ZH_VOICES[1]}"]
     if svc.name == "tts-uz":  # релиз 11.1: модель и голоса (смена голоса = новый TTS_UZ_MODEL здесь, у tts — ссылкой)
         lines += ["TTS_UZ_ENGINE=speecht5", f"TTS_UZ_VOICE_XVECTOR={TTS_UZ_VOICES[0]}",
                   f"TTS_UZ_VOICE_M_XVECTOR={TTS_UZ_VOICES[1]}", f"TTS_UZ_MODEL={TTS_UZ_MODEL}"]

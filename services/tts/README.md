@@ -250,7 +250,7 @@ progress` раз в `TTS_UZ_WARM_LOG_EVERY` (100) записей, итог `uz a
 | `TTS_ZH_ENABLED` | `true` | спринт 10: `false` — китайский 503, английский работает |
 | `TTS_ZH_MODEL_DIR` / `TTS_ZH_MODEL` | `/app/kokoro` / `kokoro-v1.1-zh.onnx` | fp32; `kokoro-v1.1-zh.fp16.onnx` / `.int8.onnx` — вместе с build-arg `KOKORO_MODEL` |
 | `TTS_ZH_VOICES` / `TTS_ZH_VOCAB_CONFIG` | `voices-v1.1-zh.bin` / — | словарь фонем встроен в модель релиза v1.1; config.json — только для старого экспорта |
-| `TTS_VOICE_ZH_CN` / `TTS_VOICE_ZH_CN_M` | `zf_001` / `zm_010` | любой `zf_*` / `zm_*` из файла голосов |
+| `TTS_VOICE_ZH_CN` / `TTS_VOICE_ZH_CN_M` | `zf_001` / `zm_010` | любой `zf_*` / `zm_*` из файла голосов; в prod с 07.12.2026 — `zf_040` / `zm_010` (выбор владельца по прослушиванию, `infra/railway/setup.py`) |
 | `TTS_ZH_SPEED_NORMAL` / `_SLOW` | 1.0 / 0.8 | скорость Kokoro (> 1 — быстрее) |
 | `TTS_ZH_CONCURRENCY` / `TTS_ZH_THREADS` | 1 / 2 | синтезов китайского одновременно (своя очередь) / потоков ONNX Runtime |
 | `TTS_ZH_LARGE_PINYIN` | `true` | словарь фраз pypinyin_dict (≈ 200 МБ памяти) |

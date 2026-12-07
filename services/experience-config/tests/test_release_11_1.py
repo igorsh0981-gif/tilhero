@@ -1,7 +1,8 @@
 """Релиз 11.1 «Голос узбекского»: «Что нового» публикуется при выкладке (миграция 0015, требование владельца — каждый
 релиз с заметкой и иллюстрацией). Заметка s11-voice — подростки и взрослые (на «вы»); детской нет — курс узбекского
 только 14+ (К11). Узбекский теперь звучит: слова, фразы и диалоги озвучены (сервис синтеза tts-uz), появились задания
-на слух; переход «Уроки», иллюстрация s11-voice из каталога; узбекский текст — в каноне апострофов (oʻ gʻ — U+02BB,
+на слух; у китайского — новый женский голос (zf_040); переход «Уроки», иллюстрация s11-voice из каталога;
+узбекский текст — в каноне апострофов (oʻ gʻ — U+02BB,
 К2); названия экранов — как в Mini App; деньги не упоминаются; событие публикации и аудит — как у публикации
 сотрудником; ученик 14+ видит заметку один раз, ребёнок — не видит; откат снимает только s11-voice; повторный подъём
 не дублирует; метка, занятая сотрудником, — выкладка падает до «В архив». Выкладка — последней, когда голос включён
@@ -45,12 +46,14 @@ VOICE = "s11-voice"
 BEFORE_RELEASE = "2026-12-01T07:00:00Z"  # занимается с 01.12: после выкладки 9 (29.11), до выкладки 11 и 11.1
 PUBLISHED = "experience.release_note.published.v1"
 AUDIT = "admin.audit.recorded.v1"
-TITLE = {"ru": "Узбекский теперь звучит", "uz": "Oʻzbek tili endi ovozli"}
-# (иконка, переход, заголовок RU, заголовок UZ): озвучка слов и фраз, диалоги на два голоса, задания на слух
+TITLE = {"ru": "Узбекский зазвучал, у китайского — новый голос", "uz": "Oʻzbek tili ovozli, xitoy tilida — yangi ovoz"}
+# (иконка, переход, заголовок RU, заголовок UZ): озвучка слов и фраз, диалоги на два голоса, задания на слух,
+# новый голос китайского (zf_040, выбор владельца 07.12.2026)
 ITEMS = [
     ("mic", "lessons", "Слова и фразы звучат", "Soʻz va iboralar ovozli"),
     ("chat", "lessons", "Диалоги на два голоса", "Ikki ovozli suhbatlar"),
     ("book", "lessons", "Задания на слух", "Tinglab bajariladigan topshiriqlar"),
+    ("star", "lessons", "Новый голос китайского", "Xitoy tilining yangi ovozi"),
 ]
 # заметка — именно об озвучке (в заметке релиза 11 эти слова были запрещены — голос тогда не был выбран)
 VOICE_RU = re.compile(r"озвуч|голос|на слух|послушай", re.I)
@@ -149,6 +152,8 @@ async def test_release_note_published_at_deploy(env) -> None:
     instr = (miniapp("ru", "memory", "rv.listen.instr"), miniapp("uz", "memory", "rv.listen.instr"))
     assert f"«{review[0]}»" in listen["ru"] and f"«{review[1]}»" in listen["uz"]
     assert instr[0].lower() in listen["ru"].lower() and instr[1].lower() in listen["uz"].lower()
+    zh = by_title["Новый голос китайского"]
+    assert "уроках китайского" in zh["ru"] and "Xitoy tili darslari" in zh["uz"]
 
 
 async def test_segments_and_no_kids_note() -> None:
@@ -183,7 +188,7 @@ async def test_events_like_staff_publication(env) -> None:
     assert (audit.payload["action"], audit.payload["actor_type"], audit.payload["actor_id"]) == (
         "release_note.publish", "system", "system:release")
     assert audit.payload["reason"] == "Релиз 11.1: публикация при выкладке" and audit.payload["before"] is None
-    assert audit.payload["after"] == {"slug": VOICE, "status": "published", "items": 3, "audience": "existing",
+    assert audit.payload["after"] == {"slug": VOICE, "status": "published", "items": 4, "audience": "existing",
                                       "segments": {"age": ["teens", "adults"]}, "illustration": VOICE,
                                       "published_at": n["published_at"]}
     assert "звучит" not in json.dumps(audit.payload, ensure_ascii=False)  # без текстов заметки
@@ -205,7 +210,7 @@ async def test_teens_and_adults_see_note_once_kids_do_not(env) -> None:
         assert body["mode"] == "updates" and [x["slug"] for x in body["notes"]] == [VOICE], body
         note = body["notes"][0]
         assert note["title"] == TITLE[lang] and note["illustration"] == VOICE
-        assert [i["link"] for i in note["items"]] == ["lessons"] * 3
+        assert [i["link"] for i in note["items"]] == ["lessons"] * 4
         assert (await env.seen(user, [note["release_note_id"]])).status_code == 204
         assert await ids_for_me(env, user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age) == ("none", [])
         # в ленте «Что нового» 14+ — первой

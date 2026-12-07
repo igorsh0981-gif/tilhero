@@ -5,7 +5,9 @@ CONVENTIONS «Что нового в каждом релизе», образец
 14+, К11; детской заметки нет), на «вы», RU и UZ, иллюстрация s11-voice, переход `lessons` («Уроки»): узбекский теперь
 звучит — слова, фразы и диалоги озвучены (сервис синтеза tts-uz, решение владельца 07.12.2026), в уроках и «Повторении
 дня» появились задания на слух. Названия экранов — как в Mini App («Наборы слов» — ws.title, «Повторение дня» —
-rv.title, «Послушайте и выберите» — rv.listen.instr).
+rv.title, «Послушайте и выберите» — rv.listen.instr). Четвёртый пункт — новый женский голос китайского (`zf_040`
+вместо `zf_001`, выбор владельца 07.12.2026 по прослушиванию всех 100 дикторов Kokoro v1.1-zh): заголовок заметки — об
+обоих языках.
 
 Выкладка (DEPLOYMENT §18): experience-config — последним, когда голос включён — tts-uz выложен, автопрогрев tts
 закончен и владелец выставил в «Языках» `uz` → «Озвучка: сервер». Опубликованная заметка неизменна, поэтому раньше
@@ -47,7 +49,7 @@ def _item(icon: str, link: str, title: tuple[str, str], text: tuple[str, str]) -
             "icon": icon}
 
 
-TITLE = {"ru": "Узбекский теперь звучит", "uz": "Oʻzbek tili endi ovozli"}
+TITLE = {"ru": "Узбекский зазвучал, у китайского — новый голос", "uz": "Oʻzbek tili ovozli, xitoy tilida — yangi ovoz"}
 
 # узбекский текст — латиница, oʻ / gʻ — U+02BB (канон К2); все пункты ведут в «Уроки»
 ITEMS = [
@@ -66,6 +68,11 @@ ITEMS = [
           ("В уроках и в разделе «Повторение дня» — задания на слух: послушайте и выберите, что прозвучало.",
            "Darslarda va «Kunlik takrorlash» boʻlimida — tinglab bajariladigan topshiriqlar: tinglang va nima "
            "yangraganini tanlang.")),
+    # 07.12.2026: владелец выбрал новый женский голос китайского по прослушиванию (zf_040 вместо zf_001)
+    _item("star", "lessons",
+          ("Новый голос китайского", "Xitoy tilining yangi ovozi"),
+          ("Слова, фразы и реплики персонажей-женщин в уроках китайского теперь звучат новым голосом.",
+           "Xitoy tili darslaridagi soʻz, ibora va ayol qahramonlarning gaplari endi yangi ovozda yangraydi.")),
 ]
 
 NOTES: list[dict[str, Any]] = [

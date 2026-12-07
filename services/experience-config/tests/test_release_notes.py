@@ -850,7 +850,7 @@ async def test_summary_for_dashboard(env) -> None:
     voice = await staff_note(env, "s11-voice")  # вставлена последней — «последняя опубликованная»
     assert r.json() == {"published": 12, "drafts": 2, "latest": {
         "release_note_id": voice["release_note_id"], "slug": "s11-voice",
-        "title": "Узбекский теперь звучит", "views_total": 0,
+        "title": "Узбекский зазвучал, у китайского — новый голос", "views_total": 0,
         "published_at": voice["published_at"]}}
     a = await published(env, "2026.12", audience="all")
     await create(env, note("2027.01"))
