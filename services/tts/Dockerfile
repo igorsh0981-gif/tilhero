@@ -97,6 +97,9 @@ COPY --from=build /app/.venv /app/.venv
 COPY --from=voices /voices /app/voices
 COPY --from=asr /asr /app/asr
 COPY --from=kokoro /kokoro /app/kokoro
+# Релиз 11.1: список текстов автопрогрева узбекского (TTS_UZ_AUTOWARM) — генерируется scripts/gen_uz_texts.py из сида
+COPY services/tts/data/uz_texts.json /app/data/uz_texts.json
+ENV TTS_UZ_WARM_TEXTS=/app/data/uz_texts.json
 # Спринт 11 (ревью бэкенда 🟡2): том Railway /data/tts монтируется владельцем root, а сервис работает от app (UID
 # 10001). Контейнер стартует от root только ради точки входа: она передаёт каталог хранилища (TTS_UZ_STORE_DIR, только
 # под /data/) пользователю app и запускает сервис от app через setpriv (util-linux), без новых привилегий.

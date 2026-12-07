@@ -184,6 +184,11 @@ class Runtime:
         if self.db is not None:
             await self.db.dispose()
 
+    def ready_details(self) -> dict[str, object]:
+        """Дополнительные поля ответа /health/ready (наследник Runtime; релиз 11.1: tts-uz — модель и голоса для
+        сверки вызывающим). По умолчанию нет; `status` и `checks` ими не перекрываются."""
+        return {}
+
     async def readiness(self) -> dict[str, str]:
         checks: dict[str, str] = {}
         self._readiness_errors: dict[str, str] = {}
@@ -399,7 +404,8 @@ async def ready(request: Request) -> JSONResponse:
     ok = runtime.started and all(v == "ok" for v in checks.values())
     if not ok:
         _log_degraded(runtime, checks)
-    return JSONResponse({"status": "ok" if ok else "degraded", "checks": checks}, status_code=200 if ok else 503)
+    body = {**runtime.ready_details(), "status": "ok" if ok else "degraded", "checks": checks}
+    return JSONResponse(body, status_code=200 if ok else 503)
 
 
 def create_app(

@@ -44,6 +44,7 @@ from tilhero_tts.settings import UZ_VARIANTS, ZH_VARIANTS, Settings, Variant
 from tilhero_tts.store import StoreFull, StoreUnavailable
 from tilhero_tts.synth import LanguageDisabled, Speed, Synthesizer, zh_state
 from tilhero_tts.uz import SpeechFailed, UzSpeech, VoiceNotPrepared, VoiceUnavailable, normalize_uz
+from tilhero_tts.uz.text import PREPARE_MAX_CHARS
 
 log = logging.getLogger("tilhero.tts.api")
 
@@ -172,9 +173,8 @@ async def voices(request: Request) -> dict[str, object]:
 
 
 UzVariant = Literal["uz-UZ", "uz-UZ-m"]
-# ревью спринта 11 (🟢7): прогрев кладёт звук в постоянное хранилище — только тексты, похожие на узбекский контент
-# (самый длинный текст сида uz-core — 112 знаков): узбекская латиница без чужих букв (ş ğ ç ö ü ı и пр.), ≤ 200 знаков
-PREPARE_MAX_CHARS = 200
+# ревью спринта 11 (🟢7): прогрев — только узбекская латиница без чужих букв, ≤ PREPARE_MAX_CHARS (200) знаков
+# (правила — tilhero_tts.uz.text.prepare_text, их же применяет автопрогрев релиза 11.1)
 
 
 class PrepareIn(BaseModel):

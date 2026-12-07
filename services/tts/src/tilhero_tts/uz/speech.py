@@ -14,6 +14,9 @@
 `prepare` (`POST /internal/v1/speech/prepare`, прогрев): уже в хранилище — `hit`; есть в Redis — переносится в
 хранилище (`hit`); иначе синтез без живого лимита (`TTS_UZ_PREPARE_TIMEOUT_SECONDS`, очередь общая) → хранилище и
 Redis (`miss`). Хранилища нет — 503 STORE_UNAVAILABLE, переполнено — 507 STORE_FULL.
+
+Релиз 11.1: очередь общая, но с приоритетом (`gate.PriorityGate`): ждущий живой запрос получает место раньше прогрева
+(HTTP-прогрев скриптом и автопрогрев tts — `uz/autowarm.py`); идущий синтез не прерывается.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ from redis.exceptions import RedisError
 from tilhero_tts.settings import UZ_VARIANTS, Settings, Variant
 from tilhero_tts.store import AudioStore, StoreFull, StoreUnavailable
 from tilhero_tts.uz.base import EngineUnavailable, UzSynthesizer, encode_mp3
+from tilhero_tts.uz.gate import LIVE, WARM, PriorityGate, Ticket
 
 log = logging.getLogger("tilhero.tts.uz")
 
@@ -68,6 +72,7 @@ class UzResult:
 
 @dataclass
 class _Job:
+    ticket: Ticket  # место в очереди с приоритетом (живой запрос — впереди прогрева)
     started: bool = False  # синтез занял место в очереди
     waiters: int = 0  # живых запросов, ждущих этот синтез
     keep: bool = False  # его ждёт прогрев — не снимать
@@ -81,7 +86,8 @@ class UzSpeech:
     engine: UzSynthesizer | None = None
     load_error: str | None = None
     _jobs: dict[str, _Job] = field(default_factory=dict)
-    _sem: asyncio.Semaphore | None = None
+    _gate: PriorityGate | None = None
+    closed: bool = False
 
     # ---------- состояние
 
@@ -134,26 +140,28 @@ class UzSpeech:
 
     # ---------- синтез (single-flight)
 
-    def _queue(self) -> asyncio.Semaphore:
-        if self._sem is None:  # в цикле событий приложения, а не при сборке
-            self._sem = asyncio.Semaphore(self.settings.tts_uz_concurrency)
-        return self._sem
+    def queue(self) -> PriorityGate:
+        if self._gate is None:  # в цикле событий приложения, а не при сборке
+            self._gate = PriorityGate(self.settings.tts_uz_concurrency)
+        return self._gate
 
     async def _render(self, job: _Job, k: UzKey, text: str, variant: Variant, cache: Redis | None) -> bytes:
         assert self.engine is not None
         engine = self.engine
-        async with self._queue():
+        async with job.ticket:
             job.started = True
             audio = await engine.synthesize(text, self.settings.voice_for(variant), self.settings.uz_speed(k.speed))
             mp3 = await asyncio.to_thread(encode_mp3, audio, self.settings.tts_mp3_bitrate_kbps)
         await self._cache_set(cache, k.redis_key, mp3)
         return mp3
 
-    def _job(self, k: UzKey, text: str, variant: Variant, cache: Redis | None) -> _Job:
+    def _job(self, k: UzKey, text: str, variant: Variant, cache: Redis | None, priority: int) -> _Job:
         job = self._jobs.get(k.redis_key)
         if job is not None and not job.task.done() and not job.task.cancelling():
+            if priority == LIVE:
+                job.ticket.promote()  # ждущий синтез прогрева ждёт и ученик — вперёд
             return job  # снятый, но ещё не убранный синтез не переиспользуется
-        job = _Job()
+        job = _Job(self.queue().ticket(priority))
         job.task = asyncio.create_task(self._render(job, k, text, variant, cache), name="tts-uz-synth")
         self._jobs[k.redis_key] = job
 
@@ -195,7 +203,7 @@ class UzSpeech:
             raise VoiceNotPrepared("live synthesis is off")
         if self.engine is None or not self.engine.ready():
             raise VoiceUnavailable("engine is not loaded")
-        job = self._job(k, text, variant, cache)
+        job = self._job(k, text, variant, cache, LIVE)
         job.waiters += 1
         try:
             done, _ = await asyncio.wait({job.task}, timeout=self.settings.tts_uz_live_timeout_seconds)
@@ -209,8 +217,10 @@ class UzSpeech:
 
     # ---------- прогрев
 
-    async def prepare(self, text: str, variant: Variant, speed: str, cache: Redis | None) -> dict[str, object]:
-        """→ {stored: true, cache: hit | miss, ms}. StoreUnavailable / StoreFull / VoiceUnavailable / SpeechFailed."""
+    async def prepare(self, text: str, variant: Variant, speed: str, cache: Redis | None,
+                      priority: int = WARM) -> dict[str, object]:
+        """→ {stored: true, cache: hit | miss, ms}. StoreUnavailable / StoreFull / VoiceUnavailable / SpeechFailed.
+        Синтез — с приоритетом прогрева: ждущие живые запросы получают место раньше."""
         started = time.monotonic()
         if not self.enabled:
             raise VoiceUnavailable("disabled")
@@ -230,7 +240,7 @@ class UzSpeech:
                 raise StoreFull("store is full")
             if self.engine is None or not self.engine.ready():
                 raise VoiceUnavailable("engine is not loaded")
-            job = self._job(k, text, variant, cache)
+            job = self._job(k, text, variant, cache, priority)
             job.keep = True
             done, _ = await asyncio.wait({job.task}, timeout=self.settings.tts_uz_prepare_timeout_seconds)
             if job.task not in done:
@@ -243,6 +253,7 @@ class UzSpeech:
     # ---------- остановка
 
     async def aclose(self) -> None:
+        self.closed = True
         for job in list(self._jobs.values()):
             job.task.cancel()
         for job in list(self._jobs.values()):

@@ -29,7 +29,7 @@ from tilhero_tts.uz.text import normalize_uz
 log = logging.getLogger("tilhero.tts.uz")
 
 # модули пакета, которые не адаптеры модели
-_NOT_ENGINES: Final = frozenset({"base", "fake", "remote", "speech", "text"})
+_NOT_ENGINES: Final = frozenset({"autowarm", "base", "fake", "gate", "remote", "speech", "text"})
 
 
 def create_engine(settings: Settings, client: Callable[[], ServiceClient] | None = None) -> UzSynthesizer:

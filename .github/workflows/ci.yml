@@ -33,6 +33,11 @@ permissions:
 # - Бюджет размера сборок Mini App и admin-web: после `npm run build` — `npm run size` (infra/scripts/bundle-budget.mjs):
 #   JS начальной загрузки (точка входа + modulepreload из dist/index.html) после gzip не больше бюджета в package.json
 #   приложения; разделы и экраны — отдельные чанки (React.lazy), регресс ловится здесь.
+#
+# Релиз 11.1: services/tts-uz (сервис синтеза узбекского) — в матрицах python, mypy и docker. Тесты — на fake-модели
+# (torch в workspace нет; test_tts_uz_model.py пропускается); сборка образа ставит torch 2.6.0+cpu из индекса PyTorch,
+# скачивает веса Hugging Face по закреплённым коммитам с проверкой SHA-256 и проверяет модель (selfcheck: загрузка и
+# синтез обоими голосами) — сбой любого шага валит job docker · services/tts-uz.
 env:
   CADDY_VERSION: "2.10.2"
   CADDY_SHA512: "747df7ee74de188485157a383633a1a963fd9233b71fbb4a69ddcbcc589ce4e2cc82dacf5dbbe136cb51d17e14c59daeb5d9bc92487610b0f3b93680b2646546"
@@ -61,6 +66,7 @@ jobs:
           - services/assessment
           - services/ai-gateway
           - services/tts
+          - services/tts-uz
           - services/memory
           - services/gamification
           - services/billing
@@ -148,6 +154,7 @@ jobs:
           - services/assessment
           - services/ai-gateway
           - services/tts
+          - services/tts-uz
           - services/memory
           - services/gamification
           - services/billing
@@ -266,6 +273,7 @@ jobs:
           - services/assessment
           - services/ai-gateway
           - services/tts
+          - services/tts-uz
           - services/memory
           - services/gamification
           - services/billing

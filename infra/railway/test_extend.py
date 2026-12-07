@@ -136,3 +136,29 @@ def test_extend_sprint8_billing_edge_web_pay(tmp_path: Path) -> None:
     assert bff["TELEGRAM_LOGIN_CLIENT_SECRET"] == "${{shared.TELEGRAM_LOGIN_CLIENT_SECRET}}"  # noqa: S105 — ссылка
     assert len(bff["WEB_SESSION_SECRET"]) >= 32 and "BOT_TOKEN" not in bff and "SESSION_JWT_SECRET" not in bff
     assert "billing" in json.loads(upd["identity-consent"]["INTERNAL_JWT_PUBLIC_KEYS"])
+
+
+def test_extend_release_11_1_tts_uz(tmp_path: Path) -> None:
+    """Релиз 11.1: tts-uz (VERIFY_ONLY) — свой закрытый ключ, действующий набор открытых ключей (в нём ключ tts) без
+    изменений; действующему tts — адрес сервиса синтеза и переменные движка (модель — ссылкой на tts-uz, автопрогрев);
+    остальным сервисам ничего (ключ tts-uz не раздаётся), паролей нет."""
+    sec = rs.Secrets.new()
+    env = tmp_path / "learning-plan.env"
+    env.write_text(f"SCHEDULER_TOKEN={sec.scheduler}\nINTERNAL_JWT_SECRET={sec.internal_hmac}\n")
+    pub = {n: rs.b64e(rs.public_raw(rs.private_from_seed(sec.seeds[n]))) for n in rs.JWT_ISSUERS}
+    keys = tmp_path / "public-keys.json"
+    keys.write_text(json.dumps(pub))
+    out = tmp_path / "s11-1"
+    assert extend.main(["--env-from", str(env), "--public-keys", str(keys), "--out", str(out),
+                        "--only", "tts-uz"]) == 0
+    uz = extend.env_of(out / "tts-uz.env")
+    assert json.loads(uz["INTERNAL_JWT_PUBLIC_KEYS"]) == pub and uz["INTERNAL_JWT_SECRET"] == sec.internal_hmac
+    assert uz["INTERNAL_JWT_PRIVATE_KEY"] and uz["TTS_UZ_MODEL"] == rs.TTS_UZ_MODEL
+    assert json.loads((out / "public-keys.json").read_text()) == pub
+    upd = json.loads((out / "updates.json").read_text())
+    assert set(upd) == {"tts"}
+    assert upd["tts"] == {"TTS_UZ_ENGINE_URL": "http://${{tts-uz.RAILWAY_PRIVATE_DOMAIN}}:8119",
+                          "TTS_UZ_ENABLED": "true", "TTS_UZ_ENGINE": "remote",
+                          "TTS_UZ_MODEL": "${{tts-uz.TTS_UZ_MODEL}}", "TTS_VOICE_UZ_UZ": "uz-UZ",
+                          "TTS_VOICE_UZ_UZ_M": "uz-UZ-m", "TTS_UZ_AUTOWARM": "true"}
+    assert (out / "db-passwords.sql").read_text() == ""

@@ -16,7 +16,7 @@
 | Кеш | Redis, ключ `tts:v1:<голос>:<скорость>:<sha256 текста>`, TTL 30 дней — фразы контента одинаковы у всех учеников, синтез один раз |
 | Без БД и шины | только Redis |
 | Распознавание (5.1) | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT), CPU, CTranslate2 `int8`, модель `Systran/faster-whisper-base.en` в образе (`/app/asr/base.en`) — для оценки произношения (ai-gateway) |
-| Узбекский (спринт 11) | движок за интерфейсом `tilhero_tts.uz`: удалённый сервис синтеза `tts-uz` (`TTS_UZ_ENGINE=remote`, по умолчанию), `fake` (стенд, CI) или адаптер модели потока V; постоянное хранилище звука на томе (`TTS_UZ_STORE_DIR`); по умолчанию выключен (`TTS_UZ_ENABLED=false`, К7) |
+| Узбекский (спринт 11, релиз 11.1) | движок за интерфейсом `tilhero_tts.uz`: удалённый сервис синтеза [`tts-uz`](../tts-uz/README.md) (`TTS_UZ_ENGINE=remote`, по умолчанию; с релиза 11.1 — SpeechT5-uz + HiFi-GAN, голоса `uz-UZ` / `uz-UZ-m`), `fake` (стенд, CI) или адаптер модели в процессе; постоянное хранилище звука на томе (`TTS_UZ_STORE_DIR`), автопрогрев (`TTS_UZ_AUTOWARM`); по умолчанию выключен (`TTS_UZ_ENABLED=false`, К7) |
 | Китайский (спринт 10) | [Kokoro-82M v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (Apache-2.0), ONNX-экспорт [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT) релиз `model-files-v1.1`, ONNX Runtime CPU → MP3 24 кГц; G2P — китайский фронтенд misaki 0.9.4 (Apache-2.0, перенесён в `tilhero_tts/zh_g2p`). Голоса `zh-CN` — `zf_001` (женский), `zh-CN-m` — `zm_010` (мужской) |
 
 ## API
@@ -121,9 +121,10 @@ jieba / pypinyin / pypinyin_dict / espeakng-loader ≈ 110 МБ): ≈ 1,0–1,1 
 ```json
 {"text": "Salom! Oʻzbekistonga xush kelibsiz.", "variant": "uz-UZ", "speed": "normal"}
 ```
-Модель ещё выбирает владелец (пробный стенд — ветка `lab/tts-uz`, `docs/sprint11/VOICE.md`), поэтому tts зависит не от
-модели, а от интерфейса `UzSynthesizer` (`tilhero_tts/uz/base.py`): движок получает текст в каноне апострофов, голос и
-скорость и возвращает PCM 16 бит или MP3; MP3 собирается общим путём (моно, пик 0,95, 150 мс тишины, 64 кбит/с).
+Модель выбрана владельцем 07.12.2026 — SpeechT5-uz + HiFi-GAN в отдельном сервисе `tts-uz` (релиз 11.1,
+`docs/sprint11/VOICE-DECISION.md`); tts по-прежнему зависит не от модели, а от интерфейса `UzSynthesizer`
+(`tilhero_tts/uz/base.py`): движок получает текст в каноне апострофов, голос и скорость и возвращает PCM 16 бит или
+MP3; MP3 собирается общим путём (моно, пик 0,95, 150 мс тишины, 64 кбит/с).
 - Варианты `uz-UZ` и `uz-UZ-m` (уточнение 6): голоса — `TTS_VOICE_UZ_UZ`, `TTS_VOICE_UZ_UZ_M`; у модели с одним
   диктором оба пусты (голос движка по умолчанию) или `uz-UZ-m` не задан — звучит голос `uz-UZ`, ключ кеша — по
   фактическому голосу (один файл на оба варианта).
@@ -134,7 +135,8 @@ jieba / pypinyin / pypinyin_dict / espeakng-loader ≈ 110 МБ): ≈ 1,0–1,1 
   голос движка по умолчанию): смена модели или голоса не отдаёт звук прежней.
 - **Порядок ответа:** Redis (горячий кеш, 30 дней) → постоянное хранилище (том, без срока; найденное кладётся и в
   Redis) → живой синтез (если `TTS_UZ_LIVE=true`) в очереди `TTS_UZ_CONCURRENCY` не дольше
-  `TTS_UZ_LIVE_TIMEOUT_SECONDS` (4 с). Заголовки: `X-TTS-Cache: hit | miss`, `X-TTS-Source: redis | store | live`
+  `TTS_UZ_LIVE_TIMEOUT_SECONDS` (4 с; с релиза 11.1 ждущий живой запрос получает место в очереди раньше прогрева —
+  `uz/gate.py`). Заголовки: `X-TTS-Cache: hit | miss`, `X-TTS-Source: redis | store | live`
   (BFF их не пересылает). Живой синтез в хранилище **не** пишет — только в Redis.
 - Ошибки (Mini App при любой из них — голос устройства по префиксу `uz`, иначе кнопки нет, К7):
   - **503 `VOICE_UNAVAILABLE {variant}`** — `TTS_UZ_ENABLED=false`; движок не загрузился или сервис синтеза не отвечает
@@ -174,12 +176,15 @@ Redis); **503 `STORE_UNAVAILABLE`** — хранилища нет (`TTS_UZ_STORE
   (EdDSA, издатель `tts`, aud `tts-uz`, срок ≤ 60 с; `tilhero_common.http_client`, как все внутренние вызовы);
   `Accept: audio/wav, audio/mpeg`; тело JSON:
   ```json
-  {"text": "Oʻqituvchi keldi.", "voice": "dilnoza", "speed": 0.85}
+  {"text": "Oʻqituvchi keldi.", "voice": "uz-UZ-m", "speed": 0.85}
   ```
   `text` — нормализованный текст в **каноне апострофов** (`oʻ gʻ` — U+02BB, тутук — U+02BC, ≤ 400 знаков; цифры как в
   контенте): перевод в написание модели (ASCII `'` и т. п.) и чисел в слова — забота сервиса синтеза (`textnorm.py`
   стенда V); `voice` — голос модели или `null` (голос по умолчанию); `speed` — множитель (`TTS_UZ_SPEED_NORMAL` 1,0 /
-  `TTS_UZ_SPEED_SLOW` 0,85; модель без скорости его не учитывает).
+  `TTS_UZ_SPEED_SLOW` 0,85; модель без скорости его не учитывает). **tts-uz (релиз 11.1):** голоса `uz-UZ` (`null`) и
+  `uz-UZ-m` — у tts `TTS_VOICE_UZ_UZ=uz-UZ`, `TTS_VOICE_UZ_UZ_M=uz-UZ-m`; текст ≤ 200 знаков (как `/speech/prepare`;
+  длиннее — 422, tts → `SPEECH_UNAVAILABLE`); ответ — WAV 16 кГц; `X-TTS-Model` —
+  `speecht5-uz-<коммит>.hifigan-<коммит>.xv-<голос>-<голос>` (печатается в лог сборки tts-uz: `TTS_UZ_MODEL=…`).
 - **Ответ 200:** `audio/wav` (RIFF PCM 16 бит, 1–2 канала, 8–48 кГц из частот MP3) или `audio/mpeg`; заголовок
   `X-TTS-Model: <модель>` — должен совпадать с `TTS_UZ_MODEL` tts, иначе звук отбрасывается (503 `SPEECH_UNAVAILABLE`,
   в кеш не попадает); ≤ 8 МБ.
@@ -191,7 +196,7 @@ Redis); **503 `STORE_UNAVAILABLE`** — хранилища нет (`TTS_UZ_STORE
   повторов нет, после 5 сбоев подряд — пауза 30 с (circuit breaker клиента). Очередь — у tts (`TTS_UZ_CONCURRENCY`):
   сервис синтеза получает не больше этого числа запросов сразу.
 - **Ключи:** у `tts-uz` в `INTERNAL_JWT_PUBLIC_KEYS` (или `_EXTRA`) — открытый ключ `tts` (tts уже издатель с
-  спринта 10, ключ — `.dev/railway-prod-s10/tts.private`); `tts-uz` никого не вызывает.
+  спринта 10, ключ — `.dev/railway-prod-s10/tts.private`, открытый — `catalog-extra.json`); `tts-uz` никого не вызывает.
 
 **Прогрев** (К6, уточнение 5) — `scripts/warm_uz.py` (или `scripts/warm.py --lang uz`): тексты сида
 `services/catalog/migrations/seed/uz/**` и банка `services/diagnostics/migrations/seed/uz/` (слова, примеры, задания,
@@ -207,10 +212,23 @@ railway run --service telegram-bff -- uv run --offline python services/tts/scrip
 `TTS_UZ_LIVE=false`, не звучит). Тексты, правленные только в админке, скрипт из сида не увидит — нужен маршрут catalog
 с текстами опубликованного узбекского контента (TECH_DEBT).
 
-**Runbook рычагов** (порядок включения — DEPLOYMENT §17 п. 4):
+**Автопрогрев** (релиз 11.1, `tilhero_tts/uz/autowarm.py`): прогрев скриптом идёт по приватной сети Railway — из
+песочницы и с машины владельца она недоступна, поэтому tts прогревает хранилище сам. `TTS_UZ_AUTOWARM=true` (и
+`TTS_UZ_ENABLED=true`) — после старта в фоне: список `TTS_UZ_WARM_TEXTS` (в образе `/app/data/uz_texts.json`,
+генерирует `scripts/gen_uz_texts.py` из того же сида и тем же сбором, что `warm_uz.py`: реплики сценариев — голосом
+персонажа, остальное — `uz-UZ`; 3 671 текст) × `TTS_UZ_WARM_SPEEDS` (`normal`) → тот же путь, что `/speech/prepare`
+(готовое — `hit` без синтеза, правила текста маршрута). Не больше `TTS_UZ_WARM_CONCURRENCY` (1) записей сразу, синтез —
+в общей очереди с приоритетом ниже живых запросов. Сервис синтеза не готов или перезапускается — ожидание и повтор той
+же записи; хранилище полно — остановка; сбой текста — один повтор в конце. Лог: `uz autowarm started`, `uz autowarm
+progress` раз в `TTS_UZ_WARM_LOG_EVERY` (100) записей, итог `uz autowarm done` (`hit`, `miss`, `errors`, `skipped`,
+`synth_ms`, `store`). Повторный старт проходит список заново: готовое пропускается за секунды — прогрев продолжается
+с того места, где остановился. Сид поменяли — `gen_uz_texts.py` (CI: `test_texts_file_matches_seed`).
+
+**Runbook рычагов** (порядок включения — DEPLOYMENT §17 п. 4; релиз 11.1 с сервисом `tts-uz` и автопрогревом — §18):
 1. Модель выбрана, `tts-uz` выложен и `GET /health/ready` = 200 → tts: `TTS_UZ_ENGINE_URL`, `TTS_UZ_MODEL`, голоса,
    `TTS_UZ_STORE_DIR=/data/tts` (том) → `TTS_UZ_ENABLED=true` → `/health/voices`: `uz: ok`, `uz_store.state: ok`.
-2. `warm_uz.py --dry-run` → прогрев вне пиковых часов `--concurrency 1` → повтор — только `hit`.
+2. `warm_uz.py --dry-run` → прогрев вне пиковых часов `--concurrency 1` → повтор — только `hit`. С релиза 11.1 —
+   автопрогрев: `TTS_UZ_AUTOWARM=true` → в логе tts `uz autowarm done` (`errors` пусто), повторный старт — только `hit`.
 3. Админка «Языки» → `uz`: TTS `server`, голоса `uz-UZ`, `uz-UZ-m` — шаги «на слух» в новых сессиях и кнопка
    озвучки в Mini App (уточнение 4: «есть ли озвучка» решает этот рычаг, а не переменная tts).
 4. Реплики ИИ звучат живым синтезом, если укладываются в 4 с; модель медленнее — `TTS_UZ_LIVE=false` (только готовый
@@ -262,6 +280,10 @@ railway run --service telegram-bff -- uv run --offline python services/tts/scrip
 | `TTS_UZ_PREPARE_TIMEOUT_SECONDS` | 60 | прогрев (очередь + синтез) и таймаут HTTP-вызова сервиса синтеза |
 | `TTS_UZ_STORE_DIR` (или `TTS_STORE_DIR`) | — | постоянное хранилище (том Railway `/data/tts`); пусто — хранилища нет |
 | `TTS_UZ_STORE_MAX_MB` (или `TTS_STORE_MAX_MB`) | 2048 | лимит хранилища; запись сверх — 507 `STORE_FULL` |
+| `TTS_UZ_AUTOWARM` | `false` | релиз 11.1: автопрогрев хранилища после старта (только при `TTS_UZ_ENABLED=true`) |
+| `TTS_UZ_WARM_CONCURRENCY` | 1 | записей автопрогрева сразу (синтез — ещё и в общей очереди `TTS_UZ_CONCURRENCY`, ниже живых) |
+| `TTS_UZ_WARM_TEXTS` | `/app/data/uz_texts.json` (образ) | список текстов автопрогрева (`scripts/gen_uz_texts.py`) |
+| `TTS_UZ_WARM_SPEEDS` / `TTS_UZ_WARM_LOG_EVERY` | `normal` / 100 | скорости (`normal,slow` — только если нужно детям) / строка прогресса в лог раз в N записей |
 | `REDIS_URL` | — | без Redis синтез идёт на каждый запрос |
 | `INTERNAL_JWT_PRIVATE_KEY`, `INTERNAL_JWT_PUBLIC_KEYS`, `INTERNAL_JWT_SECRET` | — | как у всех Python-сервисов; принимает токены telegram-bff (`/speech`, `/speech/prepare`) и ai-gateway (`/recognize`); с спринта 10 tts — издатель (catalog, DEPLOYMENT §16), со спринта 11 — ещё и для сервиса синтеза `tts-uz` (его открытый ключ нужен `tts-uz`) |
 
@@ -283,6 +305,10 @@ kokoro-v1.1-zh.onnx и voices-v1.1-zh.bin>`, печатает время син�
 (досчёт в Redis, снятие ждущего очереди, single-flight), сбой загрузки движка (en и zh работают, звук хранилища
 отдаётся), смена модели, удалённый движок на подменённой сети (тело, JWT `tts → tts-uz`, WAV → MP3, MP3, чужая модель,
 503, проба), скрипты `warm_uz.py` и `warm.py`. Настоящая модель — тесты потока V (пропускаются без файлов модели).
+Релиз 11.1: `test_tts_uz_autowarm.py` — очередь с приоритетом живых запросов, автопрогрев (хранилище, пропуск по
+правилам маршрута, повторный старт — только hit, хранилище полно, ожидание сервиса синтеза и повтор записи, повтор
+сбоев, живой запрос впереди прогрева, запуск только при рычагах), синхронность `data/uz_texts.json` с сидом; сам
+сервис синтеза с клиентом tts — `services/tts-uz/tests` (tts и tts-uz в одном процессе).
 
 Тест настоящего Piper запускается, если голоса доступны (`TTS_TEST_VOICES_DIR=<каталог>`); в CI он пропускается. Голоса скачиваются так:
 ```
