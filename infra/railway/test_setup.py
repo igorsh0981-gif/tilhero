@@ -377,6 +377,7 @@ def test_uzbek_sprint11():
     tts = env_of(files, "tts")
     # релиз 11.1: модель выбрана — движок tts-uz, голос сервиса включён (test_uzbek_voice_release_11_1)
     assert (tts["TTS_UZ_ENGINE"], tts["TTS_UZ_LIVE"]) == ("remote", "true")
+    assert (tts["TTS_VOICE_ZH_CN"], tts["TTS_VOICE_ZH_CN_M"]) == ("zf_040", "zm_010")  # выбор владельца 07.12.2026
     assert tts["TTS_UZ_STORE_DIR"] == "/data/tts"
     assert "TTS_UZ_ENGINE=fake" not in files["tts.env"]  # fake в stage/prod запрещён (settings tts)
     assert "том `/data/tts`" in files["services.md"]
