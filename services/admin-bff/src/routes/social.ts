@@ -6,7 +6,8 @@
  *    `/admin/v1/moderation/*` → `/internal/v1/admin/moderation/*` (moderation.manage);
  *    `/admin/v1/referrals*` → `/internal/v1/admin/referrals*` (referral.read, referral.manage);
  *  - gamification (`GAMIFICATION_URL`): `/admin/v1/game/leagues*`, `/admin/v1/game/duels*` →
- *    `/internal/v1/admin/game/leagues*`, `/internal/v1/admin/game/duels*` (league.read, league.manage);
+ *    `/internal/v1/admin/game/leagues*`, `/internal/v1/admin/game/duels*` (league.read, league.manage; список дуэлей —
+ *    и по ученику, `?user_id=`);
  *  - lessons: `/admin/v1/pair-rooms*` → `/internal/v1/admin/pair-rooms*` (room.read, room.manage).
  *
  * Права проверяются здесь до вызова домена (onRequest), домен — повторно по actor (защита в глубину); аудит каждой
@@ -400,8 +401,9 @@ export function socialRoutes(app: App, ctx: BffContext): void {
 
   app.get(
     `${GM}/duels`,
-    { config: requirePermission("league.read"), schema: { response: out(DUEL_PAGE), querystring: query({ status: enumOf(DUEL_STATUSES), ...PAGE_Q }) } },
-    read(GAME, DUEL_PAGE, () => "/game/duels", (req) => ({ status: qs(req).status, ...pageQuery(qs(req)) })),
+    // user_id — дуэли ученика (вызвал или вызвали): вкладка «Сообщество» карточки ученика
+    { config: requirePermission("league.read"), schema: { response: out(DUEL_PAGE), querystring: query({ status: enumOf(DUEL_STATUSES), user_id: UUID, ...PAGE_Q }) } },
+    read(GAME, DUEL_PAGE, () => "/game/duels", (req) => ({ status: qs(req).status, user_id: qs(req).user_id?.toLowerCase(), ...pageQuery(qs(req)) })),
   );
 
   app.get(

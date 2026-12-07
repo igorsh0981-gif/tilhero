@@ -298,6 +298,30 @@ async def test_admin_reevaluate_history_and_rights(env: Env) -> None:
     assert stats == {"period": "today", "duels_finished": 1}
 
 
+async def test_admin_duels_of_learner(env: Env) -> None:
+    """Карточка ученика (вкладка «Сообщество»): дуэли ученика — вызвал он или его вызвали, новые сверху, любой статус;
+    чужие дуэли не попадают; фильтр по статусу сочетается с учеником; неверный user_id — 422."""
+    a, b, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    await pair(env, a, b)
+    await env.community(c, "Charlie")
+    await env.befriend(a, c)
+    await env.befriend(b, c)
+    d_ab = await accepted(env, a, b)                   # a вызвал b — принята
+    d_ca = str((await env.challenge(c, a))["duel_id"])  # c вызвал a — ждёт ответа
+    d_bc = str((await env.challenge(b, c))["duel_id"])  # без a
+    mine = await env.adm("GET", f"duels?user_id={a}", perms=("league.read",))
+    assert [r["duel_id"] for r in mine["items"]] == [d_ca, d_ab] and mine["next_cursor"] is None
+    sides = {(r["challenger_user_id"], r["opponent_user_id"]) for r in mine["items"]}
+    assert sides == {(str(c), str(a)), (str(a), str(b))}
+    assert [r["duel_id"] for r in (await env.adm("GET", f"duels?user_id={c}", perms=("league.read",)))["items"]] == [
+        d_bc, d_ca]
+    only = await env.adm("GET", f"duels?user_id={a}&status=accepted", perms=("league.read",))
+    assert [r["duel_id"] for r in only["items"]] == [d_ab]
+    assert (await env.adm("GET", f"duels?user_id={uuid.uuid4()}", perms=("league.read",)))["items"] == []
+    await env.adm("GET", "duels?user_id=not-a-uuid", expect=422, perms=("league.read",))
+    await env.adm("GET", f"duels?user_id={a}", expect=403, perms=("social.read",))
+
+
 async def test_relations_extra_fields(env: Env) -> None:
     """Поля social сверх §1.2: срок санкции из relations; подросток без согласия родителя — 403 FRIENDS_NOT_ALLOWED
     {guardian_consent}, но с семьёй дуэль доступна; соперник без доступа к социальному — PARTNER_NOT_ALLOWED."""

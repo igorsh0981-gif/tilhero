@@ -595,10 +595,14 @@ async def admin_get(session: AsyncSession, duel_id: uuid.UUID) -> dict[str, Any]
     return await admin_view(session, d)
 
 
-async def admin_list(session: AsyncSession, status: str | None, cursor: str | None) -> dict[str, Any]:
+async def admin_list(session: AsyncSession, status: str | None, cursor: str | None,
+                     user_id: uuid.UUID | None = None) -> dict[str, Any]:
+    """Page<AdminDuelRow>, новые сверху; user_id — дуэли ученика (вызвал он или его вызвали) для карточки ученика."""
     stmt = select(Duel)
     if status is not None:
         stmt = stmt.where(Duel.status == status)
+    if user_id is not None:
+        stmt = stmt.where(or_(Duel.challenger == user_id, Duel.opponent == user_id))
 
     async def render(rows: list[Duel]) -> list[dict[str, Any]]:
         return [admin_row(d) for d in rows]

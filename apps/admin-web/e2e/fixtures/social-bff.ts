@@ -551,7 +551,11 @@ export class SocialStore {
     /* ---------- duels ---------- */
     if (key === "GET /game/duels") {
       const st = q.get("status") ?? "";
-      const xs = this.duels.filter((d) => !st || d.status === st).sort((a, b) => b.created_at.localeCompare(a.created_at));
+      // user_id — the duels of one learner (the «Сообщество» tab of the learner card): challenged or was challenged
+      const who = (q.get("user_id") ?? "").toLowerCase();
+      const xs = this.duels
+        .filter((d) => (!st || d.status === st) && (!who || d.challenger_user_id === who || d.opponent_user_id === who))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
       return done(x.json(200, (({ items, next_cursor }) => ({ items: items.map((d) => this.duelRow(d)), next_cursor }))(this.page(xs, q.get("cursor")))));
     }
     if ((m = path.match(/^\/game\/duels\/([0-9a-f-]{36})$/)) && method === "GET") {

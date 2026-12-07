@@ -9,7 +9,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AdminCase, AdminLeagueGroup, AdminLeagueMember, AdminReferral, AdminSanction, AdminSocialCard, Dashboard, Permission, ReferralCampaignPayload } from "@tilhero/contracts/admin";
+import type { AdminCase, AdminDuelRow, AdminLeagueGroup, AdminLeagueMember, AdminReferral, AdminSanction, AdminSocialCard, Dashboard, Permission, ReferralCampaignPayload } from "@tilhero/contracts/admin";
 import { api } from "../src/api/client";
 import { I18nProvider } from "../src/i18n";
 import { SessionCtx, type Session } from "../src/state/session";
@@ -20,6 +20,7 @@ import { LeaguesPage } from "../src/screens/social/LeaguesPage";
 import { FriendsPage } from "../src/screens/social/FriendsPage";
 import { ReferralsPage } from "../src/screens/social/ReferralsPage";
 import { LearnerSocialTab } from "../src/screens/social/LearnerSocial";
+import { LearnerDuels, outcomeOf, roleOf } from "../src/screens/social/LearnerDuels";
 import * as S from "../src/screens/social/model";
 
 const UID = "a1000000-0000-4000-8000-000000000005";
@@ -495,5 +496,47 @@ describe("review of sprint 7: a learner unknown to the community", () => {
     ui(<LearnerSocialTab id={UID3} />, ["social.read"]);
     expect(await screen.findByTestId("load-error")).toBeInTheDocument();
     expect(screen.queryByTestId("lc-social-none")).toBeNull();
+  });
+});
+
+describe("the duels of a learner in the learner card («Сообщество»)", () => {
+  const OTHER = "b2000000-0000-4000-8000-000000000007";
+  const row = (over: Partial<AdminDuelRow>): AdminDuelRow => ({
+    duel_id: "d1000000-0000-4000-8000-000000000001", status: "finished", challenger_user_id: UID, opponent_user_id: OTHER, pair_id: "ru-en",
+    level_band: "A2", scores: { challenger: { correct: 8, total: 10 }, opponent: { correct: 5, total: 10 } }, result: "challenger", technical: false,
+    result_version: 1, created_at: "2026-12-06T09:00:00Z", finished_at: "2026-12-06T09:20:00Z", ...over,
+  });
+  it("the side and the outcome are the learner's: a win of the opponent is a loss when the learner challenged", () => {
+    const finished = row({});
+    expect(roleOf(finished, UID.toUpperCase())).toBe("challenger");
+    expect(outcomeOf(finished, "challenger")).toBe("win");
+    expect(outcomeOf({ result: "challenger" }, "opponent")).toBe("loss");
+    expect(outcomeOf({ result: "draw" }, "opponent")).toBe("draw");
+    expect(outcomeOf({ result: null }, "challenger")).toBeNull();
+    expect(roleOf(row({ challenger_user_id: null, opponent_user_id: OTHER }), UID)).toBeNull();
+  });
+  it("every duel of the learner — challenged or was challenged, any status; the score from the learner's side; the opponent opens their card", async () => {
+    const won = row({});
+    const waiting = row({ duel_id: "d1000000-0000-4000-8000-000000000002", status: "challenged", challenger_user_id: OTHER, opponent_user_id: UID, scores: { challenger: null, opponent: null }, result: null, finished_at: null, created_at: "2026-12-07T08:00:00Z" });
+    handler = (_m, p) => (p === "/game/duels" ? { status: 200, body: { items: [waiting, won], next_cursor: null } } : undefined);
+    ui(<LearnerDuels id={UID} />, ["social.read", "league.read"]);
+    const w = await screen.findByTestId(`lc-duel-${won.duel_id}`);
+    expect(w).toHaveAttribute("data-role", "challenger");
+    expect(within(w).getByText("ученик вызвал")).toBeInTheDocument();
+    expect(within(w).getByText("8/10 : 5/10")).toBeInTheDocument();
+    expect(within(w).getByText("победа")).toBeInTheDocument();
+    const c = screen.getByTestId(`lc-duel-${waiting.duel_id}`);
+    expect(c).toHaveAttribute("data-status", "challenged");
+    expect(within(c).getByText("ученика вызвали")).toBeInTheDocument();
+    expect(within(c).getByText("вызов")).toBeInTheDocument();
+    expect(screen.getByTestId(`lc-duel-opp-${waiting.duel_id}`)).toHaveAttribute("title", OTHER);
+    const url = String(vi.mocked(globalThis.fetch).mock.calls[0]![0]);
+    expect(url).toContain(`user_id=${UID}`);
+    expect(url).not.toContain("status=");
+  });
+  it("no duels — the empty state explains that only created challenges are listed", async () => {
+    handler = (_m, p) => (p === "/game/duels" ? { status: 200, body: { items: [], next_cursor: null } } : undefined);
+    ui(<LearnerDuels id={UID} />, ["social.read", "league.read"]);
+    expect(await screen.findByTestId("lc-duels-none")).toHaveTextContent("только при изучении английского");
   });
 });
