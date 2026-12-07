@@ -129,6 +129,19 @@ class Settings(ServiceSettings):
     tts_uz_store_max_mb: int = Field(default=2048, ge=1, le=1_000_000, validation_alias=AliasChoices(
         "tts_uz_store_max_mb", "tts_store_max_mb"))
 
+    # Релиз 11.1: автопрогрев — tts сам после старта (в фоне, приоритет ниже живых запросов) готовит отсутствующие в
+    # хранилище записи узбекского контента из списка TTS_UZ_WARM_TEXTS (генерируемый data/uz_texts.json) тем же путём,
+    # что /internal/v1/speech/prepare: прогрев по сети из песочницы и с машины владельца недоступен (приватная сеть
+    # Railway). Только при TTS_UZ_ENABLED=true; повторный старт продолжает с того же места (готовое — hit без синтеза)
+    tts_uz_autowarm: bool = False
+    tts_uz_warm_concurrency: int = Field(default=1, ge=1, le=4)
+    # список текстов: в образе — /app/data/uz_texts.json (Dockerfile), в репозитории — services/tts/data/uz_texts.json
+    tts_uz_warm_texts: str | None = None
+    # скорости прогрева (через запятую): slow просят только дети 6–13, а курс узбекского — 14+ (К11)
+    tts_uz_warm_speeds: str = Field(default="normal", pattern=r"^(normal|slow)(,(normal|slow))?$")
+    # строка прогресса в лог — раз в N текстов
+    tts_uz_warm_log_every: int = Field(default=100, ge=1, le=100_000)
+
     @model_validator(mode="after")
     def _engine_guard(self) -> Settings:
         if self.catalog_url is not None and not self.catalog_url.strip():
@@ -149,6 +162,17 @@ class Settings(ServiceSettings):
         if self.is_secure_env and self.tts_uz_engine == "fake":
             raise ValueError("TTS_UZ_ENGINE=fake is not allowed in stage/prod")
         return self
+
+    @property
+    def uz_warm_texts_path(self) -> Path:
+        """Список текстов автопрогрева: TTS_UZ_WARM_TEXTS или data/uz_texts.json рядом с исходниками сервиса."""
+        if self.tts_uz_warm_texts:
+            return Path(self.tts_uz_warm_texts)
+        return Path(__file__).resolve().parents[2] / "data" / "uz_texts.json"
+
+    @property
+    def uz_warm_speeds(self) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(self.tts_uz_warm_speeds.split(",")))
 
     @property
     def asr_model_path(self) -> Path:

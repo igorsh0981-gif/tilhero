@@ -97,7 +97,7 @@ NOTE_ZH = str(uuid.uuid5(SEED_NS, "release_note:s10-zh"))
 # добавил catalog 0009–0010 (язык uz, сид uz-core), diagnostics 0005 (тест ru-uz), ai-gateway 0011 (агенты *_uz),
 # experience-config 0014 («Что нового» s11); memory, learning-plan и gamification — без новых миграций
 HEADS = {"catalog": "0010", "diagnostics": "0005", "ai_gateway": "0011", "memory": "0003", "learning_plan": "0009",
-         "gamification": "0005", "experience_config": "0014"}
+         "gamification": "0005", "experience_config": "0015"}
 
 HAN = re.compile(r"[㐀-䶿一-鿿豈-﫿]")
 LATIN = re.compile(r"[A-Za-z]")

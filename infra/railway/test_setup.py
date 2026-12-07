@@ -207,13 +207,14 @@ def test_tts_service_release_4_1():
     sec = rs.Secrets.new()
     files = rs.build(sec, env="prod", bot_username="TilHeroBot", app_name="app")
     svc = rs.by_name("tts")
-    assert svc.port == 8115 and svc.schema is None and not svc.public and svc.calls == ("catalog",)
+    # релиз 11.1: + tts-uz (сервис синтеза узбекского, TTS_UZ_ENGINE_URL)
+    assert svc.port == 8115 and svc.schema is None and not svc.public and svc.calls == ("catalog", "tts-uz")
     tts = env_of(files, "tts")
     assert tts["PORT"] == "8115" and tts["RAILWAY_DOCKERFILE_PATH"] == "services/tts/Dockerfile"
     assert "DATABASE_URL" not in tts and "NATS_URL" not in tts and tts["REDIS_URL"]
     assert tts["INTERNAL_JWT_PRIVATE_KEY"] and len(tts["INTERNAL_JWT_SECRET"]) >= 32
     assert tts["CATALOG_URL"] == "http://${{catalog.RAILWAY_PRIVATE_DOMAIN}}:8110"
-    assert "tts" in rs.JWT_ISSUERS and rs.VERIFY_ONLY == ()
+    assert "tts" in rs.JWT_ISSUERS and rs.VERIFY_ONLY == ("tts-uz",)  # релиз 11.1: tts-uz только проверяет токены
     pub = json.loads(tts["INTERNAL_JWT_PUBLIC_KEYS"])
     assert "telegram-bff" in pub and "tts" in json.loads(env_of(files, "catalog")["INTERNAL_JWT_PUBLIC_KEYS"])
     assert env_of(files, "telegram-bff")["TTS_URL"].endswith(":8115")
@@ -374,8 +375,8 @@ def test_uzbek_sprint11():
     только по списку DUEL_PAIRS (ru-zh, ru-uz закрыты, К11), NO_DUEL_PAIRS пуст. Переменные — только у своих сервисов."""
     _, files = build()
     tts = env_of(files, "tts")
-    assert (tts["TTS_UZ_ENABLED"], tts["TTS_UZ_ENGINE"], tts["TTS_UZ_LIVE"]) == ("false", "remote", "true")
-    assert tts["TTS_UZ_ENGINE_URL"] == "" and tts["TTS_UZ_MODEL"] == ""  # модель выбирает владелец (поток V)
+    # релиз 11.1: модель выбрана — движок tts-uz, голос сервиса включён (test_uzbek_voice_release_11_1)
+    assert (tts["TTS_UZ_ENGINE"], tts["TTS_UZ_LIVE"]) == ("remote", "true")
     assert tts["TTS_UZ_STORE_DIR"] == "/data/tts"
     assert "TTS_UZ_ENGINE=fake" not in files["tts.env"]  # fake в stage/prod запрещён (settings tts)
     assert "том `/data/tts`" in files["services.md"]
@@ -398,5 +399,46 @@ def test_uzbek_sprint11():
               "DUEL_PAIRS": {"gamification"}, "NO_DUEL_PAIRS": {"gamification"}}
     for var, want in owners.items():
         assert {s.name for s in rs.SERVICES if var in env_of(files, s.name)} == want, var
-    # новых сервисов нет; tts по-прежнему вызывает только catalog
-    assert rs.by_name("tts").calls == ("catalog",) and "tts-uz" not in {s.name for s in rs.SERVICES}
+    # спринт 11 — новых сервисов нет; tts-uz появился в релизе 11.1 (test_uzbek_voice_release_11_1)
+    assert rs.by_name("tts").calls == ("catalog", "tts-uz")
+
+
+def test_uzbek_voice_release_11_1():
+    """Релиз 11.1 (решение владельца 07.12.2026, DEPLOYMENT §18): сервис синтеза tts-uz — приватный, без БД, Redis и
+    шины, никого не вызывает, только проверяет токены tts (VERIFY_ONLY: свой закрытый ключ, открытый ключ tts — в общем
+    наборе); tts — удалённый движок по приватному адресу tts-uz, модель — ссылкой на переменную tts-uz (одно значение),
+    голоса uz-UZ / uz-UZ-m, автопрогрев хранилища; идентификатор модели совпадает с X-TTS-Model сервиса."""
+    sec, files = build()
+    svc = rs.by_name("tts-uz")
+    assert (svc.port, svc.schema, svc.public, svc.calls, svc.health) == (8119, None, False, (), "/health/ready")
+    assert svc.port not in {s.port for s in rs.SERVICES if s.name != "tts-uz"} and svc.port != rs.BOT_INTERNAL_PORT
+    uz = env_of(files, "tts-uz")
+    assert uz["RAILWAY_DOCKERFILE_PATH"] == "services/tts-uz/Dockerfile" and uz["PORT"] == "8119"
+    assert uz["ENV"] == "prod" and len(uz["INTERNAL_JWT_SECRET"]) >= 32
+    assert not {"DATABASE_URL", "REDIS_URL", "NATS_URL", "SCHEDULER_TOKEN"} & set(uz)
+    assert not any(k.endswith("_URL") for k in uz)  # никого не вызывает
+    # свой закрытый ключ (ServiceSettings в prod), открытый ключ tts — в наборе; ключ tts-uz никому не раздаётся
+    assert uz["INTERNAL_JWT_PRIVATE_KEY"] == rs.b64e(sec.seeds["tts-uz"])
+    pub = json.loads(uz["INTERNAL_JWT_PUBLIC_KEYS"])
+    assert "tts" in pub and "tts-uz" not in pub and "tts-uz" not in rs.JWT_ISSUERS
+    assert all("tts-uz" not in json.loads(env_of(files, s.name).get("INTERNAL_JWT_PUBLIC_KEYS", "{}"))
+               for s in rs.SERVICES)
+    assert (uz["TTS_UZ_ENGINE"], uz["TTS_UZ_VOICE_XVECTOR"], uz["TTS_UZ_VOICE_M_XVECTOR"]) == ("speecht5", "slt", "bdl")
+    assert uz["TTS_UZ_MODEL"] == rs.TTS_UZ_MODEL
+    # тот же идентификатор вычисляет сервис (коммиты весов Dockerfile и голоса) — иначе tts-uz не стартует
+    uz_settings = pytest.importorskip("tilhero_tts_uz.settings")
+    computed = uz_settings.Settings(env="test", tts_uz_engine="speecht5", tts_uz_voice_xvector=uz["TTS_UZ_VOICE_XVECTOR"],
+                                    tts_uz_voice_m_xvector=uz["TTS_UZ_VOICE_M_XVECTOR"]).model_id
+    assert computed == rs.TTS_UZ_MODEL
+    tts = env_of(files, "tts")
+    assert tts["TTS_UZ_ENGINE_URL"] == "http://${{tts-uz.RAILWAY_PRIVATE_DOMAIN}}:8119"
+    assert tts["TTS_UZ_MODEL"] == "${{tts-uz.TTS_UZ_MODEL}}"
+    assert (tts["TTS_UZ_ENABLED"], tts["TTS_UZ_ENGINE"], tts["TTS_UZ_AUTOWARM"]) == ("true", "remote", "true")
+    assert (tts["TTS_VOICE_UZ_UZ"], tts["TTS_VOICE_UZ_UZ_M"]) == ("uz-UZ", "uz-UZ-m")
+    assert files["tts.env"].count("TTS_UZ_ENGINE_URL=") == 1  # адрес — только по calls
+    assert "TTS_UZ_ENGINE=fake" not in files["tts.env"] + files["tts-uz.env"]
+    # сопутствующие переменные tts для выкладки tts-uz в действующий prod (extend.py → updates.json)
+    assert set(rs.COMPANION_VARS["tts-uz"]["tts"]) <= set(tts)
+    table = files["services.md"]
+    assert "| tts-uz | `services/tts-uz/Dockerfile` | нет | — | `/health/ready` |" in table
+    assert f"tts-uz — память {rs.TTS_UZ_MEMORY_GB} ГБ" in table and rs.TTS_UZ_MEMORY_GB == 3

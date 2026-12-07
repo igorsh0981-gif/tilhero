@@ -212,6 +212,32 @@ async def test_readiness_reports_down_dependencies(capfd) -> None:
     assert "secretpw" not in out and "127.0.0.1" not in out
 
 
+async def test_readiness_details_from_runtime_subclass() -> None:
+    """Релиз 11.1 (tts-uz): наследник Runtime добавляет свою проверку и поля ответа /health/ready (модель для сверки
+    вызывающим); `status` и `checks` поля наследника не перекрывают."""
+
+    class ModelRuntime(Runtime):
+        state = "loading"
+
+        async def readiness(self) -> dict[str, str]:
+            return {**await super().readiness(), "model": "ok" if self.state == "ready" else self.state}
+
+        def ready_details(self) -> dict[str, object]:
+            return {"model": "m-1", "status": "spoofed", "checks": {}}
+
+    s = settings()
+    runtime = ModelRuntime(s)
+    app = create_app(s, runtime=runtime)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+            r = await c.get("/health/ready")
+            assert r.status_code == 503 and r.json() == {"model": "m-1", "status": "degraded",
+                                                         "checks": {"model": "loading"}}
+            runtime.state = "ready"
+            r = await c.get("/health/ready")
+            assert r.status_code == 200 and r.json() == {"model": "m-1", "status": "ok", "checks": {"model": "ok"}}
+
+
 # ---------- outbox / inbox on real PostgreSQL ----------
 
 items_md = MetaData()

@@ -655,7 +655,8 @@ gamification 0005 вниз безопасна (только колонка), н�
    подсказок» узбекского и китайского верный вариант не всегда первый, у двух сессий одного урока порядок разный,
    после перезагрузки экрана — тот же.
 4. **Озвучка — отдельным шагом**, когда владелец выбрал модель (поток V) и она в образе tts или выложен `tts-uz`; до
-   этого — К7, это норма. tts: `TTS_UZ_ENGINE_URL` / адаптер, `TTS_UZ_MODEL`, голоса → `TTS_UZ_ENABLED=true` →
+   этого — К7, это норма. **Модель выбрана 07.12.2026 — выкладка по §18** (релиз 11.1: сервис `tts-uz` и автопрогрев
+   в tts вместо прогрева скриптом). tts: `TTS_UZ_ENGINE_URL` / адаптер, `TTS_UZ_MODEL`, голоса → `TTS_UZ_ENABLED=true` →
    `/health/voices`: `uz: ok`, `uz_store.state: ok` → `services/tts/scripts/warm_uz.py --dry-run` (число текстов) →
    прогрев вне пиковых часов, `--concurrency 1` (ключ telegram-bff через `railway run --service telegram-bff`, адрес tts —
    приватный; не логировать, не в CI) → повтор — только `hit` → админка «Языки» → `uz`: TTS `server`, голоса `uz-UZ`,
@@ -696,3 +697,101 @@ gamification 0005 вниз безопасна (только колонка), н�
 пустым UZ перестанет проходить проверку, а `en.tts` — `device`; diagnostics 0005 вниз удаляет тест, на который
 ссылаются сессии; ai-gateway 0011 вниз удаляет версии, прогоны, кейсы и строки `usage` агентов `*_uz`;
 experience-config 0014 вниз только снимает три заметки (допустимо, но «В архив» проще). Файлы тома tts откат не трогает.
+
+## 18. Релиз 11.1 «Голос узбекского»
+
+Решение владельца 07.12.2026 по пробному стенду: озвучка узбекского — **SpeechT5-uz (`Beehzod/Uzbek_tts_model`) +
+вокодер HiFi-GAN (`microsoft/speecht5_hifigan`)**, голос `uz-UZ` — x-vector CMU ARCTIC `slt`, как на стенде; второй
+голос диалогов `uz-UZ-m` — `bdl` (`docs/sprint11/VOICE-DECISION.md`). Это пункт 4 «Озвучка — отдельным шагом» §17.
+
+Новое: **сервис синтеза `tts-uz`** (`services/tts-uz`, порт **8119**, приватный, torch CPU, веса в образе по
+закреплённым коммитам с SHA-256; README сервиса) — tts вызывает его как удалённый движок (`TTS_UZ_ENGINE=remote`).
+**Автопрогрев в tts** (`TTS_UZ_AUTOWARM`): прогрев скриптом идёт по приватной сети Railway, а из песочницы и с машины
+владельца она недоступна, — теперь tts после старта сам озвучивает тексты узбекского сида в постоянное хранилище
+(`/data/tts`), с приоритетом ниже живых запросов учеников. Очередь узбекского в tts — с приоритетом: ждущий живой
+запрос получает место раньше прогрева. Новый вызов **tts → tts-uz**: у tts-uz — открытый ключ издателя tts.
+Миграции: только experience-config `0014 -> 0015` (заметка «Что нового» `s11-voice`, 14+, переход «Уроки»).
+
+**Сервис tts-uz** (Railway → New Service → GitHub, этот репозиторий):
+- Root Directory пусто, `RAILWAY_DOCKERFILE_PATH=services/tts-uz/Dockerfile`; без публичного домена, тома, Pre-Deploy,
+  БД, Redis и шины; регион и vCPU — как у tts (2); **память 3 ГБ** (пик RSS модели ≈ 1,5–1,6 ГБ); healthcheck
+  `/health/ready` (200 — после загрузки модели и тестового синтеза обоими голосами: ≈ 20–60 с после старта);
+  `RAILWAY_RUN_UID` не задавать (процесс — `app`).
+- Переменные (`setup.py`, сервис `tts-uz`; сопутствующие у tts — `COMPANION_VARS`):
+  - `ENV=prod`, `PORT=8119`;
+  - `TTS_UZ_ENGINE=speecht5`, `TTS_UZ_VOICE_XVECTOR=slt`, `TTS_UZ_VOICE_M_XVECTOR=bdl`,
+    `TTS_UZ_MODEL=speecht5-uz-664ef00.hifigan-bb6f429.xv-slt-bdl` (должен совпасть с вычисленным из весов образа и
+    голосов — иначе tts-uz не стартует и пишет оба значения; это же значение tts берёт ссылкой);
+  - `INTERNAL_JWT_PUBLIC_KEYS` — с открытым ключом **tts**: значение `.dev/railway-prod-s10/catalog-extra.json`
+    (`{"tts": "<pub>"}` — тот же ключ, что у catalog в `INTERNAL_JWT_PUBLIC_KEYS_EXTRA`, §16). Если владелец восстановил
+    действующий `public-keys.json` (§16) — `extend.py --only tts-uz` (полный набор, ключ и сопутствующие переменные tts в
+    `updates.json`);
+  - `INTERNAL_JWT_PRIVATE_KEY` — новый ключ (tts-uz им ничего не подписывает, его открытый ключ никому не нужен, но
+    `ServiceSettings` в prod его требует): `uv run python -c "import base64,os;print(base64.urlsafe_b64encode(
+    os.urandom(32)).decode().rstrip('='))"` — не логировать и не сохранять вне `.dev/`;
+  - `INTERNAL_JWT_SECRET` — общий секрет Python-сервисов (как у learning-plan, ≥ 32 символов);
+  - по умолчанию: `TTS_UZ_THREADS` (ядра контейнера по квоте cgroup), `TTS_UZ_CONCURRENCY=1`,
+    `TTS_UZ_MAX_TEXT_CHARS=200`, `TTS_UZ_SEGMENT_CHARS=150`, `TTS_UZ_PAUSE_MS=250`.
+- Сборка ≈ 10–15 мин: torch 2.6.0+cpu из индекса PyTorch, веса Hugging Face ≈ 0,65 ГБ (сверка SHA-256 — несовпадение
+  валит сборку), проверка образа. В логе сборки — `SELFCHECK tts-uz: ok {…}` и **`TTS_UZ_MODEL=speecht5-uz-664ef00.
+  hifigan-bb6f429.xv-slt-bdl`**; после старта — `tts-uz model ready` (`load_seconds`, `warmup_seconds`, голоса
+  `cmu_us_slt_arctic-wav-arctic_a0508` / `cmu_us_bdl_arctic-wav-arctic_a0508`, `apostrophe: ascii`).
+
+**tts** (переменные; `TTS_UZ_STORE_DIR=/data/tts`, `TTS_UZ_STORE_MAX_MB=2048`, том — как в §17):
+`TTS_UZ_ENGINE=remote`, **`TTS_UZ_ENGINE_URL=http://${{tts-uz.RAILWAY_PRIVATE_DOMAIN}}:8119`**,
+**`TTS_UZ_MODEL=${{tts-uz.TTS_UZ_MODEL}}`** (ссылка — одно значение на оба сервиса; применяется при деплое tts),
+`TTS_VOICE_UZ_UZ=uz-UZ`, `TTS_VOICE_UZ_UZ_M=uz-UZ-m`, **`TTS_UZ_AUTOWARM=true`**, `TTS_UZ_ENABLED` — по шагам ниже;
+`TTS_UZ_LIVE=true`, `TTS_UZ_WARM_CONCURRENCY=1`, `TTS_UZ_WARM_SPEEDS=normal` (медленную скорость просят только дети, а
+курс узбекского — 14+), `TTS_UZ_WARM_LOG_EVERY=100` — по умолчанию. Лимит памяти tts не меняется (модель — в tts-uz).
+
+**До мержа:**
+1. Зелёный CI, в том числе `docker · services/tts-uz` (образ собирается, selfcheck проходит).
+2. Закрепить **experience-config** на текущем коммите main (`connect-service-source … commitSha=<текущий main>`, как
+   §15–§17): заметка `s11-voice` обещает звук — она выходит последней, когда голос включён.
+3. tts: `set-variables skipDeploys:true` — `TTS_UZ_ENABLED=false` (как сейчас), `TTS_UZ_ENGINE_URL`, `TTS_UZ_MODEL`,
+   `TTS_VOICE_UZ_UZ`, `TTS_VOICE_UZ_UZ_M`, `TTS_UZ_AUTOWARM=true`. С `TTS_UZ_ENABLED=false` автопрогрев не стартует.
+
+**Порядок:**
+1. **Мерж → tts** (новый образ: очередь с приоритетом, автопрогрев, `/app/data/uz_texts.json`). Узбекский выключен —
+   английский, китайский и распознавание как прежде; в логе нет `uz autowarm`.
+2. **tts-uz** — создать и выложить (выше). Дождаться зелёного healthcheck и `tts-uz model ready`; метрики Railway —
+   память ≈ 1,5–1,6 ГБ. Сбой: `tts-uz model failed to load` (`error_type`: нет весов, `MemoryError` — мало памяти) —
+   healthcheck не пропустит выкладку.
+3. **tts: `TTS_UZ_ENABLED=true`** → Redeploy tts. В логе: `uz voice engine loaded` (engine `remote`, голос
+   `speecht5-uz-664ef00.hifigan-bb6f429.xv-slt-bdl:uz-UZ`), через ≈ 5 с — `uz autowarm started` (`total: 3671`,
+   `store.state: ok`). Если tts-uz ещё не готов — `uz autowarm waits for the voice engine` (ждёт, не пропускает).
+   `tts-uz probe failed` с `EngineError` — модель tts-uz ≠ `TTS_UZ_MODEL` tts (ссылка не применилась: Redeploy tts).
+4. **Ждать итог прогрева** в логах tts: `uz autowarm progress` раз в 100 записей, затем **`uz autowarm done`**:
+   `hit + miss + skipped = 3671`, `errors: {}`, `skipped: 0`, `stopped: null`, `store.files` ≈ 3 671. Оценка по RTF
+   стенда: 3 671 текст одним голосом и скоростью (`uz-UZ` 3 501, реплики персонажей `uz-UZ-m` 170), средний текст
+   22 знака ≈ 1,8 с речи, RTF ≈ 1–1,4 на 2 vCPU + обвязка ≈ 0,2 с → **≈ 2–3 часа** (с `normal,slow` — вдвое дольше);
+   объём ≈ 3 671 × ≈ 16 КБ ≈ 60 МБ + блоки ФС — далеко до 2048 МБ. Перезапуск tts посреди прогрева не страшен:
+   следующий старт быстро пропускает готовое (`hit`) и продолжает. Ученики прогрев не видят: голос в «Языках» ещё не
+   включён, а живые запросы идут впереди прогрева. `errors` не пусто — повторить: Redeploy tts (повторный проход —
+   только недостающее); `stopped: store_full` — лимит/том (§17 «До мержа» п. 3).
+5. **Владелец**: админка «Языки» → `uz` → «Озвучка: сервер», голоса `uz-UZ`, `uz-UZ-m` (через ≤ 1 мин — у новых
+   сессий). Сразу на prod-аккаунте сотрудника послушать **мужской голос** `bdl` в диалоге сценария (на стенде он не
+   звучал); не подходит — смена голоса (ниже) до experience-config.
+6. **Проверка урока «на слух»** (AT-136) на prod-аккаунте сотрудника: новый урок узбекского — шаги «на слух» есть,
+   кнопка звука играет серверный голос (в логе tts `speech` с `source: store` или `redis`, не `live`), реплики
+   персонажа-мужчины — голосом `uz-UZ-m`; «Повторение дня» и «Наборы слов» → «Учить 5» — задания на слух; английский и
+   китайский звучат как прежде.
+7. **experience-config — последним** (снять закрепление): 0015 публикует `s11-voice` (14+, «Уроки»: слова, фразы и
+   диалоги озвучены, задания на слух). Метка занята действующей заметкой — миграция падает (архивировать и повторить).
+
+**Смена голоса** (без кода и сборки): tts-uz — `TTS_UZ_VOICE_M_XVECTOR` (`rms`, `jmk`, `awb`, `ksp` или
+`<диктор>-<фраза>`) и новый `TTS_UZ_MODEL` (`…xv-slt-rms`; неверный — tts-uz не стартует и пишет верный) → Redeploy
+tts-uz → Redeploy tts (ссылка) → автопрогрев озвучивает всё заново под новым ключом (часы; пока не готово — живой
+синтез ≤ 4 с или голос устройства). Лучше вне пиковых часов или с «Озвучка» не задана на время прогрева. Файлы прежней
+модели на томе — удалить вручную, когда не нужны.
+
+**Откат — в обратном порядке, без миграций вниз:**
+1. experience-config — `s11-voice` «В архив».
+2. «Языки» → `uz` → «Озвучка» не задана: шаги «на слух» и серверная кнопка уходят у новых сессий (К7).
+3. tts: `TTS_UZ_ENABLED=false` (uz — 503 `VOICE_UNAVAILABLE`, клиенты — голос устройства; en и zh не затронуты),
+   `TTS_UZ_AUTOWARM=false` — остановить прогрев. tts-uz можно остановить (tts: `uz: failed`). Хранилище на томе
+   сохраняется — повторное включение звучит сразу.
+4. tts — предыдущий деплой при ошибке нового образа: лишние переменные (`TTS_UZ_AUTOWARM`, `TTS_UZ_WARM_*`) старый
+   образ игнорирует; очередь станет без приоритета.
+
+**Миграции вниз — не делать:** experience-config 0015 вниз только снимает `s11-voice` (допустимо, но «В архив» проще).

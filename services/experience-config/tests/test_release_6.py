@@ -187,12 +187,12 @@ async def test_learners_see_release_note_once_at_next_login(env) -> None:
         r = await env.for_me(user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age)
         assert r.status_code == 200, r.text
         body = r.json()
-        # с 18.11 вышли релизы 6.1, 7, 9, 10 и 11 (заметки релиза 8 — черновики) — все заметки сегмента, новые
-        # первыми; заметка релиза 10 и s11-uz — только 14+ (детям китайский и узбекский недоступны), проверка урока
-        # релиза 11 — у каждого сегмента своя. У 14+ заметок 6 — больше CLIENT_MAX_NOTES (5): заметка 6.1 придёт при
-        # следующем входе
+        # с 18.11 вышли релизы 6.1, 7, 9, 10, 11 и 11.1 (заметки релиза 8 — черновики) — все заметки сегмента, новые
+        # первыми; заметки релиза 10, s11-uz и s11-voice — только 14+ (детям китайский и узбекский недоступны),
+        # проверка урока релиза 11 — у каждого сегмента своя. У 14+ заметок 7 — больше CLIENT_MAX_NOTES (5): заметки
+        # 7 и 6.1 придут при следующем входе
         kids = "-kids" if age == "kids" else ""
-        new = ["s11-check-kids"] if kids else ["s11-uz", "s11-check", "s10-zh"]
+        new = ["s11-check-kids"] if kids else ["s11-voice", "s11-uz", "s11-check", "s10-zh"]
         want = [*new, f"s9-words{kids}", f"s7-social{kids}", f"s6-heroes{kids}"]
         assert body["mode"] == "updates", body
         got = [x["slug"] for x in body["notes"]]

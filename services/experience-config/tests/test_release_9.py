@@ -260,10 +260,10 @@ async def test_learners_see_release_note_once_at_next_login(env) -> None:
     assert [i["link"] for i in kid["items"]] == ["lessons", "lessons", "word_sets", "all_lessons"]
     kid_uz = await existing_after_s7(env, welcome, "uz", "kids")
     assert kid_uz["slug"] == KIDS and kid_uz["items"][3]["title"] == "Birinchi qadamlar"
-    # в ленте «Что нового» у каждого сегмента своя заметка: у 14+ — сразу после заметок релизов 11 и 10, у детей —
-    # после детской заметки релиза 11
-    assert [n["slug"] for n in (await feed(env, "ru", "adults")).json()["items"][:4]] == [
-        "s11-uz", "s11-check", "s10-zh", ADULT]
+    # в ленте «Что нового» у каждого сегмента своя заметка: у 14+ — сразу после заметок релизов 11.1, 11 и 10, у
+    # детей — после детской заметки релиза 11
+    assert [n["slug"] for n in (await feed(env, "ru", "adults")).json()["items"][:5]] == [
+        "s11-voice", "s11-uz", "s11-check", "s10-zh", ADULT]
     assert [n["slug"] for n in (await feed(env, "uz", "kids")).json()["items"][:2]] == ["s11-check-kids", KIDS]
     # новичок после выкладки: знакомство; заметки релизов — не «новое» для него
     newbie = uuid.uuid4()
@@ -273,11 +273,11 @@ async def test_learners_see_release_note_once_at_next_login(env) -> None:
 
 async def existing_after_s7(env, welcome: str, lang: str, age: str) -> dict:
     """Ученик занимается давно и уже видел знакомство и заметки 6.1 и 7 своего сегмента (заметки релиза 8 —
-    черновики): при следующем входе — заметка релиза 9 с иллюстрацией (у 14+ — после более новых заметок релизов 11
-    и 10, у детей — после детской заметки релиза 11), один раз."""
+    черновики): при следующем входе — заметка релиза 9 с иллюстрацией (у 14+ — после более новых заметок релизов
+    11.1, 11 и 10, у детей — после детской заметки релиза 11), один раз."""
     user = uuid.uuid4()
     kids = "-kids" if age == "kids" else ""
-    s10 = ["s11-check-kids"] if age == "kids" else ["s11-uz", "s11-check", "s10-zh"]
+    s10 = ["s11-check-kids"] if age == "kids" else ["s11-voice", "s11-uz", "s11-check", "s10-zh"]
     s6, s7 = await active_note(env, f"s6-heroes{kids}"), await active_note(env, f"s7-social{kids}")
     await env.seen(user, [welcome, s6["release_note_id"], s7["release_note_id"]])
     r = await env.for_me(user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age)
@@ -328,12 +328,12 @@ async def test_downgrade_removes_release_notes(env) -> None:
     again = await active_note(env, ADULT)
     assert again["status"] == "published" and again["release_note_id"] == adult["release_note_id"]  # тот же id
     # отметки удалены вместе с заметкой — после повторной выкладки ученик видит её снова (один раз), после более
-    # новых заметок релизов 11 и 10 (откат до 0011 снимает и 0013–0014, подъём возвращает все)
+    # новых заметок релизов 11.1, 11 и 10 (откат до 0011 снимает и 0013–0015, подъём возвращает все)
     s6, s7 = await active_note(env, "s6-heroes"), await active_note(env, "s7-social")
     await env.seen(viewer, [(await active_note(env, WELCOME))["release_note_id"], s6["release_note_id"],
                             s7["release_note_id"]])
     assert await ids_for_me(env, viewer, onboarded_at=BEFORE_RELEASE) == (
-        "updates", ["s11-uz", "s11-check", "s10-zh", ADULT])
+        "updates", ["s11-voice", "s11-uz", "s11-check", "s10-zh", ADULT])
     # опубликованная заметка неизменна: триггер вернулся после отката
     with pytest.raises(Exception, match="release note"):
         async with env.runtime.transaction() as s:

@@ -106,9 +106,11 @@ NOTE_UZ = str(uuid.uuid5(SEED_NS, "release_note:s11-uz"))
 # вторая заметка релиза 11 — проверка урока (по запросу ученика): 14+ и детская, иллюстрация одна
 NOTE_CHECK = str(uuid.uuid5(SEED_NS, "release_note:s11-check"))
 NOTE_CHECK_KIDS = str(uuid.uuid5(SEED_NS, "release_note:s11-check-kids"))
-# миграции спринта 11 (голова alembic каждого сервиса; новые миграции — только новые номера)
+# релиз 11.1 (experience-config 0015): узбекский зазвучал — только 14+, переход «Уроки»
+NOTE_VOICE = str(uuid.uuid5(SEED_NS, "release_note:s11-voice"))
+# миграции спринта 11 и релиза 11.1 (голова alembic каждого сервиса; новые миграции — только новые номера)
 HEADS = {"catalog": "0010", "diagnostics": "0005", "ai_gateway": "0011", "memory": "0003", "learning_plan": "0009",
-         "gamification": "0005", "lessons": "0005", "experience_config": "0014"}
+         "gamification": "0005", "lessons": "0005", "experience_config": "0015"}
 # сбой ИИ / без агента — реплики персонажа по-узбекски (lessons domain/flow.py, INTERNAL_API §4.1)
 LETS_CHOOSE_UZ = "Keling, javoblardan birini tanlaymiz."
 
@@ -1259,7 +1261,11 @@ def s_whats_new(c: s2.Ctx) -> None:
           and {i["link"] for i in nc["items"]} == {"lessons"} and note_of(a, NOTE_CHECK_KIDS) is None,
           f"«Что нового» s11-check взрослому: {str(nc)[:300]}")
     news = [x["slug"] for x in a.ok("GET", "/v1/news", params={"limit": 50})["items"]]
-    check(news[:2] == ["s11-uz", "s11-check"], f"лента 14+: {news[:4]}")
+    # релиз 11.1: над заметками релиза 11 — s11-voice (14+, «Уроки»)
+    check(news[:3] == ["s11-voice", "s11-uz", "s11-check"], f"лента 14+: {news[:4]}")
+    nv = note_of(a, NOTE_VOICE)
+    check(nv is not None and nv["illustration"] == "s11-voice" and {i["link"] for i in nv["items"]} == {"lessons"},
+          f"«Что нового» s11-voice взрослому: {str(nv)[:300]}")
     p.switch(c.data["kid"])
     try:
         check(note_of(p, NOTE_UZ) is None and note_of(p, NOTE_CHECK) is None,
@@ -1269,7 +1275,7 @@ def s_whats_new(c: s2.Ctx) -> None:
               f"детская заметка s11-check-kids: {str(kn)[:300]}")
         s11 = [x["slug"] for x in p.ok("GET", "/v1/news", params={"limit": 50})["items"]
                if str(x.get("slug", "")).startswith("s11")]
-        check(s11 == ["s11-check-kids"], f"детские заметки s11: {s11}")
+        check(s11 == ["s11-check-kids"], f"детские заметки s11 (s11-voice детям нет): {s11}")
     finally:
         p.switch(p.account_id)
 

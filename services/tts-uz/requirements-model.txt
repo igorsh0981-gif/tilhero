@@ -1,0 +1,29 @@
+# tts-uz: стек модели (SpeechT5-uz + HiFi-GAN) поверх окружения workspace (uv.lock). Ставит Dockerfile:
+#   uv pip install --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu \
+#       -r services/tts-uz/requirements-model.txt -c <пакеты окружения workspace>
+# torch — сборка CPU из индекса PyTorch (локальная версия +cpu: в PyPI для Linux — сборка с CUDA и ≈ 2,5 ГБ библиотек
+# NVIDIA). Версии torch, transformers и sentencepiece — как на пробном стенде (SELFCHECK speecht5-uz в Railway
+# 05.12.2026: torch 2.6.0+cpu, transformers 4.46.3, sentencepiece 0.2.3); остальное — проверено вместе на Python 3.13 и
+# numpy из uv.lock (2.5.5) загрузкой и синтезом модели той же архитектуры (services/tts-uz/tests/test_tts_uz_model.py).
+# Пакеты, которые уже есть в окружении workspace (numpy, pyyaml, typing-extensions, markupsafe, certifi, idna), здесь не
+# закрепляются: их версии задаёт uv.lock (ограничения -c), установка модели их не меняет.
+torch==2.6.0+cpu
+sympy==1.13.1
+mpmath==1.3.0
+networkx==3.7
+jinja2==3.1.6
+fsspec==2026.9.0
+filelock==4.3.3
+setuptools==84.2.1
+transformers==4.46.3
+tokenizers==0.20.3
+sentencepiece==0.2.3
+safetensors==0.8.0
+huggingface-hub==0.36.2
+hf-xet==1.8.0
+packaging==26.4
+regex==2026.12.6
+requests==2.34.2
+charset-normalizer==3.5.3
+urllib3==2.8.0
+tqdm==4.70.1

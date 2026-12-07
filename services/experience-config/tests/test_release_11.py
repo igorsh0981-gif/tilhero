@@ -110,13 +110,14 @@ async def outbox(env, event_type: str, unsent_only: bool = True) -> int:
 
 
 def test_catalog_release_11_keys() -> None:
-    """Иллюстрации s11-uz и s11-check — в основном списке каталога, после s10-zh, последними; файлы — WebP 1200×675 и
+    """Иллюстрации s11-uz и s11-check — в основном списке каталога, сразу после s10-zh (за ними — только s11-voice
+    релиза 11.1); файлы — WebP 1200×675 и
     весом как соседние (≤ 80 КБ); у узбекского детской иллюстрации нет, у проверки урока детская заметка берёт ту же
     s11-check. Переходы заметок — из каталога (новых в спринте 11 нет)."""
     cat = json.loads(CATALOG.read_text(encoding="utf-8"))
     main = {i["key"]: (i["width"], i["height"]) for i in cat["illustrations"]}
     keys = list(rn.ILLUSTRATIONS)
-    assert keys[-2:] == [ADULT, CHECK] and keys.index(ADULT) == keys.index("s10-zh") + 1
+    assert keys[keys.index("s10-zh") + 1:] == [ADULT, CHECK, "s11-voice"]
     for key in (ADULT, CHECK):
         assert main[key] == rn.ILLUSTRATIONS[key] == (1200, 675)
         assert key in rn.Illustration.__args__  # type: ignore[attr-defined]
@@ -324,10 +325,11 @@ async def test_teens_and_adults_see_release_note_once_kids_do_not(env) -> None:
         assert kid["title"] == CHECK_TITLES[CHECK_KIDS][lang]
         kid_feed = [x["slug"] for x in (await feed(env, lang, "kids")).json()["items"]]
         assert ADULT not in kid_feed and CHECK not in kid_feed and kid_feed[0] == CHECK_KIDS, lang
-    # в ленте «Что нового» 14+ — заметка о языке первой, за ней проверка урока; детской заметки у 14+ нет
+    # в ленте «Что нового» 14+ — заметка о языке первой из заметок релиза 11 (над ними — заметка релиза 11.1), за ней
+    # проверка урока; детской заметки у 14+ нет
     for lang, age in (("ru", "adults"), ("uz", "teens"), ("uz", "adults"), ("ru", "teens")):
         items = [x["slug"] for x in (await feed(env, lang, age)).json()["items"]]
-        assert items[:3] == [ADULT, CHECK, "s10-zh"] and CHECK_KIDS not in items, (lang, age)
+        assert items[:4] == ["s11-voice", ADULT, CHECK, "s10-zh"] and CHECK_KIDS not in items, (lang, age)
     # начал заниматься после выкладки: заметка — не «новое» для него (ни знакомство, ни обновление)
     newbie = uuid.uuid4()
     r = (await env.for_me(newbie)).json()
@@ -339,7 +341,8 @@ async def test_teens_and_adults_see_release_note_once_kids_do_not(env) -> None:
 async def existing_after_s10(env, welcome: str, lang: str, age: str) -> dict | None:
     """Ученик занимается давно и уже видел знакомство и заметки 6.1, 7, 9 и 10 своего сегмента (заметки релиза 8 —
     черновики, заметки 10 у детей нет): при следующем входе 14+ получает две заметки релиза 11 (язык, затем проверка
-    урока) с иллюстрациями, ребёнок — детскую заметку о проверке урока; один раз. → заметка s11-uz (14+) или детская."""
+    урока) с иллюстрациями — после более новой заметки релиза 11.1 (s11-voice), ребёнок — детскую заметку о проверке
+    урока; один раз. → заметка s11-uz (14+) или детская."""
     user = uuid.uuid4()
     kids = "-kids" if age == "kids" else ""
     slugs = [f"{slug}{kids}" for slug in ("s6-heroes", "s7-social", "s9-words")] + ([] if kids else ["s10-zh"])
@@ -347,12 +350,12 @@ async def existing_after_s10(env, welcome: str, lang: str, age: str) -> dict | N
     r = await env.for_me(user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age)
     assert r.status_code == 200, r.text
     body = r.json()
-    want = [CHECK_KIDS] if kids else [ADULT, CHECK]
+    want = [CHECK_KIDS] if kids else ["s11-voice", ADULT, CHECK]
     assert body["mode"] == "updates" and [x["slug"] for x in body["notes"]] == want, body
-    assert [x["illustration"] for x in body["notes"]] == ([CHECK] if kids else [ADULT, CHECK])
+    assert [x["illustration"] for x in body["notes"]] == ([CHECK] if kids else ["s11-voice", ADULT, CHECK])
     assert (await env.seen(user, [x["release_note_id"] for x in body["notes"]])).status_code == 204
     assert await ids_for_me(env, user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age) == ("none", [])
-    return body["notes"][0]
+    return body["notes"][0 if kids else 1]
 
 
 # ---------------------------------------------------------------- обратимость и повторная выкладка
@@ -366,9 +369,9 @@ async def test_downgrade_removes_only_release_11_notes(env) -> None:
     assert env.runtime.relay is not None
     await env.runtime.relay.stop()  # события новой выкладки остаются в outbox неотправленными
     try:
-        await _alembic(env, "downgrade", "0013")
+        await _alembic(env, "downgrade", "0013")  # снимает и заметку релиза 11.1 (0015)
         assert await scalar(env, "SELECT count(*) FROM release_notes WHERE slug LIKE 's11-%'") == 0
-        assert await scalar(env, "SELECT count(*) FROM release_notes") == total - 3
+        assert await scalar(env, "SELECT count(*) FROM release_notes") == total - 4
         # отметка s11-uz удалена вместе с заметкой, отметка s10-zh — нет
         assert await scalar(env, "SELECT count(*) FROM release_note_views WHERE user_id = :u", u=viewer) == 1
         # прошлые релизы не тронуты: 6.1, 7, 9 и 10 опубликованы, 8 — черновики
@@ -391,7 +394,7 @@ async def test_downgrade_removes_only_release_11_notes(env) -> None:
     seen = [(await active_note(env, slug))["release_note_id"] for slug in (WELCOME, "s6-heroes", "s7-social",
                                                                             "s9-words")]
     await env.seen(viewer, seen)
-    assert await ids_for_me(env, viewer, onboarded_at=BEFORE_RELEASE) == ("updates", [ADULT, CHECK])
+    assert await ids_for_me(env, viewer, onboarded_at=BEFORE_RELEASE) == ("updates", ["s11-voice", ADULT, CHECK])
     # опубликованная заметка неизменна: триггер вернулся после отката
     with pytest.raises(Exception, match="release note"):
         async with env.runtime.transaction() as s:

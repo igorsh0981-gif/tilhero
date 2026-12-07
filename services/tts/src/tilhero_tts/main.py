@@ -9,7 +9,8 @@ Runtime декодирует ответы в строки). Голоса Piper, 
 Спринт 11 (INTERNAL_API §6): узбекский — `tilhero_tts.uz` (движок за интерфейсом, постоянное хранилище, прогрев).
 Хранилище открывается при старте всегда, движок — при TTS_UZ_ENABLED=true (сбой загрузки не фатален: uz failed).
 Удалённый движок (`TTS_UZ_ENGINE=remote`) — второй исходящий вызов: сервис синтеза `tts-uz` (TTS_UZ_ENGINE_URL,
-внутренний JWT издателя tts)."""
+внутренний JWT издателя tts). Релиз 11.1: `TTS_UZ_AUTOWARM=true` — после старта фоновый автопрогрев хранилища
+(uz/autowarm.py)."""
 
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ from tilhero_tts.recognize import router as recognize_router
 from tilhero_tts.settings import Settings, get_settings
 from tilhero_tts.synth import Synthesizer, build_synthesizer, zh_state
 from tilhero_tts.uz import ENGINE_SERVICE, UzSpeech, UzSynthesizer, build_uz_speech
+from tilhero_tts.uz.autowarm import AutoWarm
 
 log = logging.getLogger("tilhero.tts")
 
@@ -70,6 +72,7 @@ def build_app(settings: Settings | None = None, runtime: Runtime | None = None, 
     app.state.recognizer = recognizer
     app.state.audio_cache = None
     app.state.uz = None
+    app.state.uz_autowarm = None
     remote_uz = settings.tts_uz_enabled and uz_engine is None and settings.tts_uz_engine == "remote" \
         and settings.tts_uz_engine_url is not None
     if remote_uz:
@@ -98,6 +101,14 @@ def build_app(settings: Settings | None = None, runtime: Runtime | None = None, 
             app.state.uz = await asyncio.to_thread(build_uz_speech, settings, client, uz_engine)
         if settings.redis_url:
             app.state.audio_cache = Redis.from_url(settings.redis_url, decode_responses=False)
+        uz = app.state.uz
+        if settings.tts_uz_enabled and settings.tts_uz_autowarm and isinstance(uz, UzSpeech):
+            # релиз 11.1: автопрогрев узбекского в фоне (приоритет ниже живых запросов, uz/autowarm.py)
+            if uz.engine is None:
+                log.warning("uz autowarm skipped: uz voice engine is not loaded")
+            else:
+                app.state.uz_autowarm = AutoWarm(uz, settings, lambda: app.state.audio_cache)
+                rt.spawn(app.state.uz_autowarm.run_safe(), "uz-autowarm")
         if fetch and zh_state(app.state.synth) == "ok":
             rt.spawn(refresh_hints(rt, app.state.pinyin_hints, settings), "pinyin-hints")
         elif fetch:

@@ -88,8 +88,12 @@ SERVICES: tuple[Service, ...] = (
     # релиз 5.1: оценка произношения — распознавание в tts (faster-whisper), ai-gateway сравнивает с эталоном
     Service("ai-gateway", 8114, "services/ai-gateway/Dockerfile", "ai_gateway", calls=("tts",)),
     # релиз 4.1 — серверная озвучка (Piper → MP3): синтез устройства в Telegram на Android отсутствует, на iOS тихий;
-    # спринт 10 (ревью фронтенда M10-2): tts → catalog — авторский пиньинь китайского контента для озвучки
-    Service("tts", 8115, "services/tts/Dockerfile", calls=("catalog",)),
+    # спринт 10 (ревью фронтенда M10-2): tts → catalog — авторский пиньинь китайского контента для озвучки;
+    # релиз 11.1: tts → tts-uz — синтез узбекского (удалённый движок, TTS_UZ_ENGINE_URL)
+    Service("tts", 8115, "services/tts/Dockerfile", calls=("catalog", "tts-uz")),
+    # релиз 11.1 — сервис синтеза узбекского (SpeechT5-uz + HiFi-GAN, torch CPU, веса в образе): без БД, Redis и шины,
+    # никого не вызывает, принимает только токены tts; память — TTS_UZ_MEMORY_GB (services.md)
+    Service("tts-uz", 8119, "services/tts-uz/Dockerfile"),
     # спринт 5 — память и повторения (FSRS), перевод по тапу, проверки удержания, произношение (через ai-gateway)
     Service("memory", 8116, "services/memory/Dockerfile", "memory",
             calls=("catalog", "assessment", "ai-gateway", "identity-consent")),
@@ -126,8 +130,9 @@ JWT_ISSUERS = ("identity-consent", "learning-plan", "support", "notifications", 
                # спринт 10: tts вызывает catalog (подсказки чтения китайского) — его открытый ключ нужен catalog
                "tts")
 # только проверяют внутренний JWT (сами никого не вызывают): закрытый ключ нужен ServiceSettings в stage/prod, но их
-# открытый ключ никому не раздаётся. Релиз 4.1 — tts; спринт 10 — tts стал издателем (JWT_ISSUERS), список пуст
-VERIFY_ONLY: tuple[str, ...] = ()
+# открытый ключ никому не раздаётся. Релиз 4.1 — tts; спринт 10 — tts стал издателем (JWT_ISSUERS); релиз 11.1 — tts-uz
+# (проверяет токены tts: открытый ключ tts — в общем INTERNAL_JWT_PUBLIC_KEYS)
+VERIFY_ONLY: tuple[str, ...] = ("tts-uz",)
 SCHEDULED = ("learning-plan", "notifications", "social", "user-admin", "catalog", "lessons", "assessment", "memory",
              "gamification", "billing")
 # имя переменной адреса в коде вызывающего (BFF и Python-сервисы называют identity по-разному)
@@ -138,6 +143,7 @@ URL_VAR = {
     ("admin-bff", "experience-config"): "EXPERIENCE_URL",
     ("notifications", "telegram-bot-gateway"): "BOT_GATEWAY_URL",
     ("billing", "telegram-bot-gateway"): "BOTGW_URL",  # спринт 8: внутренний порт 8108, /internal/v1/stars/*
+    ("tts", "tts-uz"): "TTS_UZ_ENGINE_URL",  # релиз 11.1: удалённый движок узбекского (services/tts/README.md)
 }
 BOT_INTERNAL_PORT = 8108
 # спринт 7: member_id = "mb_" + base64url(HMAC-SHA256(MEMBER_ID_KEY, str(user_id))[:16]) — одинаков в этих сервисах
@@ -159,6 +165,9 @@ COMPANION_VARS: dict[str, dict[str, tuple[str, ...]]] = {
                 "ai-gateway": ("PAYWALL_ENABLED",)},
     "web-pay": {"telegram-bff": ("WEB_PAY_ENABLED", "WEB_PAY_ORIGIN", "TELEGRAM_LOGIN_CLIENT_ID",
                                  "TELEGRAM_LOGIN_CLIENT_SECRET", "TELEGRAM_OIDC_BASE", "WEB_SESSION_SECRET")},
+    # релиз 11.1: tts переключается на сервис синтеза (адрес — по calls) и прогревает хранилище сам
+    "tts-uz": {"tts": ("TTS_UZ_ENABLED", "TTS_UZ_ENGINE", "TTS_UZ_MODEL", "TTS_VOICE_UZ_UZ", "TTS_VOICE_UZ_UZ_M",
+                       "TTS_UZ_AUTOWARM")},
 }
 _USERNAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{3,31}$")
 _APP_RE = re.compile(r"^[A-Za-z0-9_]{3,30}$")
@@ -235,6 +244,13 @@ class Secrets:
 # — ≈ 0,3 ГБ на одну модель (≈ 3 700 текстов uz-core × 2 голоса × 2 скорости ≈ 14 700 MP3 по ≈ 19 КБ)
 TTS_UZ_STORE_MAX_MB = 2048
 TTS_UZ_VOLUME_GB = 3
+# релиз 11.1 (решение владельца 07.12.2026): сервис синтеза tts-uz — SpeechT5-uz + HiFi-GAN, голоса x-vector CMU ARCTIC
+# slt (uz-UZ) и bdl (uz-UZ-m). Идентификатор модели = X-TTS-Model tts-uz (коммиты весов Dockerfile и голоса; тест
+# сверяет с tilhero_tts_uz.settings) — у tts это же значение ссылкой на переменную tts-uz. Память — пик RSS стенда
+# ≈ 1,5–1,6 ГБ с запасом
+TTS_UZ_MODEL = "speecht5-uz-664ef00.hifigan-bb6f429.xv-slt-bdl"
+TTS_UZ_VOICES = ("slt", "bdl")
+TTS_UZ_MEMORY_GB = 3
 
 
 def service_env(svc: Service, sec: Secrets, *, env: str, app_link: str, bot_username: str = "",
@@ -266,8 +282,9 @@ def service_env(svc: Service, sec: Secrets, *, env: str, app_link: str, bot_user
     if svc.schema:
         lines += [f"DATABASE_URL={pg_url(svc.schema, sec.passwords[svc.schema])}",
                   f"MIGRATION_DATABASE_URL={pg_url(svc.schema + '_owner', sec.passwords[svc.schema + '_owner'])}"]
-    lines += [REDIS]
-    if svc.name not in ("telegram-bff", "admin-bff", "tts"):  # tts без шины: только Redis-кеш озвучки
+    if svc.name != "tts-uz":  # релиз 11.1: сервису синтеза Redis не нужен (кеш и хранилище — у tts)
+        lines += [REDIS]
+    if svc.name not in ("telegram-bff", "admin-bff", "tts", "tts-uz"):  # tts без шины: только Redis-кеш озвучки
         lines += [NATS]
     if svc.name in JWT_ISSUERS or svc.name in VERIFY_ONLY:
         lines += [f"INTERNAL_JWT_PRIVATE_KEY={b64e(sec.seeds[svc.name])}",
@@ -334,8 +351,17 @@ def service_env(svc: Service, sec: Secrets, *, env: str, app_link: str, bot_user
         # входа образа (services/tts/entrypoint.sh: root только на подготовку тома, затем setpriv → app; ревью 🟡2).
         # RAILWAY_RUN_UID=0, как у n8n, здесь не задаётся — tts разбирает недоверенное аудио и не должен работать под
         # root. Размер тома и лимит TTS_UZ_STORE_MAX_MB — DEPLOYMENT §17 («До мержа» п. 3)
-        lines += ["TTS_UZ_ENABLED=false", "TTS_UZ_ENGINE=remote", "TTS_UZ_ENGINE_URL=", "TTS_UZ_MODEL=",
+        # Релиз 11.1: движок — сервис синтеза tts-uz (TTS_UZ_ENGINE_URL — по calls), модель — ссылкой на переменную
+        # tts-uz (одно значение на оба сервиса), голоса — uz-UZ / uz-UZ-m сервиса синтеза; автопрогрев хранилища —
+        # сам tts после старта (прогрев по сети из песочницы и с машины владельца недоступен). TTS_UZ_ENABLED=true:
+        # голос сервиса включён, а «есть ли озвучка» у уроков решает «Языки» (uz.tts) — его владелец включает после
+        # итога автопрогрева (DEPLOYMENT §18)
+        lines += ["TTS_UZ_ENABLED=true", "TTS_UZ_ENGINE=remote", "TTS_UZ_MODEL=${{tts-uz.TTS_UZ_MODEL}}",
+                  "TTS_VOICE_UZ_UZ=uz-UZ", "TTS_VOICE_UZ_UZ_M=uz-UZ-m", "TTS_UZ_AUTOWARM=true",
                   "TTS_UZ_STORE_DIR=/data/tts", f"TTS_UZ_STORE_MAX_MB={TTS_UZ_STORE_MAX_MB}", "TTS_UZ_LIVE=true"]
+    if svc.name == "tts-uz":  # релиз 11.1: модель и голоса (смена голоса = новый TTS_UZ_MODEL здесь, у tts — ссылкой)
+        lines += ["TTS_UZ_ENGINE=speecht5", f"TTS_UZ_VOICE_XVECTOR={TTS_UZ_VOICES[0]}",
+                  f"TTS_UZ_VOICE_M_XVECTOR={TTS_UZ_VOICES[1]}", f"TTS_UZ_MODEL={TTS_UZ_MODEL}"]
     if svc.name == "memory":  # спринт 11: голос заданий «на слух» узбекского (только при голосе пары server, К7)
         lines.append("REVIEW_VOICE_UZ=uz-UZ")
     if svc.name == "gamification":  # спринт 11: дуэли — только по парам из списка (ru-zh, ru-uz и будущие закрыты, К11);
@@ -365,6 +391,9 @@ def services_table() -> str:
              "постоянное хранилище озвучки узбекского, `TTS_UZ_STORE_DIR`; без тома звук теряется при каждой "
              f"выкладке), размер — не меньше {TTS_UZ_VOLUME_GB} ГБ (лимит `TTS_UZ_STORE_MAX_MB={TTS_UZ_STORE_MAX_MB}` "
              "+ запас); владельца тома меняет точка входа образа tts, `RAILWAY_RUN_UID` у tts не задаётся.\n"
+             f"Релиз 11.1: tts-uz — память {TTS_UZ_MEMORY_GB} ГБ (пик RSS модели ≈ 1,5–1,6 ГБ), без тома и публичного "
+             "домена; сборка скачивает веса Hugging Face (≈ 0,65 ГБ, SHA-256) и проверяет модель (selfcheck), "
+             "healthcheck `/health/ready` — после загрузки модели и тестового синтеза (≈ 20–60 с после старта).\n"
              "Порядок: Postgres → `psql \"$DATABASE_PUBLIC_URL\" -f infra/db/bootstrap.sql` → `-f db-passwords.sql` → "
              "сервисы (Pre-Deploy применит миграции) → identity-consent раньше social (social требует поля согласия).\n"
              "Спринт 8: публичные домены payments-edge (URL колбэков в кабинетах Payme, Click, Uzum) и web-pay (сайт "

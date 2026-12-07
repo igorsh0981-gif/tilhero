@@ -1,0 +1,22 @@
+[project]
+name = "tilhero-tts-uz"
+version = "0.1.0"
+description = "TilHero tts-uz: сервис синтеза узбекской речи (SpeechT5-uz + HiFi-GAN, CPU) — удалённый движок tts (TTS_UZ_ENGINE=remote)"
+requires-python = ">=3.12"
+# torch (CPU), transformers и sentencepiece здесь не указаны: колёса torch для CPU лежат в отдельном индексе PyTorch,
+# которого нет в lock-файле workspace (в PyPI для Linux — сборка с CUDA и ≈ 2,5 ГБ библиотек NVIDIA). Образ ставит их
+# по requirements-model.txt (версии — как на пробном стенде), тесты сервиса идут на fake-модели без torch.
+dependencies = [
+    "tilhero-common",
+    "numpy>=1.26",
+]
+
+[tool.uv.sources]
+tilhero-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tilhero_tts_uz"]

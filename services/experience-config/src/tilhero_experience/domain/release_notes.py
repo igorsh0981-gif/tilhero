@@ -101,6 +101,8 @@ ILLUSTRATIONS: Final[dict[str, tuple[int, int]]] = {
     # (одна иллюстрация на обе заметки, s11-check и s11-check-kids)
     "s11-uz": (1200, 675),
     "s11-check": (1200, 675),
+    # релиз 11.1: узбекский зазвучал (сервис синтеза tts-uz) — только 14+, как курс
+    "s11-voice": (1200, 675),
 }
 ILLUSTRATION_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
 SLUG_PATTERN = r"^[0-9A-Za-z][0-9A-Za-z.-]{0,31}$"
@@ -121,7 +123,7 @@ Route = Literal["home", "lessons", "review", "progress", "profile", "schedule", 
 IconName = Literal["spark", "hero", "calendar", "clock", "bell", "book", "chat", "mic", "star", "flame", "users",
                    "gift", "shield", "globe", "trophy", "news"]
 Illustration = Literal["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids", "s9-words",
-                       "s9-words-kids", "s10-zh", "s11-uz", "s11-check"]
+                       "s9-words-kids", "s10-zh", "s11-uz", "s11-check", "s11-voice"]
 
 # управляющие C0/C1, разделители строк, невидимые и bidi: U+061C, U+200B–U+200F (ZWSP, ZWNJ, ZWJ, LRM, RLM),
 # U+2028–U+202E (в т. ч. LRE…RLO), U+2060–U+2064, U+2066–U+2069 (изоляты), U+FEFF (BOM)
