@@ -13,6 +13,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, Header, Path, Query
 from fastapi.responses import JSONResponse
 
+from tilhero_common.errors import not_found
 from tilhero_lessons.api.common import (
     CONTENT_ID,
     audience_param,
@@ -22,7 +23,7 @@ from tilhero_lessons.api.common import (
     pair_param,
     reader_ctx,
 )
-from tilhero_lessons.domain import checks, difficulty
+from tilhero_lessons.domain import checks, difficulty, year
 from tilhero_lessons.domain import sessions as svc
 from tilhero_lessons.domain.common import IdempotencyReused
 from tilhero_lessons.domain.sessions import Ctx
@@ -287,3 +288,13 @@ async def level_check_status(band: Literal["A0", "A1", "A2", "B1", "B2"] = Query
                              ctx: Ctx = Depends(reader_ctx)) -> dict[str, Any]:
     """LevelCheckStatus: можно ли начать, время следующей попытки (24 ч от старта прошлой), последний итог."""
     return await checks.status(ctx, band, pair_id, audience)
+
+
+@router.get("/year/{year_n}", responses={404: {"description": "YEAR_NOT_AVAILABLE"},
+                                         410: {"description": "USER_DELETED"}})
+async def year_summary(year_n: int = Path(ge=year.YEAR_MIN, le=2100), ctx: Ctx = Depends(reader_ctx)) -> dict[str, Any]:
+    """LessonsYear — итоги года ученика («Итоги года» Mini App): завершённые занятия по видам, минуты, пары. Год — по
+    часам Ташкента; будущий год — 404 YEAR_NOT_AVAILABLE."""
+    if year_n > ctx.now.astimezone(year.YEAR_TZ).year:
+        raise not_found("YEAR_NOT_AVAILABLE", "Итоги этого года ещё не готовы")
+    return await year.summary(ctx, year_n)

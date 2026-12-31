@@ -37,6 +37,8 @@ export const ROUTES: readonly AppRoute[] = [
   "subscription", "til_shop",
   // sprint 9: «Все уроки» and «Наборы слов» (the note s9)
   "all_lessons", "word_sets",
+  // 31.12.2026: «Итоги года» (the notes y2026, the campaign «Ваш 2026 год»)
+  "year_review",
 ];
 const ROUTE_SET: ReadonlySet<string> = new Set(ROUTES);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

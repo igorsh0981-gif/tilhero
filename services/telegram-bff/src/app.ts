@@ -35,6 +35,7 @@ import { socialRoutes } from "./routes/social.js";
 import { speechRoutes } from "./routes/speech.js";
 import { supportRoutes } from "./routes/support.js";
 import { whatsNewRoutes } from "./routes/whatsNew.js";
+import { yearReviewRoutes } from "./routes/yearReview.js";
 import { SessionStore } from "./sessions.js";
 import { AccessTokens } from "./tokens.js";
 import { SERVICE_NAME, createBilling, createDomains, createGame, createTts } from "./upstream.js";
@@ -315,6 +316,8 @@ export async function buildApp(config: Config, deps: AppDeps = {}): Promise<App>
   readingRoutes(app, ctx);
   await pronunciationRoutes(app, ctx);
   gameRoutes(app, ctx);
+  // 31.12.2026: «Итоги года»
+  yearReviewRoutes(app, ctx);
   // спринт 7 — социальное: social, лиги и дуэли (gamification), задания дуэли и парные комнаты (lessons)
   socialRoutes(app, ctx);
   leaguesRoutes(app, ctx);

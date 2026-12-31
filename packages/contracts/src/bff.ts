@@ -446,7 +446,9 @@ export type ReleaseNoteRoute =
   // спринт 8: «Подписка» (за Stars) и «Купить тилы» (за Stars; детскому профилю экран без цен)
   | "subscription" | "til_shop"
   // спринт 9 (заметка s9, поток E): «Уроки» → «Все уроки»; «Словарь» → «Наборы слов»
-  | "all_lessons" | "word_sets";
+  | "all_lessons" | "word_sets"
+  // 31.12.2026: «Итоги года» (заметка y2026, рассылка «Ваш 2026 год»)
+  | "year_review";
 export type ReleaseNoteIcon =
   | "spark" | "hero" | "calendar" | "clock" | "bell" | "book" | "chat" | "mic" | "star" | "flame" | "users" | "gift"
   | "shield" | "globe" | "trophy" | "news";
@@ -3053,4 +3055,56 @@ export interface LessonCheck {
   can_fix: boolean;
   /** язык текстов заданий: "zh" | "uz"; нет поля — en */
   lang?: TargetLanguage;
+}
+
+// ---------- Итоги года (31.12.2026: «Ваш 2026 год в TilHero») ----------
+
+/** Слово года: чаще всего повторённое (текст на изучаемом языке; pinyin — у китайского) */
+export interface YearWord {
+  text: string;
+  pinyin: string | null;
+  gloss: Localized;
+  pair_id: string;
+}
+
+export interface YearHero {
+  code: string;
+  name: Localized;
+  stage: HeroStage;
+  stage_name: Localized;
+  image: GameImage;
+}
+
+/**
+ * GET /v1/year-review/{year} → YearReview — личные итоги года активного ученика (экран «Итоги года»: заставка y2026,
+ * кнопка рассылки, «Профиль»). Год — 2026…текущий (по часам Ташкента), иначе 404 YEAR_NOT_AVAILABLE.
+ * Раздел null — его источник недоступен или не ответил по контракту: экран пропускает страницу (остальные показываются);
+ * все три источника недоступны — 503 UPSTREAM_UNAVAILABLE. Детскому профилю duels — всегда null (дуэлей у детей нет).
+ * Только счётчики и слова самого ученика: ни имён друзей, ни соперников.
+ */
+export interface YearReview {
+  year: number;
+  audience: AudienceSegment;
+  /** было хоть одно занятие, XP или слово за год (false — экран «Начните с первого урока») */
+  has_activity: boolean;
+  /** gamification: дни с занятиями, лучшая серия (за всё время), лучший день (по XP за занятия) */
+  days: { active_days: number; streak_best: number; best_day: { date: string; xp: number } | null } | null;
+  /** lessons: завершённые занятия года по видам, минуты, пары (больше занятий — выше) */
+  learning: {
+    lessons: number;
+    scenarios: number;
+    media: number;
+    reviews: number;
+    readings: number;
+    duels: number;
+    sessions: number;
+    minutes: number;
+    pairs: Array<{ pair_id: string; sessions: number; minutes: number }>;
+  } | null;
+  /** memory: слова и фразы года по всем парам, выученные («знаю» или прочная память), ответы в повторении, слова года */
+  words: { added: number; mastered: number; reviews: number; top: YearWord[] } | null;
+  /** gamification: XP и тилы года, уровень, значки года, герой (null — не выбран или нет картинки) */
+  game: { xp_earned: number; til_earned: number; level: number; badges_earned: number; hero: YearHero | null } | null;
+  /** gamification: завершённые дуэли года; детскому профилю — null */
+  duels: { played: number; won: number } | null;
 }

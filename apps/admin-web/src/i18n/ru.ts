@@ -916,6 +916,7 @@ export const ru = {
   "route.subscription": "Подписка",
   "route.til_shop": "Купить тилы",
   "route.word_sets": "Наборы слов",
+  "route.year_review": "Итоги года",
   "route.support": "Поддержка",
   /* rv */
   "rv.auditNote": "Нужен свежий код из приложения-аутентификатора; раскрытие записывается в аудит (sensitive.view).",

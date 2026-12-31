@@ -159,12 +159,12 @@ describe("«Что нового» editor", () => {
     // sprint 7: + s7-social (adults) and s7-family (children, no podium); sprint 8: + s8-plus and s8-plus-kids;
     // sprint 9: + s9-words and s9-words-kids (short lessons, word sets, «Все уроки»); sprint 10: + s10-zh (14+);
     // sprint 11 (INTERNAL_API §11, the coordinator's catalog): + s11-uz (14+), s11-check (all ages); release 11.1:
-    // + s11-voice (Uzbek sounds, 14+)
+    // + s11-voice (Uzbek sounds, 14+); 31.12.2026: + y2026 and y2026-kids («Итоги года», 14+ and 6–13)
     expect(radios.map((r) => r.getAttribute("data-testid"))).toEqual([
-      "wn-ill-none", "wn-ill-welcome", "wn-ill-s6-heroes", "wn-ill-s7-social", "wn-ill-s7-family", "wn-ill-s8-plus", "wn-ill-s8-plus-kids", "wn-ill-s9-words", "wn-ill-s9-words-kids", "wn-ill-s10-zh", "wn-ill-s11-uz", "wn-ill-s11-check", "wn-ill-s11-voice",
+      "wn-ill-none", "wn-ill-welcome", "wn-ill-s6-heroes", "wn-ill-s7-social", "wn-ill-s7-family", "wn-ill-s8-plus", "wn-ill-s8-plus-kids", "wn-ill-s9-words", "wn-ill-s9-words-kids", "wn-ill-s10-zh", "wn-ill-s11-uz", "wn-ill-s11-check", "wn-ill-s11-voice", "wn-ill-y2026", "wn-ill-y2026-kids",
     ]);
     expect(screen.getByTestId("wn-ill-none")).toBeChecked();
-    expect(group.querySelectorAll("img")).toHaveLength(12);
+    expect(group.querySelectorAll("img")).toHaveLength(14);
     expect(screen.queryByTestId("wn-pv-art")).toBeNull();
     fireEvent.click(within(group).getByRole("radio", { name: "welcome" }));
     expect(screen.getByTestId("wn-ill-welcome")).toBeChecked();

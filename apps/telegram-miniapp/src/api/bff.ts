@@ -1,4 +1,5 @@
 import type {
+  YearReview,
   BillingCatalog,
   BillingOrderRequest,
   MinuteEntry,
@@ -361,6 +362,8 @@ export function createBff(client: ApiClient) {
     // ---- sprint 6: the game (gamification via telegram-bff; 503 GAME_UNAVAILABLE — the game block is hidden) ----
     /** Home and Profile: a failure only hides the game block (`quiet` — never «Нет связи») */
     gameSummary: (quiet = true) => get<GameSummary>("/v1/game/summary", undefined, quiet),
+    // ---- 31.12.2026: «Итоги года» (lessons, memory, gamification via telegram-bff; a section null — its page is skipped) ----
+    yearReview: (year: number) => get<YearReview>(`/v1/year-review/${year}`),
     /** children get the dragons first (the server orders; the client keeps it — domain/game orderHeroes) */
     gameHeroes: (quiet = false) => get<HeroesResponse>("/v1/game/heroes", undefined, quiet),
     /** free; XP, the level and the stage stay (AT-65) */

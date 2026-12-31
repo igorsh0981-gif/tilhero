@@ -1,0 +1,68 @@
+/* ==========================================================================
+   31.12.2026 «Итоги года» in the notebook language: each page is a sheet of the year's notebook — the margin line on
+   the left, one big number in the display face (Unbounded), the label under it, a handwritten note in pen (Caveat) and
+   the key line under the highlighter (--mark). Tokens only, no colour literals; progress is decoration (the page count
+   is read out), nothing is shown by colour alone. Same layer as game.css / words.css.
+   ========================================================================== */
+@layer layout {
+  .yr { display: flex; flex-direction: column; }
+  .yr-story { display: flex; flex-direction: column; gap: 14px; padding: 12px var(--gutter) calc(16px + var(--tg-content-safe-bottom, 0px)); min-height: 100%; touch-action: pan-y; }
+  .yr-progress { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .yr-progress li { height: 4px; border-radius: 2px; background: var(--line); }
+  .yr-progress li.on { background: var(--pen); }
+  .yr-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .yr-page {
+    position: relative; flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 340px;
+    padding: 22px 18px 22px 30px; border: 1.5px solid var(--ink); border-radius: var(--r-card); background: var(--card);
+    animation: yr-in var(--dur) var(--ease);
+  }
+  /* the red margin line of a notebook sheet */
+  .yr-page::before { content: ""; position: absolute; top: 0; bottom: 0; left: 18px; width: 1.5px; background: var(--margin); }
+  .yr-h { display: flex; flex-direction: column; gap: 4px; margin: 0; outline: none; }
+  .yr-h:focus-visible { outline: 2px solid var(--pen); outline-offset: 4px; border-radius: 4px; }
+  .yr-big {
+    font-family: var(--font-display); font-weight: 600; font-size: clamp(56px, 18vw, 88px); line-height: 1; color: var(--ink);
+    font-variant-numeric: tabular-nums; letter-spacing: -0.02em; overflow-wrap: anywhere;
+  }
+  .yr-label { font-size: var(--fs-lg); font-weight: 600; color: var(--ink); text-wrap: balance; }
+  .yr-title { font-family: var(--font-display); font-weight: 600; font-size: clamp(22px, 6.4vw, 30px); line-height: 1.15; text-wrap: balance; }
+  .yr-line { margin: 0; font-size: var(--fs-md); color: var(--ink); }
+  .yr-sub { margin: 0; font-size: var(--fs-sm); color: var(--ink2); }
+  .yr-note { margin: 0; font-size: var(--fs-hand); color: var(--pen-ink); line-height: 1.15; }
+  .yr-kicker { margin: 0; font-size: var(--fs-hand); color: var(--pen-ink); }
+  .yr-page mark { background: linear-gradient(transparent 45%, var(--mark) 45%, var(--mark) 92%, transparent 92%); color: inherit; padding: 0 2px; }
+
+  .yr-cover { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .yr-year { font-size: clamp(72px, 26vw, 120px); line-height: 0.95; font-weight: 600; letter-spacing: -0.03em; }
+  .yr-hero { margin-top: auto; align-self: flex-end; height: 150px; display: grid; place-items: end center; }
+  .yr-hero img { height: 100%; width: auto; max-width: 160px; }
+  .yr-hero.small { height: 84px; margin: 0; align-self: auto; }
+  .yr-hero.small img { max-width: 84px; }
+  .yr-hero-row { display: flex; gap: 12px; align-items: center; margin-top: auto; }
+
+  .yr-rows { display: grid; gap: 6px; margin: 4px 0 0; }
+  .yr-row { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+  .yr-row dt { color: var(--ink2); }
+  .yr-row dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .yr-langs { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+  .yr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .yr-chip { padding: 6px 10px; border: 1.5px solid var(--ink); border-radius: var(--r-chip); font-size: var(--fs-sm); }
+
+  .yr-words { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+  .yr-words ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .yr-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 10px; border-radius: var(--r-field); background: var(--paper); }
+  .yr-word-text { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-lg); }
+  .yr-word-py { color: var(--pen-ink); }
+  .yr-word-gloss { color: var(--ink2); }
+
+  .yr-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .yr-facts li { padding: 6px 10px; border-radius: var(--r-chip); background: var(--paper); font-weight: 600; }
+
+  .yr-end { display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center; }
+  .yr-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .yr-nav .btn, .yr-nav .btn2 { min-height: var(--tap); }
+
+  @keyframes yr-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .yr-page { animation: none; } }
+}

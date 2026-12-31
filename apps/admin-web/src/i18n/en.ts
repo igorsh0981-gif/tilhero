@@ -902,6 +902,7 @@ export const en: Record<CoreKey, string> = {
   "route.subscription": "Subscription",
   "route.til_shop": "Buy tils",
   "route.word_sets": "Word sets",
+  "route.year_review": "Year in review",
   "route.support": "Support",
   /* rv */
   "rv.auditNote": "A fresh authenticator code is required; the reveal is written to the audit log (sensitive.view).",

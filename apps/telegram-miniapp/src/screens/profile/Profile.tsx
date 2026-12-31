@@ -6,6 +6,7 @@ import { flag } from "../../config/experience";
 import { env } from "../../env";
 import { byTarget, useI18n, type MessageKey } from "../../i18n";
 import { availablePairs } from "../../domain/zh";
+import { YEAR_REVIEW } from "../../domain/year";
 import { useApp, usePlan } from "../../state/app";
 import { useLoad } from "../../state/hooks";
 import { Icon } from "../../ui/Icon";
@@ -108,6 +109,8 @@ export function Profile() {
               testId="row-diagnostics"
             />
             <NavRow title={t("profile.languages")} icon="globe" onClick={() => nav.push({ name: "languages" })} testId="row-languages" />
+            {/* 31.12.2026: «Итоги года» */}
+            <NavRow title={t("yr.row", { year: YEAR_REVIEW })} icon="spark" onClick={() => nav.push({ name: "yearReview" })} testId="row-year-review" />
             {!kid ? (
               <NavRow title={t("bill.row")} value={subValue} icon="star" onClick={() => nav.push({ name: "subscription" })} testId="row-subscription" />
             ) : sub && hasAccess(sub) && sub.period ? (

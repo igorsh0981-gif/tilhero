@@ -141,8 +141,8 @@ async def test_events_like_staff_publication(env) -> None:
                                                      n["published_at"].replace("Z", "+00:00")))
         assert_event_conforms(e)
     audits = [e for e in env.migration_events if e.event_type == AUDIT and e.payload["object_type"] == "release_note"
-              # релизы 7–11 — свои тесты
-              and not e.payload["after"]["slug"].startswith(("s7-", "s8-", "s9-", "s10-", "s11-"))]
+              # релизы 7–11.1 и итоги 2026 года — свои тесты
+              and not e.payload["after"]["slug"].startswith(("s7-", "s8-", "s9-", "s10-", "s11-", "y2026"))]
     for e in audits:
         assert_event_conforms(e)
         assert (e.payload["actor_type"], e.payload["actor_id"], e.payload["actor_role"]) == (
@@ -187,12 +187,12 @@ async def test_learners_see_release_note_once_at_next_login(env) -> None:
         r = await env.for_me(user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age)
         assert r.status_code == 200, r.text
         body = r.json()
-        # с 18.11 вышли релизы 6.1, 7, 9, 10, 11 и 11.1 (заметки релиза 8 — черновики) — все заметки сегмента, новые
-        # первыми; заметки релиза 10, s11-uz и s11-voice — только 14+ (детям китайский и узбекский недоступны),
-        # проверка урока релиза 11 — у каждого сегмента своя. У 14+ заметок 7 — больше CLIENT_MAX_NOTES (5): заметки
-        # 7 и 6.1 придут при следующем входе
+        # с 18.11 вышли релизы 6.1, 7, 9, 10, 11, 11.1 и итоги 2026 года (заметки релиза 8 — черновики) — все заметки
+        # сегмента, новые первыми; заметки релиза 10, s11-uz и s11-voice — только 14+ (детям китайский и узбекский
+        # недоступны), проверка урока релиза 11 и итоги года — у каждого сегмента свои. У 14+ заметок 8 — больше
+        # CLIENT_MAX_NOTES (5): заметки 9, 7 и 6.1 придут при следующем входе; у детей 5 — все сразу
         kids = "-kids" if age == "kids" else ""
-        new = ["s11-check-kids"] if kids else ["s11-voice", "s11-uz", "s11-check", "s10-zh"]
+        new = ["y2026-kids", "s11-check-kids"] if kids else ["y2026", "s11-voice", "s11-uz", "s11-check", "s10-zh"]
         want = [*new, f"s9-words{kids}", f"s7-social{kids}", f"s6-heroes{kids}"]
         assert body["mode"] == "updates", body
         got = [x["slug"] for x in body["notes"]]

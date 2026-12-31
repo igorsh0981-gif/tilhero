@@ -209,9 +209,9 @@ async def test_learners_see_release_note_once_at_next_login(env) -> None:
 
 async def existing_after_s6(env, welcome: str, lang: str, age: str) -> dict:
     """Ученик занимается давно и уже видел знакомство и заметку 6.1 своего сегмента: при следующем входе — заметки
-    релизов 11.1 (только 14+), 11 (у 14+ — s11-uz и s11-check, у детей — s11-check-kids), 10 (только 14+), 9 и 7 своего
-    сегмента (новые первыми; релиз 8 — черновики), один раз; у 14+ их 6 — больше CLIENT_MAX_NOTES (5): заметка 7
-    придёт при следующем входе."""
+    итогов 2026 года (у каждого сегмента своя), релизов 11.1 (только 14+), 11 (у 14+ — s11-uz и s11-check, у детей —
+    s11-check-kids), 10 (только 14+), 9 и 7 своего сегмента (новые первыми; релиз 8 — черновики), один раз; у 14+ их
+    7 — больше CLIENT_MAX_NOTES (5): заметки 9 и 7 придут при следующем входе."""
     user = uuid.uuid4()
     s6 = await active_note(env, "s6-heroes-kids" if age == "kids" else "s6-heroes")
     await env.seen(user, [welcome, s6["release_note_id"]])
@@ -219,7 +219,8 @@ async def existing_after_s6(env, welcome: str, lang: str, age: str) -> dict:
     assert r.status_code == 200, r.text
     body = r.json()
     kids = "-kids" if age == "kids" else ""
-    s10 = ["s11-check-kids"] if age == "kids" else ["s11-voice", "s11-uz", "s11-check", "s10-zh"]
+    s10 = ["y2026-kids", "s11-check-kids"] if age == "kids" else ["y2026", "s11-voice", "s11-uz", "s11-check",
+                                                                   "s10-zh"]
     want = [*s10, f"s9-words{kids}", f"s7-social{kids}"]
     assert body["mode"] == "updates", body
     assert [x["slug"] for x in body["notes"]] == want[:rn.CLIENT_MAX_NOTES], body

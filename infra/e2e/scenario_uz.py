@@ -108,9 +108,12 @@ NOTE_CHECK = str(uuid.uuid5(SEED_NS, "release_note:s11-check"))
 NOTE_CHECK_KIDS = str(uuid.uuid5(SEED_NS, "release_note:s11-check-kids"))
 # релиз 11.1 (experience-config 0015): узбекский зазвучал — только 14+, переход «Уроки»
 NOTE_VOICE = str(uuid.uuid5(SEED_NS, "release_note:s11-voice"))
-# миграции спринта 11 и релиза 11.1 (голова alembic каждого сервиса; новые миграции — только новые номера)
+# 31.12.2026 (experience-config 0016): «Итоги 2026 года» — 14+ и детская, переход «Итоги года»
+NOTE_YEAR = str(uuid.uuid5(SEED_NS, "release_note:y2026"))
+NOTE_YEAR_KIDS = str(uuid.uuid5(SEED_NS, "release_note:y2026-kids"))
+# миграции спринта 11, релиза 11.1 и итогов года (голова alembic каждого сервиса; новые миграции — только новые номера)
 HEADS = {"catalog": "0010", "diagnostics": "0005", "ai_gateway": "0011", "memory": "0003", "learning_plan": "0009",
-         "gamification": "0005", "lessons": "0005", "experience_config": "0015"}
+         "gamification": "0005", "lessons": "0005", "experience_config": "0016"}
 # сбой ИИ / без агента — реплики персонажа по-узбекски (lessons domain/flow.py, INTERNAL_API §4.1)
 LETS_CHOOSE_UZ = "Keling, javoblardan birini tanlaymiz."
 
@@ -1261,8 +1264,15 @@ def s_whats_new(c: s2.Ctx) -> None:
           and {i["link"] for i in nc["items"]} == {"lessons"} and note_of(a, NOTE_CHECK_KIDS) is None,
           f"«Что нового» s11-check взрослому: {str(nc)[:300]}")
     news = [x["slug"] for x in a.ok("GET", "/v1/news", params={"limit": 50})["items"]]
-    # релиз 11.1: над заметками релиза 11 — s11-voice (14+, «Уроки»)
-    check(news[:3] == ["s11-voice", "s11-uz", "s11-check"], f"лента 14+: {news[:4]}")
+    # релиз 11.1: над заметками релиза 11 — s11-voice (14+, «Уроки»); над ней — итоги 2026 года
+    check(news[:4] == ["y2026", "s11-voice", "s11-uz", "s11-check"], f"лента 14+: {news[:5]}")
+    ny = note_of(a, NOTE_YEAR)
+    check(ny is not None and ny["illustration"] == "y2026" and ny["items"][0]["link"] == "year_review"
+          and note_of(a, NOTE_YEAR_KIDS) is None, f"«Что нового» y2026 взрослому: {str(ny)[:300]}")
+    # страницы итогов: только счётчики самого ученика, разделы — по доменам
+    yr = a.ok("GET", "/v1/year-review/2026")
+    check(yr["year"] == 2026 and set(yr) >= {"has_activity", "days", "learning", "words", "game", "duels"},
+          f"итоги 2026 года: {str(yr)[:300]}")
     nv = note_of(a, NOTE_VOICE)
     check(nv is not None and nv["illustration"] == "s11-voice" and {i["link"] for i in nv["items"]} == {"lessons"},
           f"«Что нового» s11-voice взрослому: {str(nv)[:300]}")
@@ -1276,6 +1286,10 @@ def s_whats_new(c: s2.Ctx) -> None:
         s11 = [x["slug"] for x in p.ok("GET", "/v1/news", params={"limit": 50})["items"]
                if str(x.get("slug", "")).startswith("s11")]
         check(s11 == ["s11-check-kids"], f"детские заметки s11 (s11-voice детям нет): {s11}")
+        ky = note_of(p, NOTE_YEAR_KIDS)
+        check(ky is not None and ky["illustration"] == "y2026-kids" and note_of(p, NOTE_YEAR) is None,
+              f"детская заметка y2026-kids: {str(ky)[:300]}")
+        check(p.ok("GET", "/v1/year-review/2026")["duels"] is None, "итоги года ребёнка — с дуэлями")
     finally:
         p.switch(p.account_id)
 

@@ -78,6 +78,8 @@ ROUTES: Final[tuple[str, ...]] = (
     "subscription", "til_shop",
     # спринт 9: «Все уроки» (вкладка «Уроки») и «Наборы слов» (вкладка «Словарь»)
     "all_lessons", "word_sets",
+    # 31.12.2026: «Итоги года» (заметки y2026 / y2026-kids)
+    "year_review",
 )
 ICONS: Final[tuple[str, ...]] = (
     "spark", "hero", "calendar", "clock", "bell", "book", "chat", "mic", "star", "flame", "users", "gift", "shield",
@@ -103,6 +105,9 @@ ILLUSTRATIONS: Final[dict[str, tuple[int, int]]] = {
     "s11-check": (1200, 675),
     # релиз 11.1: узбекский зазвучал (сервис синтеза tts-uz) — только 14+, как курс
     "s11-voice": (1200, 675),
+    # 31.12.2026: «Ваш 2026 год» — личные итоги года (14+ и детская заметка)
+    "y2026": (1200, 675),
+    "y2026-kids": (1200, 675),
 }
 ILLUSTRATION_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
 SLUG_PATTERN = r"^[0-9A-Za-z][0-9A-Za-z.-]{0,31}$"
@@ -119,11 +124,12 @@ Route = Literal["home", "lessons", "review", "progress", "profile", "schedule", 
                 "news", "diagnostics", "plan", "skills", "scenarios", "media", "media_requests", "languages",
                 "heroes", "shop", "badges", "game_history", "game_settings", "dictionary", "reading",
                 "friends", "leagues", "duels", "referrals", "subscription", "til_shop", "all_lessons",
-                "word_sets"]
+                "word_sets", "year_review"]
 IconName = Literal["spark", "hero", "calendar", "clock", "bell", "book", "chat", "mic", "star", "flame", "users",
                    "gift", "shield", "globe", "trophy", "news"]
 Illustration = Literal["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus", "s8-plus-kids", "s9-words",
-                       "s9-words-kids", "s10-zh", "s11-uz", "s11-check", "s11-voice"]
+                       "s9-words-kids", "s10-zh", "s11-uz", "s11-check", "s11-voice", "y2026",
+                       "y2026-kids"]
 
 # управляющие C0/C1, разделители строк, невидимые и bidi: U+061C, U+200B–U+200F (ZWSP, ZWNJ, ZWJ, LRM, RLM),
 # U+2028–U+202E (в т. ч. LRE…RLO), U+2060–U+2064, U+2066–U+2069 (изоляты), U+FEFF (BOM)

@@ -39,6 +39,8 @@ RELEASE_10 = ("s10-zh",)
 RELEASE_11 = ("s11-uz", "s11-check", "s11-check-kids")
 # заметка релиза 11.1 (миграция 0015), опубликована при выкладке: узбекский зазвучал — только 14+, как курс
 RELEASE_11_1 = ("s11-voice",)
+# заметки «Итоги 2026 года» (миграция 0016), опубликованы при выкладке 31.12.2026: 14+ и детская
+YEAR_2026 = ("y2026", "y2026-kids")
 CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 
 
@@ -184,10 +186,11 @@ async def test_seed_welcome_published_and_draft_archived_by_release(env) -> None
     # туристический сид «Бот турист» не перенесён
     all_slugs = [n["slug"] for n in (await env.c.get(BASE, headers=env.h(WN_EDITOR))).json()["items"]]
     assert sorted(all_slugs) == sorted([WELCOME, DRAFT, *RELEASE_6, *RELEASE_7, *RELEASE_8, *RELEASE_9,
-                                        *RELEASE_10, *RELEASE_11, *RELEASE_11_1])
-    # архив и черновики не видны ученикам; лента взрослого — заметки релизов 11.1, 11, 10, 9, 7 и 6.1 и welcome-1
+                                        *RELEASE_10, *RELEASE_11, *RELEASE_11_1, *YEAR_2026])
+    # архив и черновики не видны ученикам; лента взрослого — «Итоги 2026», заметки релизов 11.1, 11, 10, 9, 7 и 6.1 и
+    # welcome-1
     assert [n["slug"] for n in (await feed(env)).json()["items"]] == [
-        "s11-voice", "s11-uz", "s11-check", "s10-zh", "s9-words", "s7-social", "s6-heroes", WELCOME]
+        "y2026", "s11-voice", "s11-uz", "s11-check", "s10-zh", "s9-words", "s7-social", "s6-heroes", WELCOME]
 
 
 # ---------------------------------------------------------------- AT-11: for-me и seen
@@ -286,11 +289,12 @@ async def test_segments_language_and_age(env) -> None:
     # знакомство подростка — общее + подростковое; взрослому подростковое не показывается
     assert await ids_for_me(env, uuid.uuid4(), age="teens") == ("welcome", ["teens-new", WELCOME])
     assert await ids_for_me(env, uuid.uuid4(), age="adults") == ("welcome", [WELCOME])
-    # лента — тоже по сегменту (заметки релиза 10, s11-uz и s11-voice — только 14+, у детей — своя s11-check-kids)
+    # лента — тоже по сегменту (заметки релиза 10, s11-uz и s11-voice — только 14+, у детей — свои s11-check-kids и
+    # y2026-kids)
     assert [n["slug"] for n in (await feed(env, "uz", "kids")).json()["items"]] == [
-        "kids-uz", "s11-check-kids", "s9-words-kids", "s7-social-kids", "s6-heroes-kids", WELCOME]
+        "kids-uz", "y2026-kids", "s11-check-kids", "s9-words-kids", "s7-social-kids", "s6-heroes-kids", WELCOME]
     assert [n["slug"] for n in (await feed(env, "ru", "teens")).json()["items"]] == [
-        "teens-new", "teens-adults", "s11-voice", "s11-uz", "s11-check", "s10-zh", "s9-words", "s7-social",
+        "teens-new", "teens-adults", "y2026", "s11-voice", "s11-uz", "s11-check", "s10-zh", "s9-words", "s7-social",
         "s6-heroes", WELCOME]
     staff = await staff_note(env, "teens-adults")
     assert staff["segments"] == {"age": ["teens", "adults"]}  # без повторов, в порядке каталога
@@ -355,29 +359,30 @@ async def test_feed_pagination(env) -> None:
     fourth = (await feed(env, limit=2, cursor=third["next_cursor"])).json()
     fifth = (await feed(env, limit=2, cursor=fourth["next_cursor"])).json()
     sixth = (await feed(env, limit=2, cursor=fifth["next_cursor"])).json()
-    # 12 заметок взрослого по 2 (с релиза 11.1): последняя страница заполнена ровно — курсора дальше нет
-    assert [n["slug"] for p in (second, third, fourth, fifth, sixth) for n in p["items"]] == [
-        "2027.02", "2027.01", "s11-voice", "s11-uz", "s11-check", "s10-zh", "s9-words", "s7-social", "s6-heroes",
-        WELCOME]
-    assert len(sixth["items"]) == 2 and sixth["next_cursor"] is None
-    # те же 12 по 5: последняя страница неполная — курсора дальше нет
+    seventh = (await feed(env, limit=2, cursor=sixth["next_cursor"])).json()
+    # 13 заметок взрослого по 2 (с «Итогов 2026»): последняя страница неполная — курсора дальше нет
+    assert [n["slug"] for p in (second, third, fourth, fifth, sixth, seventh) for n in p["items"]] == [
+        "2027.02", "2027.01", "y2026", "s11-voice", "s11-uz", "s11-check", "s10-zh", "s9-words", "s7-social",
+        "s6-heroes", WELCOME]
+    assert len(seventh["items"]) == 1 and seventh["next_cursor"] is None
+    # те же 13 по 5: последняя страница неполная — курсора дальше нет
     p1 = (await feed(env, limit=5)).json()
     p2 = (await feed(env, limit=5, cursor=p1["next_cursor"])).json()
     p3 = (await feed(env, limit=5, cursor=p2["next_cursor"])).json()
-    assert [len(p["items"]) for p in (p1, p2, p3)] == [5, 5, 2] and p3["next_cursor"] is None
+    assert [len(p["items"]) for p in (p1, p2, p3)] == [5, 5, 3] and p3["next_cursor"] is None
     assert [n["slug"] for p in (p1, p2, p3) for n in p["items"]] == [
-        "2027.04", "2027.03", "2027.02", "2027.01", "s11-voice", "s11-uz", "s11-check", "s10-zh", "s9-words",
-        "s7-social", "s6-heroes", WELCOME]
+        "2027.04", "2027.03", "2027.02", "2027.01", "y2026", "s11-voice", "s11-uz", "s11-check", "s10-zh",
+        "s9-words", "s7-social", "s6-heroes", WELCOME]
     # по 1: последняя страница заполнена ровно — курсора дальше нет; s11-uz и s11-check опубликованы одним временем —
     # курсор с микросекундами не теряет вторую (с миллисекундами она выпадала)
     cursor, seen_pages = None, []
-    for _ in range(13):
+    for _ in range(14):
         page = (await feed(env, limit=1, **({"cursor": cursor} if cursor else {}))).json()
         seen_pages.append(page["items"][0]["slug"])
         cursor = page["next_cursor"]
         if cursor is None:
             break
-    assert len(seen_pages) == 12 and seen_pages[-1] == WELCOME
+    assert len(seen_pages) == 13 and seen_pages[-1] == WELCOME
     uz = (await feed(env, "uz", limit=1)).json()["items"][0]
     assert uz["title"] == "2026-yil dekabr" and uz["items"][0]["text"] == "Darsdan keyin besh daqiqa jonli nutq."
     for cursor in ("@@", "bm9wZQ", "e30"):
@@ -457,7 +462,7 @@ async def test_seed_draft_archived_by_release_is_not_published(env) -> None:
     user = uuid.uuid4()
     await env.seen(user, [(await staff_note(env, WELCOME))["release_note_id"]])
     assert await ids_for_me(env, user, onboarded_at="2026-11-18T07:00:00Z") == (
-        "updates", ["s11-voice", "s11-uz", "s11-check", "s10-zh", "s9-words"])  # не больше CLIENT_MAX_NOTES
+        "updates", ["y2026", "s11-voice", "s11-uz", "s11-check", "s10-zh"])  # не больше CLIENT_MAX_NOTES
     assert DRAFT not in [n["slug"] for n in (await feed(env)).json()["items"]]
     again = await create(env, note(DRAFT))  # архив метку не занимает
     assert again["status"] == "draft" and again["release_note_id"] != draft["release_note_id"]
@@ -649,18 +654,19 @@ async def test_staff_permissions_and_callers(env) -> None:
     assert sorted(i["slug"] for i in drafts.json()["items"]) == sorted(["x2", *RELEASE_8])
     assert {i["status"] for i in drafts.json()["items"]} == {"draft"}
     assert (await env.c.get(BASE, params={"status": "deleted"}, headers=env.h(WN_EDITOR))).status_code == 422
-    # 17 заметок: welcome-1, 2026.11 (архив), s6-heroes, s6-heroes-kids, s7-social, s7-social-kids, черновики релиза 8,
-    # s9-words, s9-words-kids, s10-zh, s11-uz, s11-check, s11-check-kids, s11-voice, опубликованная n и черновик x2
-    page1 = (await env.c.get(BASE, params={"limit": 6}, headers=env.h(WN_EDITOR))).json()
-    page2 = (await env.c.get(BASE, params={"limit": 6, "cursor": page1["next_cursor"]},
+    # 19 заметок: welcome-1, 2026.11 (архив), s6-heroes, s6-heroes-kids, s7-social, s7-social-kids, черновики релиза 8,
+    # s9-words, s9-words-kids, s10-zh, s11-uz, s11-check, s11-check-kids, s11-voice, y2026, y2026-kids,
+    # опубликованная n и черновик x2
+    page1 = (await env.c.get(BASE, params={"limit": 7}, headers=env.h(WN_EDITOR))).json()
+    page2 = (await env.c.get(BASE, params={"limit": 7, "cursor": page1["next_cursor"]},
                              headers=env.h(WN_EDITOR))).json()
-    page3 = (await env.c.get(BASE, params={"limit": 6, "cursor": page2["next_cursor"]},
+    page3 = (await env.c.get(BASE, params={"limit": 7, "cursor": page2["next_cursor"]},
                              headers=env.h(WN_EDITOR))).json()
-    assert [len(p["items"]) for p in (page1, page2, page3)] == [6, 6, 5] and page3["next_cursor"] is None
+    assert [len(p["items"]) for p in (page1, page2, page3)] == [7, 7, 5] and page3["next_cursor"] is None
     slugs = [i["slug"] for p in (page1, page2, page3) for i in p["items"]]
     # без повторов и пропусков на стыке страниц
-    assert len(slugs) == len(set(slugs)) == 17 and {"x2", *RELEASE_9, *RELEASE_10, *RELEASE_11,
-                                                    *RELEASE_11_1} <= set(slugs)
+    assert len(slugs) == len(set(slugs)) == 19 and {"x2", *RELEASE_9, *RELEASE_10, *RELEASE_11,
+                                                    *RELEASE_11_1, *YEAR_2026} <= set(slugs)
     bad = await env.c.get(BASE, params={"cursor": "@@"}, headers=env.h(WN_EDITOR))
     assert bad.status_code == 400 and bad.json()["code"] == "INVALID_CURSOR"
 
@@ -727,7 +733,8 @@ async def test_views_total_in_list_and_card_without_n_plus_1(env) -> None:
                      "s8-plus": ("draft", 0), "s8-plus-kids": ("draft", 0),
                      "s9-words": ("published", 0), "s9-words-kids": ("published", 0),
                      "s10-zh": ("published", 0), "s11-uz": ("published", 0), "s11-check": ("published", 0),
-                     "s11-check-kids": ("published", 0), "s11-voice": ("published", 0)}
+                     "s11-check-kids": ("published", 0), "s11-voice": ("published", 0),
+                     "y2026": ("published", 0), "y2026-kids": ("published", 0)}
     # одна выборка заметок + один GROUP BY по отметкам, не запрос на каждую заметку
     assert sum("release_note_views" in sql for sql in statements) == 1, statements
     card = (await env.c.get(f"{BASE}/{a['release_note_id']}", headers=env.h(WN_EDITOR))).json()
@@ -845,26 +852,26 @@ async def test_summary_for_dashboard(env) -> None:
     path = f"{BASE}/summary"
     r = await env.c.get(path, headers=env.h(DASHBOARD))
     assert r.status_code == 200, r.text
-    # после выкладки 11.1: welcome-1 и заметки релизов 6.1, 7, 9, 10, 11 (три) и 11.1 опубликованы, черновик сида — в
-    # архиве, заметки релиза 8 — черновики (публикуются с включением продаж)
-    voice = await staff_note(env, "s11-voice")  # вставлена последней — «последняя опубликованная»
-    assert r.json() == {"published": 12, "drafts": 2, "latest": {
-        "release_note_id": voice["release_note_id"], "slug": "s11-voice",
-        "title": "Узбекский зазвучал, у китайского — новый голос", "views_total": 0,
-        "published_at": voice["published_at"]}}
+    # после выкладки «Итогов 2026»: welcome-1, заметки релизов 6.1, 7, 9, 10, 11 (три), 11.1 и обе заметки итогов года
+    # опубликованы, черновик сида — в архиве, заметки релиза 8 — черновики (публикуются с включением продаж)
+    year = await staff_note(env, "y2026-kids")  # вставлена последней — «последняя опубликованная»
+    assert r.json() == {"published": 14, "drafts": 2, "latest": {
+        "release_note_id": year["release_note_id"], "slug": "y2026-kids",
+        "title": "Твой 2026 год в TilHero", "views_total": 0,
+        "published_at": year["published_at"]}}
     a = await published(env, "2026.12", audience="all")
     await create(env, note("2027.01"))
     for _ in range(2):
         await seen_as(env, uuid.uuid4(), [a["release_note_id"]], "uz", "adults")
     s = (await env.c.get(path, headers=env.h(WN_PUBLISHER))).json()
-    assert (s["published"], s["drafts"]) == (13, 3)
+    assert (s["published"], s["drafts"]) == (15, 3)
     assert s["latest"]["slug"] == "2026.12" and s["latest"]["title"] == "Декабрь 2026"  # заголовок — RU
     assert s["latest"]["views_total"] == 2 and s["latest"]["published_at"] == a["published_at"]
     # снятая — не «последняя опубликованная» и не считается
     await archive(env, a)
     s = (await env.c.get(path, headers=env.h(DASHBOARD))).json()
-    assert (s["published"], s["drafts"]) == (12, 3) and s["latest"]["slug"] == "s11-voice"
-    for slug in (WELCOME, *RELEASE_6, *RELEASE_7, *RELEASE_9, *RELEASE_10, *RELEASE_11, *RELEASE_11_1):
+    assert (s["published"], s["drafts"]) == (14, 3) and s["latest"]["slug"] == "y2026-kids"
+    for slug in (WELCOME, *RELEASE_6, *RELEASE_7, *RELEASE_9, *RELEASE_10, *RELEASE_11, *RELEASE_11_1, *YEAR_2026):
         await archive(env, await staff_note(env, slug))
     s = (await env.c.get(path, headers=env.h(DASHBOARD))).json()
     assert s == {"published": 0, "drafts": 3, "latest": None}
@@ -932,7 +939,8 @@ async def _alembic(env, action: str, revision: str) -> None:
 
 
 async def test_migrations_down_and_up_again(env) -> None:
-    """head → 0003 (down): 0015, 0014, 0013, 0012, 0011, 0009 и 0007 удаляют заметки релизов 11.1, 11, 10, 9, 8, 7 и 6.1
+    """head → 0003 (down): 0016, 0015, 0014, 0013, 0012, 0011, 0009 и 0007 удаляют заметки итогов 2026 года и релизов
+    11.1, 11, 10, 9, 8, 7 и 6.1
     (0007 возвращает черновик), 0004 удаляет черновик сида,
     опубликованная welcome-1 остаётся (триггер); повторный upgrade не падает на дубле (ON CONFLICT DO NOTHING).
     0003 → 0002: таблицы «Что нового» снимаются целиком."""
@@ -947,17 +955,17 @@ async def test_migrations_down_and_up_again(env) -> None:
     assert await count("SELECT count(*) FROM release_notes") == 1
     await _alembic(env, "upgrade", "head")
     # welcome-1, 2026.11 (архив), s6-heroes, s6-heroes-kids, s7-social, s7-social-kids, s8-plus и s8-plus-kids
-    # (черновики), s9-words, s9-words-kids, s10-zh, s11-uz, s11-check, s11-check-kids, s11-voice
-    assert await count("SELECT count(*) FROM release_notes") == 15
+    # (черновики), s9-words, s9-words-kids, s10-zh, s11-uz, s11-check, s11-check-kids, s11-voice, y2026, y2026-kids
+    assert await count("SELECT count(*) FROM release_notes") == 17
     assert await count("SELECT count(*) FROM release_notes WHERE status = 'draft'") == 2
-    assert await count("SELECT count(*) FROM release_notes WHERE status = 'published'") == 12
+    assert await count("SELECT count(*) FROM release_notes WHERE status = 'published'") == 14
     await _alembic(env, "downgrade", "0002")
     assert await count("SELECT count(*) FROM information_schema.tables WHERE table_schema = :schema "
                        "AND table_name IN ('release_notes', 'release_note_views', 'deleted_users')",
                        schema=env.settings.db_schema) == 0
     await _alembic(env, "upgrade", "head")
     assert [n["slug"] for n in (await feed(env)).json()["items"]] == [
-        "s11-voice", "s11-uz", "s11-check", "s10-zh", "s9-words", "s7-social", "s6-heroes", WELCOME]
+        "y2026", "s11-voice", "s11-uz", "s11-check", "s10-zh", "s9-words", "s7-social", "s6-heroes", WELCOME]
 
 
 async def test_parallel_creates_with_same_slug_one_wins_other_409(env) -> None:

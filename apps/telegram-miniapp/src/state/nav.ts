@@ -78,7 +78,9 @@ export type Pushed =
   | { name: "tilShop" }
   // sprint 9: a word set of «Словарь» (words, «Учить 5 / 10», «Знаю это»), the result of «Проверить уровень»
   | { name: "wordSet"; id: string }
-  | { name: "levelResult"; result: LevelCheckResult };
+  | { name: "levelResult"; result: LevelCheckResult }
+  // 31.12.2026: «Итоги года» — the personal year in review (stories)
+  | { name: "yearReview"; year?: number };
 
 export type PracticeTab = "scenarios" | "media" | "reading";
 
@@ -131,6 +133,8 @@ const ROUTE_SCREEN: Partial<Record<AppRoute, Pushed>> = {
   // sprint 8 (the notifications about payments lead to route_subscription)
   subscription: { name: "subscription" },
   til_shop: { name: "tilShop" },
+  // 31.12.2026: «Итоги года»
+  year_review: { name: "yearReview" },
 };
 /** Routes that open a tab root: the skill map lives on the «Прогресс» tab, the dictionary (release 6.1) is the root
  *  of the «Словарь» tab. */

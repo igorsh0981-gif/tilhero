@@ -67,6 +67,8 @@ ROUTES = (
     "subscription", "til_shop",
     # спринт 9: «Все уроки» и «Наборы слов» (заметка s9, release-notes.json routes)
     "all_lessons", "word_sets",
+    # 31.12.2026: «Итоги года» (рассылка «Ваш 2026 год»)
+    "year_review",
 )
 UI_LANGS = ("ru", "uz")
 AGES = ("teens", "adults")

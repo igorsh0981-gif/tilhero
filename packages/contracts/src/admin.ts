@@ -747,7 +747,9 @@ export type ReleaseNoteRoute =
   // спринт 8: «Подписка» и «Купить тилы» (за Stars)
   | "subscription" | "til_shop"
   // спринт 9 (К14): «Все уроки» во вкладке «Уроки» и «Наборы слов» во вкладке «Словарь» (release-notes.json)
-  | "all_lessons" | "word_sets";
+  | "all_lessons" | "word_sets"
+  // 31.12.2026: «Итоги года» (заметка y2026, рассылка «Ваш 2026 год»)
+  | "year_review";
 export type ReleaseNoteIcon =
   | "spark" | "hero" | "calendar" | "clock" | "bell" | "book" | "chat" | "mic" | "star" | "flame" | "users" | "gift"
   | "shield" | "globe" | "trophy" | "news";

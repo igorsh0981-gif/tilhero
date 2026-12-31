@@ -87,3 +87,6 @@ export const TilShopScreen = lazyScreen(() => import("./billing/TilShop").then((
 // sprint 9: a word set of «Словарь», the result of «Проверить уровень»
 export const WordSetScreen = lazyScreen(() => import("./memory/WordSets").then((m) => m.WordSetScreen));
 export const LevelResultScreen = lazyScreen(() => import("./lessons/LevelResult").then((m) => m.LevelResultScreen));
+
+// 31.12.2026: «Итоги года»
+export const YearReviewScreen = lazyScreen(() => import("./year/YearReview").then((m) => m.YearReviewScreen));

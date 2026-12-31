@@ -9,7 +9,7 @@ import type { BillingCatalog, LearningPlan, SessionResponse, StarsOrder, Subscri
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBff } from "../src/api/bff";
 import { ApiClient } from "../src/api/client";
 import { ApiError } from "../src/api/errors";
@@ -184,6 +184,15 @@ afterEach(() => {
 const FORBIDDEN = /(?<![a-z])(payme|click|uzum)(?![a-z])|(?<!\p{L})сум(?!\p{L})|so[ʻ']m|сайт|дешевле|другим способом/iu;
 
 describe("«Подписка»", () => {
+  // the fixtures run inside the period 20.11–20.12.2026: the clock is pinned there (only Date — the timers stay real),
+  // so the live Stars subscription stays live after 20.12.2026
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-11-25T10:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it("no subscription: status, what is free, the trial (Idempotency-Key) → trial with the minutes meter", async () => {
     const f = mount(<SubscriptionScreen />, {
       "GET /v1/billing/subscription": [200, SUB()],
