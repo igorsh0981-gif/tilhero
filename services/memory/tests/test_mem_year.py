@@ -22,11 +22,11 @@ async def test_year_words_mastered_reviews_and_top_words(env: Any, user: uuid.UU
     ids = {t: c for c, t in rows}
     await env.sql("UPDATE cards SET status = 'known' WHERE card_id = :c", c=ids["Hello!"])
     await env.sql("UPDATE cards SET reps = 5, status = 'review' WHERE card_id = :c", c=ids["Nice to meet you."])
-    hello_reps = list(ids)[1]
+    # остальные карточки — не «Hello!» и не «Nice to meet you.» (порядок карточек урока с одним created_at — по card_id)
+    rest = [t for t in ids if t not in ("Hello!", "Nice to meet you.")]
+    hello_reps, archived, old = rest[0], rest[1], rest[2]
     await env.sql("UPDATE cards SET reps = 2 WHERE card_id = :c", c=ids[hello_reps])
-    archived = list(ids)[2]
     await env.sql("UPDATE cards SET status = 'archived' WHERE card_id = :c", c=ids[archived])
-    old = list(ids)[3]
     # 31.12.2025 23:30 в Ташкенте — ещё 2025
     await env.sql("UPDATE cards SET created_at = '2025-12-31T18:30:00Z' WHERE card_id = :c", c=ids[old])
     y = await env.get(user, "year/2026")
