@@ -76,7 +76,8 @@ async def test_release_campaign_scheduled_with_audit(env) -> None:
     card = await get(env, CAMPAIGN)
     assert card["status"] == "scheduled" and card["route"] == "year_review"
     audits = [a for a in await env.audit() if a["object_id"] == CAMPAIGN]
-    assert [a["action"] for a in audits] == ["campaign.created", "campaign.scheduled"]
+    # оба события — одной транзакции миграции: порядок доставки из outbox не гарантирован
+    assert sorted(a["action"] for a in audits) == ["campaign.created", "campaign.scheduled"]
     for a in audits:
         assert (a["actor_type"], a["actor_id"], a["actor_role"]) == ("system", "system:release", None)
         assert a["reason"] == "Итоги 2026 года: рассылка по поручению владельца 31.12.2026"

@@ -719,7 +719,9 @@ experience-config 0014 вниз только снимает три заметк�
 
 **Сервис tts-uz** (Railway → New Service → GitHub, этот репозиторий):
 - Root Directory пусто, `RAILWAY_DOCKERFILE_PATH=services/tts-uz/Dockerfile`; без публичного домена, тома, Pre-Deploy,
-  БД, Redis и шины; регион и vCPU — как у tts (2); **память 3 ГБ** (пик RSS модели ≈ 1,5–1,6 ГБ); healthcheck
+  БД, Redis и шины; регион — как у tts; **лимит 4 vCPU** (решение владельца 31.12.2026: без лимита прогрев держал
+  ≈ 20 vCPU, не ускоряясь; потоки torch — по квоте, `torch_threads: 4` в `tts-uz model ready`); **память 3 ГБ** (пик
+  RSS модели ≈ 1,5–1,6 ГБ); healthcheck
   `/health/ready` (200 — после загрузки модели и тестового синтеза обоими голосами: ≈ 20–60 с после старта);
   `RAILWAY_RUN_UID` не задавать (процесс — `app`).
 - Переменные (`setup.py`, сервис `tts-uz`; сопутствующие у tts — `COMPANION_VARS`):
