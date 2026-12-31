@@ -46,7 +46,7 @@ export function yearReviewRoutes(app: App, ctx: BffContext): void {
   async function lessonsYear(auth: AccessClaims, year: number): Promise<C.YearReview["learning"]> {
     const { ro } = await lessonsCall(ctx, auth);
     const y = expectShape(log, LESSONS, "year", LessonsYearDomainSchema, await ctx.domains.lessons.json("GET", `/internal/v1/year/${year}`, ro));
-    const { first_at: _f, last_at: _l, year: _y, ...rest } = y;
+    const { last_at: _l, year: _y, ...rest } = y;
     return rest;
   }
 
@@ -72,6 +72,20 @@ export function yearReviewRoutes(app: App, ctx: BffContext): void {
     }
   }
 
+  /** соперники — публичная карточка (ник, герой с картинкой BFF), как в списке дуэлей */
+  function duelsOf(d: Static<typeof GameYearDomainSchema>["duels"]): C.YearReview["duels"] {
+    return {
+      played: d.played,
+      won: d.won,
+      lost: d.lost,
+      draws: d.draws,
+      opponents: d.opponents.map((o, i) => ({
+        ...o,
+        hero: o.hero ? { code: o.hero.code, stage: o.hero.stage, image: img(`year.duels.opponents[${i}].hero.image`, o.hero.image) } : null,
+      })),
+    };
+  }
+
   async function gameYear(auth: AccessClaims, year: number): Promise<{ y: Static<typeof GameYearDomainSchema>; hero: C.YearHero | null }> {
     const y = shape("year", GameYearDomainSchema, await call(auth, null, "GET", `/internal/v1/game/year/${year}`));
     return { y, hero: await heroOf(auth, y.hero) };
@@ -87,7 +101,7 @@ export function yearReviewRoutes(app: App, ctx: BffContext): void {
         description:
           "Разделы собираются из lessons, memory и gamification параллельно; раздел null — источник недоступен (экран пропускает " +
           "страницу); все три недоступны — 503 UPSTREAM_UNAVAILABLE. Год 2026…текущий (часы Ташкента), позже — 404 " +
-          "YEAR_NOT_AVAILABLE. Детскому профилю duels: null. Только счётчики и слова самого ученика.",
+          "YEAR_NOT_AVAILABLE. Детскому профилю duels: null. Счётчики и слова самого ученика; соперники — ник и герой.",
         security: BEARER,
         params: YearParamsSchema,
         response: { 200: YearReviewSchema, ...errorResponses(401, 404, 410, 422, 423) },
@@ -121,11 +135,11 @@ export function yearReviewRoutes(app: App, ctx: BffContext): void {
         year,
         audience: seg.audience,
         has_activity: (l?.sessions ?? 0) > 0 || (g?.y.xp_earned ?? 0) > 0 || (w?.added ?? 0) > 0,
-        days: g ? { active_days: g.y.active_days, streak_best: g.y.streak_best, best_day: g.y.best_day } : null,
+        days: g ? { active_days: g.y.active_days, streak_best: g.y.streak_best, best_day: g.y.best_day, dates: g.y.active_dates } : null,
         learning: l,
         words: w,
         game: g ? { xp_earned: g.y.xp_earned, til_earned: g.y.til_earned, level: g.y.level, badges_earned: g.y.badges_earned, hero: g.hero } : null,
-        duels: g && !kids ? g.y.duels : null,
+        duels: g && !kids ? duelsOf(g.y.duels) : null,
       };
     },
   );

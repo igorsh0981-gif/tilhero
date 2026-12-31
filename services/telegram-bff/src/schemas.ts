@@ -2828,7 +2828,7 @@ export const MemoryYearDomainSchema = Type.Object({
   pairs: Type.Array(Type.Object({ pair_id: YearPairId, words: Count }), { maxItems: 20 }),
   top_words: Type.Array(
     Type.Object({ text: Type.String({ maxLength: 200 }), pinyin: Nullable(Type.String({ maxLength: 200 })), gloss: Localized, pair_id: YearPairId }),
-    { maxItems: 3 },
+    { maxItems: 5 },
   ),
 });
 /** gamification GET /internal/v1/game/year/{year} */
@@ -2837,23 +2837,43 @@ export const GameYearDomainSchema = Type.Object({
   xp_earned: Count,
   til_earned: Count,
   active_days: Count,
+  active_dates: Type.Array(LocalDate, { maxItems: 366 }),
   best_day: Nullable(Type.Object({ date: LocalDate, xp: Count })),
   streak_best: Count,
   level: Type.Integer({ minimum: 1 }),
   xp_total: Count,
   badges_earned: Count,
-  duels: Type.Object({ played: Count, won: Count }),
+  duels: Type.Object({
+    played: Count,
+    won: Count,
+    lost: Count,
+    draws: Count,
+    opponents: Type.Array(
+      Type.Object({ member_id: MemberId, nickname: Nullable(Type.String()), hero: Nullable(SocialDomain.MemberHero), played: Count, won: Count, lost: Count, draws: Count }),
+      { maxItems: 3 },
+    ),
+  }),
   hero: Nullable(Type.Object({ code: Type.String({ maxLength: 16 }), stage: HeroStage })),
 });
 const YearWordSchema = Type.Object({ text: Type.String(), pinyin: Nullable(Type.String()), gloss: Localized, pair_id: Type.String() });
 assertSame<Same<Static<typeof YearWordSchema>, C.YearWord>>();
 const YearHeroSchema = Type.Object({ code: Type.String(), name: Localized, stage: HeroStage, stage_name: Localized, image: GameImageSchema });
 assertSame<Same<Static<typeof YearHeroSchema>, C.YearHero>>();
+export const YearOpponentSchema = Type.Object({
+  member_id: MemberId,
+  nickname: Nullable(Type.String()),
+  hero: Nullable(SocialView.MemberHero),
+  played: Count,
+  won: Count,
+  lost: Count,
+  draws: Count,
+});
+assertSame<Same<Static<typeof YearOpponentSchema>, C.YearOpponent>>();
 export const YearReviewSchema = Type.Object({
   year: Type.Integer(),
   audience: AudienceSegment,
   has_activity: Type.Boolean(),
-  days: Nullable(Type.Object({ active_days: Count, streak_best: Count, best_day: Nullable(Type.Object({ date: LocalDate, xp: Count })) })),
+  days: Nullable(Type.Object({ active_days: Count, streak_best: Count, best_day: Nullable(Type.Object({ date: LocalDate, xp: Count })), dates: Type.Array(LocalDate) })),
   learning: Nullable(
     Type.Object({
       lessons: Count,
@@ -2865,10 +2885,11 @@ export const YearReviewSchema = Type.Object({
       sessions: Count,
       minutes: Count,
       pairs: Type.Array(Type.Object({ pair_id: Type.String(), sessions: Count, minutes: Count })),
+      first_at: Nullable(Type.String()),
     }),
   ),
   words: Nullable(Type.Object({ added: Count, mastered: Count, reviews: Count, top: Type.Array(YearWordSchema) })),
   game: Nullable(Type.Object({ xp_earned: Count, til_earned: Count, level: Type.Integer({ minimum: 1 }), badges_earned: Count, hero: Nullable(YearHeroSchema) })),
-  duels: Nullable(Type.Object({ played: Count, won: Count })),
+  duels: Nullable(Type.Object({ played: Count, won: Count, lost: Count, draws: Count, opponents: Type.Array(YearOpponentSchema) })),
 });
 assertSame<Same<Static<typeof YearReviewSchema>, C.YearReview>>();

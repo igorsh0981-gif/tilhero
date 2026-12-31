@@ -1,68 +1,199 @@
 /* ==========================================================================
-   31.12.2026 «Итоги года» in the notebook language: each page is a sheet of the year's notebook — the margin line on
-   the left, one big number in the display face (Unbounded), the label under it, a handwritten note in pen (Caveat) and
-   the key line under the highlighter (--mark). Tokens only, no colour literals; progress is decoration (the page count
-   is read out), nothing is shown by colour alone. Same layer as game.css / words.css.
+   31.12.2026 «Итоги года» — альбом года (переделано по замечанию владельца: красочно, позитивно, с соперниками).
+   Ведущий приём — наклейки на ярком листе: каждая страница — лист своего цвета (--yr-*, обе темы, тёмный текст
+   ≥ 7:1), всё значимое — на белых наклейках с чернильной обводкой и лёгким наклоном (--tilt), конфетти — украшение.
+   Только токены (без цветовых литералов); ничего не передаётся одним цветом (дни календаря — заливка + жирная цифра
+   + скрытый текст, итоги дуэлей — словами). Движение — роли --dur / --ease, при reduced motion выключено.
    ========================================================================== */
 @layer layout {
   .yr { display: flex; flex-direction: column; }
-  .yr-story { display: flex; flex-direction: column; gap: 14px; padding: 12px var(--gutter) calc(16px + var(--tg-content-safe-bottom, 0px)); min-height: 100%; touch-action: pan-y; }
-  .yr-progress { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 0; padding: 0; list-style: none; }
-  .yr-progress li { height: 4px; border-radius: 2px; background: var(--line); }
-  .yr-progress li.on { background: var(--pen); }
+
+  /* ---- лист ---- */
+  .yr-story {
+    --yr-bg: var(--yr-sun);
+    position: relative; isolation: isolate; overflow: hidden;
+    display: flex; flex-direction: column; gap: 14px; min-height: 100%;
+    padding: 14px var(--gutter) calc(16px + var(--tg-content-safe-bottom, 0px));
+    background: var(--yr-bg); color: var(--yr-on);
+    transition: background-color var(--dur) var(--ease);
+    touch-action: pan-y;
+  }
+  .yr-story[data-page="days"] { --yr-bg: var(--yr-mint); }
+  .yr-story[data-page="learning"], .yr-story[data-page="empty"] { --yr-bg: var(--yr-sky); }
+  .yr-story[data-page="words"] { --yr-bg: var(--yr-rose); }
+  .yr-story[data-page="game"] { --yr-bg: var(--yr-violet); }
+  .yr-story[data-page="duels"] { --yr-bg: var(--yr-tangerine); }
+  .yr-story[data-page="end"] { --yr-bg: var(--yr-gold); }
+
+  /* цвета наклеек и конфетти: c0…c4 — цвета других листов */
+  .yr .c0 { --yr-fill: var(--yr-sun); }
+  .yr .c1 { --yr-fill: var(--yr-mint); }
+  .yr .c2 { --yr-fill: var(--yr-sky); }
+  .yr .c3 { --yr-fill: var(--yr-violet); }
+  .yr .c4 { --yr-fill: var(--yr-rose); }
+  .yr-story[data-page="cover"] .c0, .yr-story[data-page="end"] .c0 { --yr-fill: var(--yr-tangerine); }
+  .yr-story[data-page="days"] .c1 { --yr-fill: var(--yr-gold); }
+  .yr-story[data-page="learning"] .c2, .yr-story[data-page="empty"] .c2 { --yr-fill: var(--yr-gold); }
+  .yr-story[data-page="game"] .c3 { --yr-fill: var(--yr-tangerine); }
+  .yr-story[data-page="words"] .c4 { --yr-fill: var(--yr-mint); }
+
+  .yr-confetti { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .yr-confetti svg { position: absolute; fill: var(--yr-fill); stroke: var(--yr-on); stroke-width: 1.6; overflow: visible; }
+
+  .yr-progress { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .yr-progress li { height: 5px; border-radius: 3px; background: var(--yr-track); }
+  .yr-progress li.on { background: var(--yr-on); }
   .yr-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .yr-page {
-    position: relative; flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 340px;
-    padding: 22px 18px 22px 30px; border: 1.5px solid var(--ink); border-radius: var(--r-card); background: var(--card);
-    animation: yr-in var(--dur) var(--ease);
+  .yr-page { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .yr-page > * { animation: yr-pop var(--dur) var(--ease) both; }
+  .yr-page > :nth-child(2) { animation-delay: 60ms; }
+  .yr-page > :nth-child(3) { animation-delay: 120ms; }
+  .yr-page > :nth-child(4) { animation-delay: 180ms; }
+  .yr-page > :nth-child(n+5) { animation-delay: 240ms; }
+
+  /* ---- наклейки и текст ---- */
+  .yr-kicker {
+    display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin: 0;
+    padding: 6px 12px; border: 2px solid var(--yr-on); border-radius: var(--r-pill);
+    background: var(--yr-sticker); font-size: var(--fs-sm); font-weight: 700;
+    transform: rotate(-2deg); box-shadow: var(--yr-shadow);
   }
-  /* the red margin line of a notebook sheet */
-  .yr-page::before { content: ""; position: absolute; top: 0; bottom: 0; left: 18px; width: 1.5px; background: var(--margin); }
-  .yr-h { display: flex; flex-direction: column; gap: 4px; margin: 0; outline: none; }
-  .yr-h:focus-visible { outline: 2px solid var(--pen); outline-offset: 4px; border-radius: 4px; }
-  .yr-big {
-    font-family: var(--font-display); font-weight: 600; font-size: clamp(56px, 18vw, 88px); line-height: 1; color: var(--ink);
-    font-variant-numeric: tabular-nums; letter-spacing: -0.02em; overflow-wrap: anywhere;
+  .yr-praise {
+    margin: 0; outline: none; font-family: var(--font-display); font-weight: 600;
+    font-size: clamp(26px, 7.4vw, 34px); line-height: 1.1; text-wrap: balance;
   }
-  .yr-label { font-size: var(--fs-lg); font-weight: 600; color: var(--ink); text-wrap: balance; }
-  .yr-title { font-family: var(--font-display); font-weight: 600; font-size: clamp(22px, 6.4vw, 30px); line-height: 1.15; text-wrap: balance; }
-  .yr-line { margin: 0; font-size: var(--fs-md); color: var(--ink); }
-  .yr-sub { margin: 0; font-size: var(--fs-sm); color: var(--ink2); }
-  .yr-note { margin: 0; font-size: var(--fs-hand); color: var(--pen-ink); line-height: 1.15; }
-  .yr-kicker { margin: 0; font-size: var(--fs-hand); color: var(--pen-ink); }
-  .yr-page mark { background: linear-gradient(transparent 45%, var(--mark) 45%, var(--mark) 92%, transparent 92%); color: inherit; padding: 0 2px; }
+  .yr-praise:focus-visible { outline: 3px solid var(--yr-on); outline-offset: 4px; border-radius: 6px; }
+  .yr-stat { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 0; }
+  .yr-num {
+    display: inline-block; padding: 2px 16px 6px; border: 3px solid var(--yr-on); border-radius: 18px;
+    background: var(--yr-sticker); font-family: var(--font-display); font-weight: 600;
+    font-size: clamp(48px, 15vw, 72px); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+    transform: rotate(-2deg); box-shadow: var(--yr-shadow);
+  }
+  .yr-label { max-width: 12em; font-size: var(--fs-lg); font-weight: 700; line-height: 1.2; }
+  .yr-hand { margin: 0; font-family: var(--font-hand); font-size: var(--fs-hand); line-height: 1.15; }
+  .yr-soft { margin: 0; color: var(--yr-on-soft); font-size: var(--fs-sm); font-weight: 700; }
+  .yr-lead { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+  .yr-block { display: flex; flex-direction: column; gap: 8px; }
 
-  .yr-cover { display: flex; flex-direction: column; gap: 10px; flex: 1; }
-  .yr-year { font-size: clamp(72px, 26vw, 120px); line-height: 0.95; font-weight: 600; letter-spacing: -0.03em; }
-  .yr-hero { margin-top: auto; align-self: flex-end; height: 150px; display: grid; place-items: end center; }
-  .yr-hero img { height: 100%; width: auto; max-width: 160px; }
-  .yr-hero.small { height: 84px; margin: 0; align-self: auto; }
-  .yr-hero.small img { max-width: 84px; }
-  .yr-hero-row { display: flex; gap: 12px; align-items: center; margin-top: auto; }
+  .yr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .yr-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+    border: 2px solid var(--yr-on); border-radius: var(--r-pill); background: var(--yr-sticker);
+    font-size: var(--fs-sm); font-weight: 600;
+  }
+  .yr-chip.big { align-self: flex-start; font-size: var(--fs-md); }
 
-  .yr-rows { display: grid; gap: 6px; margin: 4px 0 0; }
-  .yr-row { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
-  .yr-row dt { color: var(--ink2); }
-  .yr-row dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .yr-langs { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
-  .yr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .yr-chip { padding: 6px 10px; border: 1.5px solid var(--ink); border-radius: var(--r-chip); font-size: var(--fs-sm); }
+  /* ---- обложка ---- */
+  .yr-cover { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .yr-year {
+    margin: 4px 0 0; font-family: var(--font-display); font-weight: 600; line-height: .9;
+    font-size: min(24vw, 120px); letter-spacing: -0.03em; color: var(--yr-sticker);
+    -webkit-text-stroke: 3px var(--yr-on); paint-order: stroke fill; text-shadow: 5px 5px 0 var(--yr-on);
+  }
+  .yr-cover .yr-soft { margin-top: auto; }
 
-  .yr-words { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
-  .yr-words ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .yr-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 10px; border-radius: var(--r-field); background: var(--paper); }
-  .yr-word-text { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-lg); }
-  .yr-word-py { color: var(--pen-ink); }
-  .yr-word-gloss { color: var(--ink2); }
+  /* ---- герой на лучах ---- */
+  .yr-hero { position: relative; align-self: center; width: min(58vw, 230px); aspect-ratio: 1; flex: none; }
+  .yr-rays { position: absolute; inset: 0; width: 100%; height: 100%; animation: yr-spin 60s linear infinite; }
+  .yr-rays path { fill: var(--yr-sticker); opacity: .55; }
+  .yr-rays circle { fill: var(--yr-sticker); stroke: var(--yr-on); stroke-width: 3; }
+  .yr-hero-img { position: absolute; inset: 16%; display: grid; place-items: center; color: var(--yr-on); }
+  .yr-hero-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .yr-hero-fig { display: flex; align-items: center; gap: 12px; margin: 0; }
+  .yr-hero-fig .yr-hero { width: 128px; align-self: auto; }
+  .yr-hero-fig figcaption { display: grid; gap: 2px; font-size: var(--fs-md); }
 
-  .yr-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .yr-facts li { padding: 6px 10px; border-radius: var(--r-chip); background: var(--paper); font-weight: 600; }
+  /* ---- календарь ---- */
+  .yr-cal {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px 16px;
+    padding: 12px; border: 2px solid var(--yr-on); border-radius: 18px; background: var(--yr-sticker);
+    transform: rotate(.8deg); box-shadow: var(--yr-shadow);
+  }
+  .yr-month-name { margin: 0 0 6px; font-weight: 700; }
+  .yr-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 0; padding: 0; list-style: none; }
+  .yr-wd { color: var(--yr-on-soft); font-size: var(--fs-xs); text-align: center; }
+  .yr-day { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; color: var(--yr-on-soft); font-size: var(--fs-xs); }
+  .yr-day.on { background: var(--yr-on); color: var(--yr-sticker); font-weight: 800; }
 
-  .yr-end { display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center; }
+  /* ---- занятия ---- */
+  .yr-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .yr-tile {
+    display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; padding: 10px 12px;
+    border: 2px solid var(--yr-on); border-radius: 16px; background: var(--yr-sticker);
+    transform: rotate(var(--tilt, 0deg)); box-shadow: var(--yr-shadow);
+  }
+  .yr-tile b { font-family: var(--font-display); font-size: var(--fs-h2); line-height: 1; font-variant-numeric: tabular-nums; }
+  .yr-tile span { grid-column: 1 / -1; color: var(--yr-on-soft); font-size: var(--fs-sm); font-weight: 600; }
+
+  /* ---- слова ---- */
+  .yr-words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .yr-note-card {
+    display: grid; align-content: start; gap: 2px; min-width: 0; padding: 10px 12px;
+    border: 2px solid var(--yr-on); border-radius: 6px 18px 6px 18px; background: var(--yr-fill);
+    transform: rotate(var(--tilt, 0deg)); box-shadow: var(--yr-shadow);
+  }
+  .yr-word-text { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-md); line-height: 1.2; overflow-wrap: anywhere; }
+  .yr-word-py { font-weight: 600; }
+  .yr-word-gloss { color: var(--yr-on-soft); font-weight: 600; }
+  .yr-meter { display: grid; gap: 6px; }
+  .yr-meter p { margin: 0; font-weight: 700; }
+  .yr-meter-track { display: block; height: 12px; border: 2px solid var(--yr-on); border-radius: 8px; background: var(--yr-sticker); overflow: hidden; }
+  .yr-meter-track span { display: block; height: 100%; background: var(--yr-on); }
+
+  /* ---- игра ---- */
+  .yr-badges { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .yr-badges li { display: grid; justify-items: center; gap: 4px; width: 78px; font-size: var(--fs-xs); font-weight: 600; text-align: center; transform: rotate(var(--tilt, 0deg)); }
+  .yr-badge-img { display: grid; place-items: center; width: 58px; height: 58px; border: 2px solid var(--yr-on); border-radius: 50%; background: var(--yr-sticker); overflow: hidden; box-shadow: var(--yr-shadow); }
+  .yr-badge-img img { max-width: 80%; max-height: 80%; object-fit: contain; }
+
+  /* ---- дуэли ---- */
+  .yr-record { margin: 0; font-size: var(--fs-md); font-weight: 700; }
+  .yr-rivals { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .yr-rival {
+    display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto auto; column-gap: 12px; align-items: center;
+    padding: 10px 12px; border: 2px solid var(--yr-on); border-radius: 16px; background: var(--yr-sticker);
+    transform: rotate(var(--tilt, 0deg)); box-shadow: var(--yr-shadow);
+  }
+  .yr-avatar {
+    grid-row: 1 / span 3; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden;
+    border: 2px solid var(--yr-on); border-radius: 50%; background: var(--yr-fill);
+    font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600;
+  }
+  .yr-avatar img { width: 100%; height: 100%; object-fit: contain; }
+  .yr-rival-name { font-size: var(--fs-md); font-weight: 700; overflow-wrap: anywhere; }
+  .yr-rival-games { color: var(--yr-on-soft); font-size: var(--fs-sm); font-weight: 600; }
+  .yr-rival-score { font-size: var(--fs-sm); font-weight: 700; }
+
+  /* ---- финал ---- */
+  .yr-end { display: flex; flex-direction: column; gap: 16px; flex: 1; }
+  .yr-collage { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 8px 0; padding: 0; list-style: none; }
+  .yr-collage li {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px;
+    border: 2px solid var(--yr-on); border-radius: var(--r-pill); background: var(--yr-fill);
+    font-family: var(--font-display); font-weight: 600; font-size: var(--fs-lg);
+    transform: rotate(var(--tilt, 0deg)); box-shadow: var(--yr-shadow);
+  }
+  .yr-end .yr-btn.wide { margin-top: auto; }
+
+  /* ---- кнопки на листе ---- */
   .yr-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .yr-nav .btn, .yr-nav .btn2 { min-height: var(--tap); }
+  .yr-btn {
+    min-height: var(--tap); padding: 0 18px; border: 2.5px solid var(--yr-on); border-radius: var(--r-pill);
+    background: var(--yr-on); color: var(--yr-sticker); font: inherit; font-size: var(--fs-md); font-weight: 700;
+    cursor: pointer; transition: transform var(--dur-fast) var(--ease);
+  }
+  .yr-btn.ghost { background: var(--yr-sticker); color: var(--yr-on); }
+  .yr-btn.wide { width: 100%; }
+  .yr-btn:active { transform: translateY(2px); }
+  .yr-btn:focus-visible { outline: 3px solid var(--yr-on); outline-offset: 3px; }
 
-  @keyframes yr-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .yr-page { animation: none; } }
+  /* translate / scale, не transform: наклон наклеек (transform: rotate) остаётся во время и после появления */
+  @keyframes yr-pop { from { opacity: 0; translate: 0 10px; scale: .97; } to { opacity: 1; translate: 0 0; scale: 1; } }
+  @keyframes yr-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .yr-page > *, .yr-rays { animation: none; }
+    .yr-story, .yr-btn { transition: none; }
+  }
 }

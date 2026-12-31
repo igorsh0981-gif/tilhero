@@ -3067,6 +3067,18 @@ export interface YearWord {
   pair_id: string;
 }
 
+/** соперник года (31.12.2026, «показать дуэли — с кем были»): публичная карточка, как в списке дуэлей (ник, герой),
+ *  и счёт ученика против него */
+export interface YearOpponent {
+  member_id: MemberId;
+  nickname: string | null;
+  hero: MemberHero | null;
+  played: number;
+  won: number;
+  lost: number;
+  draws: number;
+}
+
 export interface YearHero {
   code: string;
   name: Localized;
@@ -3080,7 +3092,7 @@ export interface YearHero {
  * кнопка рассылки, «Профиль»). Год — 2026…текущий (по часам Ташкента), иначе 404 YEAR_NOT_AVAILABLE.
  * Раздел null — его источник недоступен или не ответил по контракту: экран пропускает страницу (остальные показываются);
  * все три источника недоступны — 503 UPSTREAM_UNAVAILABLE. Детскому профилю duels — всегда null (дуэлей у детей нет).
- * Только счётчики и слова самого ученика: ни имён друзей, ни соперников.
+ * Счётчики и слова самого ученика; соперники дуэлей — только публичная карточка (ник и герой, как в списке дуэлей).
  */
 export interface YearReview {
   year: number;
@@ -3088,7 +3100,13 @@ export interface YearReview {
   /** было хоть одно занятие, XP или слово за год (false — экран «Начните с первого урока») */
   has_activity: boolean;
   /** gamification: дни с занятиями, лучшая серия (за всё время), лучший день (по XP за занятия) */
-  days: { active_days: number; streak_best: number; best_day: { date: string; xp: number } | null } | null;
+  days: {
+    active_days: number;
+    streak_best: number;
+    best_day: { date: string; xp: number } | null;
+    /** сами дни занятий (YYYY-MM-DD, по возрастанию) — календарь страницы */
+    dates: string[];
+  } | null;
   /** lessons: завершённые занятия года по видам, минуты, пары (больше занятий — выше) */
   learning: {
     lessons: number;
@@ -3100,11 +3118,14 @@ export interface YearReview {
     sessions: number;
     minutes: number;
     pairs: Array<{ pair_id: string; sessions: number; minutes: number }>;
+    /** первое завершённое занятие года (ISO-время) */
+    first_at: string | null;
   } | null;
-  /** memory: слова и фразы года по всем парам, выученные («знаю» или прочная память), ответы в повторении, слова года */
+  /** memory: слова и фразы года по всем парам, выученные («знаю» или прочная память), ответы в повторении, слова года
+   *  (до 5: сначала чаще всего повторённые, затем недавно добавленные) */
   words: { added: number; mastered: number; reviews: number; top: YearWord[] } | null;
   /** gamification: XP и тилы года, уровень, значки года, герой (null — не выбран или нет картинки) */
   game: { xp_earned: number; til_earned: number; level: number; badges_earned: number; hero: YearHero | null } | null;
-  /** gamification: завершённые дуэли года; детскому профилю — null */
-  duels: { played: number; won: number } | null;
+  /** gamification: завершённые дуэли года (победы, поражения, ничьи) и до 3 соперников; детскому профилю — null */
+  duels: { played: number; won: number; lost: number; draws: number; opponents: YearOpponent[] } | null;
 }

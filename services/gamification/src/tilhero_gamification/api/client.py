@@ -54,7 +54,7 @@ async def year_summary(request: Request, year_n: int = Path(ge=year.YEAR_MIN, le
         raise not_found("YEAR_NOT_AVAILABLE", "Итоги этого года ещё не готовы")
     async with rt.transaction() as db:
         turn = await learner_read(db, request, ref)
-        return await year.summary(db, turn.user_id, year_n)
+        return await year.summary(db, settings_of(request), turn.user_id, year_n)
 
 
 @router.get("/heroes", responses=_AUTH)

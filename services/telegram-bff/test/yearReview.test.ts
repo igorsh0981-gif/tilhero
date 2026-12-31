@@ -21,8 +21,25 @@ const MEMORY_YEAR = {
 };
 const GAME_YEAR = {
   year: 2026, xp_earned: 3150, til_earned: 420, active_days: 31, best_day: { date: "2026-12-12", xp: 260 }, streak_best: 12,
-  level: 7, xp_total: 3150, badges_earned: 5, duels: { played: 3, won: 2 }, hero: { code: "robot_0", stage: 2 },
+  level: 7, xp_total: 3150, badges_earned: 5, hero: { code: "robot_0", stage: 2 },
+  active_dates: ["2026-11-18", "2026-11-19", "2026-12-12"],
+  duels: { played: 4, won: 2, lost: 1, draws: 1, opponents: [] as unknown[] },
 };
+
+/** соперник года (публичная карточка, как в списке дуэлей) — герой с картинкой из каталога игры */
+function withOpponents(): typeof GAME_YEAR {
+  const image = h.fake.game.image("a-robot_0-2");
+  return {
+    ...GAME_YEAR,
+    duels: {
+      ...GAME_YEAR.duels,
+      opponents: [
+        { member_id: "mb_AlisherAAAAAAAAAAAAAAA", nickname: "Alisher", hero: { code: "robot_0", stage: 2, image }, played: 3, won: 1, lost: 1, draws: 1 },
+        { member_id: "mb_NonameBBBBBBBBBBBBBBBB", nickname: null, hero: null, played: 1, won: 1, lost: 0, draws: 0 },
+      ],
+    },
+  };
+}
 
 function stub(over: { lessons?: unknown; memory?: unknown; game?: unknown } = {}): void {
   h.fake.override("lessons", "GET", "/internal/v1/year/2026", () => (over.lessons instanceof Response ? over.lessons : json(200, over.lessons ?? LESSONS_YEAR)));
@@ -44,20 +61,25 @@ afterAll(closeRedis);
 
 describe("GET /v1/year-review/{year}", () => {
   it("collects the three sources as the active learner; the hero image from the heroes catalogue", async () => {
-    stub();
+    stub({ game: withOpponents() });
     const r = await get();
     expect(r.statusCode).toBe(200);
     expect(r.headers["cache-control"]).toBe("private, no-store");
     const y = r.json();
     expect(y).toMatchObject({
       year: 2026, audience: "adults", has_activity: true,
-      days: { active_days: 31, streak_best: 12, best_day: { date: "2026-12-12", xp: 260 } },
-      learning: { lessons: 14, sessions: 22, minutes: 236, pairs: LESSONS_YEAR.pairs },
+      days: { active_days: 31, streak_best: 12, best_day: { date: "2026-12-12", xp: 260 }, dates: GAME_YEAR.active_dates },
+      learning: { lessons: 14, sessions: 22, minutes: 236, pairs: LESSONS_YEAR.pairs, first_at: LESSONS_YEAR.first_at },
       words: { added: 120, mastered: 41, reviews: 380, top: MEMORY_YEAR.top_words },
       game: { xp_earned: 3150, til_earned: 420, level: 7, badges_earned: 5 },
-      duels: { played: 3, won: 2 },
+      duels: { played: 4, won: 2, lost: 1, draws: 1 },
     });
-    expect(y.learning).not.toHaveProperty("first_at");
+    expect(y.learning).not.toHaveProperty("last_at");
+    // соперники — ник и герой (картинка — адрес BFF), счёт против каждого; без user_id
+    const [a, b] = y.duels.opponents;
+    expect(a).toMatchObject({ member_id: "mb_AlisherAAAAAAAAAAAAAAA", nickname: "Alisher", played: 3, won: 1, lost: 1, draws: 1, hero: { code: "robot_0", stage: 2 } });
+    expect(a.hero.image.url).toMatch(/^\/v1\/game\/assets\/a-robot_0-2\/[0-9a-f]{64}$/);
+    expect(b).toEqual({ member_id: "mb_NonameBBBBBBBBBBBBBBBB", nickname: null, hero: null, played: 1, won: 1, lost: 0, draws: 0 });
     expect(y.game.hero).toMatchObject({ code: "robot_0", stage: 2 });
     expect(y.game.hero.image.url).toMatch(/^\/v1\/game\/assets\/a-robot_0-2\/[0-9a-f]{64}$/);
     for (const [service, path] of [["lessons", "/internal/v1/year/2026"], ["memory", "/internal/v1/year/2026"], ["gamification", "/internal/v1/game/year/2026"]] as const) {
@@ -82,7 +104,7 @@ describe("GET /v1/year-review/{year}", () => {
     stub({
       lessons: { ...LESSONS_YEAR, lessons: 0, scenarios: 0, reviews: 0, readings: 0, duels: 0, sessions: 0, minutes: 0, pairs: [], first_at: null, last_at: null },
       memory: { ...MEMORY_YEAR, words_added: 0, words_mastered: 0, reviews: 0, pairs: [], top_words: [] },
-      game: { ...GAME_YEAR, xp_earned: 0, til_earned: 0, active_days: 0, best_day: null, badges_earned: 0, duels: { played: 0, won: 0 }, hero: { code: "nobody", stage: 1 } },
+      game: { ...GAME_YEAR, xp_earned: 0, til_earned: 0, active_days: 0, best_day: null, badges_earned: 0, duels: { played: 0, won: 0, lost: 0, draws: 0, opponents: [] }, active_dates: [], hero: { code: "nobody", stage: 1 } },
     });
     const y = (await get()).json();
     expect(y.has_activity).toBe(false);

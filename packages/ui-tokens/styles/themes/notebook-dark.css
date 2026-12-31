@@ -33,5 +33,19 @@
     --seg-shadow: 0 1px 3px rgba(0, 0, 0, .4);
     --lift-shadow: 0 1px 0 var(--line), 0 8px 24px rgba(0, 0, 0, .35);
     --sheet-shadow: 0 -12px 40px rgba(0, 0, 0, .5);
+
+    /* «Итоги года» ночью: те же листы чуть глубже (меньше слепят), текст — тёмный */
+    --yr-sun: #F5CB45;
+    --yr-mint: #6FD6A9;
+    --yr-sky: #84BBF7;
+    --yr-rose: #F596BC;
+    --yr-violet: #B3A1F8;
+    --yr-tangerine: #F7A863;
+    --yr-gold: #F0D27A;
+    --yr-on: #151A33;
+    --yr-on-soft: #272E4D;
+    --yr-sticker: #FFFDF7;
+    --yr-track: rgba(21, 26, 51, .24);
+    --yr-shadow: 0 4px 0 rgba(0, 0, 0, .22), 0 10px 24px rgba(0, 0, 0, .35);
   }
 }
