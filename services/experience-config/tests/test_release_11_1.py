@@ -89,13 +89,14 @@ async def outbox(env, event_type: str, unsent_only: bool = True) -> int:
 
 
 def test_catalog_release_11_1_key() -> None:
-    """Иллюстрация s11-voice — последней в основном списке каталога (после s11-check); файл — WebP 1200×675 и весом как
+    """Иллюстрация s11-voice — в основном списке каталога сразу после s11-check (за ней — только иллюстрации итогов
+    2026 года); файл — WebP 1200×675 и весом как
     соседние (≤ 80 КБ); детской иллюстрации нет (курс узбекского — 14+). Каталог одинаков у experience-config, BFF,
     Mini App и админки (контрактные тесты)."""
     cat = json.loads(CATALOG.read_text(encoding="utf-8"))
     main = {i["key"]: (i["width"], i["height"]) for i in cat["illustrations"]}
     keys = list(rn.ILLUSTRATIONS)
-    assert keys[-1] == VOICE and keys.index(VOICE) == keys.index("s11-check") + 1
+    assert keys[-3:] == [VOICE, "y2026", "y2026-kids"] and keys.index(VOICE) == keys.index("s11-check") + 1
     assert [i["key"] for i in cat["illustrations"]] == keys
     assert main[VOICE] == rn.ILLUSTRATIONS[VOICE] == (1200, 675)
     assert VOICE in rn.Illustration.__args__  # type: ignore[attr-defined]
@@ -201,27 +202,30 @@ async def test_teens_and_adults_see_note_once_kids_do_not(env) -> None:
     welcome = (await active_note(env, WELCOME))["release_note_id"]
     for lang, age in (("ru", "adults"), ("uz", "teens")):
         user = uuid.uuid4()
-        # уже видел всё до релиза 11.1 (в том числе обе заметки релиза 11) — при следующем входе только s11-voice
+        # уже видел всё до релиза 11.1 (в том числе обе заметки релиза 11) — при следующем входе s11-voice (над ней —
+        # более новые итоги 2026 года)
         before = [(await active_note(env, slug))["release_note_id"]
                   for slug in ("s6-heroes", "s7-social", "s9-words", "s10-zh", "s11-uz", "s11-check")]
         await env.seen(user, [welcome, *before])
         r = await env.for_me(user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age)
         body = r.json()
-        assert body["mode"] == "updates" and [x["slug"] for x in body["notes"]] == [VOICE], body
-        note = body["notes"][0]
+        assert body["mode"] == "updates" and [x["slug"] for x in body["notes"]] == ["y2026", VOICE], body
+        note = body["notes"][1]
         assert note["title"] == TITLE[lang] and note["illustration"] == VOICE
         assert [i["link"] for i in note["items"]] == ["lessons"] * 4
-        assert (await env.seen(user, [note["release_note_id"]])).status_code == 204
+        assert (await env.seen(user, [x["release_note_id"] for x in body["notes"]])).status_code == 204
         assert await ids_for_me(env, user, onboarded_at=BEFORE_RELEASE, lang=lang, age=age) == ("none", [])
-        # в ленте «Что нового» 14+ — первой
-        assert [x["slug"] for x in (await feed(env, lang, age)).json()["items"]][:2] == [VOICE, "s11-uz"]
+        # в ленте «Что нового» 14+ — сразу после итогов 2026 года
+        assert [x["slug"] for x in (await feed(env, lang, age)).json()["items"]][:3] == ["y2026", VOICE, "s11-uz"]
     # дети: заметки нет ни в «Что нового», ни в ленте
     for lang in ("ru", "uz"):
         kid = uuid.uuid4()
         seen = [(await active_note(env, slug))["release_note_id"]
                 for slug in ("s6-heroes-kids", "s7-social-kids", "s9-words-kids", "s11-check-kids")]
         await env.seen(kid, [welcome, *seen])
-        assert await ids_for_me(env, kid, onboarded_at=BEFORE_RELEASE, lang=lang, age="kids") == ("none", [])
+        # у детей — только своя заметка итогов 2026 года
+        assert await ids_for_me(env, kid, onboarded_at=BEFORE_RELEASE, lang=lang, age="kids") == (
+            "updates", ["y2026-kids"])
         assert VOICE not in [x["slug"] for x in (await feed(env, lang, "kids")).json()["items"]], lang
     # начал заниматься после выкладки: заметка — не «новое» для него
     newbie = uuid.uuid4()
@@ -240,9 +244,9 @@ async def test_downgrade_removes_only_release_11_1_note(env) -> None:
     assert env.runtime.relay is not None
     await env.runtime.relay.stop()  # события новой выкладки остаются в outbox неотправленными
     try:
-        await _alembic(env, "downgrade", "0014")
+        await _alembic(env, "downgrade", "0014")  # снимает и итоги 2026 года (0016)
         assert await scalar(env, "SELECT count(*) FROM release_notes WHERE slug = 's11-voice'") == 0
-        assert await scalar(env, "SELECT count(*) FROM release_notes") == total - 1
+        assert await scalar(env, "SELECT count(*) FROM release_notes") == total - 3
         # отметка s11-voice удалена вместе с заметкой, отметка s11-uz — нет; заметки релиза 11 на месте
         assert await scalar(env, "SELECT count(*) FROM release_note_views WHERE user_id = :u", u=viewer) == 1
         assert await scalar(env, "SELECT count(*) FROM release_notes WHERE slug LIKE 's11-%' "

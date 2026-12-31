@@ -52,9 +52,9 @@ describe("«Что нового» cards (AT-11)", () => {
     // and s8-plus-kids (6–13); sprint 9: s9-words (word sets, all lessons) and s9-words-kids (6–13); sprint 10: s10-zh
     // (Chinese, 14+ only — no children's note, К17); sprint 11: s11-uz (Uzbek, 14+ only — К12), s11-check («Проверка
     // урока» in the summary; the picture is shared by s11-check and s11-check-kids); release 11.1: s11-voice (Uzbek
-    // sounds — the tts-uz voice, 14+ only)
+    // sounds — the tts-uz voice, 14+ only); 31.12.2026: y2026 / y2026-kids («Итоги года» — 14+ and 6–13)
     expect(cat.illustrations.map((i) => i.key)).toEqual(["welcome", "s6-heroes", "s7-social", "s7-family", "s8-plus",
-      "s8-plus-kids", "s9-words", "s9-words-kids", "s10-zh", "s11-uz", "s11-check", "s11-voice"]);
+      "s8-plus-kids", "s9-words", "s9-words-kids", "s10-zh", "s11-uz", "s11-check", "s11-voice", "y2026", "y2026-kids"]);
     for (const i of cat.illustrations) {
       expect({ width: i.width, height: i.height }).toEqual(ILLUSTRATION_SIZE);
       const file = resolve(__dirname, `../public/whatsnew/${i.key}.webp`);

@@ -8,6 +8,7 @@ import { ruBilling } from "./ru.billing";
 import { ruWords } from "./ru.words";
 import { ruZh } from "./ru.zh";
 import { ruUz } from "./ru.uz";
+import { ruYear } from "./ru.year";
 
 export const ru = {
   ...ruContent,
@@ -19,6 +20,7 @@ export const ru = {
   ...ruWords,
   ...ruZh,
   ...ruUz,
+  ...ruYear,
   // ---- common ----
   "c.continue": "Продолжить",
   "c.back": "Назад",

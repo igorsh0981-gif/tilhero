@@ -104,6 +104,8 @@ const SAMPLES: Record<string, Sample> = {
   "get /v1/notifications/unread-count": {},
   "post /v1/notifications/read": { payload: { all: true } },
   "get /v1/whats-new": {},
+  // 31.12.2026: «Итоги года» — 4xx домена как есть, 5xx всех трёх источников → 503
+  "get /v1/year-review/{year}": { params: { year: "2026" } },
   "post /v1/whats-new/seen": { payload: { release_note_ids: [ID] } },
   "get /v1/news": {},
   "get /v1/experience/config": {},

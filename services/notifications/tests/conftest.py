@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 
+import asyncpg
 import httpx
 import pytest
 from notif_testkit import SCHEDULER_TOKEN, SERVICE_DIR, TEST_CHATS, FakeGateway, FakeIdentity, NotifEnv
@@ -39,6 +40,7 @@ async def env():
         admin_test_chat_ids=TEST_CHATS,
     )
     await migrate(SERVICE_DIR, settings)
+    await drop_release_campaigns(schema)
     bus, identity, gateway = InMemoryBus(), FakeIdentity(), FakeGateway()
     runtime = Runtime(settings, bus=bus)
     app = build_app(
@@ -58,3 +60,19 @@ async def env():
         if keys:
             await runtime.redis.delete(*keys)
     await drop_schema(schema)
+
+
+# рассылки, которые миграции заводят при выкладке (0005 — «Итоги 2026 года»), и их аудит: тесты рассылок и журнала
+# работают с пустым списком рассылок; сама миграция — test_notifications_year_2026.py (id сверяется там)
+RELEASE_CAMPAIGNS = (uuid.uuid5(uuid.NAMESPACE_URL, "tilhero:notifications:campaign:year-2026"),)
+
+
+async def drop_release_campaigns(schema: str) -> None:
+    ids = [str(i) for i in RELEASE_CAMPAIGNS]
+    conn = await asyncpg.connect(TEST_ADMIN_URL)
+    try:
+        await conn.execute(f'SET search_path TO "{schema}"')
+        await conn.execute("DELETE FROM campaigns WHERE campaign_id = ANY($1::uuid[])", ids)
+        await conn.execute("DELETE FROM outbox WHERE envelope -> 'payload' ->> 'object_id' = ANY($1::text[])", ids)
+    finally:
+        await conn.close()

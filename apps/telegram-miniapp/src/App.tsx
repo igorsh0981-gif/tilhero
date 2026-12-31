@@ -27,6 +27,7 @@ import { ChunkBoundary, ScreenLoading } from "./ui/lazy";
 import {
   AppealScreen,
   BadgesScreen,
+  YearReviewScreen,
   BlockedScreen,
   CardScreen,
   DeleteScreen,
@@ -649,6 +650,9 @@ function PushedScreen({ p }: { p: Pushed }) {
       return <GameHistoryScreen />;
     case "badges":
       return <BadgesScreen />;
+    // 31.12.2026: «Итоги года»
+    case "yearReview":
+      return <YearReviewScreen year={p.year} />;
     case "gameSettings":
       return <GameSettingsScreen />;
     // sprint 7: social

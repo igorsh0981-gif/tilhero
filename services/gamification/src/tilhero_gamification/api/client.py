@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
 
 from tilhero_common.app import Runtime, get_runtime
+from tilhero_common.errors import not_found
 from tilhero_common.internal_auth import Principal
 from tilhero_gamification.api.common import (
     LearnerRef,
@@ -22,7 +23,7 @@ from tilhero_gamification.api.common import (
     now,
     settings_of,
 )
-from tilhero_gamification.domain import assets, heroes, leagues, quests, shop, views
+from tilhero_gamification.domain import assets, heroes, leagues, quests, shop, views, year
 from tilhero_gamification.schemas import EquipmentIn, PurchaseIn, SelectHeroIn, SettingsPatch
 
 router = APIRouter(prefix="/internal/v1/game", tags=["learner"])
@@ -41,6 +42,19 @@ async def summary(request: Request, ref: LearnerRef = Depends(current_learner),
     async with rt.transaction() as db:
         turn = await learner_read(db, request, ref, quests=True)
         return await views.summary(db, turn)
+
+
+@router.get("/year/{year_n}", responses={**_AUTH, 404: {"description": "YEAR_NOT_AVAILABLE"}})
+async def year_summary(request: Request, year_n: int = Path(ge=year.YEAR_MIN, le=2100),
+                       ref: LearnerRef = Depends(current_learner),
+                       rt: Runtime = Depends(get_runtime)) -> dict[str, Any]:
+    """GameYear — итоги года ученика («Итоги года» Mini App): XP и тилы года, дни занятий, лучший день, лучшая серия,
+    значки, дуэли, герой. Будущий год (по часам Ташкента) — 404 YEAR_NOT_AVAILABLE."""
+    if year_n > now(request).astimezone(year.YEAR_TZ).year:
+        raise not_found("YEAR_NOT_AVAILABLE", "Итоги этого года ещё не готовы")
+    async with rt.transaction() as db:
+        turn = await learner_read(db, request, ref)
+        return await year.summary(db, turn.user_id, year_n)
 
 
 @router.get("/heroes", responses=_AUTH)

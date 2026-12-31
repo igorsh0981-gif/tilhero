@@ -496,6 +496,8 @@ export const NOTE_ROUTES = [
   "subscription", "til_shop",
   // спринт 9: «Все уроки» и «Наборы слов» (заметка s9)
   "all_lessons", "word_sets",
+  // 31.12.2026: «Итоги года»
+  "year_review",
 ] as const;
 export const NOTE_ICONS = [
   "spark", "hero", "calendar", "clock", "bell", "book", "chat", "mic", "star", "flame", "users", "gift", "shield", "globe", "trophy", "news",
@@ -2797,3 +2799,76 @@ export const WordSetParamsSchema = Type.Object({ id: Type.String({ pattern: CONT
 export const WordSetWordParamsSchema = Type.Object({ id: Type.String({ pattern: CONTENT_ID_PATTERN }), word_id: Type.String({ pattern: CONTENT_ID_PATTERN }) }, strict);
 export const WordSetLearnRequestSchema = Type.Object({ batch: Type.Union([Type.Literal(5), Type.Literal(10)]) }, strict);
 assertSame<Same<Static<typeof WordSetLearnRequestSchema>, C.WordSetLearnRequest>>();
+
+// ---------- Итоги года (31.12.2026: «Ваш 2026 год в TilHero») ----------
+export const YEAR_MIN = 2026;
+export const YearParamsSchema = Type.Object({ year: Type.Integer({ minimum: YEAR_MIN, maximum: 2100 }) }, strict);
+const YearPairId = Type.String({ pattern: "^[a-z]{2}-[a-z]{2}$" });
+/** lessons GET /internal/v1/year/{year} */
+export const LessonsYearDomainSchema = Type.Object({
+  year: Type.Integer(),
+  lessons: Count,
+  scenarios: Count,
+  media: Count,
+  reviews: Count,
+  readings: Count,
+  duels: Count,
+  sessions: Count,
+  minutes: Count,
+  pairs: Type.Array(Type.Object({ pair_id: YearPairId, sessions: Count, minutes: Count }), { maxItems: 20 }),
+  first_at: Nullable(Type.String()),
+  last_at: Nullable(Type.String()),
+});
+/** memory GET /internal/v1/year/{year} */
+export const MemoryYearDomainSchema = Type.Object({
+  year: Type.Integer(),
+  words_added: Count,
+  words_mastered: Count,
+  reviews: Count,
+  pairs: Type.Array(Type.Object({ pair_id: YearPairId, words: Count }), { maxItems: 20 }),
+  top_words: Type.Array(
+    Type.Object({ text: Type.String({ maxLength: 200 }), pinyin: Nullable(Type.String({ maxLength: 200 })), gloss: Localized, pair_id: YearPairId }),
+    { maxItems: 3 },
+  ),
+});
+/** gamification GET /internal/v1/game/year/{year} */
+export const GameYearDomainSchema = Type.Object({
+  year: Type.Integer(),
+  xp_earned: Count,
+  til_earned: Count,
+  active_days: Count,
+  best_day: Nullable(Type.Object({ date: LocalDate, xp: Count })),
+  streak_best: Count,
+  level: Type.Integer({ minimum: 1 }),
+  xp_total: Count,
+  badges_earned: Count,
+  duels: Type.Object({ played: Count, won: Count }),
+  hero: Nullable(Type.Object({ code: Type.String({ maxLength: 16 }), stage: HeroStage })),
+});
+const YearWordSchema = Type.Object({ text: Type.String(), pinyin: Nullable(Type.String()), gloss: Localized, pair_id: Type.String() });
+assertSame<Same<Static<typeof YearWordSchema>, C.YearWord>>();
+const YearHeroSchema = Type.Object({ code: Type.String(), name: Localized, stage: HeroStage, stage_name: Localized, image: GameImageSchema });
+assertSame<Same<Static<typeof YearHeroSchema>, C.YearHero>>();
+export const YearReviewSchema = Type.Object({
+  year: Type.Integer(),
+  audience: AudienceSegment,
+  has_activity: Type.Boolean(),
+  days: Nullable(Type.Object({ active_days: Count, streak_best: Count, best_day: Nullable(Type.Object({ date: LocalDate, xp: Count })) })),
+  learning: Nullable(
+    Type.Object({
+      lessons: Count,
+      scenarios: Count,
+      media: Count,
+      reviews: Count,
+      readings: Count,
+      duels: Count,
+      sessions: Count,
+      minutes: Count,
+      pairs: Type.Array(Type.Object({ pair_id: Type.String(), sessions: Count, minutes: Count })),
+    }),
+  ),
+  words: Nullable(Type.Object({ added: Count, mastered: Count, reviews: Count, top: Type.Array(YearWordSchema) })),
+  game: Nullable(Type.Object({ xp_earned: Count, til_earned: Count, level: Type.Integer({ minimum: 1 }), badges_earned: Count, hero: Nullable(YearHeroSchema) })),
+  duels: Nullable(Type.Object({ played: Count, won: Count })),
+});
+assertSame<Same<Static<typeof YearReviewSchema>, C.YearReview>>();

@@ -102,6 +102,8 @@ export const NOTE_ROUTES = [
   "subscription", "til_shop",
   // спринт 9 (К14): «Все уроки» и «Наборы слов» — переходы заметки s9 (и кнопки рассылки: notifications campaigns.ROUTES)
   "all_lessons", "word_sets",
+  // 31.12.2026: «Итоги года»
+  "year_review",
 ] as const;
 /**
  * Ключ иллюстрации заметки (релиз 6.1) — limits.illustration_pattern каталога release-notes.json. Список ключей

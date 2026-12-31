@@ -15,9 +15,10 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, Header, Path, Query, Request
 from fastapi.responses import JSONResponse, Response
 
+from tilhero_common.errors import not_found
 from tilhero_memory.api.common import idempotency_key, learner_ctx, pair_param
 from tilhero_memory.audio import audio_of
-from tilhero_memory.domain import cards, glossary, learners, pairs, pronunciation, review, word_sets
+from tilhero_memory.domain import cards, glossary, learners, pairs, pronunciation, review, word_sets, year
 from tilhero_memory.domain.context import Ctx
 from tilhero_memory.domain.normalize import card_key
 from tilhero_memory.schemas import AddCardIn, HintIn, LookupIn, ReviewAnswerIn, TranslateIn, WordSetLearnIn
@@ -41,6 +42,16 @@ _SESSION: dict[int | str, dict[str, Any]] = {
 async def overview(pair_id: str | None = Depends(pair_param), ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
     """MemoryOverview."""
     return await review.overview(ctx, pair_id)
+
+
+@router.get("/year/{year_n}", responses={**_COMMON, 404: {"description": "YEAR_NOT_AVAILABLE"}})
+async def year_summary(year_n: int = Path(ge=year.YEAR_MIN, le=2100),
+                       ctx: Ctx = Depends(learner_ctx)) -> dict[str, Any]:
+    """MemoryYear — итоги года ученика («Итоги года» Mini App): слова и фразы года по всем парам, выученные, повторения,
+    слова года. Год — по часам Ташкента; будущий год — 404 YEAR_NOT_AVAILABLE."""
+    if year_n > ctx.now.astimezone(year.YEAR_TZ).year:
+        raise not_found("YEAR_NOT_AVAILABLE", "Итоги этого года ещё не готовы")
+    return await year.summary(ctx, year_n)
 
 
 @router.get("/cards", responses={**_COMMON, 400: {"description": "INVALID_CURSOR"}})
