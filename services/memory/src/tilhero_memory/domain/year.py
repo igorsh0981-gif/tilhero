@@ -5,7 +5,8 @@
 - `words_added` — карточки слов и фраз (kind word | phrase), появившиеся за год (кроме archived — их убрал сам ученик);
 - `words_mastered` — из них «знаю» (known) или с прочной памятью (strength strong: S ≥ 21 дня, R ≥ 0.7, lapses < 2);
 - `reviews` — ответы ученика в повторении за год (review_log без действий сотрудников);
-- `top_words` — до трёх слов года, которые ученик повторял чаще всего (текст на изучаемом языке, пиньинь, перевод).
+- `top_words` — до пяти слов года (текст на изучаемом языке, пиньинь, перевод): сначала те, что ученик повторял чаще
+  всего, затем — недавно добавленные (31.12.2026: страница «Слова года» показывает настоящие слова, а не одно число).
 Ошибки (kind error) — не слова и в итоги не входят. Удалённый ученик — 410 USER_DELETED.
 """
 
@@ -25,7 +26,7 @@ from tilhero_memory.models import Card, ReviewLog
 YEAR_TZ = ZoneInfo("Asia/Tashkent")
 YEAR_MIN = 2026
 WORD_KINDS = ("word", "phrase")
-TOP_WORDS = 3
+TOP_WORDS = 5
 
 
 def bounds(year: int) -> tuple[datetime, datetime]:
@@ -54,7 +55,9 @@ async def summary(ctx: Ctx, year: int) -> dict[str, Any]:
     by_pair: dict[str, int] = {}
     for c in cards:
         by_pair[c.pair_id] = by_pair.get(c.pair_id, 0) + 1
-    top = sorted((c for c in cards if c.reps > 0), key=lambda c: (-c.reps, c.created_at, str(c.card_id)))[:TOP_WORDS]
+    repeated = sorted((c for c in cards if c.reps > 0), key=lambda c: (-c.reps, c.created_at, str(c.card_id)))
+    recent = sorted((c for c in cards if c.reps == 0), key=lambda c: (c.created_at, str(c.card_id)), reverse=True)
+    top = (repeated + recent)[:TOP_WORDS]
     return {
         "year": year,
         "words_added": len(cards),

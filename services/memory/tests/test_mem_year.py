@@ -15,7 +15,9 @@ async def test_year_words_mastered_reviews_and_top_words(env: Any, user: uuid.UU
     other = uuid.uuid4()
     await env.lesson_done(other)
     y = await env.get(user, "year/2026")
-    assert y["words_added"] == 10 and y["words_mastered"] == 0 and y["reviews"] == 0 and y["top_words"] == []
+    assert y["words_added"] == 10 and y["words_mastered"] == 0 and y["reviews"] == 0
+    # ни одно слово ещё не повторяли — слова года: недавно добавленные (страница показывает настоящие слова)
+    assert len(y["top_words"]) == 5 and len({w["text"] for w in y["top_words"]}) == 5
     assert y["pairs"] == [{"pair_id": "ru-en", "words": 10}]
     # «знаю» одну карточку, две — с повторениями (reps), одна убрана учеником, одна — прошлого года
     rows = await env.sql("SELECT card_id, text_en FROM cards WHERE user_id = :u ORDER BY created_at, card_id", u=user)
@@ -32,7 +34,9 @@ async def test_year_words_mastered_reviews_and_top_words(env: Any, user: uuid.UU
     y = await env.get(user, "year/2026")
     assert y["words_added"] == 8
     assert y["words_mastered"] == 1
-    assert [w["text"] for w in y["top_words"]][:1] == ["Nice to meet you."]
+    # повторённые — первыми (больше повторений — выше), за ними — недавно добавленные; убранное и прошлогоднее — нет
+    assert [w["text"] for w in y["top_words"]][:2] == ["Nice to meet you.", hello_reps]
+    assert len(y["top_words"]) == 5 and not {archived, old} & {w["text"] for w in y["top_words"]}
     assert all(set(w) == {"text", "pinyin", "gloss", "pair_id"} and w["pair_id"] == "ru-en" for w in y["top_words"])
     assert y["top_words"][0]["gloss"]["ru"]
 

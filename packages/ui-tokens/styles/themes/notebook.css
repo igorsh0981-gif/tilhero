@@ -34,5 +34,19 @@
     --seg-shadow: 0 1px 3px rgba(0, 0, 0, .14);
     --lift-shadow: 0 1px 0 var(--line), 0 8px 24px rgba(28, 35, 64, .08);
     --sheet-shadow: 0 -12px 40px rgba(18, 22, 44, .18);
+
+    /* 31.12.2026 «Итоги года» — листы альбома: яркие, с тёмным текстом (--yr-on ≥ 7:1, --yr-on-soft ≥ 4.5:1 на каждом) */
+    --yr-sun: #FFD84D;
+    --yr-mint: #8BE3BC;
+    --yr-sky: #9CCBFF;
+    --yr-rose: #FFAACB;
+    --yr-violet: #C3B2FF;
+    --yr-tangerine: #FFB877;
+    --yr-gold: #FFE38F;
+    --yr-on: #1C2340;
+    --yr-on-soft: #343C5E;
+    --yr-sticker: #FFFFFF;
+    --yr-track: rgba(28, 35, 64, .2);
+    --yr-shadow: 0 4px 0 rgba(28, 35, 64, .14), 0 10px 24px rgba(28, 35, 64, .16);
   }
 }

@@ -1,4 +1,4 @@
-import type { DeletionResponse, ExperienceConfig, LearningPlan, MyLanguages as MyLanguagesData, Profile, SessionResponse, WhatsNew } from "@tilhero/contracts/bff";
+import type { DeletionResponse, ExperienceConfig, LearningPlan, MyLanguages as MyLanguagesData, Profile, SessionResponse, WhatsNew, WhatsNewNote } from "@tilhero/contracts/bff";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createBff } from "./api/bff";
 import { ApiClient, type ClientOptions } from "./api/client";
@@ -7,6 +7,7 @@ import { applyTheme, fetchExperience, FALLBACK_CONFIG, flag } from "./config/exp
 import { deviceTimeZone } from "./domain/schedule";
 import { consentIsCurrent } from "./domain/onboarding";
 import { hasWhatsNew } from "./domain/whatsNew";
+import { markYearOpened, yearAutoOpenActive, yearOpened, YEAR_NOTE_SLUGS } from "./domain/year";
 import { env } from "./env";
 import { resolveLang, useI18n } from "./i18n";
 import { AppProvider, useApp, type AppCtx } from "./state/app";
@@ -286,12 +287,33 @@ export function App({ boot, client: injected }: { boot: BootMode; client?: Parti
     wnChecked.current.add(learnerId);
     bff.whatsNew().then(
       (w) => {
-        // the operator may switch the sheet at login off (flag whats_new_on_login); the welcome tour stays
-        if (hasWhatsNew(w) && (w.mode === "welcome" || flag(configRef.current, "whats_new_on_login"))) showOverlay({ kind: "wn", data: w });
+        const sheet = () => {
+          // the operator may switch the sheet at login off (flag whats_new_on_login); the welcome tour stays
+          if (hasWhatsNew(w) && (w.mode === "welcome" || flag(configRef.current, "whats_new_on_login"))) showOverlay({ kind: "wn", data: w });
+        };
+        // 31.12.2026 (the owner: «сразу при входе показать итоги вашего года»): until 31.01.2027 the year album opens by
+        // itself at a login — the first one after the release (the note y2026 / y2026-kids is still unseen: it is marked
+        // seen, the album replaces its card) or, for a learner who already saw the note, once on this device while the
+        // note is in their news (published for them). The other notes wait for the next login; the welcome tour of a new
+        // learner goes first.
+        const isYear = (n: WhatsNewNote) => (YEAR_NOTE_SLUGS as readonly string[]).includes(n.slug);
+        const openYear = (seenNote: WhatsNewNote | null) => {
+          markYearOpened(learnerId);
+          if (seenNote) void bff.whatsNewSeen([seenNote.release_note_id]).catch(() => undefined);
+          nav.push({ name: "yearReview" });
+        };
+        if (w.mode === "welcome" || !yearAutoOpenActive()) return sheet();
+        const yearNote = w.notes.find(isYear);
+        if (yearNote) return openYear(yearNote);
+        if (yearOpened(learnerId) !== false) return sheet();
+        bff.news(null).then(
+          (page) => (page.items.some(isYear) ? openYear(null) : sheet()),
+          sheet,
+        );
       },
       () => undefined,
     );
-  }, [phase.kind, onboarded, learnerId, bff, showOverlay]);
+  }, [phase.kind, onboarded, learnerId, bff, showOverlay, nav]);
 
   const refreshUnread = useCallback(() => {
     bff.unreadCount().then(
